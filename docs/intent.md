@@ -1,4 +1,4 @@
-# Intent: the Accountable MVP
+# Intent: the Ordo MVP
 
 ## Problem
 
@@ -6,7 +6,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## Proposed outcome
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. This first version, the MVP, is a complete sales CRM for one person, running on their own computer. Think of it as a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
+Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. This first version, the MVP, is a complete sales CRM for one person, running on their own computer. Think of it as a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
 
 ### Five sections
 
@@ -29,15 +29,15 @@ From any contact or deal you can log an activity (a note, call or email) and giv
 
 ### Sample data
 
-Accountable comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past months, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue.
+Ordo comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past months, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue.
 
 ### Look and feel
 
-The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
+The look follows Ordo's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
 
 ## Affected users and systems
 
-- One salesperson, using Accountable on their own computer every day. The rest of the sales team joins later.
+- One salesperson, using Ordo on their own computer every day. The rest of the sales team joins later.
 - No other systems are involved yet.
 
 ## Constraints
@@ -50,7 +50,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 
 ## Success criteria
 
-1. Someone non-technical can start Accountable with the one documented command, open it in a browser and land on the dashboard, with sample data on every screen.
+1. Someone non-technical can start Ordo with the one documented command, open it in a browser and land on the dashboard, with sample data on every screen.
 2. Organizations, contacts (leads, qualified contacts and customers) and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first. The reset command brings back the sample data.
 3. Contacts can be filtered by status, and each record's page shows the records it's linked to.
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
@@ -62,4 +62,4 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 ## Open questions
 
 - Sign-in, several people sharing the same data, and a record of who did what are for a later intent.
-- Making Accountable available to people beyond the computer it runs on is for later too.
+- Making Ordo available to people beyond the computer it runs on is for later too.
