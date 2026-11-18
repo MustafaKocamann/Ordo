@@ -1,7 +1,30 @@
 [project]
-name = "sales-tracker"
+name = "ordo"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
+description = "Ordo, a sales CRM for one salesperson"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "pydantic>=2.9",
+    "sqlalchemy>=2.0.36",
+    "email-validator>=2.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/ordo"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

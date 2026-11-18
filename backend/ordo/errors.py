@@ -1,0 +1,69 @@
+"""One error shape for every response: {"error": {"code", "message", "fields"}}."""
+
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+log = logging.getLogger("ordo")
+
+CHECK_FIELDS = "Check the highlighted fields."
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, code: str, message: str, fields: dict[str, str] | None = None):
+        super().__init__(message)
+        self.status, self.code, self.message, self.fields = status, code, message, fields or {}
+
+
+def not_found(what: str) -> ApiError:
+    return ApiError(404, "not_found", f"This {what} doesn't exist. It may have been deleted.")
+
+
+def invalid(fields: dict[str, str]) -> ApiError:
+    return ApiError(422, "validation_error", CHECK_FIELDS, fields)
+
+
+def conflict(field: str, message: str) -> ApiError:
+    return ApiError(409, "conflict", message, {field: message})
+
+
+def read_only() -> ApiError:
+    return ApiError(403, "read_only", "Stage changes are recorded by Ordo and can't be changed.")
+
+
+def _body(code: str, message: str, fields: dict[str, str] | None = None) -> dict:
+    return {"error": {"code": code, "message": message, "fields": fields or {}}}
+
+
+def _field_message(err: dict) -> str:
+    if err.get("type") == "value_error":
+        return str(err["msg"]).removeprefix("Value error, ")
+    return "This value isn't valid"
+
+
+def install(app: FastAPI) -> None:
+    @app.exception_handler(ApiError)
+    async def api_error(_: Request, exc: ApiError):
+        return JSONResponse(_body(exc.code, exc.message, exc.fields), status_code=exc.status)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, exc: RequestValidationError):
+        fields: dict[str, str] = {}
+        for err in exc.errors():
+            loc = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path")]
+            fields.setdefault(loc[0] if loc else "body", _field_message(err))
+        return JSONResponse(_body("validation_error", CHECK_FIELDS, fields), status_code=422)
+
+    @app.exception_handler(HTTPException)
+    async def http_error(_: Request, exc: HTTPException):
+        if exc.status_code == 404:
+            return JSONResponse(_body("not_found", "Not found."), status_code=404)
+        return JSONResponse(_body("http_error", str(exc.detail)), status_code=exc.status_code)
+
+    @app.exception_handler(Exception)
+    async def server_error(_: Request, exc: Exception):
+        log.exception("Unexpected error", exc_info=exc)
+        return JSONResponse(_body("server_error", "Something went wrong on the server."), status_code=500)

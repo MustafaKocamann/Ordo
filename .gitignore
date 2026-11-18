@@ -21,8 +21,19 @@ env/
 .env.*
 !.env.example
 
+# Node
+node_modules/
+frontend/dist/
+
+# Test output
+test-results/
+playwright-report/
+
 # Databases and local data
+data/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 
 # Playwright MCP session logs and snapshots

@@ -32,31 +32,44 @@ In: everything in the intent. Out: everything the intent lists under "Not in the
 
 ```
 package.json          npm workspaces root ("frontend"), all commands
-scripts/dev.mjs       one-command start (no dependencies of its own)
+scripts/dev.mjs       one-command start: installs packages on a fresh clone, then starts both
 pyproject.toml        Python project "ordo" (rename from "sales-tracker")
 uv.lock
+shared/cases.json     validation and rounding cases that both test suites check
 backend/
   ordo/
-    main.py           FastAPI app factory, routers, error handlers
-    config.py         settings from env (DB path, "today" override)
-    db.py             engine, PRAGMAs, SQLAlchemy Core tables, create_all
-    stages.py         stage list, order, default probabilities (single source)
-    rules.py          validation and consistency rules
-    services/         one module per record + dashboard + delete impact
-    routers/          one module per resource
+    main.py           app factory: routers, error handler, first-start check
+    settings.py       settings from env (DB path, "today", test guard)
+    errors.py         ApiError and the error shape
+    db.py             engine, SQLite setup, metadata, first start, reset
     seed.py           sample data and the reset command
-  tests/              pytest
+    crm/              the sales CRM, Ordo's first business area
+      tables.py       every CRM table (SQLAlchemy Core)
+      organizations.py, contacts.py, deals.py, activities.py, dashboard.py
+                      each holds that area's models, rules, queries and routes
+  tests/              pytest, one file per module
 frontend/
   src/
-    app/              router, layout, providers, error boundary
-    api/              typed client, query keys, TanStack Query hooks
-    components/       shared UI (table, dialog, form fields, badges, empty states)
-    features/         dashboard, organizations, contacts, deals, pipeline, activities
-    lib/              formatting (money, dates), schemas (Zod), stages
-    styles/           Tailwind entry, tokens
+    main.tsx          entry, providers, routes
+    api.ts            fetch wrapper and ApiError
+    format.ts         money and date formatting
+    styles.css        Tailwind, brand tokens, focus ring
+    ui/               pieces two or more areas use: layout, table, form dialog, fields, badges, states
+    crm/              organizations/, contacts/, deals/, activities/, pipeline/, dashboard/
+                      each holds its pages, its form and an api.ts (types, queries, Zod schema)
 e2e/                  Playwright tests
-data/                 ordo.db lives here (git-ignored by *.db)
+data/                 ordo.db and its backups (git-ignored)
 ```
+
+**How the code is organised**, so it stays simple now and has room to grow:
+
+- **Grouped by business area, not by technical layer.** Everything about deals lives in `crm/deals.py` on the backend and `crm/deals/` on the frontend: its models, rules, queries, routes, screens and form.
+- **No service, repository or helper layers.** A route runs its queries directly. A function moves to a shared place only when a second area needs it.
+- **Files are split when they become hard to read** (roughly 400 lines), not in advance.
+- **Code that belongs to no area stays at the top level:** `settings`, `db` and `errors` on the backend; `api`, `format` and `ui` on the frontend.
+- **Growth:**
+  - A new business area, such as inventory or invoicing for the ERP, is a new folder next to `crm/` on both sides. It brings its own tables, routes and screens, plus a sidebar entry. Nothing in `crm/` has to move.
+  - Moving to Supabase later changes `db.py` and `settings.py`. The queries are SQLAlchemy Core, so they carry over to Postgres. SQLite-only details (PRAGMAs, `BEGIN IMMEDIATE`) are kept in `db.py`.
 
 The placeholder `main.py` at the root goes. `README.md` is the course's guide and stays as it is.
 
@@ -93,13 +106,18 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 
 - `scripts/dev.mjs` uses only Node's built-ins. It installs packages with `npm install` if `node_modules` is missing. It then starts `uv run uvicorn ordo.main:app --port 8000` and `vite --open` with `concurrently`. `uv run` installs the Python packages itself.
 - In dev, Vite proxies `/api` to the backend, so the browser only talks to one address.
-- If a port is taken, the script stops with a plain message that says which port it was.
+- If a port is taken, startup stops with a message naming the port. Uvicorn does this itself, and Vite does too with `strictPort`, so `dev.mjs` doesn't check ports.
 
 ### Data storage
 
 - SQLite file at `data/ordo.db`. The path can be changed with `ORDO_DB_PATH`; the tests use this.
 - Every connection sets `PRAGMA foreign_keys = ON`. The PRAGMA `journal_mode = WAL` is also set, so reseeding and reading at the same time don't block each other.
-- On startup, if the file is missing or has no tables, the backend creates the schema and fills it with the sample data. Otherwise it leaves the data alone.
+- **First start.** A first start counts as done only when an `ordo_meta` row saying so has been written.
+  - The schema, the sample data and that row are written in one transaction, so an interrupted first start leaves nothing behind.
+  - On every start, the backend checks for that row. If it's missing, the first start never finished. The backend then removes any half-made Ordo tables and runs the first start again.
+  - If the row is there, the data is left alone, even when every table is empty because the user deleted everything. In that case the empty states show.
+- **Reset.** `npm run seed` first copies the current database to `data/backups/ordo-YYYYMMDD-HHMMSS.db`, keeping the last five copies. It then replaces all data in one transaction, so an interrupted reset leaves the previous data as it was.
+- **Test guard.** Test runs set `ORDO_ENV=test`. With that set, the backend refuses to start or reset unless `ORDO_DB_PATH` points into the system temp folder at a file named `ordo-test-*.db`. Tests can never open `data/ordo.db`.
 - There are no migrations in the MVP (`metadata.create_all`). A migration tool comes with the move to Supabase.
 - "Today" is the local date of the machine. `ORDO_TODAY=YYYY-MM-DD` overrides it for tests. Every rule that mentions today goes through one function.
 
@@ -174,7 +192,7 @@ Indexes: `contacts.organization_id`, `deals.organization_id`, `deals.contact_id`
 | Won | 5 | 100% | no |
 | Lost | 6 | 0% | no |
 
-`backend/ordo/stages.py` is the single source. `GET /api/stages` serves it to the frontend, so the two can't drift.
+The stage list lives in `backend/ordo/crm/deals.py`, the single source. `GET /api/stages` serves it to the frontend, so the two can't drift.
 
 ### Changing a deal's stage
 
@@ -184,6 +202,18 @@ This applies to every way a deal can change stage: dragging, the deal form and t
 2. If the new stage is Won or Lost and the close date wasn't changed in the same save, the close date becomes today. The form shows this as it happens.
 3. A `stage_change` activity is written in the same transaction, with the deal's ID, `from_stage`, `to_stage` and `happened_at` = now. It is linked to the deal only.
 4. The deal goes to the top of its new column, unless the move gave it an exact place.
+
+### Money and rounding
+
+Money is stored and calculated as whole cents (integers). Floating-point numbers are never used for money, on either side.
+
+- **Expected revenue of one deal** = value × probability ÷ 100. The result is rounded to a whole cent, with halves rounded up, using integer arithmetic only: `(value_cents × probability + 50) // 100`. Examples:
+  - $123.45 at 10% is 1,234.5 cents, which becomes **1,235 cents ($12.35)**.
+  - $100.05 at 30% is 3,001.5 cents, which becomes **3,002 cents ($30.02)**.
+  - $1,234.50 at 30% is exactly 37,035 cents ($370.35), so nothing is rounded.
+- **Totals** (a pipeline column, the board, the dashboard) are the sum of the deals' already-rounded cents. A column's total is never rounded again, so the column totals add up exactly to the board total.
+- **On screen**, figures show whole dollars, rounded from cents with halves rounded up: `(cents + 50) // 100`. So $301.50 shows as $302, and $301.49 as $301. Each figure is rounded once for display only; nothing displayed is used for further sums. A column's shown total can therefore differ by up to $1 from the sum of its shown cards. The stored cents always agree.
+- **Which code does it:** one function on each side, `expected_cents()` in the backend and `expectedCents()` in the frontend. The display rounding is one formatter. Python's built-in `round()` rounds halves to the nearest even number (`round(0.5) == 0`), so it is never used for money. The frontend formatter passes `roundingMode: "halfExpand"` explicitly, which rounds halves up for amounts of zero or more.
 
 ### Late deals
 
@@ -280,7 +310,7 @@ JSON under `/api`. Lists return everything, because the volume is at most about 
 | `PATCH /api/activities/{id}/follow-up` | `{done: bool}` |
 | `GET /api/dashboard?period=last_12_months\|last_6_months\|calendar_year` | Every figure on the dashboard, computed on the server |
 
-Money goes over the wire as integer cents (`value_cents`). Dates are `YYYY-MM-DD`, and datetimes are local ISO without a zone.
+Money goes over the wire as integer cents (`value_cents`, `expected_cents`), already rounded as in [Money and rounding](#money-and-rounding). Dates are `YYYY-MM-DD`, and datetimes are local ISO without a zone.
 
 **Errors** always have the same shape. FastAPI's default 422 body is replaced by a handler:
 
@@ -412,6 +442,11 @@ The period selector (Last 12 months, Last 6 months, This year) is a segmented co
 - **Recent activity:** the last 10 entries by `happened_at`, including stage changes, each linking to its record.
 
 Which chart variant, layout and decoration to use beyond this is the designer's call (intent). The first look is the priority.
+
+**Chosen layout:** draft A, Ledger (`design/dashboard/draft-a-ledger.html`).
+- The revenue chart runs full width at the top.
+- Below it is a row of four figure panels: win rate, open pipeline with its stage bar, expected revenue, and overdue follow-ups.
+- Then the funnel sits beside the won-and-lost chart, and follow-ups sit beside recent activity.
 
 ### Empty states
 

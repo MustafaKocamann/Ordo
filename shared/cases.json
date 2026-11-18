@@ -1,0 +1,88 @@
+{
+  "about": "Cases both test suites check, so the backend and frontend can't drift. 'form' is what the form sends to its Zod schema; 'api' is what the API receives. A case with only one of them applies only to that side. 'message' null means the value is accepted.",
+  "rounding": [
+    { "value_cents": 12345, "probability": 10, "expected_cents": 1235, "why": "1,234.5 cents rounds half up" },
+    { "value_cents": 10005, "probability": 30, "expected_cents": 3002, "why": "3,001.5 cents rounds half up" },
+    { "value_cents": 123450, "probability": 30, "expected_cents": 37035, "why": "exact, nothing to round" },
+    { "value_cents": 5, "probability": 10, "expected_cents": 1, "why": "half a cent becomes one" },
+    { "value_cents": 4, "probability": 10, "expected_cents": 0, "why": "0.4 of a cent rounds down" },
+    { "value_cents": 15, "probability": 10, "expected_cents": 2, "why": "1.5 rounds up, not to even" },
+    { "value_cents": 25, "probability": 10, "expected_cents": 3, "why": "2.5 rounds up, not to even" },
+    { "value_cents": 0, "probability": 80, "expected_cents": 0, "why": "nothing" },
+    { "value_cents": 2500000, "probability": 0, "expected_cents": 0, "why": "lost" },
+    { "value_cents": 2500000, "probability": 100, "expected_cents": 2500000, "why": "won" },
+    { "value_cents": 999999999999, "probability": 33, "expected_cents": 330000000000, "why": "large values stay exact" }
+  ],
+  "display": [
+    { "cents": 30150, "text": "$302" },
+    { "cents": 30149, "text": "$301" },
+    { "cents": 1250000, "text": "$12,500" },
+    { "cents": 0, "text": "$0" },
+    { "cents": 50, "text": "$1" },
+    { "cents": 49, "text": "$0" },
+    { "cents": 199740000, "text": "$1,997,400" }
+  ],
+  "bases": {
+    "organization": {
+      "form": { "name": "Acme Supply", "website": "", "industry": "", "notes": "" },
+      "api": { "name": "Acme Supply" }
+    },
+    "contact": {
+      "form": { "name": "Dana Reyes", "email": "", "phone": "", "job_title": "", "organization_id": null, "status": "lead" },
+      "api": { "name": "Dana Reyes" }
+    },
+    "deal": {
+      "form": { "name": "Bulk order", "organization_id": 1, "contact_id": null, "stage": "new", "value": "1200", "probability": "10", "close_date": "2026-12-01" },
+      "api": { "name": "Bulk order", "organization_id": "$org", "stage": "new", "value_cents": 120000, "probability": 10, "close_date": "2026-12-01" }
+    },
+    "activity": {
+      "form": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-18T09:00", "contact_id": null, "deal_id": "$deal", "follow_up_date": "", "follow_up_done": false },
+      "api": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-18T09:00", "deal_id": "$deal" }
+    }
+  },
+  "rules": [
+    { "schema": "organization", "field": "name", "form": "   ", "api": "   ", "message": "Enter a name" },
+    { "schema": "organization", "field": "name", "form": "Northgate Supply", "api": "Northgate Supply", "message": null },
+    { "schema": "organization", "field": "website", "form": "example.com", "api": "example.com", "message": null },
+    { "schema": "organization", "field": "website", "form": "https://www.example.com/about", "api": "https://www.example.com/about", "message": null },
+    { "schema": "organization", "field": "website", "form": "not a site", "api": "not a site", "message": "Enter a valid web address, like example.com" },
+    { "schema": "organization", "field": "website", "form": "ftp://files.example.com", "api": "ftp://files.example.com", "message": "Enter a valid web address, like example.com" },
+    { "schema": "organization", "field": "website", "form": "localhost", "api": "localhost", "message": "Enter a valid web address, like example.com" },
+
+    { "schema": "contact", "field": "name", "form": "", "api": "", "message": "Enter a name" },
+    { "schema": "contact", "field": "email", "form": "dana@", "api": "dana@", "message": "Enter a valid email address" },
+    { "schema": "contact", "field": "email", "form": "dana reyes@example.com", "api": "dana reyes@example.com", "message": "Enter a valid email address" },
+    { "schema": "contact", "field": "email", "form": "dana@harborpoint.example", "api": "dana@harborpoint.example", "message": null },
+    { "schema": "contact", "field": "phone", "form": "call me", "api": "call me", "message": "Use only digits, spaces and + - ( )" },
+    { "schema": "contact", "field": "phone", "form": "( - )", "api": "( - )", "message": "Use only digits, spaces and + - ( )" },
+    { "schema": "contact", "field": "phone", "form": "+1 (555) 010-2030", "api": "+1 (555) 010-2030", "message": null },
+    { "schema": "contact", "field": "status", "api": "vip", "message": "Choose a status" },
+    { "schema": "contact", "field": "status", "form": "customer", "api": "customer", "message": null },
+
+    { "schema": "deal", "field": "name", "form": " ", "api": " ", "message": "Enter a name" },
+    { "schema": "deal", "field": "organization_id", "form": null, "api": null, "message": "Choose an organization" },
+    { "schema": "deal", "field": "stage", "api": "closed", "message": "Choose a stage" },
+    { "schema": "deal", "field": "value", "api_field": "value_cents", "form": "", "message": "Enter a value" },
+    { "schema": "deal", "field": "value", "api_field": "value_cents", "form": "12.345", "message": "Enter an amount of $0 or more" },
+    { "schema": "deal", "field": "value", "api_field": "value_cents", "form": "-5", "api": -500, "message": "Enter an amount of $0 or more" },
+    { "schema": "deal", "field": "value", "api_field": "value_cents", "form": "lots", "api": 12.5, "message": "Enter an amount of $0 or more" },
+    { "schema": "deal", "field": "value", "api_field": "value_cents", "form": "1,250.50", "api": 125050, "message": null },
+    { "schema": "deal", "field": "value", "api_field": "value_cents", "form": "0", "api": 0, "message": null },
+    { "schema": "deal", "field": "probability", "form": "101", "api": 101, "message": "Enter a whole number from 0 to 100" },
+    { "schema": "deal", "field": "probability", "form": "50.5", "api": 50.5, "message": "Enter a whole number from 0 to 100" },
+    { "schema": "deal", "field": "probability", "form": "-1", "api": -1, "message": "Enter a whole number from 0 to 100" },
+    { "schema": "deal", "field": "probability", "form": "", "message": "Enter a probability" },
+    { "schema": "deal", "field": "probability", "form": "0", "api": 0, "message": null },
+    { "schema": "deal", "field": "close_date", "form": "", "api": "", "message": "Choose a close date" },
+    { "schema": "deal", "field": "close_date", "form": "2026-02-30", "api": "2026-02-30", "message": "Choose a close date" },
+
+    { "schema": "activity", "field": "description", "form": "  ", "api": "  ", "message": "Enter a description" },
+    { "schema": "activity", "field": "kind", "api": "stage_change", "message": "Choose a type" },
+    { "schema": "activity", "field": "kind", "form": "call", "api": "call", "message": null },
+    { "schema": "activity", "field": "happened_at", "form": "", "api": "", "message": "Enter when it happened" },
+    { "schema": "activity", "field": "happened_at", "form": "2027-01-05T10:00", "api": "2027-01-05T10:00", "message": "This can't be in the future. Use a follow-up date for things still to do" },
+    { "schema": "activity", "field": "deal_id", "form": null, "api": null, "message": "Link this to a contact or a deal" },
+    { "schema": "activity", "field": "follow_up_done", "form": true, "api": true, "message": "Add a follow-up date first" },
+    { "schema": "activity", "field": "follow_up_date", "form": "2026-13-01", "api": "2026-13-01", "message": "Choose a valid date" }
+  ]
+}

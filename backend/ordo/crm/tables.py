@@ -1,0 +1,70 @@
+"""Every CRM table, in one place."""
+
+from sqlalchemy import Column, ForeignKey, Index, Integer, String, Table, Text
+
+from ordo.db import metadata
+
+
+def _stamps():
+    return [Column("created_at", String, nullable=False), Column("updated_at", String, nullable=False)]
+
+
+organizations = Table(
+    "organizations",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("name_key", String, nullable=False, unique=True),
+    Column("website", String),
+    Column("industry", String),
+    Column("notes", Text),
+    *_stamps(),
+)
+
+contacts = Table(
+    "contacts",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("email", String),
+    Column("email_key", String, unique=True),
+    Column("phone", String),
+    Column("job_title", String),
+    Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
+    Column("status", String, nullable=False, default="lead"),
+    *_stamps(),
+)
+
+deals = Table(
+    "deals",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
+    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), index=True),
+    Column("stage", String, nullable=False),
+    Column("value_cents", Integer, nullable=False),
+    Column("probability", Integer, nullable=False),
+    Column("close_date", String, nullable=False),
+    Column("position", Integer, nullable=False),
+    *_stamps(),
+    Index("ix_deals_stage_position", "stage", "position"),
+)
+
+activities = Table(
+    "activities",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("kind", String, nullable=False),
+    Column("description", Text, nullable=False),
+    Column("happened_at", String, nullable=False, index=True),
+    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), index=True),
+    Column("deal_id", Integer, ForeignKey("deals.id", ondelete="SET NULL"), index=True),
+    Column("contact_deleted", Integer, nullable=False, default=0),
+    Column("deal_deleted", Integer, nullable=False, default=0),
+    Column("from_stage", String),
+    Column("to_stage", String),
+    Column("follow_up_date", String, index=True),
+    Column("follow_up_done", Integer, nullable=False, default=0),
+    *_stamps(),
+)
