@@ -476,7 +476,7 @@ The contrast figures are approximate. Check each pair with a contrast tool durin
 - **Borders to avoid (brand):** no border on one edge of a panel, and no line across the top of the page. Late deals stand out with a badge and coloured date, not a stripe.
 - **Gradients:** at most one subtle fill, under the revenue line.
 - **Spacing:** a 4px scale. Tables have comfortable 48px rows.
-- **Focus:** a visible 2px `cerulean-strong` ring on every interactive element.
+- **Focus:** a visible 2px `cerulean-strong` ring on every interactive element (see [Keyboard and focus](#keyboard-and-focus)).
 
 ### Wording
 
@@ -484,12 +484,59 @@ The contrast figures are approximate. Check each pair with a contrast tool durin
 - Money always shows its currency: `$12,500`, and `$1.2M` on chart axes.
 - Dates read "18 Nov 2026" in tables and "3 days ago" in timelines.
 
-### Accessibility
+### Keyboard and focus
 
-- Everything works by keyboard, including pipeline dragging.
-- Dialogs trap focus and return it when they close.
+Every control can be reached and used with the keyboard alone, and the focused control is always plainly visible.
+
+**Focus:**
+
+- **The ring:** every interactive element shows the 2px `cerulean-strong` ring with a 2px offset when focused from the keyboard (`:focus-visible`). It must reach at least 3:1 contrast against both the page background and white panels.
+- **Never hidden:** focus styles are never removed without a replacement. The ring is never clipped by a scrolling container or hidden behind a sticky header.
+- **Hover:** anything that appears on hover, such as row actions, also appears on focus.
+
+**Tab order:**
+
+- The order follows the visual order, top to bottom and left to right. No positive `tabindex` is used.
+- The first stop is a "Skip to content" link, visible when focused.
+- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page.
+- The only place focus is trapped is an open dialog. Nowhere else can it get stuck.
+
+**How each control works:**
+
+| Control | Keys |
+| --- | --- |
+| Links, buttons, sort headings | Tab to reach; Enter (and Space for buttons) to use |
+| Table rows | The record's name is a link: Enter opens it. The "⋯" button opens the row menu. |
+| Row menu, selects, comboboxes | Arrow keys to move, Enter to choose, Esc to close, typing to filter (comboboxes) |
+| Segmented controls (status filter, period, activity type) | One tab stop as a radio group; arrow keys to change |
+| Checkboxes (follow-up done) | Space |
+| Date fields | Can be typed as well as picked |
+| Dialogs | Focus goes to the first field on open, Tab stays inside, Esc closes (going through the unsaved-changes check), and focus goes back to the button that opened it |
+| Pipeline cards | Tab to a card; Enter opens the deal; Space lifts it; arrow keys move it within and across columns; Space drops it; Esc cancels and puts it back. A live region announces each step ("Moved to Proposal, position 2 of 5"). |
+| Column "+" buttons | Tab and Enter, like any button |
+| Toasts | Don't take focus; any button in them is reachable |
+
+**After an action:**
+
+- After a delete, focus goes to the next row, or to the search box if the table is now empty.
+- After saving, focus goes back to the button that opened the form.
+
+**Other accessibility:**
+
 - Icons without text have labels.
-- Charts have a text summary for screen readers.
+- Charts aren't tab stops. Their figures are available as visually hidden text (a short summary and a table), so nothing a chart shows is mouse-only.
+
+### Browser console
+
+The browser console stays free of errors on every screen and in every flow. This is checked in the dev build the user actually runs.
+
+- **What counts as an error:**
+  - `console.error` calls, including React's own warnings, such as a missing `key` or an update on an unmounted component.
+  - Uncaught exceptions and unhandled promise rejections.
+  - Failed requests for the app's own files.
+- **Expected API failures:** the frontend handles these (404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors.
+- **The one exception:** the "backend can't be reached" state. There, the browser itself reports the failed network requests. Ordo's code still logs nothing.
+- **Warnings:** `console.warn` output is fixed before the MVP is called done, but doesn't fail a test.
 
 ## Sample data
 
@@ -536,15 +583,22 @@ The sample data has no orphaned activities. They only appear after deletes.
    - Dashboard figures change after a deal is won; the period switch works.
    - Form errors appear and unsaved changes are guarded.
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
-   - The console has no errors on any screen.
+   - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
+   - **Keyboard only:** without the mouse, a test does each of these:
+     - Tabs through every screen and checks that each focused element shows the focus ring, by checking its computed outline.
+     - Creates a deal through its form.
+     - Moves a pipeline card to another column and within a column.
+     - Logs an activity and marks its follow-up done.
+     - Deletes a record through the confirm dialog.
+     - Checks where focus lands after each step.
 
-Criterion 9 (use it end to end by hand, checking every screen by eye) is a manual pass done before the MVP is called done. It's recorded in `docs/STATUS.md` with the date and anything found.
+Criterion 9 (use it end to end by hand, checking every screen by eye) is a manual pass done before the MVP is called done. It includes one full pass with the console open and one using only the keyboard. It's recorded in `docs/STATUS.md` with the date and anything found.
 
 ## Build order
 
 Each step ends with its tests passing and `docs/STATUS.md` updated.
 
-1. **Skeleton:** root `package.json`, workspaces, `dev.mjs`, FastAPI app with health check, Vite app with layout and routing, fonts, tokens, test runners wired into `npm test`.
+1. **Skeleton:** root `package.json`, workspaces, `dev.mjs`, FastAPI app with health check, Vite app with layout and routing, fonts, tokens, the focus ring and skip link, test runners wired into `npm test`, and the Playwright console-error fixture, so both rules hold from the first screen.
 2. **Data:** schema, stages, rules, error handling, seed and `npm run seed`.
 3. **Organizations and contacts:** API, shared table, forms with validation and unsaved-changes guard, record pages, delete with impact.
 4. **Deals and activities:** API with stage-change rules, deals table and page, timeline, activity form, follow-ups.
