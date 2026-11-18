@@ -4,6 +4,7 @@ import {
   ago,
   centsToInput,
   dateLabel,
+  fold,
   followUpState,
   lateLabel,
   longDate,
@@ -109,5 +110,13 @@ describe("dates", () => {
     expect(followUpState("2026-12-02", false, "2026-11-18")).toBe("upcoming");
     expect(followUpState("2026-12-03", false, "2026-11-18")).toBe("later");
     expect(followUpState("2026-11-01", true, "2026-11-18")).toBe("done");
+  });
+});
+
+describe("fold", () => {
+  it("matches I, İ, ı and i, and lowercases the rest", () => {
+    expect(fold("İstanbul")).toBe("istanbul");
+    expect(fold("IŞIK")).toBe("işik");
+    expect(fold("Invoice")).toBe("invoice");
   });
 });

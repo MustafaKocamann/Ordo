@@ -5,13 +5,24 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type SortingFn,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, MoreHorizontal, Search, X, type LucideIcon } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { fold } from "../format";
+import { lang } from "../i18n";
 import { EmptyState } from "./states";
+
+const collator = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
+/** Numbers by size; everything else in the alphabet's order (Ç after C, Ş after S), not by character code. */
+const byAlphabet: SortingFn<unknown> = (a, b, id) => {
+  const x = a.getValue(id);
+  const y = b.getValue(id);
+  return typeof x === "number" && typeof y === "number" ? x - y : collator.compare(String(x ?? ""), String(y ?? ""));
+};
 
 export type TableColumn<T> = ColumnDef<T, unknown> & {
   meta?: { numeric?: boolean; width?: string };
@@ -87,7 +98,9 @@ export function DataTable<T extends { id: number; name: string }>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    globalFilterFn: "includesString",
+    globalFilterFn: (row, columnId, query: string) => fold(String(row.getValue(columnId) ?? "")).includes(fold(query.trim())),
+    sortingFns: { text: byAlphabet },
+    defaultColumn: { sortingFn: byAlphabet as SortingFn<T> },
     getColumnCanGlobalFilter: (column) => column.columnDef.enableGlobalFilter !== false,
     sortDescFirst: false,
   });

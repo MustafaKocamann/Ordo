@@ -157,3 +157,8 @@ export function nowInput(): string {
   const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   return `${today()}T${hm}`;
 }
+
+/** Text folded for search: lower case, with I, İ, ı and i all read as i, in either language. */
+export function fold(s: string): string {
+  return s.toLocaleLowerCase("tr").replace(/ı/g, "i");
+}

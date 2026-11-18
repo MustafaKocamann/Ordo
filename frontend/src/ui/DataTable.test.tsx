@@ -82,6 +82,20 @@ describe("DataTable", () => {
     expect(screen.getByTestId("url")).toHaveTextContent("sort=value&dir=desc");
   });
 
+  it("search finds Turkish capitals with plain letters", async () => {
+    const user = setup("/", [...rows, { id: 4, name: "İstanbul Lojistik", city: "IŞIK", value: 50 }]);
+    await user.type(screen.getByRole("searchbox"), "istanbul");
+    expect(names()).toEqual(["İstanbul Lojistik"]);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "işik");
+    expect(names()).toEqual(["İstanbul Lojistik"]);
+  });
+
+  it("sorts Turkish names in alphabet order", () => {
+    setup("/", ["Zeta", "Çelik", "Avcı", "Öztürk"].map((name, i) => ({ id: i + 1, name, city: "", value: i })));
+    expect(names()).toEqual(["Avcı", "Çelik", "Öztürk", "Zeta"]);
+  });
+
   it("restores search and sort from the URL", () => {
     setup("/?q=leeds&sort=name&dir=desc");
     expect(screen.getByRole("searchbox")).toHaveValue("leeds");
