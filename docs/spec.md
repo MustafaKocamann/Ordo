@@ -520,7 +520,15 @@ The contrast figures are approximate. Check each pair with a contrast tool durin
 ### Wording
 
 - Plain business English, with short labels and no exclamation marks.
-- The page tells the browser not to translate it (`translate="no"`). Chrome's translator swaps the text for its own, which makes React crash on the next change and leaves updated figures stale. A Turkish interface, if wanted, is its own piece of work.
+- The page tells the browser not to translate it (`translate="no"`). Chrome's translator swaps the text for its own, which makes React crash on the next change and leaves updated figures stale. Ordo has its own Turkish instead.
+
+### Languages
+
+- Ordo speaks English and Turkish. A Turkish browser opens it in Turkish; any other in English. The **Language / Dil** switch at the bottom of the sidebar changes it, the choice is kept in this browser, and the page reloads in the new language.
+- The English text is the key to its Turkish translation (`frontend/src/locales/tr.json`). English stays exactly as written in this spec. The server's messages are English and are translated where they're shown.
+- Turkish is plain business Turkish: short labels, the polite form for instructions ("Bir ad girin"), no exclamation marks. The words for each thing are in the glossary in [plan-turkish.md](plan-turkish.md).
+- Money stays in US dollars, written the Turkish way in Turkish: `$12.500`, `18 Kas 2026`, `%69`.
+- Data is shown as typed. The sample data is in English.
 - Money always shows its currency: `$12,500`, and `$1.2M` on chart axes.
 - Dates read "18 Nov 2026" in tables and "3 days ago" in timelines.
 

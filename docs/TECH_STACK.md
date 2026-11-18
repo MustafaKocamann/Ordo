@@ -36,6 +36,7 @@ Exception: where a newer major is out but untried here, stay on the major shown 
 | Icons | `lucide-react` | latest |
 | Toasts | `sonner` | 2 |
 | Dates | `date-fns` | 4 |
+| Interface languages (English, Turkish) | `i18next` | 27 |
 | Fonts, bundled | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` | 5 |
 
 ### Backend (`pyproject.toml`)

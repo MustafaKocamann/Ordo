@@ -5,6 +5,8 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { api, type Health } from "../api";
 import { setToday } from "../format";
+import { lang, setLanguage, t, type Lang } from "../i18n";
+import { Segmented } from "./fields";
 import { ErrorBoundary, Loading, Unreachable } from "./states";
 
 const SECTIONS = [
@@ -58,7 +60,7 @@ export function AppLayout() {
   return (
     <div className="grid grid-cols-[232px_minmax(0,1fr)] min-h-screen">
       <a href="#main" className="sr-only-focusable absolute left-4 top-2 z-50 panel !py-2 !px-3 text-sm font-medium">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <aside className="sticky top-0 h-screen flex flex-col gap-7 px-4 py-6">
         <div className="flex items-center gap-2.5 px-2.5 text-[22px] font-bold tracking-tight">
@@ -69,7 +71,7 @@ export function AppLayout() {
           </span>
           Ordo
         </div>
-        <nav aria-label="Sections" className="flex flex-col gap-0.5">
+        <nav aria-label={t("Sections")} className="flex flex-col gap-0.5">
           {SECTIONS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -82,13 +84,25 @@ export function AppLayout() {
               }
             >
               <Icon size={18} aria-hidden="true" />
-              {label}
+              {t(label)}
             </NavLink>
           ))}
         </nav>
-        <p className="mt-auto rounded-xl bg-white/60 p-3 text-xs text-ink-muted">
-          Sample data. Reset it any time with <span className="num">npm run seed</span>.
-        </p>
+        <div className="mt-auto flex flex-col gap-3">
+          <div className="px-1">
+            <p className="mb-1.5 text-xs font-medium text-ink-muted">{t("Language")}</p>
+            <Segmented<Lang>
+              label={t("Language")}
+              options={[
+                { value: "en", label: "English" },
+                { value: "tr", label: "Türkçe" },
+              ]}
+              value={lang}
+              onChange={(next) => next !== lang && setLanguage(next)}
+            />
+          </div>
+          <SampleNote />
+        </div>
       </aside>
       <main id="main" tabIndex={-1} className={`min-w-0 pt-7 pr-8 pb-10 pl-2 focus:outline-none ${wide ? "h-screen flex flex-col" : ""}`}>
         {health.isError ? (
@@ -105,6 +119,18 @@ export function AppLayout() {
       </main>
       <Toaster position="bottom-right" toastOptions={{ className: "!font-sans" }} />
     </div>
+  );
+}
+
+/** The sample-data note, with the command kept in the code font in either language. */
+function SampleNote() {
+  const [before, after] = t("Sample data. Reset it any time with {{command}}.", { command: "" }).split("");
+  return (
+    <p className="rounded-xl bg-white/60 p-3 text-xs text-ink-muted">
+      {before}
+      <span className="num">npm run seed</span>
+      {after}
+    </p>
   );
 }
 
