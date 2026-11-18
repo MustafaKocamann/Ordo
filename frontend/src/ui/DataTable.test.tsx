@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Users } from "lucide-react";
 import { MemoryRouter, useLocation } from "react-router";
@@ -66,6 +66,18 @@ describe("DataTable", () => {
     expect(screen.getByRole("columnheader", { name: /Name/ })).not.toHaveAttribute("aria-sort");
     await user.click(screen.getByRole("button", { name: "Value" }));
     expect(names()).toEqual(["Northgate Supply", "Corbel Packaging", "Alder & Finch"]);
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByTestId("url")).toHaveTextContent("sort=value&dir=desc");
+  });
+
+  it("two clicks before the page redraws still sort descending", () => {
+    setup();
+    const value = screen.getByRole("button", { name: "Value" });
+    // One act around both clicks: React draws once, after the second click.
+    act(() => {
+      fireEvent.click(value);
+      fireEvent.click(value);
+    });
     expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "descending");
     expect(screen.getByTestId("url")).toHaveTextContent("sort=value&dir=desc");
   });

@@ -10,6 +10,15 @@ test("the app opens on the dashboard", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
 });
 
+// Chrome's translator swaps the page's text for its own elements. React then crashes when it
+// adds or removes something next to that text (ticking a follow-up showed "Something went
+// wrong on this page."), and text it updates stays stale on screen. So Ordo opts out.
+test("the page tells the browser not to translate it", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("translate", "no");
+  await expect(page.locator('meta[name="google"]')).toHaveAttribute("content", "notranslate");
+});
+
 test("sample data is on every list screen", async ({ page }) => {
   await page.goto("/organizations");
   await expect(page.getByRole("link", { name: "Northgate Supply" })).toBeVisible();

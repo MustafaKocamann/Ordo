@@ -59,19 +59,25 @@ export function DataTable<T extends { id: number; name: string }>({
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const pendingFocus = useRef<number | null>(null);
 
-  const update = (changes: Record<string, string | null>) => {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        for (const [k, v] of Object.entries(changes)) {
-          if (v === null || v === "") next.delete(k);
-          else next.set(k, v);
-        }
-        return next;
-      },
-      { replace: true },
-    );
+  // React Router hands setParams the address of the last render, so two quick clicks would both
+  // read the same one. Each change starts from the address the previous change asked for instead.
+  const latest = useRef(params);
+  const seen = useRef(params);
+  if (seen.current !== params) seen.current = latest.current = params;
+  const change = (edit: (next: URLSearchParams) => void) => {
+    const next = new URLSearchParams(latest.current);
+    edit(next);
+    latest.current = next;
+    setParams(next, { replace: true });
   };
+
+  const update = (changes: Record<string, string | null>) =>
+    change((next) => {
+      for (const [k, v] of Object.entries(changes)) {
+        if (v === null || v === "") next.delete(k);
+        else next.set(k, v);
+      }
+    });
 
   const table = useReactTable({
     data: rows,
@@ -104,19 +110,13 @@ export function DataTable<T extends { id: number; name: string }>({
     return () => window.clearInterval(timer);
   }, [rows]);
 
-  // Worked out from the latest address, so quick clicks never read a stale sort.
   const toggleSort = (id: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        const currentId = prev.get("sort") ?? defaultSort.id;
-        const currentDesc = prev.has("dir") ? prev.get("dir") === "desc" : !!defaultSort.desc;
-        next.set("sort", id);
-        next.set("dir", id === currentId && !currentDesc ? "desc" : "asc");
-        return next;
-      },
-      { replace: true },
-    );
+    change((next) => {
+      const currentId = next.get("sort") ?? defaultSort.id;
+      const currentDesc = next.has("dir") ? next.get("dir") === "desc" : !!defaultSort.desc;
+      next.set("sort", id);
+      next.set("dir", id === currentId && !currentDesc ? "desc" : "asc");
+    });
 
   return (
     <section className="panel !p-0">

@@ -520,6 +520,7 @@ The contrast figures are approximate. Check each pair with a contrast tool durin
 ### Wording
 
 - Plain business English, with short labels and no exclamation marks.
+- The page tells the browser not to translate it (`translate="no"`). Chrome's translator swaps the text for its own, which makes React crash on the next change and leaves updated figures stale. A Turkish interface, if wanted, is its own piece of work.
 - Money always shows its currency: `$12,500`, and `$1.2M` on chart axes.
 - Dates read "18 Nov 2026" in tables and "3 days ago" in timelines.
 

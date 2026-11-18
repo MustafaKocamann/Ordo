@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from "lucide-react";
-import { forwardRef, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { forwardRef, useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 
 /** Label, control, and the message under it. The control gets the ids it needs through render props. */
 export function Field({
@@ -97,6 +97,7 @@ export const Combobox = forwardRef<
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const blurTimer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(blurTimer.current), []); // no state updates after it closes
 
   const items = useMemo(() => {
     const q = (text ?? "").trim().toLowerCase();
