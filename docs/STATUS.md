@@ -1,6 +1,6 @@
 18.11.2026
 
-The MVP is built: phases 0 to 8 of `docs/plan.md`, apart from the manual walk-through (criterion 9), which needs a person.
+The MVP is built: phases 0 to 8 of `docs/plan.md`, including the manual walk-through (criterion 9), which was finished on 18 Nov 2026.
 
 ## How to run it
 
@@ -80,10 +80,9 @@ Done by hand in Chrome, using the app as a salesperson would.
   - The search-and-pick field left a timer running after it closed. It sometimes failed a unit test after the test had finished. The timer is now cleared.
 - **Tests: all passing** (`npm test`, 18 Nov 2026): 128 backend, 109 frontend, 63 end to end.
 
-Criterion 9 needs one more check by hand: tick and untick follow-ups from the dashboard, a deal and a contact. Chrome should no longer offer to translate.
+**Checked again by hand, 18 Nov 2026:** follow-ups were ticked and unticked from the dashboard, a deal and a contact, with no problems. Criterion 9 is met.
 
 ## Next
 
-1. **Repeat the follow-up part of the walk-through** and record the date here.
-2. **Turkish interface (asked for on 18 Nov 2026):** put every screen's text in one place, with English and Turkish versions, and add a language choice. It needs its own plan before building: which texts change, how dates and money are written in Turkish, and the tests.
-3. **Spec concerns 3–10:** confirm or change them.
+1. **Turkish interface (asked for on 18 Nov 2026):** put every screen's text in one place, with English and Turkish versions, and add a language choice. It needs its own plan before building: which texts change, how dates and money are written in Turkish, and the tests.
+2. **Spec concerns 3–10:** confirm or change them.
