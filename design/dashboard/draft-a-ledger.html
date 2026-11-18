@@ -216,7 +216,7 @@
         <div class="panel-head">
           <div><h2>Sales funnel</h2><span class="panel-sub">Deals created in the last 12 months</span></div>
         </div>
-        <ol class="funnel" id="funnel"></ol>
+        <svg class="chart" id="funnel" data-h="400" role="img" aria-label="New $5,120,000 (74 deals), Qualified $4,214,000 (58), Proposal $3,486,000 (46), Negotiation $2,902,000 (37), Won $1,743,000 (27)"></svg>
       </div>
 
       <div class="panel span-6">
@@ -333,29 +333,39 @@ function barChart(svg) {
   });
 }
 
-function funnelList(ol) {
-  const max = funnel[0].value;
+// Funnel as stacked trapezoid bands: each band's top edge is as wide as the value
+// reaching that stage, and it tapers to the next stage's width.
+const bands = {
+  New:         { fill: "#CDD8DB", text: "#073B4C" },
+  Qualified:   { fill: "#0C6A8A", text: "#FFFFFF" },
+  Proposal:    { fill: "#FFC145", text: "#073B4C" },
+  Negotiation: { fill: "#F78C6B", text: "#073B4C" },
+  Won:         { fill: "#06D6A0", text: "#073B4C" },
+};
+function funnelShape(svg, right) {
+  const [W, H] = size(svg), n = funnel.length, gap = 10, bh = (H - 4 - gap * (n - 1)) / n;
+  const area = W - right - 28, cx = 2 + area / 2, max = funnel[0].value;
+  const width = v => Math.max(area * 0.2, area * v / max);
   funnel.forEach((f, i) => {
-    const li = document.createElement("li");
-    li.innerHTML = `<div class="f-row"><span class="f-name"><i class="dot" style="background:${f.color}"></i>${f.stage}</span>
-      <div><div class="f-bar"><span style="width:${(f.value / max * 100).toFixed(1)}%;background:${f.color}"></span></div>
-      <div class="f-figs"><b>${money(f.value)}</b><span>${f.count} deals</span></div></div></div>`;
-    ol.appendChild(li);
-    if (i < funnel.length - 1) {
-      const s = document.createElement("li");
-      s.className = "f-step";
-      s.innerHTML = `<svg class="i"><use href="#i-down"/></svg>${Math.round(funnel[i + 1].count / f.count * 100)}% moved on`;
-      ol.appendChild(s);
-    }
+    const c = bands[f.stage], top = 2 + i * (bh + gap), mid = top + bh / 2, wt = width(f.value);
+    const wb = i < n - 1 ? width(funnel[i + 1].value) : wt * 0.82;
+    el("polygon", { points: `${cx - wt / 2},${top} ${cx + wt / 2},${top} ${cx + wb / 2},${top + bh} ${cx - wb / 2},${top + bh}`,
+      fill: c.fill, stroke: c.fill, "stroke-width": 4, "stroke-linejoin": "round" }, svg);
+    el("text", { x: cx, y: mid + 5, "text-anchor": "middle", style: `font:600 14px 'Instrument Sans',sans-serif;fill:${c.text}` }, svg, f.stage);
+    const colX = W - right;
+    el("line", { x1: cx + (wt + wb) / 4 + 10, x2: colX - 10, y1: mid, y2: mid, stroke: "#CDD8DB", "stroke-dasharray": "2 4" }, svg);
+    el("text", { x: colX, y: mid - 2, style: "font:600 14px 'JetBrains Mono',monospace;fill:#073B4C;letter-spacing:-0.02em" }, svg, money(f.value));
+    const next = i < n - 1 ? ` · ${Math.round(funnel[i + 1].count / f.count * 100)}% moved on` : "";
+    el("text", { x: colX, y: mid + 15, style: "font:400 12px 'Instrument Sans',sans-serif;fill:#52707A" }, svg, `${f.count} deals${next}`);
   });
 }
 
 function draw() {
-  for (const id of ["line", "bars"]) document.getElementById(id).replaceChildren();
+  for (const id of ["line", "funnel", "bars"]) document.getElementById(id).replaceChildren();
   lineChart(document.getElementById("line"));
+  funnelShape(document.getElementById("funnel"), 170);
   barChart(document.getElementById("bars"));
 }
-funnelList(document.getElementById("funnel"));
 document.fonts.ready.then(draw);
 addEventListener("resize", draw);
 </script>

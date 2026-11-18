@@ -396,7 +396,11 @@ The period selector (Last 12 months, Last 6 months, This year) is a segmented co
 
 - **Line chart, "Revenue won" *(period)*:** revenue won per month with a light area fill. In "This year" view, months still to come are left blank. A dashed Marigold line shows expected revenue by expected close month for open deals.
 - **Bar chart, "Deals won and lost" *(period)*:** grouped bars per month, Sea Green for won and Raspberry for lost.
-- **Funnel, "Sales funnel" *(period)*:** one bar per stage from New to Won. Each shows the value and count of deals created in the period that reached that stage, and the share that went on to the next stage.
+- **Funnel, "Sales funnel" *(period)*:** the classic funnel shape, as stacked trapezoid bands from New at the top to Won at the bottom, with a small gap between bands.
+  - **Width:** each band's top edge is as wide as the value that reached that stage, relative to New. It narrows to the next stage's width, so the outline tapers with the data. No band is narrower than a fifth of the funnel, so short stages stay readable. The Won band narrows slightly to close the shape.
+  - **Labels:** the stage name sits centred inside the band. Beside the funnel, joined to each band by a faint dotted line, is the value (JetBrains Mono), then "74 deals · 78% moved on". The last part is the share of that stage's deals that reached the next stage, and the Won row has no share.
+  - **Colours:** stage colours with Midnight text. Qualified uses `cerulean-strong` instead of Cerulean, because white text on Cerulean fails contrast.
+  - **Figures:** each band counts deals created in the period that reached that stage.
   - A deal has reached every stage up to the furthest one in its stage history.
   - A deal created at a later stage counts as having reached the earlier ones.
   - Lost deals count up to the furthest open stage they reached.

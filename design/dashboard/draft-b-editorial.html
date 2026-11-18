@@ -203,18 +203,17 @@
           </table>
         </section>
 
-        <section class="panel" aria-label="Sales funnel">
-          <div class="panel-head"><h2>Sales funnel</h2><span class="panel-sub">Deals created in the last 12 months</span></div>
-          <svg class="chart" id="funnel" data-h="352" role="img" aria-label="New $5,120,000, Qualified $4,214,000, Proposal $3,486,000, Negotiation $2,902,000, Won $1,743,000"></svg>
+        <section class="panel" aria-label="Deals won and lost">
+          <div class="panel-head">
+            <div><h2>Deals won and lost</h2><span class="panel-sub">Won above the line, lost below</span></div>
+          </div>
+          <svg class="chart" id="bars" data-h="320" role="img" aria-label="Deals won and lost by month: 31 won, 16 lost"></svg>
         </section>
       </div>
 
-      <section class="panel wide" aria-label="Deals won and lost">
-        <div class="panel-head">
-          <div><h2>Deals won and lost</h2><span class="panel-sub">Won above the line, lost below</span></div>
-          <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Won 31</span><span><i class="dot" style="background:var(--rasp)"></i>Lost 16</span></div>
-        </div>
-        <svg class="chart" id="bars" data-h="230" role="img" aria-label="Deals won and lost by month"></svg>
+      <section class="panel wide" aria-label="Sales funnel">
+        <div class="panel-head"><h2>Sales funnel</h2><span class="panel-sub">Deals created in the last 12 months, and how many moved on</span></div>
+        <svg class="chart" id="funnel" data-h="330" role="img" aria-label="New $5,120,000 (74 deals), Qualified $4,214,000 (58), Proposal $3,486,000 (46), Negotiation $2,902,000 (37), Won $1,743,000 (27)"></svg>
       </section>
     </div>
 
@@ -320,20 +319,30 @@ function lineChart(svg) {
   });
 }
 
-function funnelChart(svg) {
-  const [W, H] = size(svg), lc = 108, rc = 112, bh = 38, gap = (H - bh * 5) / 4;
-  const span = W - lc - rc, cx = lc + span / 2, max = funnel[0].value;
+// Funnel as stacked trapezoid bands: each band's top edge is as wide as the value
+// reaching that stage, and it tapers to the next stage's width.
+const bands = {
+  New:         { fill: "#CDD8DB", text: "#073B4C" },
+  Qualified:   { fill: "#0C6A8A", text: "#FFFFFF" },
+  Proposal:    { fill: "#FFC145", text: "#073B4C" },
+  Negotiation: { fill: "#F78C6B", text: "#073B4C" },
+  Won:         { fill: "#06D6A0", text: "#073B4C" },
+};
+function funnelShape(svg, right) {
+  const [W, H] = size(svg), n = funnel.length, gap = 10, bh = (H - 4 - gap * (n - 1)) / n;
+  const area = W - right - 28, cx = 2 + area / 2, max = funnel[0].value;
+  const width = v => Math.max(area * 0.2, area * v / max);
   funnel.forEach((f, i) => {
-    const w = Math.max(24, f.value / max * span), top = i * (bh + gap);
-    if (i < funnel.length - 1) {
-      const n = funnel[i + 1], nw = Math.max(24, n.value / max * span), nt = top + bh + gap;
-      el("polygon", { points: `${cx - w / 2},${top + bh} ${cx + w / 2},${top + bh} ${cx + nw / 2},${nt} ${cx - nw / 2},${nt}`, fill: f.color, opacity: 0.22 }, svg);
-      el("text", { x: cx, y: top + bh + gap / 2 + 4, "text-anchor": "middle", class: "pct" }, svg, `${Math.round(n.count / f.count * 100)}%`);
-    }
-    el("rect", { x: cx - w / 2, y: top, width: w, height: bh, rx: 10, fill: f.color }, svg);
-    el("text", { x: 0, y: top + bh / 2 - 2, class: "stage" }, svg, f.stage);
-    el("text", { x: 0, y: top + bh / 2 + 14 }, svg, `${f.count} deals`);
-    el("text", { x: W, y: top + bh / 2 + 5, "text-anchor": "end", class: "val" }, svg, money(f.value));
+    const c = bands[f.stage], top = 2 + i * (bh + gap), mid = top + bh / 2, wt = width(f.value);
+    const wb = i < n - 1 ? width(funnel[i + 1].value) : wt * 0.82;
+    el("polygon", { points: `${cx - wt / 2},${top} ${cx + wt / 2},${top} ${cx + wb / 2},${top + bh} ${cx - wb / 2},${top + bh}`,
+      fill: c.fill, stroke: c.fill, "stroke-width": 4, "stroke-linejoin": "round" }, svg);
+    el("text", { x: cx, y: mid + 5, "text-anchor": "middle", style: `font:600 14px 'Instrument Sans',sans-serif;fill:${c.text}` }, svg, f.stage);
+    const colX = W - right;
+    el("line", { x1: cx + (wt + wb) / 4 + 10, x2: colX - 10, y1: mid, y2: mid, stroke: "#CDD8DB", "stroke-dasharray": "2 4" }, svg);
+    el("text", { x: colX, y: mid - 2, style: "font:600 14px 'JetBrains Mono',monospace;fill:#073B4C;letter-spacing:-0.02em" }, svg, money(f.value));
+    const next = i < n - 1 ? ` · ${Math.round(funnel[i + 1].count / f.count * 100)}% moved on` : "";
+    el("text", { x: colX, y: mid + 15, style: "font:400 12px 'Instrument Sans',sans-serif;fill:#52707A" }, svg, `${f.count} deals${next}`);
   });
 }
 
@@ -347,14 +356,14 @@ function divergingBars(svg) {
     el("rect", { x: cx - bw / 2, y: zero + 2, width: bw, height: lost[i] * unit - 2, rx: 5, fill: "#EF476F" }, svg);
     el("text", { x: cx, y: zero - won[i] * unit - 6, "text-anchor": "middle", class: "pct" }, svg, won[i]);
     el("text", { x: cx, y: zero + lost[i] * unit + 14, "text-anchor": "middle", class: "pct", style: "fill:#C42350" }, svg, lost[i]);
-    el("text", { x: cx, y: H - 6, "text-anchor": "middle", class: "m" }, svg, mo);
+    el("text", { x: cx, y: H - 6, "text-anchor": "middle", class: "m" }, svg, gw < 40 ? mo[0] : mo);
   });
 }
 
 function draw() {
   for (const id of ["line", "funnel", "bars"]) document.getElementById(id).replaceChildren();
   lineChart(document.getElementById("line"));
-  funnelChart(document.getElementById("funnel"));
+  funnelShape(document.getElementById("funnel"), 190);
   divergingBars(document.getElementById("bars"));
 }
 document.fonts.ready.then(draw);
