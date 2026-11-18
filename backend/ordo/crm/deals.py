@@ -1,6 +1,17 @@
 """Deals: stages, money, rules, the pipeline move, and the routes."""
 
-from fastapi import APIRouter
+import re
+from datetime import date
+
+from fastapi import APIRouter, Response
+from pydantic import BaseModel, ConfigDict, field_validator
+from sqlalchemy import Connection, func, insert, select, update
+from sqlalchemy.orm import aliased
+
+from ordo import db, errors, settings
+from ordo.crm.activities import record_stage_change
+from ordo.crm.tables import activities, contacts, deals, organizations
+from ordo.errors import Text, required
 
 router = APIRouter()
 
@@ -17,12 +28,254 @@ OPEN_STAGES = [s["key"] for s in STAGES if s["open"]]
 STAGE_NAME = {s["key"]: s["name"] for s in STAGES}
 DEFAULT_PROBABILITY = {s["key"]: s["probability"] for s in STAGES}
 
+NOT_AT_ORG = "This contact isn't at the deal's organization"
+
 
 def expected_cents(value_cents: int, probability: int) -> int:
     """Value × probability ÷ 100 in whole cents, halves rounded up. Integers only, never round()."""
     return (value_cents * probability + 50) // 100
 
 
+def is_late(stage: str, close_date: str) -> bool:
+    """Open, with a close date before today."""
+    return stage in OPEN_STAGES and close_date < settings.today().isoformat()
+
+
 @router.get("/stages")
 def list_stages():
     return STAGES
+
+
+# Models
+
+
+def _whole(v, message):
+    if isinstance(v, bool) or not isinstance(v, int):
+        raise ValueError(message)
+    return v
+
+
+class DealIn(BaseModel):
+    model_config = ConfigDict(validate_default=True)
+
+    name: Text = None
+    organization_id: int | None = None
+    contact_id: int | None = None
+    stage: Text = None
+    value_cents: int | None = None
+    probability: int | None = None
+    close_date: Text = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v):
+        return required(v, "Enter a name")
+
+    @field_validator("organization_id")
+    @classmethod
+    def _org(cls, v):
+        return required(v, "Choose an organization")
+
+    @field_validator("stage")
+    @classmethod
+    def _stage(cls, v):
+        if v not in STAGE_KEYS:
+            raise ValueError("Choose a stage")
+        return v
+
+    @field_validator("value_cents", mode="before")
+    @classmethod
+    def _value(cls, v):
+        if v is None or v == "":
+            raise ValueError("Enter a value")
+        v = _whole(v, "Enter an amount of $0 or more")
+        if v < 0:
+            raise ValueError("Enter an amount of $0 or more")
+        return v
+
+    @field_validator("probability", mode="before")
+    @classmethod
+    def _probability(cls, v):
+        if v is None or v == "":
+            raise ValueError("Enter a probability")
+        v = _whole(v, "Enter a whole number from 0 to 100")
+        if not 0 <= v <= 100:
+            raise ValueError("Enter a whole number from 0 to 100")
+        return v
+
+    @field_validator("close_date")
+    @classmethod
+    def _close(cls, v):
+        if v is None or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            raise ValueError("Choose a close date")
+        try:
+            date.fromisoformat(v)
+        except ValueError:
+            raise ValueError("Choose a close date") from None
+        return v
+
+
+class MoveIn(BaseModel):
+    stage: str
+    index: int
+
+    @field_validator("stage")
+    @classmethod
+    def _stage(cls, v):
+        if v not in STAGE_KEYS:
+            raise ValueError("Choose a stage")
+        return v
+
+
+# Queries
+
+
+def _select():
+    main = aliased(contacts)
+    return select(
+        deals,
+        organizations.c.name.label("organization_name"),
+        main.c.name.label("contact_name"),
+    ).select_from(
+        deals.outerjoin(organizations, deals.c.organization_id == organizations.c.id).outerjoin(main, deals.c.contact_id == main.c.id)
+    )
+
+
+def deal_out(row) -> dict:
+    d = dict(row._mapping)
+    d["is_late"] = is_late(d["stage"], d["close_date"])
+    d["expected_cents"] = expected_cents(d["value_cents"], d["probability"])
+    return d
+
+
+def _get(conn: Connection, deal_id: int) -> dict:
+    row = conn.execute(_select().where(deals.c.id == deal_id)).first()
+    if row is None:
+        raise errors.not_found("deal")
+    return deal_out(row)
+
+
+def _column(conn: Connection, stage: str, without: int | None = None) -> list[int]:
+    q = select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
+    if without is not None:
+        q = q.where(deals.c.id != without)
+    return list(conn.execute(q).scalars())
+
+
+def _renumber(conn: Connection, ids: list[int]) -> None:
+    for pos, deal_id in enumerate(ids):
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(position=pos))
+
+
+def _check_links(conn: Connection, body: DealIn, old: dict | None) -> None:
+    """Organization must exist; the main contact must be at it. Checked only when a link changes."""
+    if not conn.execute(select(organizations.c.id).where(organizations.c.id == body.organization_id)).first():
+        raise errors.invalid({"organization_id": "This organization doesn't exist. It may have been deleted."})
+    if body.contact_id is None:
+        return
+    changed = old is None or old["organization_id"] != body.organization_id or old["contact_id"] != body.contact_id
+    if not changed:
+        return
+    contact_org = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == body.contact_id)).first()
+    if contact_org is None:
+        raise errors.invalid({"contact_id": "This contact doesn't exist. It may have been deleted."})
+    if contact_org[0] != body.organization_id:
+        raise errors.invalid({"contact_id": NOT_AT_ORG})
+
+
+def _change_stage(conn: Connection, deal_id: int, old_stage: str, new_stage: str) -> None:
+    record_stage_change(conn, deal_id, old_stage, new_stage, f"Moved from {STAGE_NAME[old_stage]} to {STAGE_NAME[new_stage]}")
+
+
+# Routes
+
+
+@router.get("/deals")
+def list_deals():
+    with db.engine().connect() as conn:
+        return [deal_out(r) for r in conn.execute(_select().order_by(deals.c.stage, deals.c.position, deals.c.id))]
+
+
+@router.post("/deals", status_code=201)
+def create_deal(body: DealIn):
+    """A new deal goes to the top of its stage's column."""
+    now = settings.now().isoformat()
+    with db.write() as conn:
+        _check_links(conn, body, None)
+        column = _column(conn, body.stage)
+        new_id = conn.execute(
+            insert(deals).values(**body.model_dump(), position=0, created_at=now, updated_at=now)
+        ).inserted_primary_key[0]
+        _renumber(conn, [new_id, *column])
+        return _get(conn, new_id)
+
+
+@router.get("/deals/{deal_id}")
+def read_deal(deal_id: int):
+    with db.engine().connect() as conn:
+        return _get(conn, deal_id)
+
+
+@router.put("/deals/{deal_id}")
+def update_deal(deal_id: int, body: DealIn):
+    with db.write() as conn:
+        old = _get(conn, deal_id)
+        _check_links(conn, body, old)
+        values = body.model_dump()
+        if body.stage != old["stage"]:
+            # The stage-change rules: default probability and today's close date, unless changed in the same save.
+            if body.probability == old["probability"]:
+                values["probability"] = DEFAULT_PROBABILITY[body.stage]
+            if body.stage in ("won", "lost") and body.close_date == old["close_date"]:
+                values["close_date"] = settings.today().isoformat()
+            _renumber(conn, _column(conn, old["stage"], without=deal_id))
+            _renumber(conn, [deal_id, *_column(conn, body.stage, without=deal_id)])
+            _change_stage(conn, deal_id, old["stage"], body.stage)
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_at=settings.now().isoformat()))
+        return _get(conn, deal_id)
+
+
+@router.post("/deals/{deal_id}/move")
+def move_deal(deal_id: int, body: MoveIn):
+    """Put the deal at that index in that column, renumbering both columns."""
+    with db.write() as conn:
+        old = _get(conn, deal_id)
+        target = _column(conn, body.stage, without=deal_id)
+        index = max(0, min(body.index, len(target)))
+        target.insert(index, deal_id)
+        values: dict = {"stage": body.stage, "updated_at": settings.now().isoformat()}
+        if body.stage != old["stage"]:
+            values["probability"] = DEFAULT_PROBABILITY[body.stage]
+            if body.stage in ("won", "lost"):
+                values["close_date"] = settings.today().isoformat()
+            _change_stage(conn, deal_id, old["stage"], body.stage)
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+        _renumber(conn, target)
+        columns = {body.stage: target}
+        if body.stage != old["stage"]:
+            source = _column(conn, old["stage"])
+            _renumber(conn, source)
+            columns[old["stage"]] = source
+        return {"deal": _get(conn, deal_id), "columns": columns}
+
+
+@router.get("/deals/{deal_id}/delete-impact")
+def deal_delete_impact(deal_id: int):
+    with db.engine().connect() as conn:
+        _get(conn, deal_id)
+        linked = activities.c.deal_id == deal_id
+        n = conn.execute(select(func.count()).where(linked)).scalar_one()
+        on_contacts = conn.execute(select(func.count()).where(linked, activities.c.contact_id.is_not(None))).scalar_one()
+        return {"activities": n, "activities_on_contacts": on_contacts, "activities_dashboard_only": n - on_contacts}
+
+
+@router.delete("/deals/{deal_id}", status_code=204)
+def delete_deal(deal_id: int):
+    """Its activities, including stage changes, stay, marked deal_deleted."""
+    with db.write() as conn:
+        old = _get(conn, deal_id)
+        now = settings.now().isoformat()
+        conn.execute(update(activities).where(activities.c.deal_id == deal_id).values(deal_id=None, deal_deleted=1, updated_at=now))
+        conn.execute(deals.delete().where(deals.c.id == deal_id))
+        _renumber(conn, _column(conn, old["stage"]))
+    return Response(status_code=204)

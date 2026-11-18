@@ -36,8 +36,8 @@
       "api": { "name": "Bulk order", "organization_id": "$org", "stage": "new", "value_cents": 120000, "probability": 10, "close_date": "2026-12-01" }
     },
     "activity": {
-      "form": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-18T09:00", "contact_id": null, "deal_id": "$deal", "follow_up_date": "", "follow_up_done": false },
-      "api": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-18T09:00", "deal_id": "$deal" }
+      "form": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-17T09:00", "contact_id": null, "deal_id": "$deal", "follow_up_date": "", "follow_up_done": false },
+      "api": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-17T09:00", "deal_id": "$deal" }
     }
   },
   "rules": [

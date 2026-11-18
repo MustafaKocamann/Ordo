@@ -1,0 +1,129 @@
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { api, useRefreshAll } from "../../api";
+import { centsToInput, toCents } from "../../format";
+import { count } from "../../ui/ConfirmDelete";
+
+export type Stage = { key: string; name: string; probability: number; open: boolean };
+
+/** The stages come from the backend, the single source. Loaded once; pages suspend until then. */
+export function useStages(): Stage[] {
+  return useSuspenseQuery({ queryKey: ["stages"], queryFn: () => api.get<Stage[]>("/stages"), staleTime: Infinity }).data;
+}
+
+export function useStageMap(): Record<string, Stage> {
+  const stages = useStages();
+  return Object.fromEntries(stages.map((s) => [s.key, s]));
+}
+
+/** Value × probability ÷ 100 in whole cents, halves rounded up. Integer maths only. */
+export function expectedCents(valueCents: number, probability: number): number {
+  return Math.floor((valueCents * probability + 50) / 100);
+}
+
+export type Deal = {
+  id: number;
+  name: string;
+  organization_id: number | null;
+  organization_name: string | null;
+  contact_id: number | null;
+  contact_name: string | null;
+  stage: string;
+  value_cents: number;
+  probability: number;
+  close_date: string;
+  position: number;
+  is_late: boolean;
+  expected_cents: number;
+};
+
+const MONEY = /^\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/;
+
+export function isValidDate(v: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export const dealSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name"),
+  organization_id: z
+    .number()
+    .nullable()
+    .refine((v): boolean => v !== null, "Choose an organization"),
+  contact_id: z.number().nullable(),
+  stage: z.string().min(1, "Choose a stage"),
+  value: z
+    .string()
+    .trim()
+    .min(1, "Enter a value")
+    .refine((v) => v === "" || MONEY.test(v), "Enter an amount of $0 or more"),
+  probability: z
+    .string()
+    .trim()
+    .min(1, "Enter a probability")
+    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) <= 100), "Enter a whole number from 0 to 100"),
+  close_date: z.string().refine(isValidDate, "Choose a close date"),
+});
+
+export type DealForm = z.infer<typeof dealSchema>;
+
+export function dealToForm(d: Deal): DealForm {
+  return {
+    name: d.name,
+    organization_id: d.organization_id,
+    contact_id: d.contact_id,
+    stage: d.stage,
+    value: centsToInput(d.value_cents),
+    probability: String(d.probability),
+    close_date: d.close_date,
+  };
+}
+
+export function dealToApi(f: DealForm) {
+  return {
+    name: f.name,
+    organization_id: f.organization_id,
+    contact_id: f.contact_id,
+    stage: f.stage,
+    value_cents: toCents(f.value),
+    probability: Number(f.probability),
+    close_date: f.close_date,
+  };
+}
+
+export const useDeals = () => useQuery({ queryKey: ["deals"], queryFn: () => api.get<Deal[]>("/deals") });
+
+export const useDeal = (id: number) => useQuery({ queryKey: ["deals", id], queryFn: () => api.get<Deal>(`/deals/${id}`) });
+
+export function useSaveDeal(id?: number) {
+  const refresh = useRefreshAll();
+  return useMutation({
+    mutationFn: (form: DealForm) => (id ? api.put<Deal>(`/deals/${id}`, dealToApi(form)) : api.post<Deal>("/deals", dealToApi(form))),
+    onSuccess: refresh,
+  });
+}
+
+export type MoveResult = { deal: Deal; columns: Record<string, number[]> };
+
+export function moveDeal(id: number, stage: string, index: number) {
+  return api.post<MoveResult>(`/deals/${id}/move`, { stage, index });
+}
+
+export type DealImpact = { activities: number; activities_on_contacts: number; activities_dashboard_only: number };
+
+export function dealDeleteText(name: string, i: DealImpact) {
+  const parts: string[] = [];
+  if (i.activities) {
+    const acts = count(i.activities, "activity", "activities");
+    if (!i.activities_dashboard_only) parts.push(`${acts} will be kept on their contacts.`);
+    else if (!i.activities_on_contacts) parts.push(`${acts} will be kept, and will only show on the dashboard, labelled Deleted deal.`);
+    else
+      parts.push(
+        `${acts} will be kept: ${i.activities_on_contacts} stay on their contacts, and ${i.activities_dashboard_only} will only show on the dashboard, labelled Deleted deal.`,
+      );
+  }
+  parts.push("This can't be undone.");
+  return { title: `Delete ${name}?`, body: parts.join(" ") };
+}

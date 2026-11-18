@@ -1,0 +1,86 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { api, useRefreshAll } from "../../api";
+import { count } from "../../ui/ConfirmDelete";
+
+export const STATUSES = ["lead", "qualified", "customer"] as const;
+export type Status = (typeof STATUSES)[number];
+
+export type ContactRow = {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  job_title: string | null;
+  status: Status;
+  organization_id: number | null;
+  organization_name: string | null;
+};
+
+export type Contact = ContactRow & {
+  deals: { id: number; name: string; stage: string; value_cents: number; close_date: string; is_late: boolean }[];
+};
+
+const PHONE = /^[0-9 +\-()]+$/;
+const email = z.email();
+
+export const contactSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name"),
+  email: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || email.safeParse(v).success, "Enter a valid email address"),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || (PHONE.test(v) && /\d/.test(v)), "Use only digits, spaces and + - ( )"),
+  job_title: z.string(),
+  organization_id: z.number().nullable(),
+  status: z.enum(STATUSES, "Choose a status"),
+});
+
+export type ContactForm = z.infer<typeof contactSchema>;
+
+export const emptyContact: ContactForm = { name: "", email: "", phone: "", job_title: "", organization_id: null, status: "lead" };
+
+export function contactToForm(c: ContactRow): ContactForm {
+  return {
+    name: c.name,
+    email: c.email ?? "",
+    phone: c.phone ?? "",
+    job_title: c.job_title ?? "",
+    organization_id: c.organization_id,
+    status: c.status,
+  };
+}
+
+export const useContacts = () => useQuery({ queryKey: ["contacts"], queryFn: () => api.get<ContactRow[]>("/contacts") });
+
+export const useContact = (id: number) => useQuery({ queryKey: ["contacts", id], queryFn: () => api.get<Contact>(`/contacts/${id}`) });
+
+export function useSaveContact(id?: number) {
+  const refresh = useRefreshAll();
+  return useMutation({
+    mutationFn: (form: ContactForm) => (id ? api.put<Contact>(`/contacts/${id}`, form) : api.post<Contact>("/contacts", form)),
+    onSuccess: refresh,
+  });
+}
+
+export type ContactImpact = { deals: number; activities: number; activities_on_deals: number; activities_dashboard_only: number };
+
+export function contactDeleteText(name: string, i: ContactImpact) {
+  const parts: string[] = [];
+  if (i.deals) parts.push(`${count(i.deals, "deal")} will be kept with no main contact.`);
+  if (i.activities) {
+    const acts = count(i.activities, "activity", "activities");
+    if (!i.activities_dashboard_only) parts.push(`${acts} will be kept on their deals.`);
+    else if (!i.activities_on_deals)
+      parts.push(`${acts} will be kept, and will only show on the dashboard, labelled Deleted contact.`);
+    else
+      parts.push(
+        `${acts} will be kept: ${i.activities_on_deals} stay on their deals, and ${i.activities_dashboard_only} will only show on the dashboard, labelled Deleted contact.`,
+      );
+  }
+  parts.push("This can't be undone.");
+  return { title: `Delete ${name}?`, body: parts.join(" ") };
+}

@@ -1,8 +1,10 @@
 """One error shape for every response: {"error": {"code", "message", "fields"}}."""
 
 import logging
+from typing import Annotated
 
 from fastapi import FastAPI, Request
+from pydantic import BeforeValidator
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -32,6 +34,26 @@ def conflict(field: str, message: str) -> ApiError:
 
 def read_only() -> ApiError:
     return ApiError(403, "read_only", "Stage changes are recorded by Ordo and can't be changed.")
+
+
+# Input cleaning every area uses: text is trimmed, and blank optional text becomes None.
+
+
+def _clean(v):
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise ValueError("This value isn't valid")
+    return v.strip() or None
+
+
+Text = Annotated[str | None, BeforeValidator(_clean)]
+
+
+def required(v, message: str):
+    if v is None:
+        raise ValueError(message)
+    return v
 
 
 def _body(code: str, message: str, fields: dict[str, str] | None = None) -> dict:

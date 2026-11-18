@@ -1,0 +1,113 @@
+// Shared test pieces: the console-error check every test runs with, reseed(), and the
+// browser clock set to the same "today" as the server.
+import { test as base, expect, type Page } from "@playwright/test";
+import { execFileSync, spawn } from "node:child_process";
+import { dirname, join } from "node:path";
+import { guardTestDb, ROOT } from "./global-setup";
+
+export { expect };
+export const TODAY = process.env.ORDO_TODAY ?? "2026-11-18";
+export const API = `http://127.0.0.1:8001/api`;
+
+type Fixtures = {
+  /** Set to true in a test that stops the backend on purpose: the browser's own failed-request messages for /api are then allowed. */
+  allowApiNetworkErrors: boolean;
+};
+
+export const test = base.extend<Fixtures>({
+  allowApiNetworkErrors: [false, { option: true }],
+  page: async ({ page, allowApiNetworkErrors }, use) => {
+    const errors: string[] = [];
+    // Chrome prints its own "Failed to load resource" line for every 4xx response. For API
+    // responses the screen handles on purpose (404, 409, 422) that line is not Ordo's error.
+    const handled = new Set<string>();
+    page.on("response", (res) => {
+      if (res.url().includes("/api/") && [404, 409, 422].includes(res.status())) handled.add(res.url());
+    });
+    page.on("console", (msg) => {
+      if (msg.type() !== "error") return;
+      const text = msg.text();
+      const url = msg.location()?.url ?? "";
+      if (/^Failed to load resource/.test(text)) {
+        if (handled.has(url)) return;
+        if (allowApiNetworkErrors && url.includes("/api/")) return;
+      }
+      errors.push(`console.error: ${text} (${url})`);
+    });
+    page.on("pageerror", (err) => errors.push(`uncaught: ${err.message}`));
+    page.on("response", (res) => {
+      const url = res.url();
+      if (res.status() >= 400 && !url.includes("/api/")) errors.push(`failed file: ${res.status()} ${url}`);
+    });
+
+    // The browser's "now" is today's date at the current time of day, so it never runs ahead of the server.
+    const time = new Date().toTimeString().slice(0, 8);
+    await page.clock.setFixedTime(new Date(`${TODAY}T${time}`));
+
+    await use(page);
+    expect(errors, "the browser console must stay free of errors").toEqual([]);
+  },
+});
+
+/** Put the sample data back in the test database. The path is passed explicitly and checked. */
+export function reseed() {
+  const db = process.env.ORDO_DB_PATH!;
+  guardTestDb(db);
+  execFileSync("uv", ["run", "python", "-m", "ordo.seed"], {
+    cwd: ROOT,
+    env: { ...process.env, ORDO_ENV: "test", ORDO_DB_PATH: db, ORDO_TODAY: TODAY },
+    stdio: "pipe",
+  });
+}
+
+/** A database next to the shared test database, for tests that run their own backend. */
+export function spareDbPath(label: string) {
+  const path = join(dirname(process.env.ORDO_DB_PATH!), `ordo-test-${label}-${Date.now()}.db`);
+  guardTestDb(path);
+  return path;
+}
+
+/** Starts a separate backend on its own port and database. stop() kills the whole process tree. */
+export async function startBackend(port: number, dbPath: string, waitForHealth = true) {
+  guardTestDb(dbPath);
+  const child = spawn("uv", ["run", "uvicorn", "ordo.main:app", "--host", "127.0.0.1", "--port", String(port)], {
+    cwd: ROOT,
+    env: { ...process.env, ORDO_ENV: "test", ORDO_DB_PATH: dbPath, ORDO_TODAY: TODAY },
+    stdio: "ignore",
+  });
+  const stop = () =>
+    new Promise<void>((done) => {
+      if (child.exitCode !== null) return done();
+      child.once("exit", () => done());
+      if (process.platform === "win32") execFileSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      else child.kill("SIGKILL");
+    });
+  if (waitForHealth) {
+    const until = Date.now() + 30_000;
+    for (;;) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+        if (res.ok) break;
+      } catch {
+        // not up yet
+      }
+      if (Date.now() > until) {
+        await stop();
+        throw new Error(`Backend on port ${port} didn't start`);
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+  return { stop, url: `http://127.0.0.1:${port}/api` };
+}
+
+/** A unique name so tests never collide with each other's records. */
+export function unique(prefix: string) {
+  return `${prefix} ${Date.now().toString(36).slice(-5)}${Math.floor(Math.random() * 1000)}`;
+}
+
+export async function apiPost<T>(page: Page, path: string, body: unknown): Promise<T> {
+  const res = await page.request.post(`${API}${path}`, { data: body });
+  expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
+  return (await res.json()) as T;
+}

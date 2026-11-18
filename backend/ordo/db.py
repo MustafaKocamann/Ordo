@@ -4,7 +4,8 @@ SQLite-only details live here, so a later move to Postgres changes this file and
 """
 
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -37,9 +38,14 @@ def make_engine(path: Path) -> Engine:
         # Let SQLAlchemy issue BEGIN itself, so CREATE TABLE runs inside the transaction too.
         dbapi_conn.isolation_level = None
         cur = dbapi_conn.cursor()
-        cur.execute("PRAGMA foreign_keys = ON")
-        cur.execute("PRAGMA journal_mode = WAL")
         cur.execute("PRAGMA busy_timeout = 5000")
+        cur.execute("PRAGMA foreign_keys = ON")
+        try:
+            # WAL is stored in the file. SQLite doesn't wait for locks on this switch, so if
+            # another connection holds one, that connection or the next one makes the switch.
+            cur.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.OperationalError:
+            pass
         cur.close()
 
     @event.listens_for(eng, "begin")
@@ -62,6 +68,13 @@ def dispose() -> None:
     if _engine is not None:
         _engine.dispose()
         _engine = None
+
+
+@contextmanager
+def write() -> Iterator[Connection]:
+    """A write transaction that takes the write lock at the start (BEGIN IMMEDIATE)."""
+    with engine().connect().execution_options(immediate=True) as conn, conn.begin():
+        yield conn
 
 
 def _write_all(conn: Connection, build: Build) -> None:

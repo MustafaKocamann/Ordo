@@ -1,5 +1,6 @@
 """Point every test at a throwaway database before anything imports the app."""
 
+import json
 import os
 import tempfile
 import uuid
@@ -53,3 +54,30 @@ def empty_client():
     db.rebuild(db.engine(), lambda conn: None)
     with TestClient(app) as c:
         yield c
+
+
+CASES = json.loads((settings.ROOT / "shared" / "cases.json").read_text(encoding="utf-8"))
+
+
+def api_rules(schema: str):
+    """The cases.json rules that apply to the API for one schema."""
+    return [c for c in CASES["rules"] if c["schema"] == schema and "api" in c]
+
+
+@pytest.fixture
+def check_rule():
+    """Send one case to the API on top of a valid base record, and check the verdict and message."""
+
+    def run(client, path: str, case: dict, links: dict | None = None):
+        base = CASES["bases"][case["schema"]]["api"]
+        body = {k: (links or {}).get(v, v) if isinstance(v, str) else v for k, v in base.items()}
+        field = case.get("api_field", case["field"])
+        body[field] = case["api"]
+        r = client.post(path, json=body)
+        if case["message"] is None:
+            assert r.status_code == 201, r.text
+        else:
+            assert r.status_code == 422, r.text
+            assert r.json()["error"]["fields"].get(field) == case["message"], r.text
+
+    return run

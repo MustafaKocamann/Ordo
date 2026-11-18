@@ -1,0 +1,179 @@
+import { AlertDialog, Dialog } from "radix-ui";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
+import { useBlocker } from "react-router";
+import { toast } from "sonner";
+import { ApiError } from "../api";
+
+/**
+ * A form in a dialog.
+ * - Save is never disabled. Pressing it on an invalid form saves nothing, shows every message,
+ *   says how many fields need fixing, and focuses the first invalid field.
+ * - Server field errors land on their fields; nothing typed is lost.
+ * - Closing a dirty form (Cancel, ×, Esc, clicking outside, leaving the page) asks first.
+ */
+export function FormDialog<T extends FieldValues>({
+  open,
+  onClose,
+  title,
+  form,
+  onSave,
+  savedMessage,
+  children,
+  fieldNames = {},
+  width = "max-w-lg",
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  form: UseFormReturn<T>;
+  onSave: (values: T) => Promise<unknown>;
+  savedMessage: string;
+  children: ReactNode;
+  /** API field name → form field name, where they differ (value_cents → value). */
+  fieldNames?: Record<string, string>;
+  width?: string;
+}) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const saving = useRef(false);
+  const dirty = open && form.formState.isDirty && !form.formState.isSubmitSuccessful;
+
+  // Refresh and closing the tab: the browser's own dialog (spec concern 10).
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  // Leaving the page inside the app.
+  const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (blocker.state === "blocked") setAsking(true);
+  }, [blocker.state]);
+
+  useEffect(() => {
+    if (open) setProblem(null);
+  }, [open]);
+
+  const tryClose = () => {
+    if (form.formState.isDirty) setAsking(true);
+    else onClose();
+  };
+
+  const errorCount = Object.keys(form.formState.errors).filter((k) => k !== "root").length;
+
+  const submit = form.handleSubmit(
+    async (values) => {
+      if (saving.current) return;
+      saving.current = true;
+      setProblem(null);
+      try {
+        await onSave(values);
+        toast.success(savedMessage);
+        onClose();
+      } catch (err) {
+        if (err instanceof ApiError && Object.keys(err.fields).length) {
+          let first = true;
+          for (const [apiName, message] of Object.entries(err.fields)) {
+            const name = (fieldNames[apiName] ?? apiName) as Path<T>;
+            form.setError(name, { type: "server", message }, { shouldFocus: first });
+            first = false;
+          }
+          setProblem(err.status === 409 ? null : err.message);
+        } else {
+          setProblem(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
+        }
+      } finally {
+        saving.current = false;
+      }
+    },
+    () => setProblem(null),
+  );
+
+  return (
+    <>
+      <Dialog.Root open={open} onOpenChange={(next) => (next ? null : tryClose())}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/30" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className={`fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-32px)] ${width} -translate-x-1/2 panel !p-0 max-h-[84vh] flex flex-col`}
+            onEscapeKeyDown={(e) => {
+              // Esc in an open combobox closes its list, not the dialog.
+              if (document.activeElement?.getAttribute("aria-expanded") === "true") e.preventDefault();
+            }}
+            onOpenAutoFocus={(e) => {
+              e.preventDefault();
+              const first = (e.currentTarget as HTMLElement).querySelector<HTMLElement>("input, textarea, select, [role=radio][tabindex='0']");
+              first?.focus();
+            }}
+          >
+            <div className="flex items-center justify-between px-6 pt-5 pb-3">
+              <Dialog.Title className="text-xl font-semibold">{title}</Dialog.Title>
+              <button type="button" className="icon-btn" aria-label="Close" onClick={tryClose}>
+                <X size={18} />
+              </button>
+            </div>
+            <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
+              <div className="flex flex-col gap-4 overflow-y-auto px-6 py-2">{children}</div>
+              <div className="flex flex-col gap-3 px-6 pt-4 pb-5">
+                <div aria-live="polite" role="status" className="text-sm">
+                  {errorCount > 0 && (
+                    <p className="font-medium text-raspberry-strong">
+                      {errorCount === 1 ? "1 field needs fixing." : `${errorCount} fields need fixing.`}
+                    </p>
+                  )}
+                  {problem && <p className="font-medium text-raspberry-strong">{problem}</p>}
+                </div>
+                <div className="flex justify-end gap-3">
+                  <button type="button" className="btn btn-secondary" onClick={tryClose}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-primary" aria-disabled={form.formState.isSubmitting || undefined}>
+                    {form.formState.isSubmitting ? "Saving…" : "Save"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <AlertDialog.Root open={asking} onOpenChange={setAsking}>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-ink/30" />
+          <AlertDialog.Content className="fixed left-1/2 top-[20vh] z-[70] w-[calc(100vw-32px)] max-w-sm -translate-x-1/2 panel">
+            <AlertDialog.Title className="text-lg font-semibold">Discard changes?</AlertDialog.Title>
+            <AlertDialog.Description className="mt-1 text-ink-muted">What you've typed in this form will be lost.</AlertDialog.Description>
+            <div className="mt-5 flex justify-end gap-3">
+              <AlertDialog.Cancel
+                className="btn btn-secondary"
+                onClick={() => {
+                  if (blocker.state === "blocked") blocker.reset();
+                }}
+              >
+                Keep editing
+              </AlertDialog.Cancel>
+              <AlertDialog.Action
+                className="btn btn-danger"
+                onClick={() => {
+                  form.reset();
+                  onClose();
+                  if (blocker.state === "blocked") blocker.proceed();
+                }}
+              >
+                Discard
+              </AlertDialog.Action>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
+    </>
+  );
+}

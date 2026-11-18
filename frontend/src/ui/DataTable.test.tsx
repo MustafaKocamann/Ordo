@@ -1,0 +1,91 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Users } from "lucide-react";
+import { MemoryRouter, useLocation } from "react-router";
+import { describe, expect, it, vi } from "vitest";
+import { DataTable, type TableColumn } from "./DataTable";
+
+type Row = { id: number; name: string; city: string; value: number };
+const rows: Row[] = [
+  { id: 1, name: "Northgate Supply", city: "Leeds", value: 300 },
+  { id: 2, name: "Alder & Finch", city: "York", value: 100 },
+  { id: 3, name: "Corbel Packaging", city: "Leeds", value: 200 },
+];
+const columns: TableColumn<Row>[] = [
+  { id: "name", accessorKey: "name", header: "Name" },
+  { id: "city", accessorKey: "city", header: "City" },
+  { id: "value", accessorKey: "value", header: "Value", enableGlobalFilter: false, meta: { numeric: true } },
+];
+
+function Where() {
+  const loc = useLocation();
+  return <output data-testid="url">{loc.search}</output>;
+}
+
+function setup(url = "/", data = rows) {
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <DataTable
+        rows={data}
+        columns={columns}
+        noun="organizations"
+        icon={Users}
+        hrefFor={(r) => `/o/${r.id}`}
+        defaultSort={{ id: "name" }}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        newAction={<button type="button">New organization</button>}
+      />
+      <Where />
+    </MemoryRouter>,
+  );
+  return userEvent.setup();
+}
+
+const names = () => within(screen.getAllByRole("rowgroup")[1]).getAllByRole("link").map((a) => a.textContent);
+
+describe("DataTable", () => {
+  it("sorts by the default column", () => {
+    setup();
+    expect(names()).toEqual(["Alder & Finch", "Corbel Packaging", "Northgate Supply"]);
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("searches across text columns as you type", async () => {
+    const user = setup();
+    await user.type(screen.getByRole("searchbox", { name: "Search organizations" }), "leeds");
+    expect(names()).toEqual(["Corbel Packaging", "Northgate Supply"]);
+    expect(screen.getByTestId("url")).toHaveTextContent("q=leeds");
+  });
+
+  it("sorts on a heading click and reverses on a second click, with aria-sort", async () => {
+    const user = setup();
+    await user.click(screen.getByRole("button", { name: "Value" }));
+    expect(names()).toEqual(["Alder & Finch", "Corbel Packaging", "Northgate Supply"]);
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).not.toHaveAttribute("aria-sort");
+    await user.click(screen.getByRole("button", { name: "Value" }));
+    expect(names()).toEqual(["Northgate Supply", "Corbel Packaging", "Alder & Finch"]);
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByTestId("url")).toHaveTextContent("sort=value&dir=desc");
+  });
+
+  it("restores search and sort from the URL", () => {
+    setup("/?q=leeds&sort=name&dir=desc");
+    expect(screen.getByRole("searchbox")).toHaveValue("leeds");
+    expect(names()).toEqual(["Northgate Supply", "Corbel Packaging"]);
+  });
+
+  it("says when nothing matches and clears the search", async () => {
+    const user = setup("/?q=smith");
+    expect(screen.getByText('No organizations match "smith".')).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(names()).toHaveLength(3);
+  });
+
+  it("shows the empty state with its action when there are no records", () => {
+    setup("/", []);
+    expect(screen.getByText("No organizations yet.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New organization" })).toBeInTheDocument();
+  });
+});

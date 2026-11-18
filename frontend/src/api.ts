@@ -1,0 +1,75 @@
+import { useQueryClient } from "@tanstack/react-query";
+
+// The one way the frontend talks to the backend. Expected failures (404, 409, 422, server
+// down) become an ApiError that the screens show; nothing here logs to the console.
+
+export const UNREACHABLE = "Ordo can't reach its server. Check that it's running, then try again.";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fields: Record<string, string>;
+
+  constructor(status: number, code: string, message: string, fields: Record<string, string> = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
+
+  get unreachable() {
+    return this.code === "unreachable";
+  }
+}
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "unreachable", UNREACHABLE);
+  }
+  const text = await res.text();
+  let data: unknown = undefined;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = undefined;
+  }
+  if (res.ok) return data as T;
+
+  const err = (data as { error?: { code?: string; message?: string; fields?: Record<string, string> } })?.error;
+  if (!err) {
+    // A 5xx without Ordo's error shape comes from the dev proxy: the backend isn't running.
+    if (res.status >= 500) throw new ApiError(0, "unreachable", UNREACHABLE);
+    throw new ApiError(res.status, "http_error", "Something went wrong. Try again.");
+  }
+  throw new ApiError(res.status, err.code ?? "error", err.message ?? "Something went wrong.", err.fields ?? {});
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>("GET", path),
+  post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
+  put: <T>(path: string, body: unknown) => request<T>("PUT", path, body),
+  patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
+  del: (path: string) => request<void>("DELETE", path),
+};
+
+export type Health = { ok: boolean; today: string };
+
+export function errorMessage(err: unknown): string {
+  return err instanceof ApiError ? err.message : "Something went wrong. Try again.";
+}
+
+/** Every save or delete can change counts on other screens, so everything is refreshed. */
+export function useRefreshAll() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "stages" && q.queryKey[0] !== "health" });
+}

@@ -2,7 +2,8 @@
 
 from fastapi import APIRouter
 
-from ordo.crm import deals
+from ordo.crm import activities, contacts, deals, organizations
 
 router = APIRouter(prefix="/api")
-router.include_router(deals.router)
+for area in (organizations, contacts, deals, activities):
+    router.include_router(area.router)

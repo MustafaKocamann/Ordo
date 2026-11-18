@@ -1,0 +1,49 @@
+import { defineConfig } from "@playwright/test";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { guardTestDb, ROOT } from "./global-setup";
+
+export const TODAY = "2026-11-18";
+export const API_PORT = 8001;
+export const WEB_PORT = 5174;
+
+// Set once in the main process; workers inherit it, so everyone uses the same file.
+process.env.ORDO_DB_PATH ??= join(tmpdir(), "ordo-e2e", `ordo-test-e2e-${Date.now()}.db`);
+process.env.ORDO_ENV = "test";
+process.env.ORDO_TODAY = TODAY;
+guardTestDb(process.env.ORDO_DB_PATH);
+
+export default defineConfig({
+  testDir: ".",
+  testMatch: "*.spec.ts",
+  workers: 1,
+  fullyParallel: false,
+  retries: 0,
+  timeout: 30_000,
+  expect: { timeout: 7_000 },
+  reporter: [["list"]],
+  globalSetup: "./global-setup.ts",
+  use: {
+    baseURL: `http://127.0.0.1:${WEB_PORT}`,
+    channel: "chrome",
+    viewport: { width: 1440, height: 900 },
+    trace: "retain-on-failure",
+  },
+  webServer: [
+    {
+      command: `uv run uvicorn ordo.main:app --host 127.0.0.1 --port ${API_PORT}`,
+      url: `http://127.0.0.1:${API_PORT}/api/health`,
+      cwd: ROOT,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: "npm run dev --workspace frontend",
+      url: `http://127.0.0.1:${WEB_PORT}`,
+      cwd: ROOT,
+      env: { ORDO_API_PORT: String(API_PORT), ORDO_WEB_PORT: String(WEB_PORT) },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
+});

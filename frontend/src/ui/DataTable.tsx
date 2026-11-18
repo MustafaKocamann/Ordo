@@ -1,0 +1,256 @@
+import {
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, MoreHorizontal, Search, X, type LucideIcon } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { EmptyState } from "./states";
+
+export type TableColumn<T> = ColumnDef<T, unknown> & {
+  meta?: { numeric?: boolean; width?: string };
+};
+
+/**
+ * The one table: search across text columns, click a heading to sort, search and sort kept in
+ * the URL. The first column links to the record; each row has a "⋯" menu with Edit and Delete.
+ */
+export function DataTable<T extends { id: number; name: string }>({
+  rows,
+  columns,
+  noun,
+  icon,
+  hrefFor,
+  defaultSort,
+  onEdit,
+  onDelete,
+  newAction,
+  toolbar,
+  filtered = false,
+  onClearFilter,
+}: {
+  rows: T[];
+  columns: TableColumn<T>[];
+  noun: string;
+  icon: LucideIcon;
+  hrefFor: (row: T) => string;
+  defaultSort: { id: string; desc?: boolean };
+  onEdit: (row: T) => void;
+  onDelete: (row: T, done: () => void) => void;
+  newAction: ReactNode;
+  toolbar?: ReactNode;
+  /** True when a filter outside the table (like status) is narrowing the rows. */
+  filtered?: boolean;
+  onClearFilter?: () => void;
+}) {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const q = params.get("q") ?? "";
+  const sortId = params.get("sort") ?? defaultSort.id;
+  const desc = params.has("dir") ? params.get("dir") === "desc" : !!defaultSort.desc;
+  const sorting: SortingState = useMemo(() => [{ id: sortId, desc }], [sortId, desc]);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const pendingFocus = useRef<number | null>(null);
+
+  const update = (changes: Record<string, string | null>) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(changes)) {
+          if (v === null || v === "") next.delete(k);
+          else next.set(k, v);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const table = useReactTable({
+    data: rows,
+    columns,
+    state: { sorting, globalFilter: q },
+    getRowId: (row) => String(row.id),
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    globalFilterFn: "includesString",
+    getColumnCanGlobalFilter: (column) => column.columnDef.enableGlobalFilter !== false,
+    sortDescFirst: false,
+  });
+  const visible = table.getRowModel().rows;
+
+  // After a delete, focus moves to the next row, or to the search box if none is left.
+  // The confirm dialog is still closing at this point, so wait until it has gone.
+  useEffect(() => {
+    if (pendingFocus.current === null) return;
+    const i = pendingFocus.current;
+    pendingFocus.current = null;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      if (document.querySelector("[role=alertdialog]") && ++tries < 60) return;
+      window.clearInterval(timer);
+      const links = bodyRef.current?.querySelectorAll<HTMLElement>("tr td:first-child a");
+      if (links && links.length) links[Math.min(i, links.length - 1)].focus();
+      else searchRef.current?.focus();
+    }, 30);
+    return () => window.clearInterval(timer);
+  }, [rows]);
+
+  // Worked out from the latest address, so quick clicks never read a stale sort.
+  const toggleSort = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        const currentId = prev.get("sort") ?? defaultSort.id;
+        const currentDesc = prev.has("dir") ? prev.get("dir") === "desc" : !!defaultSort.desc;
+        next.set("sort", id);
+        next.set("dir", id === currentId && !currentDesc ? "desc" : "asc");
+        return next;
+      },
+      { replace: true },
+    );
+
+  return (
+    <section className="panel !p-0">
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <div className="relative w-80 max-w-full">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <input
+            ref={searchRef}
+            type="search"
+            aria-label={`Search ${noun}`}
+            placeholder={`Search ${noun}`}
+            className="input pl-9 !text-[15px]"
+            value={q}
+            onChange={(e) => update({ q: e.target.value })}
+          />
+        </div>
+        {toolbar}
+      </div>
+
+      {rows.length === 0 && !filtered ? (
+        <EmptyState icon={icon} message={`No ${noun} yet.`} action={newAction} />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          message={q ? `No ${noun} match "${q}".` : `No ${noun} match this filter.`}
+          action={
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                if (q) update({ q: null });
+                else onClearFilter?.();
+                searchRef.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+              {q ? "Clear search" : "Clear filter"}
+            </button>
+          }
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              {table.getHeaderGroups().map((hg) => (
+                <tr key={hg.id}>
+                  {hg.headers.map((h) => {
+                    const meta = (h.column.columnDef as TableColumn<T>).meta;
+                    const sorted = h.column.getIsSorted();
+                    return (
+                      <th
+                        key={h.id}
+                        scope="col"
+                        aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
+                        className={`h-10 px-4 text-[13px] font-medium text-ink-muted bg-mist-tint/60 first:pl-5 ${meta?.numeric ? "text-right" : "text-left"}`}
+                        style={meta?.width ? { width: meta.width } : undefined}
+                      >
+                        {h.column.getCanSort() ? (
+                          <button type="button" className={`inline-flex items-center gap-1 rounded hover:text-ink ${meta?.numeric ? "flex-row-reverse" : ""}`} onClick={() => toggleSort(h.column.id)}>
+                            {flexRender(h.column.columnDef.header, h.getContext())}
+                            {sorted === "asc" && <ArrowUp size={14} aria-hidden="true" />}
+                            {sorted === "desc" && <ArrowDown size={14} aria-hidden="true" />}
+                          </button>
+                        ) : (
+                          flexRender(h.column.columnDef.header, h.getContext())
+                        )}
+                      </th>
+                    );
+                  })}
+                  <th className="w-12 bg-mist-tint/60">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              ))}
+            </thead>
+            <tbody ref={bodyRef}>
+              {visible.map((row, index) => (
+                <tr
+                  key={row.id}
+                  className="h-12 cursor-pointer border-t border-grid/70 hover:bg-page/60 focus-within:bg-page/60"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("a, button, [role=menu]")) return;
+                    navigate(hrefFor(row.original));
+                  }}
+                >
+                  {row.getVisibleCells().map((cell, i) => {
+                    const meta = (cell.column.columnDef as TableColumn<T>).meta;
+                    return (
+                      <td key={cell.id} className={`px-4 first:pl-5 ${meta?.numeric ? "num text-right" : ""}`}>
+                        {i === 0 ? (
+                          <Link to={hrefFor(row.original)} className="font-medium text-ink hover:underline">
+                            {row.original.name}
+                          </Link>
+                        ) : (
+                          flexRender(cell.column.columnDef.cell, cell.getContext())
+                        )}
+                      </td>
+                    );
+                  })}
+                  <td className="pr-3 text-right">
+                    <DropdownMenu.Root>
+                      <DropdownMenu.Trigger className="icon-btn" aria-label={`Actions for ${row.original.name}`}>
+                        <MoreHorizontal size={18} />
+                      </DropdownMenu.Trigger>
+                      <DropdownMenu.Portal>
+                        <DropdownMenu.Content align="end" sideOffset={4} className="z-30 min-w-36 rounded-[10px] bg-panel p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]">
+                          <DropdownMenu.Item
+                            className="cursor-pointer rounded-lg px-3 py-2 text-[15px] outline-none data-[highlighted]:bg-cerulean-tint"
+                            onSelect={() => window.setTimeout(() => onEdit(row.original))}
+                          >
+                            Edit
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Item
+                            className="cursor-pointer rounded-lg px-3 py-2 text-[15px] text-raspberry-strong outline-none data-[highlighted]:bg-raspberry-tint"
+                            onSelect={() =>
+                              window.setTimeout(() =>
+                                onDelete(row.original, () => {
+                                  pendingFocus.current = index;
+                                }),
+                              )
+                            }
+                          >
+                            Delete
+                          </DropdownMenu.Item>
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Portal>
+                    </DropdownMenu.Root>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
