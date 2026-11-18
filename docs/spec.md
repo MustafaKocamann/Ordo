@@ -363,7 +363,7 @@ Behaviour:
 
 - Required fields are marked.
 - Fields are checked on blur and then on every change. Messages show under the field.
-- Save is disabled while the form is invalid. Submitting an invalid form moves focus to the first invalid field.
+- Save is never disabled, so it can always be reached with Tab. Pressing it, or Enter in a field, while the form is invalid saves nothing. Instead it shows every field's message, says how many fields need fixing above the buttons (read out by screen readers), and moves focus to the first invalid field. Saving is still impossible while a field is invalid, as the intent requires. While a save is in progress, the button shows "Saving…" and ignores further presses, but keeps its focus.
 - Server errors map onto fields using `error.fields`, with `error.message` above the buttons. Nothing typed is lost.
 - **Unsaved changes:** closing a dirty form asks "Discard changes?" with "Keep editing" and "Discard". This covers Cancel, ×, Esc and clicking outside. A `beforeunload` handler covers refresh and closing the tab (concern 10). React Router's `useBlocker` covers leaving the page while a form is dirty.
 - After saving, the dialog closes, a short toast confirms ("Deal saved"), and the affected queries refresh.
@@ -581,7 +581,7 @@ The sample data has no orphaned activities. They only appear after deletes.
    - A stage change appears in the timeline and recent activity.
    - A follow-up appears and clears.
    - Dashboard figures change after a deal is won; the period switch works.
-   - Form errors appear and unsaved changes are guarded.
+   - Form errors appear, pressing Save on an invalid form saves nothing and moves focus to the first invalid field, and unsaved changes are guarded.
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
    - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
    - **Keyboard only:** without the mouse, a test does each of these:
