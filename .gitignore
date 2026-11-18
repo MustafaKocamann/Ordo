@@ -25,6 +25,9 @@ env/
 *.db
 *.sqlite3
 
+# Playwright MCP session logs and snapshots
+.playwright-mcp/
+
 # Editors and OS files
 .vscode/
 .idea/

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordo dashboard, draft C: Control room</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #F0F4F5; --panel: #FFFFFF; --ink: #073B4C; --muted: #52707A; --grid: #E3EAEC; --well: #F6F9F9;
+    --sea: #06D6A0; --sea-text: #037A5B; --sea-tint: #E1F8F1;
+    --mari: #FFC145; --mari-text: #8A5A00; --mari-tint: #FFF3D6;
+    --coral: #F78C6B; --coral-text: #B4471F; --coral-tint: #FDE9E2;
+    --cer: #118AB2; --cer-strong: #0C6A8A; --cer-tint: #E2F1F7;
+    --rasp: #EF476F; --rasp-strong: #C42350; --rasp-tint: #FDE6EC;
+    --mist: #CDD8DB; --mist-tint: #EEF2F3;
+    --shadow: 0 1px 2px rgb(7 59 76 / 0.04), 0 8px 24px rgb(7 59 76 / 0.06);
+    --sans: "Instrument Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--page); color: var(--ink); font: 400 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 2px solid var(--cer-strong); outline-offset: 2px; border-radius: 6px; }
+  .sidebar :focus-visible { outline-color: var(--sea); }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--panel); padding: 8px 12px; border-radius: 10px; z-index: 10; }
+  .skip:focus { left: 16px; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--ink); color: var(--mist); padding: 24px 14px; display: flex; flex-direction: column; gap: 30px; }
+  .wordmark { display: flex; align-items: center; gap: 10px; padding: 0 10px; font-weight: 700; font-size: 21px; color: #fff; letter-spacing: -0.02em; }
+  .mark { width: 26px; height: 26px; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; padding: 4px; background: rgb(255 255 255 / 0.08); }
+  .mark i { border-radius: 2px; display: block; }
+  nav { display: flex; flex-direction: column; gap: 2px; }
+  nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: var(--mist); text-decoration: none; font-weight: 500; font-size: 15px; }
+  nav a:hover { background: rgb(255 255 255 / 0.06); color: #fff; }
+  nav a[aria-current="page"] { background: var(--sea); color: var(--ink); font-weight: 600; }
+  .side-foot { margin-top: auto; font-size: 12px; color: var(--mist); padding: 0 12px; opacity: 0.85; }
+
+  main { padding: 24px 28px 40px; min-width: 0; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .title { display: flex; align-items: baseline; gap: 14px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .date { color: var(--muted); }
+  .head-actions { display: flex; gap: 10px; align-items: center; }
+  .seg { display: inline-flex; background: var(--panel); padding: 3px; border-radius: 10px; box-shadow: var(--shadow); }
+  .seg button { border: 0; background: none; font: 500 13px var(--sans); color: var(--muted); padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+  .seg button[aria-checked="true"] { background: var(--cer-strong); color: #fff; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 9px 14px; font: 600 14px var(--sans); cursor: pointer; background: var(--sea); color: var(--ink); }
+
+  .panel { background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 18px 20px; min-width: 0; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .legend { display: flex; gap: 12px; color: var(--muted); font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+  .pipe-sum { display: flex; gap: 28px; align-items: baseline; flex-wrap: wrap; }
+  .pipe-sum .k { color: var(--muted); font-size: 12.5px; margin-right: 6px; }
+  .pipe-sum .v { font: 600 20px var(--mono); letter-spacing: -0.02em; }
+  .pipe-sum .late { color: var(--rasp-strong); }
+  .stages { display: grid; grid-template-columns: repeat(4, 1fr) 14px repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+  .stages .sep { display: grid; place-items: center; }
+  .stages .sep::before { content: ""; width: 2px; height: 70%; background: var(--grid); border-radius: 1px; }
+  .cell { background: var(--well); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 1fr 34px; gap: 2px 10px; }
+  .cell .name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .cell .val { font: 600 19px var(--mono); letter-spacing: -0.03em; margin-top: 6px; }
+  .cell .meta { color: var(--muted); font-size: 12px; }
+  .cell .meta b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+  .cell .meta .lt { color: var(--rasp-strong); font-weight: 600; }
+  .gauge { grid-column: 2; grid-row: 1 / span 4; align-self: end; height: 74px; background: #fff; border-radius: 6px; position: relative; overflow: hidden; }
+  .gauge span { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 6px; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; margin-top: 14px; }
+  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; }
+  .kpis { display: grid; grid-template-rows: repeat(4, 1fr); gap: 14px; }
+  .kpi { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .kpi .label { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+  .kpi .value { font: 600 24px/1.15 var(--mono); letter-spacing: -0.03em; }
+  .kpi .foot { font-size: 12px; color: var(--muted); }
+  .kpi.alert { background: var(--rasp-strong); color: #fff; }
+  .kpi.alert .label, .kpi.alert .foot { color: #fff; opacity: 0.92; }
+
+  .chart { width: 100%; display: block; }
+  .chart text { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+  .chart text.m { font-family: var(--sans); font-size: 11.5px; }
+  .chart text.lbl { font-size: 10.5px; fill: var(--ink); font-weight: 500; }
+  .chart text.stage { font-family: var(--sans); font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+  .chart text.big { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 0 8px 8px; white-space: nowrap; }
+  td { padding: 9px 8px; vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }
+  tbody tr:nth-child(odd) td { background: var(--well); }
+  tbody tr td:first-child { border-radius: 8px 0 0 8px; padding-left: 10px; }
+  tbody tr td:last-child { border-radius: 0 8px 8px 0; padding-right: 10px; }
+  .t { font-weight: 500; }
+  .rel { color: var(--muted); }
+  .deleted { font-style: italic; }
+  .pill { font: 600 11.5px var(--mono); padding: 2px 8px; border-radius: 999px; white-space: nowrap; display: inline-block; }
+  .pill.overdue { background: var(--rasp-tint); color: var(--rasp-strong); }
+  .pill.today { background: var(--mari-tint); color: var(--mari-text); }
+  .pill.soon { background: var(--cer-tint); color: var(--cer-strong); }
+  .check { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--mist); background: #fff; padding: 0; cursor: pointer; }
+  .kind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .kind svg { width: 14px; height: 14px; }
+  .kind.call { color: var(--cer-strong); } .kind.email { color: var(--mari-text); } .kind.note { color: var(--muted); }
+  .kind.won { color: var(--sea-text); } .kind.stage { color: var(--coral-text); } .kind.lost { color: var(--rasp-strong); }
+  .when { color: var(--muted); white-space: nowrap; text-align: right; }
+  .more { display: inline-block; margin-top: 10px; color: var(--cer-strong); font-weight: 600; text-decoration: none; font-size: 13px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-pipe" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/></symbol>
+  <symbol id="i-deal" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-org" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="sidebar">
+    <div class="wordmark"><span class="mark" aria-hidden="true"><i style="background:var(--sea)"></i><i style="background:var(--mari)"></i><i style="background:var(--coral)"></i><i style="background:var(--cer)"></i></span>Ordo</div>
+    <nav aria-label="Sections">
+      <a href="#" aria-current="page"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a>
+      <a href="#"><svg class="i"><use href="#i-pipe"/></svg>Pipeline</a>
+      <a href="#"><svg class="i"><use href="#i-deal"/></svg>Deals</a>
+      <a href="#"><svg class="i"><use href="#i-users"/></svg>Contacts</a>
+      <a href="#"><svg class="i"><use href="#i-org"/></svg>Organizations</a>
+    </nav>
+    <div class="side-foot">Running locally · sample data</div>
+  </aside>
+
+  <main id="main">
+    <header class="page-head">
+      <div class="title"><h1>Dashboard</h1><span class="date">Wed 18 Nov 2026</span></div>
+      <div class="head-actions">
+        <div class="seg" role="radiogroup" aria-label="Period">
+          <button role="radio" aria-checked="true">Last 12 months</button>
+          <button role="radio" aria-checked="false">Last 6 months</button>
+          <button role="radio" aria-checked="false">This year</button>
+        </div>
+        <button class="btn"><svg class="i"><use href="#i-plus"/></svg>New deal</button>
+      </div>
+    </header>
+
+    <section class="panel" aria-label="Pipeline">
+      <div class="panel-head">
+        <h2>Pipeline</h2>
+        <div class="pipe-sum">
+          <span><span class="k">Open value</span><span class="v">$1,288,500</span></span>
+          <span><span class="k">Expected revenue</span><span class="v" style="color:var(--sea-text)">$642,650</span></span>
+          <span><span class="k">Open deals</span><span class="v">22</span></span>
+          <span><span class="k">Running late</span><span class="v late">7</span></span>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="cell"><span class="name"><i class="dot" style="background:var(--mist)"></i>New</span><span class="val">$212,500</span><span class="meta"><b>7</b> deals · <span class="lt">1 late</span></span><span class="meta">Expected <b>$21,250</b></span><div class="gauge"><span style="height:52.9%;background:var(--mist)"></span></div></div>
+        <div class="cell"><span class="name"><i class="dot" style="background:var(--cer)"></i>Qualified</span><span class="val">$318,000</span><span class="meta"><b>6</b> deals · <span class="lt">2 late</span></span><span class="meta">Expected <b>$95,400</b></span><div class="gauge"><span style="height:79.1%;background:var(--cer)"></span></div></div>
+        <div class="cell"><span class="name"><i class="dot" style="background:var(--mari)"></i>Proposal</span><span class="val">$402,000</span><span class="meta"><b>5</b> deals · <span class="lt">2 late</span></span><span class="meta">Expected <b>$241,200</b></span><div class="gauge"><span style="height:100%;background:var(--mari)"></span></div></div>
+        <div class="cell"><span class="name"><i class="dot" style="background:var(--coral)"></i>Negotiation</span><span class="val">$356,000</span><span class="meta"><b>4</b> deals · <span class="lt">2 late</span></span><span class="meta">Expected <b>$284,800</b></span><div class="gauge"><span style="height:88.6%;background:var(--coral)"></span></div></div>
+        <div class="sep" aria-hidden="true"></div>
+        <div class="cell"><span class="name"><i class="dot" style="background:var(--sea)"></i>Won</span><span class="val">$1,997,400</span><span class="meta"><b>31</b> deals</span><span class="meta">Last 12 months</span><div class="gauge"><span style="height:100%;background:var(--sea)"></span></div></div>
+        <div class="cell"><span class="name"><i class="dot" style="background:var(--rasp)"></i>Lost</span><span class="val">$812,300</span><span class="meta"><b>16</b> deals</span><span class="meta">Last 12 months</span><div class="gauge"><span style="height:40.7%;background:var(--rasp)"></span></div></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="kpis s3">
+        <div class="panel kpi"><span class="label">Revenue won</span><span class="value">$1,997,400</span><span class="foot">Dec 2025 to Nov 2026</span></div>
+        <div class="panel kpi"><span class="label">Deals won</span><span class="value">31</span><span class="foot">2.6 a month on average</span></div>
+        <div class="panel kpi"><span class="label">Win rate</span><span class="value">66%</span><span class="foot">31 won of 47 closed</span></div>
+        <div class="panel kpi alert"><span class="label">Overdue follow-ups</span><span class="value">5</span><span class="foot">2 more due today</span></div>
+      </div>
+      <section class="panel s9" aria-label="Revenue won by month">
+        <div class="panel-head">
+          <div><h2>Revenue won by month</h2><span class="sub">November is month to date</span></div>
+          <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Revenue won</span><span><i class="dot" style="background:var(--mist)"></i>12-month average $166,450</span></div>
+        </div>
+        <svg class="chart" id="line" data-h="372" role="img" aria-label="Revenue won by month, December 2025 to November 2026"></svg>
+      </section>
+
+      <section class="panel s7" aria-label="Sales funnel">
+        <div class="panel-head"><h2>Sales funnel</h2><span class="sub">Deals created in the last 12 months, and how many moved on</span></div>
+        <svg class="chart" id="funnel" data-h="230" role="img" aria-label="New $5,120,000, Qualified $4,214,000, Proposal $3,486,000, Negotiation $2,902,000, Won $1,743,000"></svg>
+      </section>
+      <section class="panel s5" aria-label="Deals won and lost">
+        <div class="panel-head">
+          <h2>Deals won and lost</h2>
+          <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Won</span><span><i class="dot" style="background:var(--rasp)"></i>Lost</span></div>
+        </div>
+        <svg class="chart" id="bars" data-h="230" role="img" aria-label="Deals won and lost by month, stacked"></svg>
+      </section>
+
+      <section class="panel s6" aria-label="Follow-ups">
+        <div class="panel-head"><h2>Follow-ups</h2><span class="sub">5 overdue · 2 today · 6 in the next 14 days</span></div>
+        <table>
+          <thead><tr><th style="width:28px"><span class="sr" style="position:absolute;left:-999px">Done</span></th><th>Due</th><th>Task</th><th>Related to</th></tr></thead>
+          <tbody>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill overdue">−7 d</span></td><td class="t">Send revised price list for the Q1 bulk order</td><td class="rel">Harbor Point Hardware</td></tr>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill overdue">−5 d</span></td><td class="t">Call about racking delivery dates</td><td class="rel">Keystone Building Supply</td></tr>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill overdue">−3 d</span></td><td class="t">Confirm sample pallets arrived</td><td class="rel">Brightline Foods</td></tr>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill overdue">−2 d</span></td><td class="t">Chase PO number for the October order</td><td class="rel">Alder &amp; Finch Furniture</td></tr>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill overdue">−1 d</span></td><td class="t">Send updated insurance certificate</td><td class="rel deleted">Deleted deal</td></tr>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill today">Today</span></td><td class="t">Chase the signed carton supply contract</td><td class="rel">Corbel Packaging</td></tr>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill today">Today</span></td><td class="t">Prepare quote for 400 rooftop units</td><td class="rel">Northwind Climate Services</td></tr>
+            <tr><td><button class="check" role="checkbox" aria-checked="false" aria-label="Mark done"></button></td><td><span class="pill soon">20 Nov</span></td><td class="t">Site visit to review linen storage</td><td class="rel">Ridgeway Hotel Group</td></tr>
+          </tbody>
+        </table>
+        <a class="more" href="#">Show all 13 follow-ups</a>
+      </section>
+
+      <section class="panel s6" aria-label="Recent activity">
+        <div class="panel-head"><h2>Recent activity</h2><span class="sub">Last 10</span></div>
+        <table>
+          <thead><tr><th>Type</th><th>What happened</th><th>Related to</th><th style="text-align:right">When</th></tr></thead>
+          <tbody>
+            <tr><td><span class="kind won"><svg class="i"><use href="#i-check"/></svg>Won</span></td><td class="t">Moved from Negotiation to Won, <span class="mono">$146,000</span></td><td class="rel">Meridian Auto Parts</td><td class="when">2 h ago</td></tr>
+            <tr><td><span class="kind call"><svg class="i"><use href="#i-phone"/></svg>Call</span></td><td class="t">Talked through volume discount for 2027</td><td class="rel">Luis Ortega</td><td class="when">3 h ago</td></tr>
+            <tr><td><span class="kind email"><svg class="i"><use href="#i-mail"/></svg>Email</span></td><td class="t">Sent spec sheets for fire-rated doors</td><td class="rel">Priya Nair</td><td class="when">Yesterday</td></tr>
+            <tr><td><span class="kind stage"><svg class="i"><use href="#i-arrow"/></svg>Stage</span></td><td class="t">Moved from Qualified to Proposal</td><td class="rel">Cold-chain cartons</td><td class="when">Yesterday</td></tr>
+            <tr><td><span class="kind note"><svg class="i"><use href="#i-note"/></svg>Note</span></td><td class="t">Buyer leaves in January, introduce Sam Okafor</td><td class="rel">Harbor Point Hardware</td><td class="when">16 Nov</td></tr>
+            <tr><td><span class="kind lost"><svg class="i"><use href="#i-x"/></svg>Lost</span></td><td class="t">Moved from Proposal to Lost</td><td class="rel">Steel shelving</td><td class="when">16 Nov</td></tr>
+            <tr><td><span class="kind call"><svg class="i"><use href="#i-phone"/></svg>Call</span></td><td class="t">Agreed the December delivery window</td><td class="rel">Ridgeway Hotel Group</td><td class="when">15 Nov</td></tr>
+            <tr><td><span class="kind email"><svg class="i"><use href="#i-mail"/></svg>Email</span></td><td class="t">Quote sent for 1,200 m of cable tray</td><td class="rel">Sable Electrical</td><td class="when">14 Nov</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const months = ["Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"];
+const revenue = [142.6, 98.4, 121.0, 156.2, 133.8, 178.5, 164.9, 192.3, 171.0, 214.6, 238.1, 186.0];
+const won  = [2,2,2,3,2,3,3,3,2,3,4,2];
+const lost = [1,2,1,1,2,1,2,1,2,1,1,1];
+const funnel = [
+  { stage: "New",         color: "#CDD8DB", count: 74, value: 5120000 },
+  { stage: "Qualified",   color: "#118AB2", count: 58, value: 4214000 },
+  { stage: "Proposal",    color: "#FFC145", count: 46, value: 3486000 },
+  { stage: "Negotiation", color: "#F78C6B", count: 37, value: 2902000 },
+  { stage: "Won",         color: "#06D6A0", count: 27, value: 1743000 },
+];
+const money = v => "$" + Math.round(v).toLocaleString("en-US");
+function el(name, attrs, parent, text) {
+  const n = document.createElementNS(NS, name);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function size(svg) {
+  const W = Math.max(svg.clientWidth, 200), H = +svg.dataset.h;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  return [W, H];
+}
+
+function lineChart(svg) {
+  const [W, H] = size(svg), m = { t: 24, r: 26, b: 26, l: 52 }, max = 250;
+  const x = i => m.l + 14 + i * (W - m.l - m.r - 28) / 11;
+  const y = v => m.t + (1 - v / max) * (H - m.t - m.b);
+  for (let v = 0; v <= max; v += 50) {
+    el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "#E3EAEC" }, svg);
+    el("text", { x: m.l - 10, y: y(v) + 4, "text-anchor": "end" }, svg, v ? `$${v}k` : "$0");
+  }
+  const avg = revenue.reduce((a, b) => a + b) / revenue.length;
+  el("line", { x1: m.l, x2: W - m.r, y1: y(avg), y2: y(avg), stroke: "#9DB1B8", "stroke-width": 1.5, "stroke-dasharray": "6 5" }, svg);
+  revenue.forEach((v, i) => {
+    const cx = x(i), bw = 26;
+    el("rect", { x: cx - bw / 2, y: y(v), width: bw, height: y(0) - y(v), rx: 6, fill: i === 11 ? "url(#hatch)" : "#E1F8F1" }, svg);
+  });
+  const defs = el("defs", {}, svg), p = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 6, height: 6, fill: "#E1F8F1" }, p);
+  el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "#9BE9D2", "stroke-width": 3 }, p);
+  const pts = revenue.map((v, i) => [x(i), y(v)]);
+  el("path", { d: "M" + pts.map(q => q.join(",")).join("L"), fill: "none", stroke: "#06D6A0", "stroke-width": 2.5, "stroke-linejoin": "round" }, svg);
+  pts.forEach(([px, py], i) => {
+    el("circle", { cx: px, cy: py, r: 4, fill: "#fff", stroke: i === 10 ? "#037A5B" : "#06D6A0", "stroke-width": 2.5 }, svg);
+    el("text", { x: px, y: py - 10, "text-anchor": "middle", class: "lbl", style: i === 10 ? "fill:#037A5B;font-weight:700" : "" }, svg, `$${Math.round(revenue[i])}k`);
+    el("text", { x: px, y: H - 6, "text-anchor": "middle", class: "m" }, svg, months[i]);
+  });
+}
+
+function funnelFlow(svg) {
+  const [W, H] = size(svg), top = 34, bottom = 30, ch = H - top - bottom, n = funnel.length;
+  const colW = Math.min(64, W / n * 0.42), step = (W - colW) / (n - 1), max = funnel[0].value, mid = top + ch / 2;
+  funnel.forEach((f, i) => {
+    const h = f.value / max * ch, x0 = i * step;
+    if (i < n - 1) {
+      const nx = funnel[i + 1], nh = nx.value / max * ch, x1 = (i + 1) * step;
+      el("path", { d: `M${x0 + colW},${mid - h / 2} C${(x0 + colW + x1) / 2},${mid - h / 2} ${(x0 + colW + x1) / 2},${mid - nh / 2} ${x1},${mid - nh / 2} L${x1},${mid + nh / 2} C${(x0 + colW + x1) / 2},${mid + nh / 2} ${(x0 + colW + x1) / 2},${mid + h / 2} ${x0 + colW},${mid + h / 2}Z`, fill: nx.color, opacity: 0.2 }, svg);
+      el("text", { x: (x0 + colW + x1) / 2, y: mid + 4, "text-anchor": "middle", class: "big" }, svg, `${Math.round(nx.count / f.count * 100)}%`);
+    }
+    el("rect", { x: x0, y: mid - h / 2, width: colW, height: h, rx: 8, fill: f.color }, svg);
+    const anchor = i === 0 ? "start" : i === n - 1 ? "end" : "middle", lx = i === 0 ? x0 : i === n - 1 ? x0 + colW : x0 + colW / 2;
+    el("text", { x: lx, y: 12, "text-anchor": anchor, class: "stage" }, svg, f.stage);
+    el("text", { x: lx, y: 27, "text-anchor": anchor, class: "big" }, svg, money(f.value));
+    el("text", { x: lx, y: H - 8, "text-anchor": anchor }, svg, `${f.count} deals`);
+  });
+}
+
+function stackedBars(svg) {
+  const [W, H] = size(svg), m = { t: 10, r: 4, b: 24, l: 22 }, max = 6;
+  const gw = (W - m.l - m.r) / 12, bw = Math.min(18, gw * 0.6);
+  const y = v => m.t + (1 - v / max) * (H - m.t - m.b);
+  for (let v = 0; v <= max; v += 2) {
+    el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "#E3EAEC" }, svg);
+    el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg, v);
+  }
+  months.forEach((mo, i) => {
+    const cx = m.l + gw * (i + 0.5);
+    el("rect", { x: cx - bw / 2, y: y(won[i]), width: bw, height: y(0) - y(won[i]), rx: 4, fill: "#06D6A0" }, svg);
+    el("rect", { x: cx - bw / 2, y: y(won[i] + lost[i]), width: bw, height: y(won[i]) - y(won[i] + lost[i]) - 2, rx: 4, fill: "#EF476F" }, svg);
+    el("text", { x: cx, y: H - 6, "text-anchor": "middle", class: "m" }, svg, mo[0]);
+  });
+}
+
+function draw() {
+  for (const id of ["line", "funnel", "bars"]) document.getElementById(id).replaceChildren();
+  lineChart(document.getElementById("line"));
+  funnelFlow(document.getElementById("funnel"));
+  stackedBars(document.getElementById("bars"));
+}
+document.fonts.ready.then(draw);
+addEventListener("resize", draw);
+</script>
+</body>
+</html>
