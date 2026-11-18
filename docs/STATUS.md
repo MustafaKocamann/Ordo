@@ -84,5 +84,5 @@ Done by hand in Chrome, using the app as a salesperson would.
 
 ## Next
 
-1. **Turkish interface (asked for on 18 Nov 2026):** put every screen's text in one place, with English and Turkish versions, and add a language choice. It needs its own plan before building: which texts change, how dates and money are written in Turkish, and the tests.
+1. **Turkish interface (asked for on 18 Nov 2026):** put every screen's text in one place, with English and Turkish versions, and add a language choice. The plan is in [plan-turkish.md](plan-turkish.md) (18 Nov 2026), waiting for its four decisions to be confirmed before building starts.
 2. **Spec concerns 3–10:** confirm or change them.
