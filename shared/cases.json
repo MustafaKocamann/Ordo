@@ -22,6 +22,19 @@
     { "cents": 49, "text": "$0" },
     { "cents": 199740000, "text": "$1,997,400" }
   ],
+  "display_tr": [
+    { "fn": "money", "input": 1250000, "text": "$12.500" },
+    { "fn": "money", "input": 30150, "text": "$302" },
+    { "fn": "money", "input": 191260000, "text": "$1.912.600" },
+    { "fn": "moneyShort", "input": 120000000, "text": "$1,2 Mn" },
+    { "fn": "moneyShort", "input": 8000000, "text": "$80 B" },
+    { "fn": "dateLabel", "input": "2026-11-18", "text": "18 Kas 2026" },
+    { "fn": "shortDay", "input": "2026-11-20", "text": "20 Kas Cum" },
+    { "fn": "longDate", "input": "2026-11-18", "text": "18 Kasım 2026 Çarşamba" },
+    { "fn": "monthLabel", "input": "2026-11", "text": "Kas" },
+    { "fn": "monthYear", "input": "2026-11", "text": "Kasım 2026" },
+    { "fn": "percent", "input": 69, "text": "%69" }
+  ],
   "bases": {
     "organization": {
       "form": { "name": "Acme Supply", "website": "", "industry": "", "notes": "" },

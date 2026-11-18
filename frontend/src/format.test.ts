@@ -1,6 +1,57 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import cases from "../../shared/cases.json";
-import { ago, centsToInput, dateLabel, followUpState, lateLabel, money, moneyShort, setToday, toCents } from "./format";
+import {
+  ago,
+  centsToInput,
+  dateLabel,
+  followUpState,
+  lateLabel,
+  longDate,
+  money,
+  moneyShort,
+  monthLabel,
+  monthYear,
+  percent,
+  setToday,
+  shortDay,
+  toCents,
+} from "./format";
+import { applyLanguage } from "./i18n";
+
+const FORMATS: Record<string, (input: never, l: "tr") => string> = { money, moneyShort, dateLabel, shortDay, longDate, monthLabel, monthYear, percent };
+
+describe("Turkish formats", () => {
+  afterEach(() => applyLanguage("en"));
+
+  it.each(cases.display_tr)("$fn($input) is $text", ({ fn, input, text }) => {
+    expect(FORMATS[fn](input as never, "tr")).toBe(text);
+  });
+
+  it("follows the chosen language when none is passed", () => {
+    applyLanguage("tr");
+    expect(money(1250000)).toBe("$12.500");
+    applyLanguage("en");
+    expect(money(1250000)).toBe("$12,500");
+  });
+
+  it("says how late and how long ago in Turkish", () => {
+    applyLanguage("tr");
+    setToday("2026-11-18");
+    const now = new Date("2026-11-18T15:00:00");
+    expect(ago("2026-11-18T14:59:40", now)).toBe("Az önce");
+    expect(ago("2026-11-18T14:55:00", now)).toBe("5 dk önce");
+    expect(ago("2026-11-18T13:00:00", now)).toBe("2 sa önce");
+    expect(ago("2026-11-17T09:00:00", now)).toBe("Dün");
+    expect(ago("2026-11-15T09:00:00", now)).toBe("3 gün önce");
+    expect(ago("2026-08-01T09:00:00", now)).toBe("1 Ağu 2026");
+    expect(lateLabel("2026-11-06", "2026-11-18")).toBe("12 gün gecikti");
+  });
+
+  it("keeps English percentages and month names as they were", () => {
+    expect(percent(69)).toBe("69%");
+    expect(monthYear("2026-11")).toBe("November 2026");
+  });
+});
 
 describe("money", () => {
   it.each(cases.display)("shows $cents cents as $text", ({ cents, text }) => {

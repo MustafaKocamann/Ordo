@@ -81,7 +81,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
               </linearGradient>
             </defs>
             <CartesianGrid stroke={GRID} strokeDasharray="3 4" vertical={false} />
-            <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ ...AXIS, fontFamily: "Instrument Sans, sans-serif", fontSize: 12 }} axisLine={{ stroke: GRID }} tickLine={false} />
+            <XAxis dataKey="month" tickFormatter={(v: string) => monthLabel(v)} tick={{ ...AXIS, fontFamily: "Instrument Sans, sans-serif", fontSize: 12 }} axisLine={{ stroke: GRID }} tickLine={false} />
             <YAxis
               tickFormatter={(v: number) => moneyShort(v)}
               domain={[0, (max: number) => (max > 0 ? max : 10_000_000)]}

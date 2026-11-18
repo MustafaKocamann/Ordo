@@ -7,5 +7,15 @@
   "Sections": "Bölümler",
   "Skip to content": "İçeriğe geç",
   "Language": "Dil",
-  "Sample data. Reset it any time with {{command}}.": "Örnek veriler. İstediğiniz zaman {{command}} ile sıfırlayabilirsiniz."
+  "Sample data. Reset it any time with {{command}}.": "Örnek veriler. İstediğiniz zaman {{command}} ile sıfırlayabilirsiniz.",
+  "Just now": "Az önce",
+  "Yesterday": "Dün",
+  "{{count}} days late_one": "{{count}} gün gecikti",
+  "{{count}} days late_other": "{{count}} gün gecikti",
+  "{{count}} min ago_one": "{{count}} dk önce",
+  "{{count}} min ago_other": "{{count}} dk önce",
+  "{{count}} h ago_one": "{{count}} sa önce",
+  "{{count}} h ago_other": "{{count}} sa önce",
+  "{{count}} days ago_one": "{{count}} gün önce",
+  "{{count}} days ago_other": "{{count}} gün önce"
 }

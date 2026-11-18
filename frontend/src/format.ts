@@ -1,4 +1,6 @@
-// Money and date formatting, and "today" as the server sees it.
+// Money and date formatting in the chosen language, and "today" as the server sees it.
+// English keeps its hand-written forms; Turkish uses Intl with "tr-TR".
+import { lang, t, type Lang } from "./i18n";
 
 let serverToday: string | null = null;
 
@@ -21,14 +23,18 @@ const dollars = new Intl.NumberFormat("en-US", {
   roundingMode: "halfExpand",
 } as Intl.NumberFormatOptions);
 
+const dollarsTr = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0, minimumFractionDigits: 0 });
+const dollarsShortTr = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+
 /** Whole dollars from integer cents, halves rounded up: (cents + 50) // 100. */
-export function money(cents: number): string {
-  return dollars.format(Math.floor((cents + 50) / 100));
+export function money(cents: number, l: Lang = lang): string {
+  return (l === "tr" ? dollarsTr : dollars).format(Math.floor((cents + 50) / 100));
 }
 
-/** Short money for chart axes: $250k, $1.2M. */
-export function moneyShort(cents: number): string {
+/** Short money for chart axes: $250k, $1.2M; in Turkish $250 B, $1,2 Mn. */
+export function moneyShort(cents: number, l: Lang = lang): string {
   const d = cents / 100;
+  if (l === "tr") return dollarsShortTr.format(d);
   if (Math.abs(d) >= 1_000_000) return `$${trim(d / 1_000_000)}M`;
   if (Math.abs(d) >= 1_000) return `$${trim(d / 1_000)}k`;
   return `$${Math.round(d)}`;
@@ -61,26 +67,48 @@ function parts(iso: string) {
   return { y, m, d, day: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
 }
 
-/** "18 Nov 2026" */
-export function dateLabel(iso: string): string {
+/** A Turkish date through Intl, read as a calendar day so the time zone can't shift it. */
+function turkish(iso: string, options: Intl.DateTimeFormatOptions): string {
+  const { y, m, d } = parts(iso.length === 7 ? `${iso}-01` : iso);
+  return new Intl.DateTimeFormat("tr-TR", { ...options, timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+/** "18 Nov 2026"; "18 Kas 2026" */
+export function dateLabel(iso: string, l: Lang = lang): string {
+  if (l === "tr") return turkish(iso, { day: "numeric", month: "short", year: "numeric" });
   const { y, m, d } = parts(iso);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
-/** "Fri 20 Nov" */
-export function shortDay(iso: string): string {
+/** "Fri 20 Nov"; "20 Kas Cum" */
+export function shortDay(iso: string, l: Lang = lang): string {
+  if (l === "tr") return turkish(iso, { weekday: "short", day: "numeric", month: "short" });
   const { m, d, day } = parts(iso);
   return `${DAYS[day]} ${d} ${MONTHS[m - 1]}`;
 }
 
-/** "Wednesday 18 November 2026" */
-export function longDate(iso: string): string {
+/** "Wednesday 18 November 2026"; "18 Kasım 2026 Çarşamba" */
+export function longDate(iso: string, l: Lang = lang): string {
+  if (l === "tr") return turkish(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const { y, m, d, day } = parts(iso);
   return `${FULL_DAYS[day]} ${d} ${FULL_MONTHS[m - 1]} ${y}`;
 }
 
-export function monthLabel(ym: string): string {
+/** "Nov"; "Kas" */
+export function monthLabel(ym: string, l: Lang = lang): string {
+  if (l === "tr") return turkish(ym, { month: "short" });
   return MONTHS[Number(ym.slice(5, 7)) - 1];
+}
+
+/** "November 2026"; "Kasım 2026" */
+export function monthYear(ym: string, l: Lang = lang): string {
+  if (l === "tr") return turkish(ym, { month: "long", year: "numeric" });
+  return `${FULL_MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+}
+
+/** "69%"; "%69" */
+export function percent(n: number, l: Lang = lang): string {
+  return l === "tr" ? new Intl.NumberFormat("tr-TR", { style: "percent" }).format(n / 100) : `${n}%`;
 }
 
 /** Whole days from a to b (b − a), both YYYY-MM-DD. */
@@ -96,22 +124,21 @@ export function addDays(iso: string, n: number): string {
 }
 
 /** "12 days late" for a close date before today. */
-export function lateLabel(closeDate: string, now = today()): string {
-  const n = daysBetween(closeDate, now);
-  return `${n} ${n === 1 ? "day" : "days"} late`;
+export function lateLabel(closeDate: string, now = today(), l: Lang = lang): string {
+  return t("{{count}} days late", { count: daysBetween(closeDate, now), lng: l });
 }
 
 /** "3 days ago" for a local ISO datetime, against the browser clock on the server's day. */
-export function ago(iso: string, now: Date = new Date()): string {
-  const t = new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).getTime();
-  const mins = Math.floor((now.getTime() - t) / 60_000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} min ago`;
+export function ago(iso: string, now: Date = new Date(), l: Lang = lang): string {
+  const at = new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).getTime();
+  const mins = Math.floor((now.getTime() - at) / 60_000);
+  if (mins < 1) return t("Just now", { lng: l });
+  if (mins < 60) return t("{{count}} min ago", { count: mins, lng: l });
   const days = daysBetween(iso, today());
-  if (days <= 0) return `${Math.floor(mins / 60)} h ago`;
-  if (days === 1) return "Yesterday";
-  if (days < 30) return `${days} days ago`;
-  return dateLabel(iso);
+  if (days <= 0) return t("{{count}} h ago", { count: Math.floor(mins / 60), lng: l });
+  if (days === 1) return t("Yesterday", { lng: l });
+  if (days < 30) return t("{{count}} days ago", { count: days, lng: l });
+  return dateLabel(iso, l);
 }
 
 export type FollowUpState = "done" | "overdue" | "today" | "upcoming" | "later";
