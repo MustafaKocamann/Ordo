@@ -38,6 +38,7 @@ export function FormDialog<T extends FieldValues>({
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const saving = useRef(false);
+  const discarding = useRef(false);
   const dirty = open && form.formState.isDirty && !form.formState.isSubmitSuccessful;
 
   // Refresh and closing the tab: the browser's own dialog (spec concern 10).
@@ -56,6 +57,10 @@ export function FormDialog<T extends FieldValues>({
   useEffect(() => {
     if (blocker.state === "blocked") setAsking(true);
   }, [blocker.state]);
+
+  // Radix returns focus only to a Dialog.Trigger; these dialogs open from code, so the opener is kept here.
+  const opener = useRef<HTMLElement | null>(null);
+  if (open && !opener.current) opener.current = document.activeElement as HTMLElement | null;
 
   useEffect(() => {
     if (open) setProblem(null);
@@ -104,6 +109,12 @@ export function FormDialog<T extends FieldValues>({
           <Dialog.Content
             aria-describedby={undefined}
             className={`fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-32px)] ${width} -translate-x-1/2 panel !p-0 max-h-[84vh] flex flex-col`}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              const el = opener.current;
+              opener.current = null;
+              if (el?.isConnected) el.focus();
+            }}
             onEscapeKeyDown={(e) => {
               // Esc in an open combobox closes its list, not the dialog.
               if (document.activeElement?.getAttribute("aria-expanded") === "true") e.preventDefault();
@@ -148,7 +159,14 @@ export function FormDialog<T extends FieldValues>({
       <AlertDialog.Root open={asking} onOpenChange={setAsking}>
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-ink/30" />
-          <AlertDialog.Content className="fixed left-1/2 top-[20vh] z-[70] w-[calc(100vw-32px)] max-w-sm -translate-x-1/2 panel">
+          <AlertDialog.Content
+            className="fixed left-1/2 top-[20vh] z-[70] w-[calc(100vw-32px)] max-w-sm -translate-x-1/2 panel"
+            onCloseAutoFocus={(e) => {
+              // After Discard the form is gone; the form dialog itself returns focus to its opener.
+              if (discarding.current) e.preventDefault();
+              discarding.current = false;
+            }}
+          >
             <AlertDialog.Title className="text-lg font-semibold">Discard changes?</AlertDialog.Title>
             <AlertDialog.Description className="mt-1 text-ink-muted">What you've typed in this form will be lost.</AlertDialog.Description>
             <div className="mt-5 flex justify-end gap-3">
@@ -163,6 +181,7 @@ export function FormDialog<T extends FieldValues>({
               <AlertDialog.Action
                 className="btn btn-danger"
                 onClick={() => {
+                  discarding.current = true;
                   form.reset();
                   onClose();
                   if (blocker.state === "blocked") blocker.proceed();

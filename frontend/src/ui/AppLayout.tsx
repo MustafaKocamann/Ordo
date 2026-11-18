@@ -32,12 +32,11 @@ export function useHealth() {
 /** After a route change, focus moves to the new page's heading. */
 function useFocusHeading() {
   const { pathname } = useLocation();
-  const first = useRef(true);
+  // Compared with the previous path, not a "first render" flag: StrictMode runs effects twice.
+  const previous = useRef(pathname);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (previous.current === pathname) return;
+    previous.current = pathname;
     let tries = 0;
     const timer = window.setInterval(() => {
       const h1 = document.querySelector<HTMLElement>("main h1");

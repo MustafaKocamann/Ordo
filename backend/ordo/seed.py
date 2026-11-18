@@ -202,7 +202,8 @@ def build(conn: Connection) -> None:
             new_deal(stage, close, created, yesterday)
 
     for stage in DEFAULT_PROBABILITY:
-        column = sorted((d for d in deal_rows if d["stage"] == stage), key=lambda d: (d["close_date"], d["id"]))
+        # Open columns: soonest close first. Won and Lost: most recent first.
+        column = sorted((d for d in deal_rows if d["stage"] == stage), key=lambda d: (d["close_date"], d["id"]), reverse=stage in ("won", "lost"))
         for pos, d in enumerate(column):
             d["position"] = pos
     conn.execute(insert(deals), deal_rows)

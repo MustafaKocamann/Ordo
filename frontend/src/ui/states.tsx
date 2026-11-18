@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CloudOff, SearchX, type LucideIcon } from "lucide-react";
-import { Component, type ReactNode } from "react";
+import { Component, useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError, UNREACHABLE } from "../api";
 
@@ -32,6 +32,11 @@ export function Unreachable({ onRetry }: { onRetry?: () => void }) {
     onRetry?.();
     qc.invalidateQueries();
   };
+  // Retries also run quietly every few seconds.
+  useEffect(() => {
+    const timer = window.setInterval(() => qc.invalidateQueries(), 4000);
+    return () => window.clearInterval(timer);
+  }, [qc]);
   return (
     <section className="panel flex flex-col items-center text-center gap-4 py-16" role="alert">
       <span className="grid place-items-center w-12 h-12 rounded-xl bg-raspberry-tint text-raspberry-strong" aria-hidden="true">

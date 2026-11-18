@@ -171,7 +171,7 @@ export function DataTable<T extends { id: number; name: string }>({
                         key={h.id}
                         scope="col"
                         aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
-                        className={`h-10 px-4 text-[13px] font-medium text-ink-muted bg-mist-tint/60 first:pl-5 ${meta?.numeric ? "text-right" : "text-left"}`}
+                        className={`h-10 whitespace-nowrap px-4 text-[13px] font-medium text-ink-muted bg-mist-tint/60 first:pl-5 ${meta?.numeric ? "text-right" : "text-left"}`}
                         style={meta?.width ? { width: meta.width } : undefined}
                       >
                         {h.column.getCanSort() ? (
@@ -205,7 +205,7 @@ export function DataTable<T extends { id: number; name: string }>({
                   {row.getVisibleCells().map((cell, i) => {
                     const meta = (cell.column.columnDef as TableColumn<T>).meta;
                     return (
-                      <td key={cell.id} className={`px-4 first:pl-5 ${meta?.numeric ? "num text-right" : ""}`}>
+                      <td key={cell.id} className={`px-4 py-1.5 first:pl-5 ${meta?.numeric ? "num whitespace-nowrap text-right" : ""}`}>
                         {i === 0 ? (
                           <Link to={hrefFor(row.original)} className="font-medium text-ink hover:underline">
                             {row.original.name}

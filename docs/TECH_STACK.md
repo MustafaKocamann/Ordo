@@ -15,6 +15,8 @@ For now it runs locally. Later, Supabase will provide sign-in and the database, 
 
 Use the latest stable release at or above the version shown. Every Python package must support Python 3.13.
 
+Exception: where a newer major is out but untried here, stay on the major shown and lock it. In November 2026 that applied to React Router (8 is out), TanStack Table (9), @hookform/resolvers (7), TypeScript (7), Vite (8), Vitest (5) and jest-dom (7). Moving to one of those is a deliberate upgrade with its own test run.
+
 ### Frontend (`frontend/package.json`)
 
 | Need | Package | Version |

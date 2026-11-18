@@ -52,9 +52,6 @@ export function DealForm({
   const set = (name: "probability" | "close_date", value: string) =>
     form.setValue(name, value, { shouldDirty: true, shouldValidate: form.getFieldState(name).isTouched });
 
-  const probability = form.register("probability");
-  const closeDate = form.register("close_date");
-
   return (
     <FormDialog
       open={open}
@@ -159,38 +156,44 @@ export function DealForm({
           )}
         </Field>
         <Field label="Close date" required error={errors.close_date?.message}>
-          {({ id, describedBy, invalid }) => (
-            <Input
-              id={id}
-              type="date"
-              aria-describedby={describedBy}
-              invalid={invalid}
-              {...closeDate}
-              onChange={(e) => {
-                typed.current.close_date = true;
-                return closeDate.onChange(e);
-              }}
-            />
-          )}
+          {({ id, describedBy, invalid }) => {
+            const closeDate = form.register("close_date");
+            return (
+              <Input
+                id={id}
+                type="date"
+                aria-describedby={describedBy}
+                invalid={invalid}
+                {...closeDate}
+                onChange={(e) => {
+                  typed.current.close_date = true;
+                  return closeDate.onChange(e);
+                }}
+              />
+            );
+          }}
         </Field>
         <Field label="Value" required error={errors.value?.message}>
           {({ id, describedBy, invalid }) => <Input id={id} inputMode="decimal" prefix="$" aria-describedby={describedBy} invalid={invalid} {...form.register("value")} />}
         </Field>
         <Field label="Probability" required error={errors.probability?.message}>
-          {({ id, describedBy, invalid }) => (
-            <Input
-              id={id}
-              inputMode="numeric"
-              suffix="%"
-              aria-describedby={describedBy}
-              invalid={invalid}
-              {...probability}
-              onChange={(e) => {
-                typed.current.probability = true;
-                return probability.onChange(e);
-              }}
-            />
-          )}
+          {({ id, describedBy, invalid }) => {
+            const probability = form.register("probability");
+            return (
+              <Input
+                id={id}
+                inputMode="numeric"
+                suffix="%"
+                aria-describedby={describedBy}
+                invalid={invalid}
+                {...probability}
+                onChange={(e) => {
+                  typed.current.probability = true;
+                  return probability.onChange(e);
+                }}
+              />
+            );
+          }}
         </Field>
       </div>
     </FormDialog>

@@ -39,10 +39,9 @@ export function DealsPage() {
         accessorKey: "close_date",
         header: "Close date",
         enableGlobalFilter: false,
-        meta: { width: "15rem" },
         cell: (c) => (
           <span className="flex flex-wrap items-center gap-2">
-            <span className={`num ${c.row.original.is_late ? "text-raspberry-strong" : ""}`}>{dateLabel(c.getValue<string>())}</span>
+            <span className={`num whitespace-nowrap ${c.row.original.is_late ? "text-raspberry-strong" : ""}`}>{dateLabel(c.getValue<string>())}</span>
             {c.row.original.is_late && <LateBadge closeDate={c.row.original.close_date} />}
           </span>
         ),

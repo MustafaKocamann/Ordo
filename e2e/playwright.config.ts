@@ -26,6 +26,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
     channel: "chrome",
+    locale: "en-US",
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
   },

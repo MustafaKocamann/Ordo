@@ -11,13 +11,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { DashboardPage } from "./crm/dashboard/DashboardPage";
 import { ContactPage } from "./crm/contacts/ContactPage";
 import { ContactsPage } from "./crm/contacts/ContactsPage";
 import { DealPage } from "./crm/deals/DealPage";
 import { DealsPage } from "./crm/deals/DealsPage";
+import { PipelinePage } from "./crm/pipeline/PipelinePage";
 import { OrganizationPage } from "./crm/organizations/OrganizationPage";
 import { OrganizationsPage } from "./crm/organizations/OrganizationsPage";
-import { AppLayout, PageHeader } from "./ui/AppLayout";
+import { AppLayout } from "./ui/AppLayout";
 import { NotFoundPage, RouteError } from "./ui/states";
 
 const queryClient = new QueryClient({
@@ -27,17 +29,13 @@ const queryClient = new QueryClient({
   },
 });
 
-function Placeholder({ title }: { title: string }) {
-  return <PageHeader title={title} />;
-}
-
 const router = createBrowserRouter([
   {
     element: <AppLayout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <Placeholder title="Dashboard" /> },
-      { path: "pipeline", element: <Placeholder title="Pipeline" /> },
+      { index: true, element: <DashboardPage /> },
+      { path: "pipeline", element: <PipelinePage /> },
       { path: "deals", element: <DealsPage /> },
       { path: "deals/:id", element: <DealPage /> },
       { path: "contacts", element: <ContactsPage /> },

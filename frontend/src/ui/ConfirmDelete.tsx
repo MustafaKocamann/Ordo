@@ -21,6 +21,8 @@ export function ConfirmDelete({
 }) {
   const [busy, setBusy] = useState(false);
   const deleted = useRef(false);
+  const opener = useRef<HTMLElement | null>(null);
+  if (open && !opener.current) opener.current = document.activeElement as HTMLElement | null;
   const confirm = async () => {
     if (busy) return;
     setBusy(true);
@@ -42,8 +44,12 @@ export function ConfirmDelete({
         <AlertDialog.Content
           className="fixed left-1/2 top-[18vh] z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 panel !p-6"
           onCloseAutoFocus={(e) => {
-            // The button that opened it went with the record; the caller moves focus instead.
-            if (deleted.current) e.preventDefault();
+            // After a delete the button that opened it went with the record; the caller moves focus.
+            // Otherwise focus goes back to that button.
+            e.preventDefault();
+            const el = opener.current;
+            opener.current = null;
+            if (!deleted.current && el?.isConnected) el.focus();
             deleted.current = false;
           }}
         >

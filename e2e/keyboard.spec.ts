@@ -1,0 +1,159 @@
+import type { Page } from "@playwright/test";
+import { apiPost, expect, reseed, test, unique } from "./fixtures";
+
+test.beforeAll(() => reseed());
+
+type Focused = { tag: string; text: string; label: string | null; ring: boolean };
+
+async function focused(page: Page): Promise<Focused> {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const style = getComputedStyle(el);
+    const ring = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
+    const label = el.getAttribute("aria-label") ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? null;
+    return { tag: el.tagName, text: (el.textContent ?? "").trim().slice(0, 60), label, ring };
+  });
+}
+
+/** Press Tab until the focused element matches, without the mouse. */
+async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press("Tab");
+    const f = await focused(page);
+    if (match(f)) return f;
+  }
+  throw new Error("Couldn't reach the element with Tab");
+}
+
+test("Tab reaches every control on every screen, each with a visible focus ring", async ({ page }) => {
+  const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals")).json())[0];
+  for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1")).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.locator("body").focus();
+    await page.keyboard.press("Tab");
+    expect((await focused(page)).text, `first stop on ${path}`).toBe("Skip to content");
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press("Tab");
+      const f = await focused(page);
+      if (f.tag === "BODY") break;
+      expect(f.ring, `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+    }
+  }
+});
+
+test("the skip link jumps to the content, and a route change moves focus to the heading", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.locator("body").focus();
+  await tabTo(page, (f) => f.text === "Contacts" && f.tag === "A");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeFocused();
+});
+
+test("create a deal with the keyboard alone, and focus returns to the button", async ({ page }) => {
+  const name = unique("Keyboard deal");
+  await page.goto("/deals");
+  await page.locator("body").focus();
+  await tabTo(page, (f) => f.text === "New deal");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "New deal" });
+  await expect(dialog.getByLabel("Name")).toBeFocused();
+  await page.keyboard.type(name);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Corbel");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByLabel("Organization")).toHaveValue("Corbel Packaging");
+  await page.keyboard.press("Tab"); // main contact
+  await page.keyboard.press("Tab"); // stage
+  await page.keyboard.press("ArrowDown"); // Qualified
+  await expect(dialog.getByLabel("Stage")).toHaveValue("qualified");
+  await page.keyboard.press("Tab"); // close date
+  await expect(dialog.getByLabel("Close date")).toBeFocused();
+  // Chrome's date field moves between its own parts while typing, so the value is set directly.
+  await dialog.getByLabel("Close date").fill("2026-12-15");
+  await dialog.getByLabel("Close date").focus();
+  // A date field takes one Tab per part (month, day, year).
+  await tabTo(page, (f) => (f.label ?? "").startsWith("Value"), 6);
+  await page.keyboard.type("4200");
+  await page.keyboard.press("Tab"); // probability
+  await expect(dialog.getByLabel("Probability")).toHaveValue("30");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "New deal" })).toBeFocused();
+  await page.getByRole("searchbox", { name: "Search deals" }).fill(name);
+  await expect(page.locator("tbody tr")).toContainText("15 Dec 2026");
+});
+
+test("move a pipeline card across and within columns with the keyboard", async ({ page }) => {
+  const org = await apiPost<{ id: number }>(page, "/organizations", { name: unique("Key Co") });
+  const deal = await apiPost<{ id: number; name: string }>(page, "/deals", {
+    name: unique("Key card"), organization_id: org.id, stage: "new", value_cents: 100000, probability: 10, close_date: "2027-01-15",
+  });
+  await page.goto("/pipeline");
+  await page.locator("body").focus();
+  await tabTo(page, (f) => (f.label ?? "").startsWith(deal.name));
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(150);
+  await page.keyboard.press("Space");
+  const qualified = page.locator('section[data-stage="qualified"]').getByTestId("deal-card");
+  await expect(qualified.filter({ hasText: deal.name })).toBeVisible();
+  await expect(page.getByTestId("deal-card").filter({ hasText: deal.name })).toBeFocused();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(150);
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await qualified.allTextContents()).findIndex((t) => t.includes(deal.name))).toBe(1);
+});
+
+test("log an activity and tick its follow-up done with the keyboard", async ({ page }) => {
+  const org = await apiPost<{ id: number }>(page, "/organizations", { name: unique("Log Co") });
+  const deal = await apiPost<{ id: number }>(page, "/deals", {
+    name: unique("Log deal"), organization_id: org.id, stage: "new", value_cents: 100000, probability: 10, close_date: "2027-01-15",
+  });
+  await page.goto(`/deals/${deal.id}`);
+  await page.locator("body").focus();
+  await tabTo(page, (f) => f.text === "Log activity");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Log activity" });
+  await expect(dialog.getByRole("radio", { name: "Note" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("radio", { name: "Call" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Asked for the delivery schedule");
+  await tabTo(page, (f) => (f.label ?? "").startsWith("Follow-up date"), 15);
+  await dialog.getByLabel("Follow-up date").fill("2026-11-25");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Log activity" })).toBeFocused();
+
+  await tabTo(page, (f) => (f.label ?? "").startsWith('Mark "Asked for the delivery schedule"'));
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("checkbox", { name: 'Mark "Asked for the delivery schedule" done' })).toBeChecked();
+  await expect(page.getByText(/^Done ·/)).toBeVisible();
+});
+
+test("delete through the confirm dialog with the keyboard; focus goes to the next row", async ({ page }) => {
+  const tag = unique("Delkey");
+  const a = await apiPost<{ name: string }>(page, "/contacts", { name: `${tag} A` });
+  const b = await apiPost<{ name: string }>(page, "/contacts", { name: `${tag} B` });
+  await page.goto(`/contacts?q=${encodeURIComponent(tag)}`);
+  await page.locator("body").focus();
+  await tabTo(page, (f) => f.label === `Actions for ${a.name}`);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const confirm = page.getByRole("alertdialog", { name: `Delete ${a.name}?` });
+  await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(confirm.getByRole("button", { name: "Delete" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(confirm).toBeHidden();
+  await expect(page.getByRole("link", { name: b.name })).toBeFocused();
+});
