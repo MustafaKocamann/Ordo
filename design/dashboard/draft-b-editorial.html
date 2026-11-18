@@ -42,8 +42,10 @@
   nav a[aria-current="page"] svg { color: var(--sea); }
 
   main { padding: 32px 32px 48px 16px; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 24px; align-items: start; }
-  .lead { grid-column: 1; }
-  .rail { grid-column: 2; grid-row: 1 / span 4; display: flex; flex-direction: column; gap: 20px; }
+  .top { grid-column: 1 / -1; }
+  .lead { grid-column: 1; grid-row: 2; }
+  .lead .pair { margin-top: 0; }
+  .rail { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 20px; }
 
   .topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
   .eyebrow { color: var(--muted); font-weight: 500; }
@@ -153,7 +155,7 @@
   </aside>
 
   <main id="main">
-    <div class="lead">
+    <div class="top">
       <div class="topline">
         <span class="eyebrow">Dashboard · Wednesday 18 November 2026</span>
         <div class="seg" role="radiogroup" aria-label="Period">
@@ -174,9 +176,12 @@
           </div>
           <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Revenue won by month</span></div>
         </div>
-        <svg class="chart" id="line" data-h="300" role="img" aria-label="Revenue won by month, December 2025 to November 2026, peaking at $238,100 in October"></svg>
+        <svg class="chart" id="line" data-h="360" role="img" aria-label="Revenue won by month, December 2025 to November 2026, peaking at $238,100 in October"></svg>
       </section>
 
+    </div>
+
+    <div class="lead">
       <div class="pair">
         <section class="panel" aria-label="Open pipeline">
           <div class="panel-head"><h2>Open pipeline</h2><span class="panel-sub">22 deals</span></div>

@@ -65,7 +65,10 @@
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 
-  .kpis { display: grid; grid-template-columns: 1.35fr 1fr 1.25fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .hero { margin-bottom: 16px; padding: 24px 24px 16px; }
+  .hero h2 { color: var(--muted); font-size: 14px; font-weight: 500; }
+  .hero-value { font: 600 44px/1.1 var(--mono); letter-spacing: -0.04em; margin: 4px 0 4px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
   .kpi { display: flex; flex-direction: column; gap: 6px; }
   .kpi .label { color: var(--muted); font-size: 13px; font-weight: 500; }
   .kpi .value { font-family: var(--mono); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
@@ -76,7 +79,7 @@
   .spark { height: 34px; margin-top: 2px; }
 
   .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
-  .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; }
+  .span-6 { grid-column: span 6; }
   .chart { width: 100%; }
   .chart text { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
   .chart text.m { font-family: var(--sans); font-size: 12px; }
@@ -169,13 +172,19 @@
       </div>
     </header>
 
-    <section class="kpis" aria-label="Key figures">
-      <div class="panel kpi">
-        <span class="label">Revenue won</span>
-        <span class="value">$1,997,400</span>
-        <span class="foot">31 deals won, Dec 2025 to Nov 2026</span>
-        <svg class="spark chart" id="spark" role="img" aria-label="Revenue won by month, rising from $142,600 to a peak of $238,100 in October"></svg>
+    <section class="panel hero" aria-label="Revenue won">
+      <div class="panel-head">
+        <div>
+          <h2>Revenue won</h2>
+          <div class="hero-value">$1,997,400</div>
+          <span class="panel-sub">31 deals won, Dec 2025 to Nov 2026. November is month to date.</span>
+        </div>
+        <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Revenue won by month</span></div>
       </div>
+      <svg class="chart" id="line" data-h="380" role="img" aria-label="Revenue won by month from December 2025 to November 2026, peaking at $238,100 in October"></svg>
+    </section>
+
+    <section class="kpis" aria-label="Key figures">
       <div class="panel kpi">
         <span class="label">Win rate</span>
         <span class="value">66%</span>
@@ -203,30 +212,22 @@
     </section>
 
     <section class="grid">
-      <div class="panel span-8">
-        <div class="panel-head">
-          <div><h2>Revenue won</h2><span class="panel-sub">By month, last 12 months. November is month to date.</span></div>
-          <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Revenue won</span></div>
-        </div>
-        <svg class="chart" id="line" data-h="410" role="img" aria-label="Revenue won by month from December 2025 to November 2026"></svg>
-      </div>
-
-      <div class="panel span-4">
+      <div class="panel span-6">
         <div class="panel-head">
           <div><h2>Sales funnel</h2><span class="panel-sub">Deals created in the last 12 months</span></div>
         </div>
         <ol class="funnel" id="funnel"></ol>
       </div>
 
-      <div class="panel span-4">
+      <div class="panel span-6">
         <div class="panel-head">
           <h2>Deals won and lost</h2>
           <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Won</span><span><i class="dot" style="background:var(--rasp)"></i>Lost</span></div>
         </div>
-        <svg class="chart" id="bars" data-h="470" role="img" aria-label="Deals won and lost by month"></svg>
+        <svg class="chart" id="bars" data-h="420" role="img" aria-label="Deals won and lost by month"></svg>
       </div>
 
-      <div class="panel span-4">
+      <div class="panel span-6">
         <div class="panel-head"><h2>Follow-ups</h2><span class="panel-sub">13 open in the next 14 days</span></div>
         <ul class="list">
           <li class="group">Overdue <span class="count alert">5</span></li>
@@ -242,7 +243,7 @@
         <a class="more" href="#">Show all 13 follow-ups</a>
       </div>
 
-      <div class="panel span-4">
+      <div class="panel span-6">
         <div class="panel-head"><h2>Recent activity</h2></div>
         <ul class="list">
           <li class="act"><span class="ico won"><svg class="i"><use href="#i-check"/></svg></span><div><p class="t">Moved from Negotiation to Won</p><p class="meta">Meridian Auto Parts: Brake-line fittings · <span class="amount">$146,000</span></p></div><span class="when">2 h ago</span></li>
@@ -350,10 +351,9 @@ function funnelList(ol) {
 }
 
 function draw() {
-  for (const id of ["line", "bars", "spark"]) document.getElementById(id).replaceChildren();
+  for (const id of ["line", "bars"]) document.getElementById(id).replaceChildren();
   lineChart(document.getElementById("line"));
   barChart(document.getElementById("bars"));
-  spark(document.getElementById("spark"));
 }
 funnelList(document.getElementById("funnel"));
 document.fonts.ready.then(draw);

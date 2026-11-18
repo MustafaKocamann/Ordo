@@ -61,6 +61,14 @@
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 
+  .rev { margin-bottom: 14px; padding: 22px 24px 14px; }
+  .rev-figs { display: flex; gap: 40px; }
+  .rev-figs > div { display: flex; flex-direction: column; gap: 2px; }
+  .rev-figs .k { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+  .rev-figs .v { font: 600 26px/1.15 var(--mono); letter-spacing: -0.03em; }
+  .rev-figs .v.hero { font-size: 38px; }
+  .rev-figs .f { color: var(--muted); font-size: 12px; }
+  .alert-pill { margin-left: 8px; font: 600 12px var(--sans); padding: 3px 9px; border-radius: 999px; background: var(--rasp-strong); color: #fff; vertical-align: 2px; }
   .pipe-sum { display: flex; gap: 28px; align-items: baseline; flex-wrap: wrap; }
   .pipe-sum .k { color: var(--muted); font-size: 12.5px; margin-right: 6px; }
   .pipe-sum .v { font: 600 20px var(--mono); letter-spacing: -0.02em; }
@@ -160,6 +168,18 @@
       </div>
     </header>
 
+    <section class="panel rev" aria-label="Revenue won by month">
+      <div class="panel-head">
+        <div class="rev-figs">
+          <div><span class="k">Revenue won</span><span class="v hero">$1,997,400</span><span class="f">Dec 2025 to Nov 2026, November to date</span></div>
+          <div><span class="k">Deals won</span><span class="v">31</span><span class="f">2.6 a month on average</span></div>
+          <div><span class="k">Win rate</span><span class="v">66%</span><span class="f">31 won of 47 closed</span></div>
+        </div>
+        <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Revenue won</span><span><i class="dot" style="background:var(--mist)"></i>12-month average $166,450</span></div>
+      </div>
+      <svg class="chart" id="line" data-h="360" role="img" aria-label="Revenue won by month, December 2025 to November 2026, peaking at $238,100 in October"></svg>
+    </section>
+
     <section class="panel" aria-label="Pipeline">
       <div class="panel-head">
         <h2>Pipeline</h2>
@@ -182,20 +202,6 @@
     </section>
 
     <div class="grid">
-      <div class="kpis s3">
-        <div class="panel kpi"><span class="label">Revenue won</span><span class="value">$1,997,400</span><span class="foot">Dec 2025 to Nov 2026</span></div>
-        <div class="panel kpi"><span class="label">Deals won</span><span class="value">31</span><span class="foot">2.6 a month on average</span></div>
-        <div class="panel kpi"><span class="label">Win rate</span><span class="value">66%</span><span class="foot">31 won of 47 closed</span></div>
-        <div class="panel kpi alert"><span class="label">Overdue follow-ups</span><span class="value">5</span><span class="foot">2 more due today</span></div>
-      </div>
-      <section class="panel s9" aria-label="Revenue won by month">
-        <div class="panel-head">
-          <div><h2>Revenue won by month</h2><span class="sub">November is month to date</span></div>
-          <div class="legend"><span><i class="dot" style="background:var(--sea)"></i>Revenue won</span><span><i class="dot" style="background:var(--mist)"></i>12-month average $166,450</span></div>
-        </div>
-        <svg class="chart" id="line" data-h="372" role="img" aria-label="Revenue won by month, December 2025 to November 2026"></svg>
-      </section>
-
       <section class="panel s7" aria-label="Sales funnel">
         <div class="panel-head"><h2>Sales funnel</h2><span class="sub">Deals created in the last 12 months, and how many moved on</span></div>
         <svg class="chart" id="funnel" data-h="230" role="img" aria-label="New $5,120,000, Qualified $4,214,000, Proposal $3,486,000, Negotiation $2,902,000, Won $1,743,000"></svg>
@@ -209,7 +215,7 @@
       </section>
 
       <section class="panel s6" aria-label="Follow-ups">
-        <div class="panel-head"><h2>Follow-ups</h2><span class="sub">5 overdue · 2 today · 6 in the next 14 days</span></div>
+        <div class="panel-head"><h2>Follow-ups <span class="alert-pill">5 overdue</span></h2><span class="sub">2 today · 6 in the next 14 days</span></div>
         <table>
           <thead><tr><th style="width:28px"><span class="sr" style="position:absolute;left:-999px">Done</span></th><th>Due</th><th>Task</th><th>Related to</th></tr></thead>
           <tbody>
