@@ -89,6 +89,9 @@ describe("DataTable", () => {
     await user.clear(screen.getByRole("searchbox"));
     await user.type(screen.getByRole("searchbox"), "işik");
     expect(names()).toEqual(["İstanbul Lojistik"]);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "ISIK");
+    expect(names()).toEqual(["İstanbul Lojistik"]);
   });
 
   it("sorts Turkish names in alphabet order", () => {

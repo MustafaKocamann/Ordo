@@ -319,7 +319,7 @@ function CardBody({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
   return (
     <div className={`cursor-grab rounded-xl bg-panel p-3 text-left shadow-[0_1px_2px_rgb(7_59_76/0.06)] ${lifted ? "shadow-[var(--shadow-panel)] ring-2 ring-cerulean-strong/50" : ""}`}>
       <p className="text-[14px] leading-snug font-medium">{deal.name}</p>
-      <p className="truncate text-[12.5px] text-ink-muted">{deal.organization_name ?? "No organization"}</p>
+      <p className="truncate text-[12.5px] text-ink-muted">{deal.organization_name ?? t("No organization")}</p>
       <div className="mt-2 flex items-baseline justify-between gap-2">
         <span className="num text-[13.5px] font-semibold">{money(deal.value_cents)}</span>
         <span className="num text-xs text-ink-muted">{percent(deal.probability)}</span>

@@ -117,7 +117,13 @@ describe("dates", () => {
 describe("fold", () => {
   it("matches I, İ, ı and i, and lowercases the rest", () => {
     expect(fold("İstanbul")).toBe("istanbul");
-    expect(fold("IŞIK")).toBe("işik");
     expect(fold("Invoice")).toBe("invoice");
+  });
+
+  it("ignores Turkish letter marks, so plain typing finds them", () => {
+    expect(fold("Işık")).toBe(fold("ISIK"));
+    expect(fold("IŞIK")).toBe("isik");
+    expect(fold("Çelik")).toBe("celik");
+    expect(fold("Öztürk Güneş")).toBe("ozturk gunes");
   });
 });

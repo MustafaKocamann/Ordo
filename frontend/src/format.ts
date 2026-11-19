@@ -164,7 +164,8 @@ export function nowInput(): string {
   return `${today()}T${hm}`;
 }
 
-/** Text folded for search: lower case, with I, İ, ı and i all read as i, in either language. */
+/** Text folded for search: lower case, without letter marks (ç → c, ş → s, ö → o), and with
+ *  I, İ, ı and i all read as i, so plain typing finds Turkish names in either language. */
 export function fold(s: string): string {
-  return s.toLocaleLowerCase("tr").replace(/ı/g, "i");
+  return s.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
 }

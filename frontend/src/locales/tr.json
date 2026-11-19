@@ -269,5 +269,8 @@
   "Add deal": "Fırsat ekle",
   "no organization": "kuruluş yok",
   "Exp.": "Bekl.",
-  "Couldn't move the deal. It's back where it was.": "Fırsat taşınamadı. Eski yerine döndü."
+  "Couldn't move the deal. It's back where it was.": "Fırsat taşınamadı. Eski yerine döndü.",
+  "This contact isn't at the deal's organization": "Bu kişi, fırsatın kuruluşunda değil",
+  "Something went wrong on the server.": "Sunucuda bir sorun oluştu.",
+  "Couldn't delete. Try again.": "Silinemedi. Yeniden deneyin."
 }

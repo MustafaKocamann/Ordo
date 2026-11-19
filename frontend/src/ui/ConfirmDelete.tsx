@@ -1,7 +1,7 @@
 import { AlertDialog } from "radix-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { errorMessage } from "../api";
+import { ApiError, errorMessage } from "../api";
 import { t } from "../i18n";
 
 /** The delete dialog. The description says what happens to linked records. */
@@ -33,7 +33,7 @@ export function ConfirmDelete({
       toast.success(deletedMessage);
       onOpenChange(false);
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error(err instanceof ApiError ? errorMessage(err) : t("Couldn't delete. Try again."));
     } finally {
       setBusy(false);
     }

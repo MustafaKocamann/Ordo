@@ -46,7 +46,9 @@
     "An organization with this name already exists",
     "Another contact already uses this email",
     "This value isn't valid",
-    "Not found."
+    "Not found.",
+    "This contact isn't at the deal's organization",
+    "Something went wrong on the server."
   ],
   "bases": {
     "organization": {

@@ -95,7 +95,7 @@ export function OrganizationPage() {
                     <Link to={`/contacts/${c.id}`} className="font-medium hover:underline">
                       {c.name}
                     </Link>
-                    <div className="text-sm text-ink-muted">{c.job_title ?? "No job title"}</div>
+                    <div className="text-sm text-ink-muted">{c.job_title ?? t("No job title")}</div>
                   </div>
                   <StatusBadge status={c.status} />
                 </li>

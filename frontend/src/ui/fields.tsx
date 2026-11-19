@@ -1,4 +1,5 @@
 import { Check, ChevronDown } from "lucide-react";
+import { fold } from "../format";
 import { t } from "../i18n";
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 
@@ -101,8 +102,8 @@ export const Combobox = forwardRef<
   useEffect(() => () => window.clearTimeout(blurTimer.current), []); // no state updates after it closes
 
   const items = useMemo(() => {
-    const q = (text ?? "").trim().toLowerCase();
-    const list: Option<number | string | null>[] = options.filter((o) => !q || o.label.toLowerCase().includes(q));
+    const q = fold((text ?? "").trim());
+    const list: Option<number | string | null>[] = options.filter((o) => !q || fold(o.label).includes(q));
     if (noneLabel && !q) list.unshift({ value: null, label: noneLabel });
     return list;
   }, [options, text, noneLabel]);

@@ -48,7 +48,7 @@ Install once:
 | Level | Tests |
 | --- | --- |
 | Backend (pytest) | 130 |
-| Frontend (Vitest) | 144 |
+| Frontend (Vitest) | 150 |
 | End to end (Playwright) | 70 |
 
 Every success criterion in the intent has at least one end-to-end test:
@@ -95,7 +95,7 @@ Built from [plan-turkish.md](plan-turkish.md), all seven tasks, with its four de
 - Every piece of English text is the key to its Turkish translation in `frontend/src/locales/tr.json`. English didn't change: all the earlier English tests pass as they were.
 - The server's messages stay in English and are translated where they're shown.
 - Dates, money and percentages are written the Turkish way: `18 Kas 2026`, `$12.500`, `%69`.
-- Search treats I, İ, ı and i as the same letter, so "istanbul" finds "İstanbul". Names sort in alphabet order, with Ç after C and Ş after S.
+- Search treats I, İ, ı and i as the same letter and ignores letter marks, so "istanbul" finds "İstanbul" and "celik" finds "Çelik". This holds in the lists and in the form pickers. Names in the lists sort in alphabet order, with Ç after C and Ş after S.
 - The sample data stays in English.
 
 **What keeps it complete:**
@@ -107,6 +107,14 @@ Built from [plan-turkish.md](plan-turkish.md), all seven tasks, with its four de
 - **Search box falling behind the list (a bug from before this work):** under load, a search could reset the box and leave the list unfiltered, a step behind the address. React Router applied the change at low priority, and other updates kept pushing it back. The table now applies its address changes at once.
   - This was the intermittent `keyboard.spec` failure.
   - A stress test showed it: with the CPU slowed six times, 3–6 bad rounds in 15 before the fix, none after.
+- **Final review:** an independent review found these, and each was fixed with a test that failed first:
+  - two English labels still showing on Turkish screens ("No job title", "No organization");
+  - two server messages without Turkish;
+  - search ignoring letter marks only partly;
+  - form pickers searching without the Turkish rules;
+  - one English fallback that had changed.
+
+  The catalog check and the backend message check now cover the cases they missed. Smaller points are noted for later in the review ledger.
 - **Stage changes on the dashboard:** for a while these read "Moved from negotiation to won". The cause was stage keys being passed where stage names belong. The end-to-end tests caught it, and one hook now names stages for both screens.
 
 ## Next

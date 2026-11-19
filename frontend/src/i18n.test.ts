@@ -13,7 +13,7 @@ import { applyLanguage, pickLanguage, t } from "./i18n";
 const NOT_YET: string[] = [];
 
 /** Props whose value people read or hear. */
-const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage", "savedMessage", "backLabel", "noneLabel", "emptyText", "hint"]);
+const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage", "savedMessage", "backLabel", "noneLabel", "emptyText", "hint", "text"]);
 const ALLOWED = new Set(["Ordo", "English", "Türkçe", "npm run seed"]);
 
 const SRC = join(__dirname);
@@ -123,27 +123,25 @@ describe("Turkish catalog", () => {
       walk(f.ast, (n) => {
         const where = () => `${f.name}:${f.ast.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
         if (ts.isJsxText(n) && letters(n.text)) found.push(`${where()} text "${n.text.trim()}"`);
-        if (ts.isJsxExpression(n) && n.expression && ts.isJsxElement(n.parent ?? n)) {
-          const e = n.expression;
-          if (literal(e) !== null && letters(literal(e)!)) found.push(`${where()} {"${literal(e)}"}`);
-          if (ts.isTemplateExpression(e) && [e.head, ...e.templateSpans.map((s) => s.literal)].some((p) => letters(p.text))) found.push(`${where()} {\`…\`}`);
-        }
+        // Text that can reach the screen from an expression: the expression itself, either branch of a
+        // ternary, either side of ?? || &&, a template. Not a comparison like state === "done", and not
+        // a t() key. Nested JSX is left to this same pass.
+        const rendered = (e: ts.Expression, label: string): void => {
+          if (ts.isParenthesizedExpression(e)) return rendered(e.expression, label);
+          if (ts.isConditionalExpression(e)) return (rendered(e.whenTrue, label), rendered(e.whenFalse, label));
+          if (ts.isBinaryExpression(e) && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(e.operatorToken.kind))
+            return (rendered(e.left, label), rendered(e.right, label));
+          const text = literal(e);
+          if (text !== null && letters(text)) found.push(`${where()} ${label}"${text}"`);
+          if (ts.isTemplateExpression(e) && [e.head, ...e.templateSpans.map((s) => s.literal)].some((p) => letters(p.text))) found.push(`${where()} ${label}\`…\``);
+        };
+        if (ts.isJsxExpression(n) && n.expression && (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent))) rendered(n.expression, "");
         if (ts.isJsxAttribute(n) && TEXT_PROPS.has(n.name.getText()) && n.initializer) {
           const init = n.initializer;
           if (ts.isStringLiteral(init) && letters(init.text)) found.push(`${where()} ${n.name.getText()}="${init.text}"`);
-          // Anywhere inside the expression (a ternary, a template), text that isn't the key of a t() call.
-          // JSX nested inside is left to the main pass, which checks its own text and props.
-          const visit = (e: ts.Node) => {
-            if (ts.isJsxElement(e) || ts.isJsxSelfClosingElement(e) || ts.isJsxFragment(e)) return;
-            const insideT = ts.isCallExpression(e.parent) && e.parent.expression.getText() === "t";
-            const text = literal(e);
-            if (text !== null && letters(text) && !insideT) found.push(`${where()} ${n.name.getText()}={"${text}"}`);
-            if (ts.isTemplateExpression(e) && !insideT && [e.head, ...e.templateSpans.map((s) => s.literal)].some((p) => letters(p.text)))
-              found.push(`${where()} ${n.name.getText()}={\`…\`}`);
-            e.forEachChild(visit);
-          };
-          if (ts.isJsxExpression(init) && init.expression) visit(init.expression);
+          if (ts.isJsxExpression(init) && init.expression) rendered(init.expression, `${n.name.getText()}=`);
         }
+        if (ts.isCallExpression(n) && /^toast(\.\w+)?$/.test(n.expression.getText()) && n.arguments[0]) rendered(n.arguments[0], "toast ");
       });
     }
     expect(found).toEqual([]);

@@ -110,7 +110,8 @@ def test_server_messages_match_shared_cases():
 
 
 def _messages_in(path: Path) -> set[str]:
-    """Literal messages given to ValueError, required() or conflict(), and the constants they name."""
+    """Messages given to ValueError, required(), conflict(), the field messages in invalid({...}), and
+    the messages given to ApiError() or _body(); literals and the constants they name."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     constants = {
         t.id: n.value.value
@@ -119,18 +120,28 @@ def _messages_in(path: Path) -> set[str]:
         for t in n.targets
         if isinstance(t, ast.Name)
     }
+
+    def text(arg) -> str | None:
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            return arg.value
+        if isinstance(arg, ast.Name):
+            return constants.get(arg.id)
+        return None
+
     found: set[str] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-        if name not in ("ValueError", "required", "conflict"):
+        if name in ("ValueError", "required", "conflict"):
+            candidates = node.args[-1:]
+        elif name == "invalid":
+            candidates = [v for a in node.args if isinstance(a, ast.Dict) for v in a.values]
+        elif name in ("ApiError", "_body"):
+            candidates = node.args  # the status and code are skipped below: a message has a space
+        else:
             continue
-        arg = node.args[-1] if node.args else None
-        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-            found.add(arg.value)
-        elif isinstance(arg, ast.Name) and arg.id in constants:
-            found.add(constants[arg.id])
+        found |= {m for m in map(text, candidates) if m and " " in m}
     return found
 
 
