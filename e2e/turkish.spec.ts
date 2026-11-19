@@ -1,5 +1,8 @@
 // Ordo in a Turkish browser. The console fixture stays on, so any React error fails a test.
-import { expect, reseed, test } from "./fixtures";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { apiPost, expect, reseed, test, unique } from "./fixtures";
+import { ROOT } from "./global-setup";
 
 test.use({ locale: "tr-TR" });
 test.beforeAll(() => reseed());
@@ -26,4 +29,91 @@ test("a card picked up with the keyboard is announced in Turkish", async ({ page
   await page.keyboard.press("Space");
   await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText(/^Taşınıyor:/);
   await page.keyboard.press("Escape");
+});
+
+/** English catalog keys of two words or more, without placeholders: none should show on a Turkish screen. */
+const ENGLISH = Object.keys(JSON.parse(readFileSync(join(ROOT, "frontend", "src", "locales", "tr.json"), "utf8")) as Record<string, string>)
+  .filter((k) => !k.includes("{{") && k.trim().split(/\s+/).length >= 2);
+
+test("every screen opens in Turkish", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals")).json())[0];
+  for (const [path, heading] of [
+    ["/", "Panel"],
+    ["/pipeline", "Satış hattı"],
+    ["/deals", "Fırsatlar"],
+    ["/contacts", "Kişiler"],
+    ["/organizations", "Kuruluşlar"],
+    [`/deals/${deal.id}`, deal.name],
+    ["/organizations/1", null],
+  ] as const) {
+    await page.goto(path);
+    if (heading) await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    else await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.getByText(/Yükleniyor/)).toHaveCount(0);
+    const texts = await page.evaluate(() => {
+      const out: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent?.trim();
+        if (text) out.push(text);
+      }
+      for (const el of document.querySelectorAll("[aria-label], [placeholder], [title]"))
+        for (const a of ["aria-label", "placeholder", "title"]) if (el.getAttribute(a)) out.push(el.getAttribute(a)!);
+      return out;
+    });
+    expect(texts.filter((x) => ENGLISH.includes(x)), `English left on ${path}`).toEqual([]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `sideways scroll on ${path}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("the follow-up from Recent activity can be ticked and unticked", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("region", { name: "Son etkinlikler" }).getByTestId("recent-item").filter({ hasText: "60-day" }).getByRole("link").first().click();
+  const timeline = page.getByRole("region", { name: "Zaman çizelgesi" });
+  const box = timeline.getByRole("checkbox", { name: /60-day.*tamamlandı olarak işaretle/ });
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(timeline.getByText(/^Tamamlandı · /)).toBeVisible();
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await expect(page.getByText("Bu sayfada bir sorun oluştu.")).toHaveCount(0);
+});
+
+test("a duplicate organization name is refused in Turkish", async ({ page }) => {
+  await page.goto("/organizations");
+  await page.getByRole("button", { name: "Yeni kuruluş" }).click();
+  const dialog = page.getByRole("dialog", { name: "Yeni kuruluş" });
+  await dialog.getByLabel(/^Ad/).fill("Corbel Packaging");
+  await dialog.getByRole("button", { name: "Kaydet" }).click();
+  await expect(dialog.getByText("Bu adda bir kuruluş zaten var")).toBeVisible();
+});
+
+test("a new deal in Turkish shows Turkish money and dates", async ({ page }) => {
+  const name = unique("Türk fırsatı");
+  await page.goto("/deals");
+  await page.getByRole("button", { name: "Yeni fırsat" }).click();
+  const dialog = page.getByRole("dialog", { name: "Yeni fırsat" });
+  await dialog.getByLabel(/^Ad/).fill(name);
+  await dialog.getByLabel(/^Kuruluş/).fill("Corbel");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await dialog.getByLabel(/^Kapanış tarihi/).fill("2026-12-15");
+  await dialog.getByLabel(/^Tutar/).fill("12500");
+  await dialog.getByRole("button", { name: "Kaydet" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("searchbox", { name: "Fırsatlarda ara" }).fill(name);
+  const row = page.locator("tbody tr");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("$12.500");
+  await expect(row).toContainText("15 Ara 2026");
+});
+
+test("search finds İstanbul with a plain i", async ({ page }) => {
+  const org = await apiPost<{ name: string }>(page, "/organizations", { name: unique("İstanbul Lojistik") });
+  await page.goto("/organizations");
+  await page.getByRole("searchbox", { name: "Kuruluşlarda ara" }).fill("istanbul lojistik");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: org.name })).toBeVisible();
 });
