@@ -6,7 +6,16 @@ import { STATUS_LABEL } from "../../ui/badges";
 import { Combobox, Field, Input, Segmented } from "../../ui/fields";
 import { FormDialog } from "../../ui/FormDialog";
 import { useOrganizations } from "../organizations/api";
-import { contactSchema, contactToForm, emptyContact, STATUSES, useSaveContact, type Contact, type ContactForm as Values, type ContactRow } from "./api";
+import {
+  contactSchema,
+  contactToForm,
+  emptyContact,
+  STATUSES,
+  useSaveContact,
+  type Contact,
+  type ContactForm as Values,
+  type ContactRow,
+} from "./api";
 
 export function ContactForm({
   open,
@@ -22,13 +31,22 @@ export function ContactForm({
   organizationId?: number;
   onSaved?: (saved: Contact) => void;
 }) {
-  const form = useForm<Values>({ resolver: zodResolver(contactSchema), mode: "onTouched", defaultValues: emptyContact });
+  const form = useForm<Values>({
+    resolver: zodResolver(contactSchema),
+    mode: "onTouched",
+    defaultValues: emptyContact,
+  });
   const save = useSaveContact(contact?.id);
   const orgs = useOrganizations();
   const { errors } = form.formState;
 
   useEffect(() => {
-    if (open) form.reset(contact ? contactToForm(contact) : { ...emptyContact, organization_id: organizationId ?? null });
+    if (open)
+      form.reset(
+        contact
+          ? contactToForm(contact)
+          : { ...emptyContact, organization_id: organizationId ?? null },
+      );
   }, [open, contact, organizationId, form]);
 
   return (
@@ -44,18 +62,48 @@ export function ContactForm({
       }}
     >
       <Field label={t("Name")} required error={errors.name?.message}>
-        {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("name")} />}
+        {({ id, describedBy, invalid }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            invalid={invalid}
+            {...form.register("name")}
+          />
+        )}
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label={t("Email")} error={errors.email?.message}>
-          {({ id, describedBy, invalid }) => <Input id={id} type="email" aria-describedby={describedBy} invalid={invalid} {...form.register("email")} />}
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              type="email"
+              aria-describedby={describedBy}
+              invalid={invalid}
+              {...form.register("email")}
+            />
+          )}
         </Field>
         <Field label={t("Phone")} error={errors.phone?.message}>
-          {({ id, describedBy, invalid }) => <Input id={id} type="tel" aria-describedby={describedBy} invalid={invalid} {...form.register("phone")} />}
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              type="tel"
+              aria-describedby={describedBy}
+              invalid={invalid}
+              {...form.register("phone")}
+            />
+          )}
         </Field>
       </div>
       <Field label={t("Job title")} error={errors.job_title?.message}>
-        {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("job_title")} />}
+        {({ id, describedBy, invalid }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            invalid={invalid}
+            {...form.register("job_title")}
+          />
+        )}
       </Field>
       <Field label={t("Organization")} error={errors.organization_id?.message}>
         {({ id, describedBy, invalid }) => (

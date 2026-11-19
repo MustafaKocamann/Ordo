@@ -6,15 +6,45 @@ import type { Activity } from "./api";
 import { Timeline } from "./Timeline";
 
 const base: Activity = {
-  id: 1, kind: "note", description: "Sent the quote", happened_at: "2026-11-15T09:00:00", contact_id: null, contact_name: null,
-  deal_id: 101, deal_name: "Alpha order", deal_value_cents: 100000, organization_name: "Alpha Supply", contact_deleted: false,
-  deal_deleted: false, from_stage: null, to_stage: null, follow_up_date: null, follow_up_done: false,
+  id: 1,
+  kind: "note",
+  description: "Sent the quote",
+  happened_at: "2026-11-15T09:00:00",
+  contact_id: null,
+  contact_name: null,
+  deal_id: 101,
+  deal_name: "Alpha order",
+  deal_value_cents: 100000,
+  organization_name: "Alpha Supply",
+  contact_deleted: false,
+  deal_deleted: false,
+  from_stage: null,
+  to_stage: null,
+  follow_up_date: null,
+  follow_up_done: false,
 };
-const moved: Activity = { ...base, id: 2, kind: "stage_change", description: "Moved from New to Qualified", from_stage: "new", to_stage: "qualified" };
-const followUp: Activity = { ...base, id: 3, description: "Call back about pricing", follow_up_date: "2026-11-20" };
+const moved: Activity = {
+  ...base,
+  id: 2,
+  kind: "stage_change",
+  description: "Moved from New to Qualified",
+  from_stage: "new",
+  to_stage: "qualified",
+};
+const followUp: Activity = {
+  ...base,
+  id: 3,
+  description: "Call back about pricing",
+  follow_up_date: "2026-11-20",
+};
 
 function show() {
-  renderWithData(<Timeline dealId={101} />, [[["activities", { dealId: 101, contactId: undefined }], [moved, followUp]]]);
+  renderWithData(<Timeline dealId={101} />, [
+    [
+      ["activities", { dealId: 101, contactId: undefined }],
+      [moved, followUp],
+    ],
+  ]);
 }
 
 describe("Timeline", () => {
@@ -35,6 +65,10 @@ describe("Timeline", () => {
   it("labels the follow-up box in Turkish", () => {
     applyLanguage("tr");
     show();
-    expect(screen.getByRole("checkbox", { name: '"Call back about pricing" tamamlandı olarak işaretle' })).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", {
+        name: '"Call back about pricing" tamamlandı olarak işaretle',
+      }),
+    ).toBeInTheDocument();
   });
 });

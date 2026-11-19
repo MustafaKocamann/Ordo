@@ -10,12 +10,25 @@ def fixture(empty_client):
     org = c.post("/api/organizations", json={"name": "Alpha"}).json()["id"]
 
     def deal(name, stage, value, prob, close):
-        r = c.post("/api/deals", json={"name": name, "organization_id": org, "stage": stage, "value_cents": value, "probability": prob, "close_date": close})
+        r = c.post(
+            "/api/deals",
+            json={
+                "name": name,
+                "organization_id": org,
+                "stage": stage,
+                "value_cents": value,
+                "probability": prob,
+                "close_date": close,
+            },
+        )
         assert r.status_code == 201, r.text
         return r.json()["id"]
 
     def move(deal_id, stage):
-        assert c.post(f"/api/deals/{deal_id}/move", json={"stage": stage, "index": 0}).status_code == 200
+        assert (
+            c.post(f"/api/deals/{deal_id}/move", json={"stage": stage, "index": 0}).status_code
+            == 200
+        )
 
     d1 = deal("D1", "new", 100_000, 10, "2027-01-10")  # all the way to Won, today
     for s in ("qualified", "proposal", "negotiation", "won"):
@@ -29,7 +42,13 @@ def fixture(empty_client):
     deal("D6", "lost", 1_000, 0, "2025-10-10")  # lost before the period
 
     def log(**kw):
-        body = {"kind": "call", "description": "x", "happened_at": "2026-11-17T09:00", "deal_id": d3, **kw}
+        body = {
+            "kind": "call",
+            "description": "x",
+            "happened_at": "2026-11-17T09:00",
+            "deal_id": d3,
+            **kw,
+        }
         assert c.post("/api/activities", json=body).status_code == 201
 
     log(description="Overdue", follow_up_date="2026-11-10")
@@ -64,20 +83,40 @@ def test_headline_figures(fixture):
 def test_open_pipeline_by_stage(fixture):
     by_stage = {s["stage"]: s for s in get(fixture)["open"]["by_stage"]}
     assert list(by_stage) == ["new", "qualified", "proposal", "negotiation"]
-    assert by_stage["new"] == {"stage": "new", "count": 1, "value_cents": 12_345, "expected_cents": 1_235}
+    assert by_stage["new"] == {
+        "stage": "new",
+        "count": 1,
+        "value_cents": 12_345,
+        "expected_cents": 1_235,
+    }
     assert by_stage["proposal"]["value_cents"] == 30_000
     assert by_stage["qualified"]["count"] == 0
 
 
 def test_monthly_series_for_each_period(fixture):
     d12 = get(fixture)
-    assert [m["month"] for m in d12["months"]][0] == "2025-12" and d12["months"][-1]["month"] == "2026-11"
+    assert d12["months"][0]["month"] == "2025-12"
+    assert d12["months"][-1]["month"] == "2026-11"
     months = {m["month"]: m for m in d12["months"]}
-    assert months["2026-11"] == {"month": "2026-11", "revenue_cents": 100_000, "won": 1, "lost": 1, "expected_cents": 1_235, "future": False}
+    assert months["2026-11"] == {
+        "month": "2026-11",
+        "revenue_cents": 100_000,
+        "won": 1,
+        "lost": 1,
+        "expected_cents": 1_235,
+        "future": False,
+    }
     assert months["2026-06"]["revenue_cents"] == 200_000 and months["2026-06"]["won"] == 1
 
     d6 = get(fixture, "last_6_months")
-    assert [m["month"] for m in d6["months"]] == ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]
+    assert [m["month"] for m in d6["months"]] == [
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+    ]
     assert d6["revenue_won_cents"] == 300_000
 
     year = get(fixture, "calendar_year")
@@ -91,13 +130,21 @@ def test_funnel_from_stage_history(fixture):
     f = {s["stage"]: s for s in get(fixture)["funnel"]}
     # D1 reached Won; D2 reached Qualified (then lost); D3 was created at Proposal;
     # D4 is at New; D5 was created Won; D6 was created Lost (counted at New).
-    assert [f[s]["count"] for s in ("new", "qualified", "proposal", "negotiation", "won")] == [6, 4, 3, 2, 2]
+    assert [f[s]["count"] for s in ("new", "qualified", "proposal", "negotiation", "won")] == [
+        6,
+        4,
+        3,
+        2,
+        2,
+    ]
     assert f["new"]["value_cents"] == 393_345
     assert f["qualified"]["value_cents"] == 380_000
     assert f["proposal"]["value_cents"] == 330_000
     assert f["negotiation"]["value_cents"] == 300_000
     assert f["won"]["value_cents"] == 300_000
-    assert [f[s]["moved_on_percent"] for s in ("new", "qualified", "proposal", "negotiation", "won")] == [67, 75, 67, 100, None]
+    assert [
+        f[s]["moved_on_percent"] for s in ("new", "qualified", "proposal", "negotiation", "won")
+    ] == [67, 75, 67, 100, None]
 
 
 def test_follow_up_groups(fixture):

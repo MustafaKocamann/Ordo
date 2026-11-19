@@ -9,7 +9,14 @@ import { LateBadge, StageBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { DataTable, type TableColumn } from "../../ui/DataTable";
 import { LoadError, Loading } from "../../ui/states";
-import { dealDeleteText, useDeals, useStageMap, useStageName, type Deal, type DealImpact } from "./api";
+import {
+  dealDeleteText,
+  useDeals,
+  useStageMap,
+  useStageName,
+  type Deal,
+  type DealImpact,
+} from "./api";
 import { DealForm } from "./DealForm";
 
 const muted = (v: string) => v || <span className="text-ink-muted">–</span>;
@@ -20,22 +27,52 @@ export function DealsPage() {
   const stageName = useStageName();
   const refresh = useRefreshAll();
   const [editing, setEditing] = useState<Deal | null | undefined>(undefined);
-  const [deleting, setDeleting] = useState<{ row: Deal; impact: DealImpact; done: () => void } | null>(null);
+  const [deleting, setDeleting] = useState<{
+    row: Deal;
+    impact: DealImpact;
+    done: () => void;
+  } | null>(null);
 
   const columns = useMemo<TableColumn<Deal>[]>(
     () => [
       { id: "name", accessorKey: "name", header: () => t("Name"), sortingFn: "text" },
-      { id: "organization", accessorFn: (r) => r.organization_name ?? "", header: () => t("Organization"), cell: (c) => muted(c.getValue<string>()) },
-      { id: "contact", accessorFn: (r) => r.contact_name ?? "", header: () => t("Main contact"), cell: (c) => muted(c.getValue<string>()) },
+      {
+        id: "organization",
+        accessorFn: (r) => r.organization_name ?? "",
+        header: () => t("Organization"),
+        cell: (c) => muted(c.getValue<string>()),
+      },
+      {
+        id: "contact",
+        accessorFn: (r) => r.contact_name ?? "",
+        header: () => t("Main contact"),
+        cell: (c) => muted(c.getValue<string>()),
+      },
       {
         id: "stage",
         accessorFn: (r) => stageName(r.stage),
-        sortingFn: (a, b) => Object.keys(stages).indexOf(a.original.stage) - Object.keys(stages).indexOf(b.original.stage),
+        sortingFn: (a, b) =>
+          Object.keys(stages).indexOf(a.original.stage) -
+          Object.keys(stages).indexOf(b.original.stage),
         header: () => t("Stage"),
         cell: (c) => <StageBadge stage={c.row.original.stage} />,
       },
-      { id: "value", accessorKey: "value_cents", header: () => t("Value"), enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => money(c.getValue<number>()) },
-      { id: "probability", accessorKey: "probability", header: () => t("Probability"), enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => percent(c.getValue<number>()) },
+      {
+        id: "value",
+        accessorKey: "value_cents",
+        header: () => t("Value"),
+        enableGlobalFilter: false,
+        meta: { numeric: true },
+        cell: (c) => money(c.getValue<number>()),
+      },
+      {
+        id: "probability",
+        accessorKey: "probability",
+        header: () => t("Probability"),
+        enableGlobalFilter: false,
+        meta: { numeric: true },
+        cell: (c) => percent(c.getValue<number>()),
+      },
       {
         id: "close_date",
         accessorKey: "close_date",
@@ -43,7 +80,11 @@ export function DealsPage() {
         enableGlobalFilter: false,
         cell: (c) => (
           <span className="flex flex-wrap items-center gap-2">
-            <span className={`num whitespace-nowrap ${c.row.original.is_late ? "text-raspberry-strong" : ""}`}>{dateLabel(c.getValue<string>())}</span>
+            <span
+              className={`num whitespace-nowrap ${c.row.original.is_late ? "text-raspberry-strong" : ""}`}
+            >
+              {dateLabel(c.getValue<string>())}
+            </span>
             {c.row.original.is_late && <LateBadge closeDate={c.row.original.close_date} />}
           </span>
         ),
@@ -78,11 +119,18 @@ export function DealsPage() {
           newAction={newButton}
           onEdit={(row) => setEditing(row)}
           onDelete={(row, done) =>
-            api.get<DealImpact>(`/deals/${row.id}/delete-impact`).then((impact) => setDeleting({ row, done, impact }), (e) => toast.error(errorMessage(e)))
+            api.get<DealImpact>(`/deals/${row.id}/delete-impact`).then(
+              (impact) => setDeleting({ row, done, impact }),
+              (e) => toast.error(errorMessage(e)),
+            )
           }
         />
       )}
-      <DealForm open={editing !== undefined} onClose={() => setEditing(undefined)} deal={editing ?? undefined} />
+      <DealForm
+        open={editing !== undefined}
+        onClose={() => setEditing(undefined)}
+        deal={editing ?? undefined}
+      />
       {deleting && text && (
         <ConfirmDelete
           open

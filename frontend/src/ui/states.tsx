@@ -18,7 +18,10 @@ export function EmptyState({
 }) {
   return (
     <div className={`flex flex-col items-center text-center gap-3 ${compact ? "py-6" : "py-14"}`}>
-      <span className="grid place-items-center w-11 h-11 rounded-xl bg-mist-tint text-ink-muted" aria-hidden="true">
+      <span
+        className="grid place-items-center w-11 h-11 rounded-xl bg-mist-tint text-ink-muted"
+        aria-hidden="true"
+      >
         <Icon size={20} />
       </span>
       <p className="text-ink-muted text-[15px]">{message}</p>
@@ -40,7 +43,10 @@ export function Unreachable({ onRetry }: { onRetry?: () => void }) {
   }, [qc]);
   return (
     <section className="panel flex flex-col items-center text-center gap-4 py-16" role="alert">
-      <span className="grid place-items-center w-12 h-12 rounded-xl bg-raspberry-tint text-raspberry-strong" aria-hidden="true">
+      <span
+        className="grid place-items-center w-12 h-12 rounded-xl bg-raspberry-tint text-raspberry-strong"
+        aria-hidden="true"
+      >
         <CloudOff size={22} />
       </span>
       <p className="text-[17px] max-w-md">{t(UNREACHABLE)}</p>
@@ -57,10 +63,21 @@ const NOT_FOUND = {
   organization: () => t("This organization doesn't exist."),
 };
 
-export function RecordNotFound({ what, backTo, backLabel }: { what: keyof typeof NOT_FOUND; backTo: string; backLabel: string }) {
+export function RecordNotFound({
+  what,
+  backTo,
+  backLabel,
+}: {
+  what: keyof typeof NOT_FOUND;
+  backTo: string;
+  backLabel: string;
+}) {
   return (
     <section className="panel flex flex-col items-center text-center gap-4 py-16">
-      <span className="grid place-items-center w-12 h-12 rounded-xl bg-mist-tint text-ink-muted" aria-hidden="true">
+      <span
+        className="grid place-items-center w-12 h-12 rounded-xl bg-mist-tint text-ink-muted"
+        aria-hidden="true"
+      >
         <SearchX size={22} />
       </span>
       <h1 tabIndex={-1}>{NOT_FOUND[what]()}</h1>
@@ -75,7 +92,10 @@ export function RecordNotFound({ what, backTo, backLabel }: { what: keyof typeof
 export function NotFoundPage() {
   return (
     <section className="panel flex flex-col items-center text-center gap-4 py-16">
-      <span className="grid place-items-center w-12 h-12 rounded-xl bg-mist-tint text-ink-muted" aria-hidden="true">
+      <span
+        className="grid place-items-center w-12 h-12 rounded-xl bg-mist-tint text-ink-muted"
+        aria-hidden="true"
+      >
         <SearchX size={22} />
       </span>
       <h1 tabIndex={-1}>{t("Page not found")}</h1>
@@ -97,7 +117,10 @@ export function LoadError({ error, notFound }: { error: unknown; notFound?: Reac
 function CrashPanel() {
   return (
     <section className="panel flex flex-col items-center text-center gap-4 py-16" role="alert">
-      <span className="grid place-items-center w-12 h-12 rounded-xl bg-raspberry-tint text-raspberry-strong" aria-hidden="true">
+      <span
+        className="grid place-items-center w-12 h-12 rounded-xl bg-raspberry-tint text-raspberry-strong"
+        aria-hidden="true"
+      >
         <CircleAlert size={22} />
       </span>
       <p className="text-[17px]">{t("Something went wrong on this page.")}</p>

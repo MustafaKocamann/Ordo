@@ -6,7 +6,12 @@ import { nowInput } from "../../format";
 import { isValidDate } from "../deals/api";
 
 export const KINDS = ["note", "call", "email"] as const;
-export const KIND_LABEL: Record<string, string> = { note: "Note", call: "Call", email: "Email", stage_change: "Stage change" };
+export const KIND_LABEL: Record<string, string> = {
+  note: "Note",
+  call: "Call",
+  email: "Email",
+  stage_change: "Stage change",
+};
 
 export type Activity = {
   id: number;
@@ -27,7 +32,8 @@ export type Activity = {
   follow_up_done: boolean;
 };
 
-export const NOT_FUTURE = "This can't be in the future. Use a follow-up date for things still to do";
+export const NOT_FUTURE =
+  "This can't be in the future. Use a follow-up date for things still to do";
 
 export const activitySchema = z
   .object({
@@ -44,15 +50,29 @@ export const activitySchema = z
     follow_up_done: z.boolean(),
   })
   .superRefine((v, ctx) => {
-    if (v.contact_id === null && v.deal_id === null) ctx.addIssue({ code: "custom", path: ["deal_id"], message: "Link this to a contact or a deal" });
-    if (v.follow_up_done && !v.follow_up_date) ctx.addIssue({ code: "custom", path: ["follow_up_done"], message: "Add a follow-up date first" });
+    if (v.contact_id === null && v.deal_id === null)
+      ctx.addIssue({
+        code: "custom",
+        path: ["deal_id"],
+        message: "Link this to a contact or a deal",
+      });
+    if (v.follow_up_done && !v.follow_up_date)
+      ctx.addIssue({
+        code: "custom",
+        path: ["follow_up_done"],
+        message: "Add a follow-up date first",
+      });
   });
 
 export type ActivityForm = z.infer<typeof activitySchema>;
 
 /** What an activity says. A stage change is stored in English, so it's worded from its two stages. */
 export function activityText(a: Activity, stageName: (key: string) => string): string {
-  if (a.kind === "stage_change" && a.from_stage && a.to_stage) return t("Moved from {{from}} to {{to}}", { from: stageName(a.from_stage), to: stageName(a.to_stage) });
+  if (a.kind === "stage_change" && a.from_stage && a.to_stage)
+    return t("Moved from {{from}} to {{to}}", {
+      from: stageName(a.from_stage),
+      to: stageName(a.to_stage),
+    });
   return a.description;
 }
 
@@ -69,19 +89,28 @@ export function activityToForm(a: Activity): ActivityForm {
 }
 
 export function activityToApi(f: ActivityForm) {
-  return { ...f, follow_up_date: f.follow_up_date || null, follow_up_done: f.follow_up_date ? f.follow_up_done : false };
+  return {
+    ...f,
+    follow_up_date: f.follow_up_date || null,
+    follow_up_done: f.follow_up_date ? f.follow_up_done : false,
+  };
 }
 
 export function useTimeline(filter: { contactId?: number; dealId?: number }) {
   const q = filter.contactId ? `contact_id=${filter.contactId}` : `deal_id=${filter.dealId}`;
-  return useQuery({ queryKey: ["activities", filter], queryFn: () => api.get<Activity[]>(`/activities?${q}`) });
+  return useQuery({
+    queryKey: ["activities", filter],
+    queryFn: () => api.get<Activity[]>(`/activities?${q}`),
+  });
 }
 
 export function useSaveActivity(id?: number) {
   const refresh = useRefreshAll();
   return useMutation({
     mutationFn: (form: ActivityForm) =>
-      id ? api.put<Activity>(`/activities/${id}`, activityToApi(form)) : api.post<Activity>("/activities", activityToApi(form)),
+      id
+        ? api.put<Activity>(`/activities/${id}`, activityToApi(form))
+        : api.post<Activity>("/activities", activityToApi(form)),
     onSuccess: refresh,
   });
 }
@@ -89,7 +118,8 @@ export function useSaveActivity(id?: number) {
 export function useFollowUpDone() {
   const refresh = useRefreshAll();
   return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) => api.patch<Activity>(`/activities/${id}/follow-up`, { done }),
+    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
+      api.patch<Activity>(`/activities/${id}/follow-up`, { done }),
     onSuccess: refresh,
   });
 }

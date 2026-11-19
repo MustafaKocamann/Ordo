@@ -8,20 +8,29 @@ export type Columns = Record<string, Deal[]>;
 export function toColumns(deals: Deal[], stages: Stage[]): Columns {
   const columns: Columns = Object.fromEntries(stages.map((s) => [s.key, [] as Deal[]]));
   for (const d of deals) (columns[d.stage] ??= []).push(d);
-  for (const key of Object.keys(columns)) columns[key].sort((a, b) => a.position - b.position || a.id - b.id);
+  for (const key of Object.keys(columns))
+    columns[key].sort((a, b) => a.position - b.position || a.id - b.id);
   return columns;
 }
 
 /** Back to a flat list, with positions 0…n−1 in every column. */
 export function toDeals(columns: Columns): Deal[] {
-  return Object.values(columns).flatMap((col) => col.map((d, position) => (d.position === position ? d : { ...d, position })));
+  return Object.values(columns).flatMap((col) =>
+    col.map((d, position) => (d.position === position ? d : { ...d, position })),
+  );
 }
 
 /**
  * Move a card to a place in a column, applying the stage-change rules the server applies:
  * the new stage's default probability, and today's close date for Won or Lost.
  */
-export function moveCard(columns: Columns, dealId: number, toStage: string, toIndex: number, stages: Stage[]): Columns {
+export function moveCard(
+  columns: Columns,
+  dealId: number,
+  toStage: string,
+  toIndex: number,
+  stages: Stage[],
+): Columns {
   const from = Object.keys(columns).find((k) => columns[k].some((d) => d.id === dealId));
   if (!from) return columns;
   const deal = columns[from].find((d) => d.id === dealId)!;
@@ -52,7 +61,11 @@ export type Totals = { count: number; valueCents: number; expectedCents: number 
 /** A column's count, value and expected revenue: the sum of each deal's already-rounded cents. */
 export function columnTotals(deals: Deal[]): Totals {
   return deals.reduce(
-    (t, d) => ({ count: t.count + 1, valueCents: t.valueCents + d.value_cents, expectedCents: t.expectedCents + d.expected_cents }),
+    (t, d) => ({
+      count: t.count + 1,
+      valueCents: t.valueCents + d.value_cents,
+      expectedCents: t.expectedCents + d.expected_cents,
+    }),
     { count: 0, valueCents: 0, expectedCents: 0 },
   );
 }

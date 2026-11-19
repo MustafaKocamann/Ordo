@@ -17,11 +17,17 @@ import {
   type DragStartEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useRefreshAll } from "../../api";
@@ -33,7 +39,15 @@ import { LoadError, Loading } from "../../ui/states";
 import { moveDeal, useDeals, useStages, type Deal, type Stage } from "../deals/api";
 import { DealForm } from "../deals/DealForm";
 import { quietDays } from "../deals/api";
-import { applyMoveResult, boardTotals, columnTotals, moveCard, toColumns, toDeals, type Columns } from "./board";
+import {
+  applyMoveResult,
+  boardTotals,
+  columnTotals,
+  moveCard,
+  toColumns,
+  toDeals,
+  type Columns,
+} from "./board";
 
 const COLUMN = "column:";
 const MOVE_FAILED = "Couldn't move the deal. It's back where it was.";
@@ -47,12 +61,15 @@ export function PipelinePage() {
   const [dragging, setDragging] = useState<Columns | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
   const start = useRef<{ stage: string; index: number } | null>(null);
-  const lastDragEnd = useRef(0);
+  // A drop also fires a click on the card; this swallows it for a moment.
+  const justDropped = useRef(false);
 
   const saved = useMemo(() => toColumns(list.data ?? [], stages), [list.data, stages]);
   const columns = dragging ?? saved;
   const latest = useRef(columns);
-  latest.current = columns;
+  useLayoutEffect(() => {
+    latest.current = columns;
+  });
 
   // dnd-kit's multi-column pattern: right after a card changes column, keep the last target,
   // so the card doesn't bounce between two columns while the layout settles.
@@ -71,7 +88,11 @@ export function PipelinePage() {
         if (typeof overId === "string" && overId.startsWith(COLUMN)) {
           const ids = new Set((latest.current[overId.slice(COLUMN.length)] ?? []).map((d) => d.id));
           if (ids.size) {
-            overId = closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => ids.has(Number(c.id))) })[0]?.id ?? overId;
+            overId =
+              closestCenter({
+                ...args,
+                droppableContainers: args.droppableContainers.filter((c) => ids.has(Number(c.id))),
+              })[0]?.id ?? overId;
           }
         }
         lastOverId.current = overId;
@@ -96,12 +117,17 @@ export function PipelinePage() {
     return Object.keys(cols).find((k) => cols[k].some((d) => d.id === id));
   };
   const name = (key: string) => stages.find((s) => s.key === key)?.name ?? key;
-  const dealName = (id: UniqueIdentifier) => (list.data ?? []).find((d) => d.id === id)?.name ?? t("The deal");
+  const dealName = (id: UniqueIdentifier) =>
+    (list.data ?? []).find((d) => d.id === id)?.name ?? t("The deal");
   const where = (id: UniqueIdentifier) => {
     const stage = stageOf(id);
     if (!stage) return "";
     const col = latest.current[stage];
-    return t("{{stage}}, position {{position}} of {{total}}", { stage: t(name(stage)), position: col.findIndex((d) => d.id === id) + 1, total: col.length });
+    return t("{{stage}}, position {{position}} of {{total}}", {
+      stage: t(name(stage)),
+      position: col.findIndex((d) => d.id === id) + 1,
+      total: col.length,
+    });
   };
 
   // Announce only real changes of place, so "Picked up" isn't replaced by the card's own spot.
@@ -109,7 +135,10 @@ export function PipelinePage() {
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       announced.current = where(active.id);
-      return t("Picked up {{deal}}. Use the arrow keys to move it, Space to drop it, Escape to cancel.", { deal: dealName(active.id) });
+      return t(
+        "Picked up {{deal}}. Use the arrow keys to move it, Space to drop it, Escape to cancel.",
+        { deal: dealName(active.id) },
+      );
     },
     onDragOver: ({ active, over }) => {
       const place = where(active.id);
@@ -117,8 +146,12 @@ export function PipelinePage() {
       announced.current = place;
       return t("Moved to {{place}}.", { place });
     },
-    onDragEnd: ({ active, over }) => (over ? t("Dropped in {{place}}.", { place: where(active.id) }) : t("Dropped {{deal}}.", { deal: dealName(active.id) })),
-    onDragCancel: ({ active }) => t("Cancelled. {{deal}} is back where it was.", { deal: dealName(active.id) }),
+    onDragEnd: ({ active, over }) =>
+      over
+        ? t("Dropped in {{place}}.", { place: where(active.id) })
+        : t("Dropped {{deal}}.", { deal: dealName(active.id) }),
+    onDragCancel: ({ active }) =>
+      t("Cancelled. {{deal}} is back where it was.", { deal: dealName(active.id) }),
   };
 
   const onDragStart = ({ active }: DragStartEvent) => {
@@ -141,12 +174,21 @@ export function PipelinePage() {
     setDragging((cols) => {
       if (!cols) return cols;
       const overIndex = cols[to].findIndex((d) => d.id === over.id);
-      return moveCard(cols, Number(active.id), to, overIndex < 0 ? cols[to].length : overIndex, stages);
+      return moveCard(
+        cols,
+        Number(active.id),
+        to,
+        overIndex < 0 ? cols[to].length : overIndex,
+        stages,
+      );
     });
   };
 
   const onDragEnd = async ({ active, over }: DragEndEvent) => {
-    lastDragEnd.current = Date.now();
+    justDropped.current = true;
+    window.setTimeout(() => {
+      justDropped.current = false;
+    }, 250);
     const cols = latest.current;
     setActiveId(null);
     const stage = stageOf(active.id, cols);
@@ -194,10 +236,14 @@ export function PipelinePage() {
               {t("Open deals")} <b className="num font-semibold text-ink">{totals.count}</b>
             </span>
             <span>
-              {t("Open value")} <b className="num font-semibold text-ink">{money(totals.valueCents)}</b>
+              {t("Open value")}{" "}
+              <b className="num font-semibold text-ink">{money(totals.valueCents)}</b>
             </span>
             <span>
-              {t("Expected revenue")} <b className="num font-semibold text-sea-green-text" data-testid="board-expected">{money(totals.expectedCents)}</b>
+              {t("Expected revenue")}{" "}
+              <b className="num font-semibold text-sea-green-text" data-testid="board-expected">
+                {money(totals.expectedCents)}
+              </b>
             </span>
           </span>
         }
@@ -214,7 +260,9 @@ export function PipelinePage() {
         accessibility={{
           announcements,
           screenReaderInstructions: {
-            draggable: t("Press Enter to open the deal. Press Space to pick it up, the arrow keys to move it, Space to drop it, and Escape to cancel."),
+            draggable: t(
+              "Press Enter to open the deal. Press Space to pick it up, the arrow keys to move it, Space to drop it, and Escape to cancel.",
+            ),
           },
         }}
         onDragStart={onDragStart}
@@ -227,34 +275,72 @@ export function PipelinePage() {
       >
         <div className="grid min-h-0 flex-1 auto-cols-[minmax(150px,1fr)] grid-flow-col gap-2.5 overflow-x-auto pb-1">
           {stages.map((s) => (
-            <Column key={s.key} stage={s} deals={columns[s.key] ?? []} onAdd={() => setAdding(s.key)} justDragged={() => Date.now() - lastDragEnd.current < 250} />
+            <Column
+              key={s.key}
+              stage={s}
+              deals={columns[s.key] ?? []}
+              onAdd={() => setAdding(s.key)}
+              justDragged={() => justDropped.current}
+            />
           ))}
         </div>
-        <DragOverlay dropAnimation={null}>{active ? <CardBody deal={active} lifted /> : null}</DragOverlay>
+        <DragOverlay dropAnimation={null}>
+          {active ? <CardBody deal={active} lifted /> : null}
+        </DragOverlay>
       </DndContext>
-      <DealForm open={adding !== null} onClose={() => setAdding(null)} stage={adding ?? undefined} />
+      <DealForm
+        open={adding !== null}
+        onClose={() => setAdding(null)}
+        stage={adding ?? undefined}
+      />
     </>
   );
 }
 
-function Column({ stage, deals, onAdd, justDragged }: { stage: Stage; deals: Deal[]; onAdd: () => void; justDragged: () => boolean }) {
+function Column({
+  stage,
+  deals,
+  onAdd,
+  justDragged,
+}: {
+  stage: Stage;
+  deals: Deal[];
+  onAdd: () => void;
+  justDragged: () => boolean;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: `${COLUMN}${stage.key}` });
   const sum = columnTotals(deals);
   const style = STAGE_STYLE[stage.key];
   return (
-    <section aria-labelledby={`col-${stage.key}`} className={`flex min-h-0 flex-col rounded-[16px] bg-column ${isOver ? "ring-2 ring-cerulean-strong/40" : ""}`} data-stage={stage.key}>
+    <section
+      aria-labelledby={`col-${stage.key}`}
+      className={`flex min-h-0 flex-col rounded-[16px] bg-column ${isOver ? "ring-2 ring-cerulean-strong/40" : ""}`}
+      data-stage={stage.key}
+    >
       <header className="px-3 pt-3 pb-2">
         <div className="flex items-center justify-between gap-2">
           <h2 id={`col-${stage.key}`} className="flex min-w-0 items-center gap-2 text-[15px]">
-            <i className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
+            <i
+              className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${style.dot}`}
+              aria-hidden="true"
+            />
             <span className="truncate">{t(stage.name)}</span>
           </h2>
-          <button type="button" className="icon-btn !h-7 !w-7" aria-label={t("Add deal in {{stage}}", { stage: t(stage.name) })} onClick={onAdd}>
+          <button
+            type="button"
+            className="icon-btn !h-7 !w-7"
+            aria-label={t("Add deal in {{stage}}", { stage: t(stage.name) })}
+            onClick={onAdd}
+          >
             <Plus size={16} />
           </button>
         </div>
         <p className="mt-1 flex items-baseline gap-2 text-[13px]">
-          <span className="num rounded-full bg-white/70 px-1.5 text-xs font-medium text-ink-muted" data-testid="column-count" aria-label={t("{{count}} deals", { count: sum.count })}>
+          <span
+            className="num rounded-full bg-white/70 px-1.5 text-xs font-medium text-ink-muted"
+            data-testid="column-count"
+            aria-label={t("{{count}} deals", { count: sum.count })}
+          >
             {sum.count}
           </span>
           <span className="num font-semibold" data-testid="column-value">
@@ -263,12 +349,19 @@ function Column({ stage, deals, onAdd, justDragged }: { stage: Stage; deals: Dea
         </p>
         {stage.open && (
           <p className="text-xs text-ink-muted">
-            {t("Expected")} <span className="num" data-testid="column-expected">{money(sum.expectedCents)}</span>
+            {t("Expected")}{" "}
+            <span className="num" data-testid="column-expected">
+              {money(sum.expectedCents)}
+            </span>
           </p>
         )}
       </header>
       <SortableContext items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
-        <ol ref={setNodeRef} className="flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-3" aria-label={t("{{stage}} deals", { stage: t(stage.name) })}>
+        <ol
+          ref={setNodeRef}
+          className="flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-3"
+          aria-label={t("{{stage}} deals", { stage: t(stage.name) })}
+        >
           {deals.length === 0 && (
             <li className="flex flex-col items-center gap-2 px-2 py-6 text-center text-[13px] text-ink-muted">
               {t("No deals in {{stage}}.", { stage: t(stage.name) })}
@@ -289,29 +382,41 @@ function Column({ stage, deals, onAdd, justDragged }: { stage: Stage; deals: Dea
 
 function Card({ deal, justDragged }: { deal: Deal; justDragged: () => boolean }) {
   const navigate = useNavigate();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  });
   const open = () => navigate(`/deals/${deal.id}`);
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`rounded-xl outline-offset-2 ${isDragging ? "opacity-40" : ""}`}
-      {...attributes}
-      {...listeners}
-      aria-label={[deal.name, deal.organization_name ?? t("no organization"), money(deal.value_cents)].join(", ")}
-      onClick={() => !justDragged() && open()}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          open();
-          return;
-        }
-        listeners?.onKeyDown?.(e);
-      }}
-      data-testid="deal-card"
-      data-deal-id={deal.id}
+      className={isDragging ? "opacity-40" : ""}
     >
-      <CardBody deal={deal} />
+      <div
+        {...attributes}
+        {...listeners}
+        role="button"
+        tabIndex={0}
+        className="rounded-xl outline-offset-2"
+        aria-label={[
+          deal.name,
+          deal.organization_name ?? t("no organization"),
+          money(deal.value_cents),
+        ].join(", ")}
+        onClick={() => !justDragged() && open()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            open();
+            return;
+          }
+          listeners?.onKeyDown?.(e);
+        }}
+        data-testid="deal-card"
+        data-deal-id={deal.id}
+      >
+        <CardBody deal={deal} />
+      </div>
     </li>
   );
 }
@@ -320,9 +425,13 @@ function CardBody({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
   const open = deal.stage !== "won" && deal.stage !== "lost";
   const quiet = open ? quietDays(deal.last_activity_on) : null;
   return (
-    <div className={`cursor-grab rounded-xl bg-panel p-3 text-left shadow-[0_1px_2px_rgb(7_59_76/0.06)] ${lifted ? "shadow-[var(--shadow-panel)] ring-2 ring-cerulean-strong/50" : ""}`}>
+    <div
+      className={`cursor-grab rounded-xl bg-panel p-3 text-left shadow-[0_1px_2px_rgb(7_59_76/0.06)] ${lifted ? "shadow-[var(--shadow-panel)] ring-2 ring-cerulean-strong/50" : ""}`}
+    >
       <p className="text-[14px] leading-snug font-medium">{deal.name}</p>
-      <p className="truncate text-[12.5px] text-ink-muted">{deal.organization_name ?? t("No organization")}</p>
+      <p className="truncate text-[12.5px] text-ink-muted">
+        {deal.organization_name ?? t("No organization")}
+      </p>
       <div className="mt-2 flex items-baseline justify-between gap-2">
         <span className="num text-[13.5px] font-semibold">{money(deal.value_cents)}</span>
         <span className="num text-xs text-ink-muted">{percent(deal.probability)}</span>
@@ -333,15 +442,25 @@ function CardBody({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
         </p>
       )}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <span className={`num ${deal.is_late ? "font-semibold text-raspberry-strong" : "text-ink-muted"}`}>{dateLabel(deal.close_date)}</span>
+        <span
+          className={`num ${deal.is_late ? "font-semibold text-raspberry-strong" : "text-ink-muted"}`}
+        >
+          {dateLabel(deal.close_date)}
+        </span>
         {deal.is_late && (
-          <span className="chip !px-1.5 !py-0 bg-raspberry-tint text-raspberry-strong" title={lateLabel(deal.close_date)}>
+          <span
+            className="chip !px-1.5 !py-0 bg-raspberry-tint text-raspberry-strong"
+            title={lateLabel(deal.close_date)}
+          >
             {t("Late")} · {t("{{count}} days", { count: daysBetween(deal.close_date, today()) })}
           </span>
         )}
       </div>
       {open && (
-        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid="card-next-step">
+        <div
+          className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs"
+          data-testid="card-next-step"
+        >
           <NextStep date={deal.next_follow_up} compact />
           {quiet !== null && <QuietBadge days={quiet} compact />}
         </div>

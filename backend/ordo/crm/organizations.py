@@ -9,11 +9,14 @@ from sqlalchemy import Connection, func, insert, select, update
 from ordo import db, errors, settings
 from ordo.crm.deals import OPEN_STAGES, is_late
 from ordo.crm.tables import contacts, deals, organizations
-from ordo.errors import Text, required
+from ordo.errors import Text, required, validated
 
 router = APIRouter(prefix="/organizations")
 
-WEBSITE = re.compile(r"^https?://([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](:\d+)?([/?#]\S*)?$", re.I)
+WEBSITE = re.compile(
+    r"^https?://([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](:\d+)?([/?#]\S*)?$",
+    re.IGNORECASE,
+)
 NAME_TAKEN = "An organization with this name already exists"
 
 
@@ -35,7 +38,7 @@ class OrganizationIn(BaseModel):
     def _website(cls, v):
         if v is None:
             return None
-        if not re.match(r"^[a-z][a-z0-9+.-]*://", v, re.I):
+        if not re.match(r"^[a-z][a-z0-9+.-]*://", v, re.IGNORECASE):
             v = "https://" + v
         if not WEBSITE.match(v):
             raise ValueError("Enter a valid web address, like example.com")
@@ -65,13 +68,24 @@ def _get(conn: Connection, org_id: int) -> dict:
 
 @router.get("")
 def list_organizations():
-    contact_count = select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
+    contact_count = (
+        select(func.count())
+        .where(contacts.c.organization_id == organizations.c.id)
+        .scalar_subquery()
+    )
     is_open = (deals.c.organization_id == organizations.c.id) & deals.c.stage.in_(OPEN_STAGES)
     open_count = select(func.count()).where(is_open).scalar_subquery()
-    open_value = select(func.coalesce(func.sum(deals.c.value_cents), 0)).where(is_open).scalar_subquery()
+    open_value = (
+        select(func.coalesce(func.sum(deals.c.value_cents), 0)).where(is_open).scalar_subquery()
+    )
     q = select(
-        organizations.c.id, organizations.c.name, organizations.c.website, organizations.c.industry,
-        contact_count.label("contact_count"), open_count.label("open_deal_count"), open_value.label("open_value_cents"),
+        organizations.c.id,
+        organizations.c.name,
+        organizations.c.website,
+        organizations.c.industry,
+        contact_count.label("contact_count"),
+        open_count.label("open_deal_count"),
+        open_value.label("open_value_cents"),
     ).order_by(organizations.c.name_key)
     with db.engine().connect() as conn:
         return [dict(r._mapping) for r in conn.execute(q)]
@@ -80,17 +94,25 @@ def list_organizations():
 @router.post("", status_code=201)
 def create_organization(body: OrganizationIn):
     now = settings.now().isoformat()
+    name = validated(body.name)
     with db.write() as conn:
-        _check_name(conn, body.name)
+        _check_name(conn, name)
         new_id = conn.execute(
-            insert(organizations).values(**body.model_dump(), name_key=name_key(body.name), created_at=now, updated_at=now)
-        ).inserted_primary_key[0]
+            insert(organizations)
+            .values(**body.model_dump(), name_key=name_key(name), created_at=now, updated_at=now)
+            .returning(organizations.c.id)
+        ).scalar_one()
         return _get(conn, new_id)
 
 
 @router.get("/industries")
 def list_industries():
-    q = select(organizations.c.industry).where(organizations.c.industry.is_not(None)).distinct().order_by(organizations.c.industry)
+    q = (
+        select(organizations.c.industry)
+        .where(organizations.c.industry.is_not(None))
+        .distinct()
+        .order_by(organizations.c.industry)
+    )
     with db.engine().connect() as conn:
         return conn.execute(q).scalars().all()
 
@@ -118,13 +140,18 @@ def read_organization(org_id: int):
 
 @router.put("/{org_id}")
 def update_organization(org_id: int, body: OrganizationIn):
+    name = validated(body.name)
     with db.write() as conn:
         _get(conn, org_id)
-        _check_name(conn, body.name, own_id=org_id)
+        _check_name(conn, name, own_id=org_id)
         conn.execute(
             update(organizations)
             .where(organizations.c.id == org_id)
-            .values(**body.model_dump(), name_key=name_key(body.name), updated_at=settings.now().isoformat())
+            .values(
+                **body.model_dump(),
+                name_key=name_key(name),
+                updated_at=settings.now().isoformat(),
+            )
         )
         return _get(conn, org_id)
 
@@ -133,8 +160,12 @@ def update_organization(org_id: int, body: OrganizationIn):
 def organization_delete_impact(org_id: int):
     with db.engine().connect() as conn:
         _get(conn, org_id)
-        n_contacts = conn.execute(select(func.count()).where(contacts.c.organization_id == org_id)).scalar_one()
-        n_deals = conn.execute(select(func.count()).where(deals.c.organization_id == org_id)).scalar_one()
+        n_contacts = conn.execute(
+            select(func.count()).where(contacts.c.organization_id == org_id)
+        ).scalar_one()
+        n_deals = conn.execute(
+            select(func.count()).where(deals.c.organization_id == org_id)
+        ).scalar_one()
         return {"contacts": n_contacts, "deals": n_deals}
 
 
@@ -144,7 +175,15 @@ def delete_organization(org_id: int):
     with db.write() as conn:
         _get(conn, org_id)
         now = settings.now().isoformat()
-        conn.execute(update(contacts).where(contacts.c.organization_id == org_id).values(organization_id=None, updated_at=now))
-        conn.execute(update(deals).where(deals.c.organization_id == org_id).values(organization_id=None, updated_at=now))
+        conn.execute(
+            update(contacts)
+            .where(contacts.c.organization_id == org_id)
+            .values(organization_id=None, updated_at=now)
+        )
+        conn.execute(
+            update(deals)
+            .where(deals.c.organization_id == org_id)
+            .values(organization_id=None, updated_at=now)
+        )
         conn.execute(organizations.delete().where(organizations.c.id == org_id))
     return Response(status_code=204)

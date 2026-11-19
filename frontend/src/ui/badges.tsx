@@ -5,13 +5,41 @@ import { t } from "../i18n";
 import { COLOR } from "./tokens";
 
 /** Stage colours (spec concern 4). Fills with dark text; Qualified uses the strong cerulean behind white text. */
-export const STAGE_STYLE: Record<string, { fill: string; text: string; dot: string; chip: string }> = {
+export const STAGE_STYLE: Record<
+  string,
+  { fill: string; text: string; dot: string; chip: string }
+> = {
   new: { fill: COLOR.seaMist, text: COLOR.ink, dot: "bg-sea-mist", chip: "bg-mist-tint text-ink" },
-  qualified: { fill: COLOR.ceruleanStrong, text: COLOR.panel, dot: "bg-cerulean", chip: "bg-cerulean-tint text-cerulean-strong" },
-  proposal: { fill: COLOR.marigold, text: COLOR.ink, dot: "bg-marigold", chip: "bg-marigold-tint text-marigold-text" },
-  negotiation: { fill: COLOR.coral, text: COLOR.ink, dot: "bg-coral", chip: "bg-coral-tint text-coral-text" },
-  won: { fill: COLOR.seaGreen, text: COLOR.ink, dot: "bg-sea-green", chip: "bg-sea-tint text-sea-green-text" },
-  lost: { fill: COLOR.raspberry, text: COLOR.ink, dot: "bg-raspberry", chip: "bg-raspberry-tint text-raspberry-strong" },
+  qualified: {
+    fill: COLOR.ceruleanStrong,
+    text: COLOR.panel,
+    dot: "bg-cerulean",
+    chip: "bg-cerulean-tint text-cerulean-strong",
+  },
+  proposal: {
+    fill: COLOR.marigold,
+    text: COLOR.ink,
+    dot: "bg-marigold",
+    chip: "bg-marigold-tint text-marigold-text",
+  },
+  negotiation: {
+    fill: COLOR.coral,
+    text: COLOR.ink,
+    dot: "bg-coral",
+    chip: "bg-coral-tint text-coral-text",
+  },
+  won: {
+    fill: COLOR.seaGreen,
+    text: COLOR.ink,
+    dot: "bg-sea-green",
+    chip: "bg-sea-tint text-sea-green-text",
+  },
+  lost: {
+    fill: COLOR.raspberry,
+    text: COLOR.ink,
+    dot: "bg-raspberry",
+    chip: "bg-raspberry-tint text-raspberry-strong",
+  },
 };
 
 /** Bar and chart fills, in the brand's stage order. */
@@ -52,7 +80,9 @@ const STATUS: Record<string, { label: string; chip: string }> = {
   customer: { label: "Customer", chip: "bg-sea-tint text-sea-green-text" },
 };
 
-export const STATUS_LABEL: Record<string, string> = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v.label]));
+export const STATUS_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(STATUS).map(([k, v]) => [k, v.label]),
+);
 
 export function StatusBadge({ status }: { status: string }) {
   const s = STATUS[status] ?? STATUS.lead;
@@ -84,7 +114,10 @@ export function NextStep({ date, compact = false }: { date: string | null; compa
     if (!date) return <span className="text-ink-muted">{t("No next step")}</span>;
     const state = followUpState(date, false);
     return (
-      <span className={`relative inline-flex min-w-0 items-center gap-1 ${NEXT_TEXT[state]}`} title={t("Next step")}>
+      <span
+        className={`relative inline-flex min-w-0 items-center gap-1 ${NEXT_TEXT[state]}`}
+        title={t("Next step")}
+      >
         <CalendarClock size={12} aria-hidden="true" className="shrink-0" />
         <span className="sr-only">{t("Next step")}: </span>
         <span className="num truncate">{state === "today" ? t("Due today") : shortDay(date)}</span>
@@ -97,13 +130,22 @@ export function NextStep({ date, compact = false }: { date: string | null; compa
 
 /** An open deal nobody has touched for a while. */
 export function QuietBadge({ days, compact = false }: { days: number; compact?: boolean }) {
-  return <span className={`chip bg-marigold-tint text-marigold-text ${compact ? "!px-1.5 !py-0" : ""}`}>{t("{{count}} days quiet", { count: days })}</span>;
+  return (
+    <span className={`chip bg-marigold-tint text-marigold-text ${compact ? "!px-1.5 !py-0" : ""}`}>
+      {t("{{count}} days quiet", { count: days })}
+    </span>
+  );
 }
 
 export function FollowUpChip({ date, done }: { date: string; done: boolean }) {
   const state = followUpState(date, done);
   const day = shortDay(date);
-  const label = state === "today" ? t("Due today") : state === "overdue" ? t("Overdue · {{day}}", { day }) : day;
+  const label =
+    state === "today"
+      ? t("Due today")
+      : state === "overdue"
+        ? t("Overdue · {{day}}", { day })
+        : day;
   return (
     <span className={`chip ${FOLLOW_UP_CHIP[state]}`}>
       {state === "done" && <Check size={12} aria-hidden="true" />}

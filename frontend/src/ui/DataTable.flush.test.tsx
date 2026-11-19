@@ -15,7 +15,10 @@ vi.mock("react-router", async (original) => {
     ...actual,
     useSearchParams: () => {
       const [params, set] = actual.useSearchParams();
-      return [params, (next: URLSearchParams, options?: object) => (calls.push(options), set(next, options))] as const;
+      return [
+        params,
+        (next: URLSearchParams, options?: object) => (calls.push(options), set(next, options)),
+      ] as const;
     },
   };
 });
@@ -41,7 +44,9 @@ describe("DataTable address changes", () => {
     );
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "north" } });
     expect(calls.length).toBeGreaterThan(0);
-    expect(calls.every((o) => (o as { flushSync?: boolean } | undefined)?.flushSync === true)).toBe(true);
+    expect(calls.every((o) => (o as { flushSync?: boolean } | undefined)?.flushSync === true)).toBe(
+      true,
+    );
   });
 
   it("need the app's router from react-router/dom, without which flushSync does nothing", () => {

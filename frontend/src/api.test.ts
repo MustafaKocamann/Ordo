@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api, UNREACHABLE } from "./api";
 
 function reply(status: number, body: unknown) {
-  return vi.fn().mockResolvedValue(new Response(typeof body === "string" ? body : JSON.stringify(body), { status }));
+  return vi
+    .fn()
+    .mockResolvedValue(
+      new Response(typeof body === "string" ? body : JSON.stringify(body), { status }),
+    );
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -23,7 +27,13 @@ describe("api", () => {
   });
 
   it("turns the error shape into an ApiError with field messages", async () => {
-    const body = { error: { code: "conflict", message: "Another contact already uses this email", fields: { email: "Another contact already uses this email" } } };
+    const body = {
+      error: {
+        code: "conflict",
+        message: "Another contact already uses this email",
+        fields: { email: "Another contact already uses this email" },
+      },
+    };
     vi.stubGlobal("fetch", reply(409, body));
     const err = await failure(api.post("/contacts", {}));
     expect(err).toBeInstanceOf(ApiError);
@@ -44,7 +54,12 @@ describe("api", () => {
   });
 
   it("keeps a real server error as a server error", async () => {
-    vi.stubGlobal("fetch", reply(500, { error: { code: "server_error", message: "Something went wrong on the server.", fields: {} } }));
+    vi.stubGlobal(
+      "fetch",
+      reply(500, {
+        error: { code: "server_error", message: "Something went wrong on the server.", fields: {} },
+      }),
+    );
     const err = await failure(api.get("/deals"));
     expect(err.unreachable).toBe(false);
     expect(err.code).toBe("server_error");

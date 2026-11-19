@@ -8,7 +8,11 @@ export type Stage = { key: string; name: string; probability: number; open: bool
 
 /** The stages come from the backend, the single source. Loaded once; pages suspend until then. */
 export function useStages(): Stage[] {
-  return useSuspenseQuery({ queryKey: ["stages"], queryFn: () => api.get<Stage[]>("/stages"), staleTime: Infinity }).data;
+  return useSuspenseQuery({
+    queryKey: ["stages"],
+    queryFn: () => api.get<Stage[]>("/stages"),
+    staleTime: Infinity,
+  }).data;
 }
 
 export function useStageMap(): Record<string, Stage> {
@@ -95,12 +99,18 @@ export const dealSchema = z.object({
     .trim()
     .min(1, "Enter a value")
     .refine((v) => v === "" || MONEY.test(v), "Enter an amount of $0 or more")
-    .refine((v) => !MONEY.test(v) || toCents(v) <= MAX_VALUE_CENTS, "Enter an amount up to $100 billion"),
+    .refine(
+      (v) => !MONEY.test(v) || toCents(v) <= MAX_VALUE_CENTS,
+      "Enter an amount up to $100 billion",
+    ),
   probability: z
     .string()
     .trim()
     .min(1, "Enter a probability")
-    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) <= 100), "Enter a whole number from 0 to 100"),
+    .refine(
+      (v) => v === "" || (/^\d+$/.test(v) && Number(v) <= 100),
+      "Enter a whole number from 0 to 100",
+    ),
   close_date: z.string().refine(isValidDate, "Choose a close date"),
 });
 
@@ -130,14 +140,19 @@ export function dealToApi(f: DealForm) {
   };
 }
 
-export const useDeals = () => useQuery({ queryKey: ["deals"], queryFn: () => api.get<Deal[]>("/deals") });
+export const useDeals = () =>
+  useQuery({ queryKey: ["deals"], queryFn: () => api.get<Deal[]>("/deals") });
 
-export const useDeal = (id: number) => useQuery({ queryKey: ["deals", id], queryFn: () => api.get<Deal>(`/deals/${id}`) });
+export const useDeal = (id: number) =>
+  useQuery({ queryKey: ["deals", id], queryFn: () => api.get<Deal>(`/deals/${id}`) });
 
 export function useSaveDeal(id?: number) {
   const refresh = useRefreshAll();
   return useMutation({
-    mutationFn: (form: DealForm) => (id ? api.put<Deal>(`/deals/${id}`, dealToApi(form)) : api.post<Deal>("/deals", dealToApi(form))),
+    mutationFn: (form: DealForm) =>
+      id
+        ? api.put<Deal>(`/deals/${id}`, dealToApi(form))
+        : api.post<Deal>("/deals", dealToApi(form)),
     onSuccess: refresh,
   });
 }
@@ -148,20 +163,34 @@ export function moveDeal(id: number, stage: string, index: number) {
   return api.post<MoveResult>(`/deals/${id}/move`, { stage, index });
 }
 
-export type DealImpact = { activities: number; activities_on_contacts: number; activities_dashboard_only: number };
+export type DealImpact = {
+  activities: number;
+  activities_on_contacts: number;
+  activities_dashboard_only: number;
+};
 
 export function dealDeleteText(name: string, i: DealImpact) {
   const parts: string[] = [];
   const count = i.activities;
-  if (count && !i.activities_dashboard_only) parts.push(t("{{count}} activities will be kept on their contacts.", { count }));
-  else if (count && !i.activities_on_contacts) parts.push(t("{{count}} activities will be kept, and will only show on the dashboard, labelled Deleted deal.", { count }));
+  if (count && !i.activities_dashboard_only)
+    parts.push(t("{{count}} activities will be kept on their contacts.", { count }));
+  else if (count && !i.activities_on_contacts)
+    parts.push(
+      t(
+        "{{count}} activities will be kept, and will only show on the dashboard, labelled Deleted deal.",
+        { count },
+      ),
+    );
   else if (count)
     parts.push(
-      t("{{count}} activities will be kept: {{kept}} stay on their contacts, and {{dashboard}} will only show on the dashboard, labelled Deleted deal.", {
-        count,
-        kept: i.activities_on_contacts,
-        dashboard: i.activities_dashboard_only,
-      }),
+      t(
+        "{{count}} activities will be kept: {{kept}} stay on their contacts, and {{dashboard}} will only show on the dashboard, labelled Deleted deal.",
+        {
+          count,
+          kept: i.activities_on_contacts,
+          dashboard: i.activities_dashboard_only,
+        },
+      ),
     );
   parts.push(t("This can't be undone."));
   return { title: t("Delete {{name}}?", { name }), body: parts.join(" ") };

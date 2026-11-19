@@ -1,8 +1,12 @@
-// Test helper: renders a CRM component with a query cache already filled, inside a data router.
+// Test helpers: a CRM component with a query cache already filled, or the whole app against a
+// fake backend.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import { vi } from "vitest";
+import { routes } from "../routes";
 
 export const STAGES = [
   { key: "new", name: "New", probability: 10, open: true },
@@ -14,26 +18,93 @@ export const STAGES = [
 ];
 
 export const ORGS = [
-  { id: 1, name: "Alpha Supply", website: null, industry: null, contact_count: 2, open_deal_count: 1, open_value_cents: 0 },
-  { id: 2, name: "Beta Foods", website: null, industry: null, contact_count: 1, open_deal_count: 1, open_value_cents: 0 },
+  {
+    id: 1,
+    name: "Alpha Supply",
+    website: null,
+    industry: null,
+    contact_count: 2,
+    open_deal_count: 1,
+    open_value_cents: 0,
+  },
+  {
+    id: 2,
+    name: "Beta Foods",
+    website: null,
+    industry: null,
+    contact_count: 1,
+    open_deal_count: 1,
+    open_value_cents: 0,
+  },
 ];
 
 export const CONTACTS = [
-  { id: 11, name: "Ann Alpha", email: null, phone: null, job_title: "Buyer", status: "lead", organization_id: 1, organization_name: "Alpha Supply" },
-  { id: 12, name: "Andy Alpha", email: null, phone: null, job_title: null, status: "lead", organization_id: 1, organization_name: "Alpha Supply" },
-  { id: 21, name: "Bea Beta", email: null, phone: null, job_title: null, status: "lead", organization_id: 2, organization_name: "Beta Foods" },
-  { id: 31, name: "Lone Wolf", email: null, phone: null, job_title: null, status: "lead", organization_id: null, organization_name: null },
+  {
+    id: 11,
+    name: "Ann Alpha",
+    email: null,
+    phone: null,
+    job_title: "Buyer",
+    status: "lead",
+    organization_id: 1,
+    organization_name: "Alpha Supply",
+  },
+  {
+    id: 12,
+    name: "Andy Alpha",
+    email: null,
+    phone: null,
+    job_title: null,
+    status: "lead",
+    organization_id: 1,
+    organization_name: "Alpha Supply",
+  },
+  {
+    id: 21,
+    name: "Bea Beta",
+    email: null,
+    phone: null,
+    job_title: null,
+    status: "lead",
+    organization_id: 2,
+    organization_name: "Beta Foods",
+  },
+  {
+    id: 31,
+    name: "Lone Wolf",
+    email: null,
+    phone: null,
+    job_title: null,
+    status: "lead",
+    organization_id: null,
+    organization_name: null,
+  },
 ];
 
 const deal = (id: number, name: string, organization_id: number, contact_id: number | null) => ({
-  id, name, organization_id, organization_name: organization_id === 1 ? "Alpha Supply" : "Beta Foods", contact_id, contact_name: null,
-  stage: "new", value_cents: 100000, probability: 10, close_date: "2026-12-01", position: 0, is_late: false, expected_cents: 10000, next_follow_up: null, last_activity_on: "2026-11-01",
+  id,
+  name,
+  organization_id,
+  organization_name: organization_id === 1 ? "Alpha Supply" : "Beta Foods",
+  contact_id,
+  contact_name: null,
+  stage: "new",
+  value_cents: 100000,
+  probability: 10,
+  close_date: "2026-12-01",
+  position: 0,
+  is_late: false,
+  expected_cents: 10000,
+  next_follow_up: null,
+  last_activity_on: "2026-11-01",
 });
 export const DEALS = [deal(101, "Alpha order", 1, 11), deal(201, "Beta order", 2, 21)];
 
 /** `more` adds cache entries a test needs, as [queryKey, data] pairs. */
 export function renderWithData(ui: ReactNode, more: [unknown[], unknown][] = []) {
-  const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  const qc = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
   qc.setQueryData(["stages"], STAGES);
   qc.setQueryData(["organizations"], ORGS);
   qc.setQueryData(["contacts"], CONTACTS);
@@ -46,4 +117,155 @@ export function renderWithData(ui: ReactNode, more: [unknown[], unknown][] = [])
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+}
+
+export const ACTIVITY = {
+  id: 1,
+  kind: "call",
+  description: "Called about pricing",
+  happened_at: "2026-11-15T09:00:00",
+  contact_id: 11,
+  contact_name: "Ann Alpha",
+  deal_id: 101,
+  deal_name: "Alpha order",
+  deal_value_cents: 100000,
+  organization_name: "Alpha Supply",
+  contact_deleted: false,
+  deal_deleted: false,
+  from_stage: null,
+  to_stage: null,
+  follow_up_date: null,
+  follow_up_done: false,
+};
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => {
+  const month = `${i < 1 ? 2025 : 2026}-${String(((i + 11) % 12) + 1).padStart(2, "0")}`;
+  return {
+    month,
+    revenue_cents: i * 10000,
+    won: i % 3,
+    lost: i % 2,
+    expected_cents: 5000,
+    future: false,
+  };
+});
+
+export const DASHBOARD = {
+  period: "last_12_months",
+  today: "2026-11-18",
+  months: MONTHS,
+  revenue_won_cents: 660000,
+  deals_won: 11,
+  deals_lost: 6,
+  win_rate_percent: 65,
+  open: {
+    count: 2,
+    value_cents: 200000,
+    expected_cents: 20000,
+    late_count: 1,
+    by_stage: [{ stage: "new", count: 2, value_cents: 200000, expected_cents: 20000 }],
+  },
+  funnel: STAGES.slice(0, 5).map((s) => ({
+    stage: s.key,
+    count: 4,
+    value_cents: 400000,
+    moved_on_percent: s.key === "won" ? null : 50,
+  })),
+  follow_ups: {
+    overdue: [{ ...ACTIVITY, id: 2, follow_up_date: "2026-11-10" }],
+    today: [{ ...ACTIVITY, id: 3, follow_up_date: "2026-11-18" }],
+    upcoming: [{ ...ACTIVITY, id: 4, follow_up_date: "2026-11-25" }],
+  },
+  overdue_count: 1,
+  recent: [
+    ACTIVITY,
+    {
+      ...ACTIVITY,
+      id: 5,
+      kind: "stage_change",
+      description: "Moved",
+      from_stage: "new",
+      to_stage: "won",
+    },
+    { ...ACTIVITY, id: 6, contact_id: null, deal_id: null, deal_deleted: true },
+  ],
+};
+
+/** The backend's answers, by "METHOD /path"; a GET may leave out its query string. */
+export const REPLIES: Record<string, unknown> = {
+  "GET /health": { ok: true, today: "2026-11-18" },
+  "GET /stages": STAGES,
+  "GET /deals": DEALS,
+  "GET /contacts": CONTACTS,
+  "GET /organizations": ORGS,
+  "GET /organizations/industries": ["Food", "Retail"],
+  "GET /activities": [ACTIVITY],
+  "GET /dashboard": DASHBOARD,
+  "GET /deals/101": { ...DEALS[0], contact_name: "Ann Alpha" },
+  "GET /contacts/11": { ...CONTACTS[0], email: "ann@alpha.test", phone: "+90 555 0000", deals: [] },
+  "GET /organizations/1": {
+    ...ORGS[0],
+    notes: "Pays on time",
+    contacts: [{ id: 11, name: "Ann Alpha", job_title: "Buyer", status: "lead" }],
+    deals: [],
+  },
+};
+
+/** A reply with a status other than 200. */
+export const status = (code: number, body: unknown = {}) => ({ __status: code, body });
+
+/**
+ * Stands in for the backend: answers from REPLIES plus `replies`, and records every request.
+ * An unknown GET is a 404; an unknown save or delete succeeds with an empty object.
+ */
+export function fakeServer(replies: Record<string, unknown> = {}) {
+  const all = { ...REPLIES, ...replies };
+  const requests: { method: string; path: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? "GET";
+    const path = url.replace(/^\/api/, "");
+    requests.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
+    const key = [`${method} ${path}`, `${method} ${path.split("?")[0]}`].find((k) => k in all);
+    const found = key ? all[key] : method === "GET" ? status(404, notFound) : {};
+    const reply = found as { __status?: number; body?: unknown };
+    const code = reply?.__status ?? 200;
+    return new Response(JSON.stringify(reply?.__status ? reply.body : found), { status: code });
+  });
+  return requests;
+}
+const notFound = { error: { code: "not_found", message: "Not found", fields: {} } };
+
+/** The whole app at `path`, talking to fakeServer(). */
+export function renderApp(path: string) {
+  // React Router builds a Request on every navigation, and Node's Request refuses jsdom's AbortSignal.
+  vi.stubGlobal(
+    "Request",
+    class extends Request {
+      constructor(input: RequestInfo | URL, init: RequestInit = {}) {
+        super(input, { ...init, signal: undefined });
+      }
+    },
+  );
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={qc}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+/** Picks Edit or Delete from a table row's "⋯" menu. */
+export async function rowAction(name: string, action: "Edit" | "Delete") {
+  await userEvent.click(await screen.findByRole("button", { name: `Actions for ${name}` }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: action }));
+}
+
+/** Confirms the delete dialog once it shows. */
+export async function confirmDelete() {
+  const dialog = await screen.findByRole("alertdialog");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 }

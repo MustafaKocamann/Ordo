@@ -20,7 +20,11 @@ describe("ActivityForm", () => {
     const user = userEvent.setup();
     expect(screen.getByLabelText("Deal")).toHaveValue("Alpha order");
     expect(screen.getByLabelText("Contact")).toHaveValue("Ann Alpha");
-    expect(await openList(user, "Contact")).toEqual(["No contact", "Ann AlphaAlpha Supply", "Andy AlphaAlpha Supply"]);
+    expect(await openList(user, "Contact")).toEqual([
+      "No contact",
+      "Ann AlphaAlpha Supply",
+      "Andy AlphaAlpha Supply",
+    ]);
   });
 
   it("logged from a contact: no deal preselected, and deals limited to the contact's organization", async () => {
@@ -33,7 +37,9 @@ describe("ActivityForm", () => {
   it("a contact with no organization can't be linked to a deal, and says why", () => {
     renderWithData(<ActivityForm open onClose={() => undefined} contactId={31} />);
     expect(screen.getByLabelText("Deal")).toBeDisabled();
-    expect(screen.getByText("This contact has no organization, so it can't be linked to a deal.")).toBeInTheDocument();
+    expect(
+      screen.getByText("This contact has no organization, so it can't be linked to a deal."),
+    ).toBeInTheDocument();
   });
 
   it("shows Done only when there is a follow-up date", async () => {

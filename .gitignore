@@ -25,9 +25,11 @@ env/
 node_modules/
 frontend/dist/
 
-# Test output
+# Test output and coverage
 test-results/
 playwright-report/
+.coverage
+coverage/
 
 # Databases and local data
 data/

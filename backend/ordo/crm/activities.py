@@ -86,14 +86,26 @@ class FollowUpIn(BaseModel):
     done: bool
 
 
-def record_stage_change(conn: Connection, deal_id: int, from_stage: str, to_stage: str, description: str) -> None:
+def record_stage_change(
+    conn: Connection, deal_id: int, from_stage: str, to_stage: str, description: str
+) -> None:
     """Written by deals.py in the same transaction as the stage change. Linked to the deal only."""
     now = settings.now().isoformat()
     conn.execute(
         insert(activities).values(
-            kind="stage_change", description=description, happened_at=now, deal_id=deal_id, contact_id=None,
-            from_stage=from_stage, to_stage=to_stage, contact_deleted=0, deal_deleted=0,
-            follow_up_date=None, follow_up_done=0, created_at=now, updated_at=now,
+            kind="stage_change",
+            description=description,
+            happened_at=now,
+            deal_id=deal_id,
+            contact_id=None,
+            from_stage=from_stage,
+            to_stage=to_stage,
+            contact_deleted=0,
+            deal_deleted=0,
+            follow_up_date=None,
+            follow_up_done=0,
+            created_at=now,
+            updated_at=now,
         )
     )
 
@@ -122,7 +134,9 @@ def activity_out(row) -> dict:
     a["contact_deleted"] = bool(a["contact_deleted"])
     a["deal_deleted"] = bool(a["deal_deleted"])
     a["follow_up_done"] = bool(a["follow_up_done"])
-    a["organization_name"] = a.pop("deal_organization_name") or a.pop("contact_organization_name", None)
+    a["organization_name"] = a.pop("deal_organization_name") or a.pop(
+        "contact_organization_name", None
+    )
     a.pop("contact_organization_name", None)
     return a
 
@@ -142,16 +156,26 @@ def _check_links(conn: Connection, body: ActivityIn, old: dict | None) -> None:
         raise errors.invalid({"deal_id": NEEDS_LINK})
     contact_org = deal_org = None
     if body.contact_id is not None:
-        row = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == body.contact_id)).first()
+        row = conn.execute(
+            select(contacts.c.organization_id).where(contacts.c.id == body.contact_id)
+        ).first()
         if row is None:
-            raise errors.invalid({"contact_id": "This contact doesn't exist. It may have been deleted."})
+            raise errors.invalid(
+                {"contact_id": "This contact doesn't exist. It may have been deleted."}
+            )
         contact_org = row[0]
     if body.deal_id is not None:
-        row = conn.execute(select(deals.c.organization_id).where(deals.c.id == body.deal_id)).first()
+        row = conn.execute(
+            select(deals.c.organization_id).where(deals.c.id == body.deal_id)
+        ).first()
         if row is None:
             raise errors.invalid({"deal_id": "This deal doesn't exist. It may have been deleted."})
         deal_org = row[0]
-    if body.contact_id is not None and body.deal_id is not None and (contact_org is None or contact_org != deal_org):
+    if (
+        body.contact_id is not None
+        and body.deal_id is not None
+        and (contact_org is None or contact_org != deal_org)
+    ):
         raise errors.invalid({"contact_id": NOT_AT_ORG})
 
 
@@ -183,10 +207,18 @@ def create_activity(body: ActivityIn):
     with db.write() as conn:
         _check_links(conn, body, None)
         new_id = conn.execute(
-            insert(activities).values(
-                **body.model_dump(), contact_deleted=0, deal_deleted=0, from_stage=None, to_stage=None, created_at=now, updated_at=now
+            insert(activities)
+            .values(
+                **body.model_dump(),
+                contact_deleted=0,
+                deal_deleted=0,
+                from_stage=None,
+                to_stage=None,
+                created_at=now,
+                updated_at=now,
             )
-        ).inserted_primary_key[0]
+            .returning(activities.c.id)
+        ).scalar_one()
         return _get(conn, new_id)
 
 
@@ -201,7 +233,11 @@ def update_activity(activity_id: int, body: ActivityIn):
             values["contact_deleted"] = 0
         if body.deal_id is not None:
             values["deal_deleted"] = 0
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values, updated_at=settings.now().isoformat()))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**values, updated_at=settings.now().isoformat())
+        )
         return _get(conn, activity_id)
 
 
@@ -212,7 +248,9 @@ def set_follow_up_done(activity_id: int, body: FollowUpIn):
         if body.done and not old["follow_up_date"]:
             raise errors.invalid({"follow_up_done": "Add a follow-up date first"})
         conn.execute(
-            update(activities).where(activities.c.id == activity_id).values(follow_up_done=int(body.done), updated_at=settings.now().isoformat())
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(follow_up_done=int(body.done), updated_at=settings.now().isoformat())
         )
         return _get(conn, activity_id)
 

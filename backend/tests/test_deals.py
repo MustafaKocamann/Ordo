@@ -24,14 +24,33 @@ def org(empty_client):
 
 
 def new_deal(c, org_id, **kw):
-    body = {"name": "Order", "organization_id": org_id, "stage": "new", "value_cents": 100000, "probability": 10, "close_date": "2026-12-01", **kw}
+    body = {
+        "name": "Order",
+        "organization_id": org_id,
+        "stage": "new",
+        "value_cents": 100000,
+        "probability": 10,
+        "close_date": "2026-12-01",
+        **kw,
+    }
     r = c.post("/api/deals", json=body)
     assert r.status_code == 201, r.text
     return r.json()
 
 
 def put(c, deal, **changes):
-    body = {k: deal[k] for k in ("name", "organization_id", "contact_id", "stage", "value_cents", "probability", "close_date")}
+    body = {
+        k: deal[k]
+        for k in (
+            "name",
+            "organization_id",
+            "contact_id",
+            "stage",
+            "value_cents",
+            "probability",
+            "close_date",
+        )
+    }
     body.update(changes)
     return c.put(f"/api/deals/{deal['id']}", json=body)
 
@@ -55,17 +74,49 @@ def test_rules_from_cases(org, check_rule, case):
 
 def test_organization_required_and_must_exist(org):
     c = org["client"]
-    r = c.post("/api/deals", json={"name": "X", "stage": "new", "value_cents": 1, "probability": 10, "close_date": "2026-12-01"})
+    r = c.post(
+        "/api/deals",
+        json={
+            "name": "X",
+            "stage": "new",
+            "value_cents": 1,
+            "probability": 10,
+            "close_date": "2026-12-01",
+        },
+    )
     assert r.json()["error"]["fields"]["organization_id"] == "Choose an organization"
-    r = c.post("/api/deals", json={"name": "X", "organization_id": 999, "stage": "new", "value_cents": 1, "probability": 10, "close_date": "2026-12-01"})
+    r = c.post(
+        "/api/deals",
+        json={
+            "name": "X",
+            "organization_id": 999,
+            "stage": "new",
+            "value_cents": 1,
+            "probability": 10,
+            "close_date": "2026-12-01",
+        },
+    )
     assert r.status_code == 422 and "organization_id" in r.json()["error"]["fields"]
 
 
 def test_main_contact_must_be_at_the_deals_organization(org):
     c = org["client"]
-    r = c.post("/api/deals", json={"name": "X", "organization_id": org["a"], "contact_id": org["bob"], "stage": "new", "value_cents": 1, "probability": 10, "close_date": "2026-12-01"})
+    r = c.post(
+        "/api/deals",
+        json={
+            "name": "X",
+            "organization_id": org["a"],
+            "contact_id": org["bob"],
+            "stage": "new",
+            "value_cents": 1,
+            "probability": 10,
+            "close_date": "2026-12-01",
+        },
+    )
     assert r.status_code == 422
-    assert r.json()["error"]["fields"] == {"contact_id": "This contact isn't at the deal's organization"}
+    assert r.json()["error"]["fields"] == {
+        "contact_id": "This contact isn't at the deal's organization"
+    }
     assert new_deal(c, org["a"], contact_id=org["ann"])["contact_name"] == "Ann"
 
 
@@ -77,7 +128,11 @@ def test_same_organization_is_checked_only_when_a_link_changes(org):
     assert put(c, deal, value_cents=200000).status_code == 200
     # Changing the contact link checks again.
     r = put(c, deal, contact_id=org["bob"])
-    assert r.status_code == 422 and r.json()["error"]["fields"]["contact_id"] == "This contact isn't at the deal's organization"
+    assert (
+        r.status_code == 422
+        and r.json()["error"]["fields"]["contact_id"]
+        == "This contact isn't at the deal's organization"
+    )
 
 
 def test_deal_whose_organization_was_deleted_needs_one_on_next_edit(org):
@@ -87,7 +142,10 @@ def test_deal_whose_organization_was_deleted_needs_one_on_next_edit(org):
     deal = c.get(f"/api/deals/{deal['id']}").json()
     assert deal["organization_id"] is None
     r = put(c, deal, name="Renamed")
-    assert r.status_code == 422 and r.json()["error"]["fields"]["organization_id"] == "Choose an organization"
+    assert (
+        r.status_code == 422
+        and r.json()["error"]["fields"]["organization_id"] == "Choose an organization"
+    )
     assert put(c, deal, name="Renamed", organization_id=org["b"]).status_code == 200
 
 
@@ -95,7 +153,10 @@ def test_is_late_only_for_open_deals_before_today(org):
     c = org["client"]
     assert new_deal(c, org["a"], close_date="2026-11-17")["is_late"] is True
     assert new_deal(c, org["a"], close_date=TODAY)["is_late"] is False
-    assert new_deal(c, org["a"], stage="won", probability=100, close_date="2026-11-01")["is_late"] is False
+    assert (
+        new_deal(c, org["a"], stage="won", probability=100, close_date="2026-11-01")["is_late"]
+        is False
+    )
 
 
 def test_list_has_names_and_expected_revenue(org):
@@ -113,8 +174,12 @@ def test_stage_order_and_default_probabilities(empty_client):
     r = empty_client.get("/api/stages")
     assert r.status_code == 200
     assert [(s["key"], s["probability"], s["open"]) for s in r.json()] == [
-        ("new", 10, True), ("qualified", 30, True), ("proposal", 60, True),
-        ("negotiation", 80, True), ("won", 100, False), ("lost", 0, False),
+        ("new", 10, True),
+        ("qualified", 30, True),
+        ("proposal", 60, True),
+        ("negotiation", 80, True),
+        ("won", 100, False),
+        ("lost", 0, False),
     ]
     assert r.json() == STAGES
 
@@ -149,7 +214,10 @@ def test_one_stage_change_entry_per_change(org):
     deal = put(c, deal, stage="qualified").json()
     deal = put(c, deal, name="Renamed").json()
     put(c, deal, stage="proposal")
-    assert stage_changes(deal["id"]) == [("new", "qualified", None), ("qualified", "proposal", None)]
+    assert stage_changes(deal["id"]) == [
+        ("new", "qualified", None),
+        ("qualified", "proposal", None),
+    ]
     timeline = c.get(f"/api/activities?deal_id={deal['id']}").json()
     assert timeline[0]["description"] == "Moved from Qualified to Proposal"
 
@@ -163,7 +231,13 @@ def column(c, stage):
 
 def positions(stage):
     with db.engine().connect() as conn:
-        return conn.execute(select(deals.c.position).where(deals.c.stage == stage).order_by(deals.c.position)).scalars().all()
+        return (
+            conn.execute(
+                select(deals.c.position).where(deals.c.stage == stage).order_by(deals.c.position)
+            )
+            .scalars()
+            .all()
+        )
 
 
 def test_new_deals_go_to_the_top(org):
@@ -191,9 +265,15 @@ def test_move_within_a_column(org):
 def test_move_across_columns_renumbers_both_and_applies_stage_rules(org):
     c = org["client"]
     new_ids = [new_deal(c, org["a"], name=f"N{i}")["id"] for i in range(3)][::-1]
-    prop_ids = [new_deal(c, org["a"], name=f"P{i}", stage="proposal", probability=60)["id"] for i in range(2)][::-1]
+    prop_ids = [
+        new_deal(c, org["a"], name=f"P{i}", stage="proposal", probability=60)["id"]
+        for i in range(2)
+    ][::-1]
     r = c.post(f"/api/deals/{new_ids[1]}/move", json={"stage": "proposal", "index": 1}).json()
-    assert r["columns"] == {"proposal": [prop_ids[0], new_ids[1], prop_ids[1]], "new": [new_ids[0], new_ids[2]]}
+    assert r["columns"] == {
+        "proposal": [prop_ids[0], new_ids[1], prop_ids[1]],
+        "new": [new_ids[0], new_ids[2]],
+    }
     assert r["deal"]["stage"] == "proposal" and r["deal"]["probability"] == 60
     assert positions("proposal") == [0, 1, 2] and positions("new") == [0, 1]
     assert stage_changes(new_ids[1]) == [("new", "proposal", None)]
@@ -205,7 +285,10 @@ def test_move_to_a_missing_deal_or_bad_stage(org):
     c = org["client"]
     assert c.post("/api/deals/999/move", json={"stage": "new", "index": 0}).status_code == 404
     d = new_deal(c, org["a"])
-    assert c.post(f"/api/deals/{d['id']}/move", json={"stage": "closed", "index": 0}).status_code == 422
+    assert (
+        c.post(f"/api/deals/{d['id']}/move", json={"stage": "closed", "index": 0}).status_code
+        == 422
+    )
 
 
 # Rounding
@@ -242,8 +325,25 @@ def test_delete_keeps_activities_with_deal_deleted_set(org):
     c = org["client"]
     deal = new_deal(c, org["a"], contact_id=org["ann"])
     put(c, deal, stage="qualified")
-    c.post("/api/activities", json={"kind": "call", "description": "Called", "happened_at": f"{TODAY}T00:00", "deal_id": deal["id"], "contact_id": org["ann"]})
-    c.post("/api/activities", json={"kind": "note", "description": "Noted", "happened_at": f"{TODAY}T00:00", "deal_id": deal["id"]})
+    c.post(
+        "/api/activities",
+        json={
+            "kind": "call",
+            "description": "Called",
+            "happened_at": f"{TODAY}T00:00",
+            "deal_id": deal["id"],
+            "contact_id": org["ann"],
+        },
+    )
+    c.post(
+        "/api/activities",
+        json={
+            "kind": "note",
+            "description": "Noted",
+            "happened_at": f"{TODAY}T00:00",
+            "deal_id": deal["id"],
+        },
+    )
     impact = c.get(f"/api/deals/{deal['id']}/delete-impact").json()
     assert impact == {"activities": 3, "activities_on_contacts": 1, "activities_dashboard_only": 2}
     assert c.delete(f"/api/deals/{deal['id']}").status_code == 204
@@ -265,14 +365,25 @@ def test_the_stage_list_is_written_only_in_deals_py():
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
-                items = [e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+                items = [
+                    e.value
+                    for e in node.elts
+                    if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                ]
                 if len(items) >= 3 and len(items) == len(node.elts) and set(items) <= keys:
                     found.append(f"{path.relative_to(ROOT)}:{node.lineno} {items}")
     assert found == []
 
 
 def _log(c, deal_id, happened_at, follow_up_date=None, done=False):
-    body = {"kind": "call", "description": "Called", "happened_at": happened_at, "deal_id": deal_id, "follow_up_date": follow_up_date, "follow_up_done": done}
+    body = {
+        "kind": "call",
+        "description": "Called",
+        "happened_at": happened_at,
+        "deal_id": deal_id,
+        "follow_up_date": follow_up_date,
+        "follow_up_done": done,
+    }
     r = c.post("/api/activities", json=body)
     assert r.status_code == 201, r.text
 
@@ -293,7 +404,9 @@ def test_a_deal_carries_its_next_step_and_its_last_activity(org):
     _log(c, other["id"], "2026-11-17T09:00", follow_up_date="2026-11-19")
 
     got = c.get(f"/api/deals/{d['id']}").json()
-    assert got["next_follow_up"] == "2026-11-25"  # the earliest not done; the done one doesn't count
+    assert (
+        got["next_follow_up"] == "2026-11-25"
+    )  # the earliest not done; the done one doesn't count
     assert got["last_activity_on"] == "2026-11-02"
     listed = {x["id"]: x for x in c.get("/api/deals").json()}
     assert listed[d["id"]]["next_follow_up"] == "2026-11-25"

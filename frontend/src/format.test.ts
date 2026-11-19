@@ -21,7 +21,17 @@ import {
 } from "./format";
 import { applyLanguage } from "./i18n";
 
-const FORMATS: Record<string, (input: never, l: "tr") => string> = { money, moneyShort, dateLabel, shortDay, longDate, monthLabel, monthName, monthYear, percent };
+const FORMATS: Record<string, (input: never, l: "tr") => string> = {
+  money,
+  moneyShort,
+  dateLabel,
+  shortDay,
+  longDate,
+  monthLabel,
+  monthName,
+  monthYear,
+  percent,
+};
 
 describe("Turkish formats", () => {
   afterEach(() => applyLanguage("en"));

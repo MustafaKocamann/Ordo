@@ -23,8 +23,18 @@ const dollars = new Intl.NumberFormat("en-US", {
   roundingMode: "halfExpand",
 } as Intl.NumberFormatOptions);
 
-const dollarsTr = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0, minimumFractionDigits: 0 });
-const dollarsShortTr = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+const dollarsTr = new Intl.NumberFormat("tr-TR", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+  minimumFractionDigits: 0,
+});
+const dollarsShortTr = new Intl.NumberFormat("tr-TR", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
 /** Whole dollars from integer cents, halves rounded up: (cents + 50) // 100. */
 export function money(cents: number, l: Lang = lang): string {
@@ -60,7 +70,20 @@ export function centsToInput(cents: number): string {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const FULL_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const FULL_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 function parts(iso: string) {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -75,7 +98,11 @@ function turkish(iso: string, options: Intl.DateTimeFormatOptions): string {
   const { y, m, d } = parts(iso.length === 7 ? `${iso}-01` : iso);
   const key = JSON.stringify(options);
   let format = turkishFormats.get(key);
-  if (!format) turkishFormats.set(key, (format = new Intl.DateTimeFormat("tr-TR", { ...options, timeZone: "UTC" })));
+  if (!format)
+    turkishFormats.set(
+      key,
+      (format = new Intl.DateTimeFormat("tr-TR", { ...options, timeZone: "UTC" })),
+    );
   return format.format(new Date(Date.UTC(y, m - 1, d)));
 }
 
@@ -95,7 +122,8 @@ export function shortDay(iso: string, l: Lang = lang): string {
 
 /** "Wednesday 18 November 2026"; "18 Kasım 2026 Çarşamba" */
 export function longDate(iso: string, l: Lang = lang): string {
-  if (l === "tr") return turkish(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  if (l === "tr")
+    return turkish(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const { y, m, d, day } = parts(iso);
   return `${FULL_DAYS[day]} ${d} ${FULL_MONTHS[m - 1]} ${y}`;
 }
@@ -182,5 +210,8 @@ const collators: Partial<Record<Lang, Intl.Collator>> = {};
 
 /** Text in the language's alphabet (Ç after C and Ş after S in Turkish), with numbers in text by size. */
 export function compareText(a: string, b: string, l: Lang = lang): number {
-  return (collators[l] ??= new Intl.Collator(l, { numeric: true, sensitivity: "base" })).compare(a, b);
+  return (collators[l] ??= new Intl.Collator(l, { numeric: true, sensitivity: "base" })).compare(
+    a,
+    b,
+  );
 }

@@ -19,5 +19,18 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      // main.tsx only loads the fonts and styles and mounts the app; routes.tsx holds the screens.
+      exclude: [
+        "src/main.tsx",
+        "src/test-setup.ts",
+        "src/crm/testing.tsx",
+        "src/**/*.test.{ts,tsx}",
+      ],
+      reporter: ["text-summary"],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 });

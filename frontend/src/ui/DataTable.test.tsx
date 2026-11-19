@@ -15,7 +15,13 @@ const rows: Row[] = [
 const columns: TableColumn<Row>[] = [
   { id: "name", accessorKey: "name", header: "Name" },
   { id: "city", accessorKey: "city", header: "City" },
-  { id: "value", accessorKey: "value", header: "Value", enableGlobalFilter: false, meta: { numeric: true } },
+  {
+    id: "value",
+    accessorKey: "value",
+    header: "Value",
+    enableGlobalFilter: false,
+    meta: { numeric: true },
+  },
 ];
 
 function Where() {
@@ -43,13 +49,19 @@ function setup(url = "/", data = rows) {
   return userEvent.setup();
 }
 
-const names = () => within(screen.getAllByRole("rowgroup")[1]).getAllByRole("link").map((a) => a.textContent);
+const names = () =>
+  within(screen.getAllByRole("rowgroup")[1])
+    .getAllByRole("link")
+    .map((a) => a.textContent);
 
 describe("DataTable", () => {
   it("sorts by the default column", () => {
     setup();
     expect(names()).toEqual(["Alder & Finch", "Corbel Packaging", "Northgate Supply"]);
-    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
   });
 
   it("puts the cursor in the search box when / is pressed (salesperson idea 4)", async () => {
@@ -72,11 +84,17 @@ describe("DataTable", () => {
     const user = setup();
     await user.click(screen.getByRole("button", { name: "Value" }));
     expect(names()).toEqual(["Alder & Finch", "Corbel Packaging", "Northgate Supply"]);
-    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
     expect(screen.getByRole("columnheader", { name: /Name/ })).not.toHaveAttribute("aria-sort");
     await user.click(screen.getByRole("button", { name: "Value" }));
     expect(names()).toEqual(["Northgate Supply", "Corbel Packaging", "Alder & Finch"]);
-    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
     expect(screen.getByTestId("url")).toHaveTextContent("sort=value&dir=desc");
   });
 
@@ -88,12 +106,18 @@ describe("DataTable", () => {
       fireEvent.click(value);
       fireEvent.click(value);
     });
-    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
     expect(screen.getByTestId("url")).toHaveTextContent("sort=value&dir=desc");
   });
 
   it("search finds Turkish capitals with plain letters", async () => {
-    const user = setup("/", [...rows, { id: 4, name: "İstanbul Lojistik", city: "IŞIK", value: 50 }]);
+    const user = setup("/", [
+      ...rows,
+      { id: 4, name: "İstanbul Lojistik", city: "IŞIK", value: 50 },
+    ]);
     await user.type(screen.getByRole("searchbox"), "istanbul");
     expect(names()).toEqual(["İstanbul Lojistik"]);
     await user.clear(screen.getByRole("searchbox"));
@@ -105,14 +129,25 @@ describe("DataTable", () => {
   });
 
   it("sorts Turkish names in alphabet order", () => {
-    setup("/", ["Zeta", "Çelik", "Avcı", "Öztürk"].map((name, i) => ({ id: i + 1, name, city: "", value: i })));
+    setup(
+      "/",
+      ["Zeta", "Çelik", "Avcı", "Öztürk"].map((name, i) => ({
+        id: i + 1,
+        name,
+        city: "",
+        value: i,
+      })),
+    );
     expect(names()).toEqual(["Avcı", "Çelik", "Öztürk", "Zeta"]);
   });
 
   it("in Turkish, sorts by the Turkish alphabet (Ş after S)", () => {
     applyLanguage("tr");
     try {
-      setup("/", ["Şahin", "Sözen", "Sarp"].map((name, i) => ({ id: i + 1, name, city: "", value: i })));
+      setup(
+        "/",
+        ["Şahin", "Sözen", "Sarp"].map((name, i) => ({ id: i + 1, name, city: "", value: i })),
+      );
       expect(names()).toEqual(["Sarp", "Sözen", "Şahin"]);
     } finally {
       applyLanguage("en");

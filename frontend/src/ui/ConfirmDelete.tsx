@@ -1,5 +1,5 @@
 import { AlertDialog } from "radix-ui";
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ApiError, errorMessage } from "../api";
 import { t } from "../i18n";
@@ -23,7 +23,9 @@ export function ConfirmDelete({
   const [busy, setBusy] = useState(false);
   const deleted = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
-  if (open && !opener.current) opener.current = document.activeElement as HTMLElement | null;
+  useLayoutEffect(() => {
+    if (open && !opener.current) opener.current = document.activeElement as HTMLElement | null;
+  }, [open]);
   const confirm = async () => {
     if (busy) return;
     setBusy(true);
@@ -60,7 +62,12 @@ export function ConfirmDelete({
           </AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-3">
             <AlertDialog.Cancel className="btn btn-secondary">{t("Cancel")}</AlertDialog.Cancel>
-            <button type="button" className="btn btn-danger" onClick={confirm} aria-disabled={busy || undefined}>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={confirm}
+              aria-disabled={busy || undefined}
+            >
               {busy ? t("Deleting…") : t("Delete")}
             </button>
           </div>

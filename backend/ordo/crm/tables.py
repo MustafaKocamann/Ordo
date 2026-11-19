@@ -6,7 +6,10 @@ from ordo.db import metadata
 
 
 def _stamps():
-    return [Column("created_at", String, nullable=False), Column("updated_at", String, nullable=False)]
+    return [
+        Column("created_at", String, nullable=False),
+        Column("updated_at", String, nullable=False),
+    ]
 
 
 organizations = Table(
@@ -30,7 +33,9 @@ contacts = Table(
     Column("email_key", String, unique=True),
     Column("phone", String),
     Column("job_title", String),
-    Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
+    Column(
+        "organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL"), index=True
+    ),
     Column("status", String, nullable=False, default="lead"),
     *_stamps(),
 )
@@ -40,7 +45,9 @@ deals = Table(
     metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False),
-    Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
+    Column(
+        "organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL"), index=True
+    ),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), index=True),
     Column("stage", String, nullable=False),
     Column("value_cents", Integer, nullable=False),

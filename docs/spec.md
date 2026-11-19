@@ -130,7 +130,8 @@ backend/
   tests/              pytest, one file per module
 frontend/
   src/
-    main.tsx          entry, providers, routes
+    main.tsx          entry: fonts, styles, providers
+    routes.tsx        every screen under the layout; the tests render it in memory
     api.ts            fetch wrapper and ApiError
     format.ts         money, date and text formatting, search folding and sorting
     i18n.ts           the interface language and t()
@@ -139,6 +140,7 @@ frontend/
     ui/               pieces two or more areas use: layout, table, form dialog, fields, badges, states, tokens
     crm/              organizations/, contacts/, deals/, activities/, pipeline/, dashboard/
                       each holds its pages, its form and an api.ts (types, queries, Zod schema)
+      testing.tsx     test helpers: a filled query cache, or the whole app on a fake backend
 e2e/                  Playwright tests
 design/               the dashboard design drafts
 docs/                 this spec, TECH_STACK, STATUS, REVIEW, and changes/<branch>/
@@ -731,9 +733,18 @@ The sample data has no orphaned activities. They only appear after deletes.
 
 ## Testing
 
+`npm run check` is the full gate. It stops at the first step that fails:
+
+1. **Lint and format** (`npm run lint`): Prettier and ESLint on `frontend/` (the recommended TypeScript, React Hooks and jsx-a11y rules), `ruff format --check` and `ruff check` on `backend/` (ruff's default rules). In both, no function may have a cyclomatic complexity above 15 (ESLint `complexity`, ruff C901). `npm run format` fixes what it can.
+2. **Types** (`npm run typecheck`): `tsc` for the frontend, `ty` for the backend.
+3. **Secrets** (`npm run secrets`): gitleaks over every commit, then over the working tree, skipping installed packages, build and test output, and `data/` (`.gitleaks.toml`).
+4. **Tests** (`npm test`), below.
+
+A rule is switched off only where it is wrong for this code, with a comment that says why: `react-hooks/incompatible-library` (Ordo doesn't use the React Compiler), the combobox option's click (the input handles its keys), and `ValueError` in Pydantic validators (a `TypeError` would become a 500).
+
 `npm test` runs the following in order and fails if any of them fails. The tests use their own database (`ORDO_DB_PATH` pointing at a temp file) and a fixed `ORDO_TODAY`, so they never touch real data and give the same results on any day. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
-1. **Backend (pytest).**
+1. **Backend (pytest).** At least 80% of `backend/ordo` must be covered, or the run fails.
    - Every data rule in both directions, from `shared/cases.json`.
    - The stage-change rules: probability reset and kept, close date on Won and Lost, the `stage_change` entry.
    - Move ordering within and across columns.
@@ -743,7 +754,8 @@ The sample data has no orphaned activities. They only appear after deletes.
    - The error shapes, and that every message the API can send is listed.
    - The stage list is written only in `deals.py`.
    - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations.
-2. **Frontend (Vitest).**
+2. **Frontend (Vitest).** At least 80% of `frontend/src` (lines, statements, functions and branches, not counting `main.tsx`) must be covered, or the run fails.
+   - Every screen, rendered with the real routes against a fake backend: what it shows, its empty and error states, its forms, deletes and filters, and the pipeline's keyboard pick-up and cancel. Dragging a card to another column is measured only in a real browser, so it stays an end-to-end test.
    - The Zod schemas match the rules and messages, from `shared/cases.json`.
    - Money, date and percentage formatting in both languages.
    - Search folding and alphabet sorting in both languages.

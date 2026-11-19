@@ -24,7 +24,15 @@ export function ContactPage() {
   const [impact, setImpact] = useState<ContactImpact | null>(null);
 
   if (contact.isPending) return <Loading />;
-  if (contact.isError) return <LoadError error={contact.error} notFound={<RecordNotFound what="contact" backTo="/contacts" backLabel={t("Back to contacts")} />} />;
+  if (contact.isError)
+    return (
+      <LoadError
+        error={contact.error}
+        notFound={
+          <RecordNotFound what="contact" backTo="/contacts" backLabel={t("Back to contacts")} />
+        }
+      />
+    );
   const c = contact.data;
   const text = impact && contactDeleteText(c.name, impact);
 
@@ -32,7 +40,11 @@ export function ContactPage() {
     <>
       <PageHeader
         title={c.name}
-        sub={<Link to="/contacts" className="link">{t("Contacts")}</Link>}
+        sub={
+          <Link to="/contacts" className="link">
+            {t("Contacts")}
+          </Link>
+        }
         actions={
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
@@ -42,7 +54,11 @@ export function ContactPage() {
             <button
               type="button"
               className="btn btn-secondary !text-raspberry-strong"
-              onClick={() => api.get<ContactImpact>(`/contacts/${id}/delete-impact`).then(setImpact, (e) => toast.error(errorMessage(e)))}
+              onClick={() =>
+                api
+                  .get<ContactImpact>(`/contacts/${id}/delete-impact`)
+                  .then(setImpact, (e) => toast.error(errorMessage(e)))
+              }
             >
               <Trash2 size={16} aria-hidden="true" />
               {t("Delete")}
@@ -62,7 +78,9 @@ export function ContactPage() {
               <Muted>{t("No organization")}</Muted>
             )}
           </Detail>
-          <Detail label={t("Job title")}>{c.job_title ?? <Muted>{t("No job title")}</Muted>}</Detail>
+          <Detail label={t("Job title")}>
+            {c.job_title ?? <Muted>{t("No job title")}</Muted>}
+          </Detail>
           <Detail label={t("Status")}>
             <StatusBadge status={c.status} />
           </Detail>
@@ -93,7 +111,11 @@ export function ContactPage() {
             {t("Deals as main contact")}
           </h2>
           {c.deals.length === 0 ? (
-            <EmptyState compact icon={BriefcaseBusiness} message={t("Not the main contact on any deal yet.")} />
+            <EmptyState
+              compact
+              icon={BriefcaseBusiness}
+              message={t("Not the main contact on any deal yet.")}
+            />
           ) : (
             <ul>
               {c.deals.map((d) => (

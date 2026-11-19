@@ -4,12 +4,24 @@ SQLite-only details live here, so a later move to Postgres changes this file and
 """
 
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import Column, Connection, Engine, MetaData, String, Table, create_engine, event, insert, inspect, select
+from sqlalchemy import (
+    Column,
+    Connection,
+    Engine,
+    MetaData,
+    String,
+    Table,
+    create_engine,
+    event,
+    insert,
+    inspect,
+    select,
+)
 
 from ordo import settings
 
@@ -71,7 +83,7 @@ def dispose() -> None:
 
 
 @contextmanager
-def write() -> Iterator[Connection]:
+def write() -> Generator[Connection]:
     """A write transaction that takes the write lock at the start (BEGIN IMMEDIATE)."""
     with engine().connect().execution_options(immediate=True) as conn, conn.begin():
         yield conn
@@ -87,7 +99,10 @@ def _write_all(conn: Connection, build: Build) -> None:
 def is_initialized(conn: Connection) -> bool:
     if not inspect(conn).has_table("ordo_meta"):
         return False
-    return conn.execute(select(ordo_meta.c.value).where(ordo_meta.c.key == "initialized_at")).first() is not None
+    return (
+        conn.execute(select(ordo_meta.c.value).where(ordo_meta.c.key == "initialized_at")).first()
+        is not None
+    )
 
 
 def ensure_initialized(eng: Engine, build: Build) -> bool:

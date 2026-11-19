@@ -59,7 +59,10 @@ export function AppLayout() {
 
   return (
     <div className="grid grid-cols-[232px_minmax(0,1fr)] min-h-screen">
-      <a href="#main" className="sr-only-focusable absolute left-4 top-2 z-50 panel !py-2 !px-3 text-sm font-medium">
+      <a
+        href="#main"
+        className="sr-only-focusable absolute left-4 top-2 z-50 panel !py-2 !px-3 text-sm font-medium"
+      >
         {t("Skip to content")}
       </a>
       <aside className="sticky top-0 h-screen flex flex-col gap-7 px-4 py-6">
@@ -79,7 +82,9 @@ export function AppLayout() {
               end={to === "/"}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[15px] font-medium ${
-                  isActive ? "bg-panel text-ink shadow-[var(--shadow-panel)] [&_svg]:text-sea-green-text" : "text-ink-muted hover:bg-white/70 hover:text-ink"
+                  isActive
+                    ? "bg-panel text-ink shadow-[var(--shadow-panel)] [&_svg]:text-sea-green-text"
+                    : "text-ink-muted hover:bg-white/70 hover:text-ink"
                 }`
               }
             >
@@ -104,7 +109,11 @@ export function AppLayout() {
           <SampleNote />
         </div>
       </aside>
-      <main id="main" tabIndex={-1} className={`min-w-0 pt-7 pr-8 pb-10 pl-2 focus:outline-none ${wide ? "h-screen flex flex-col" : ""}`}>
+      <main
+        id="main"
+        tabIndex={-1}
+        className={`min-w-0 pt-7 pr-8 pb-10 pl-2 focus:outline-none ${wide ? "h-screen flex flex-col" : ""}`}
+      >
         {health.isError ? (
           <Unreachable />
         ) : health.data ? (
@@ -126,7 +135,9 @@ const SEED_COMMAND = "npm run seed";
 
 /** The sample-data note, with the command kept in the code font in either language. */
 function SampleNote() {
-  const [before, after] = t("Sample data. Reset it any time with {{command}}.", { command: SEED_COMMAND }).split(SEED_COMMAND);
+  const [before, after] = t("Sample data. Reset it any time with {{command}}.", {
+    command: SEED_COMMAND,
+  }).split(SEED_COMMAND);
   return (
     <p className="rounded-xl bg-white/60 p-3 text-xs text-ink-muted">
       {before}
@@ -136,7 +147,15 @@ function SampleNote() {
   );
 }
 
-export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  sub,
+  actions,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <header className="flex items-end justify-between gap-4 mb-5 flex-wrap">
       <div className="min-w-0">

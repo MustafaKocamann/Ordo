@@ -1,7 +1,7 @@
 """The dashboard: every figure for a period, computed here so the screen only draws."""
 
 from datetime import date, timedelta
-from typing import Literal
+from typing import Literal, TypedDict
 
 from fastapi import APIRouter
 from sqlalchemy import select
@@ -40,7 +40,9 @@ def half_up_percent(part: int, whole: int) -> int | None:
     return (200 * part + whole) // (2 * whole)
 
 
-def funnel(deal_rows: list[dict], history: dict[int, list[tuple[str | None, str | None]]]) -> list[dict]:
+def funnel(
+    deal_rows: list[dict], history: dict[int, list[tuple[str | None, str | None]]]
+) -> list[dict]:
     """How many deals, and how much value, reached each stage.
 
     A deal reached every stage up to the furthest one in its history (or its current stage).
@@ -63,10 +65,28 @@ def funnel(deal_rows: list[dict], history: dict[int, list[tuple[str | None, str 
             "stage": stage,
             "count": counts[i],
             "value_cents": values[i],
-            "moved_on_percent": half_up_percent(counts[i + 1], counts[i]) if i + 1 < len(FUNNEL_STAGES) else None,
+            "moved_on_percent": half_up_percent(counts[i + 1], counts[i])
+            if i + 1 < len(FUNNEL_STAGES)
+            else None,
         }
         for i, stage in enumerate(FUNNEL_STAGES)
     ]
+
+
+class MonthTotals(TypedDict):
+    month: str
+    revenue_cents: int
+    won: int
+    lost: int
+    expected_cents: int
+    future: bool
+
+
+class StageTotals(TypedDict):
+    stage: str
+    count: int
+    value_cents: int
+    expected_cents: int
 
 
 @router.get("/dashboard")
@@ -80,17 +100,37 @@ def dashboard(period: Period = "last_12_months"):
     with db.engine().connect() as conn:
         all_deals = [dict(r._mapping) for r in conn.execute(select(deals))]
         changes = conn.execute(
-            select(activities.c.deal_id, activities.c.from_stage, activities.c.to_stage).where(activities.c.kind == "stage_change", activities.c.deal_id.is_not(None))
+            select(activities.c.deal_id, activities.c.from_stage, activities.c.to_stage).where(
+                activities.c.kind == "stage_change", activities.c.deal_id.is_not(None)
+            )
         ).all()
         follow_rows = conn.execute(
             activity_select()
-            .where(activities.c.follow_up_date.is_not(None), activities.c.follow_up_done == 0, activities.c.follow_up_date <= soon)
+            .where(
+                activities.c.follow_up_date.is_not(None),
+                activities.c.follow_up_done == 0,
+                activities.c.follow_up_date <= soon,
+            )
             .order_by(activities.c.follow_up_date, activities.c.id)
         ).all()
-        recent_rows = conn.execute(activity_select().order_by(activities.c.happened_at.desc(), activities.c.id.desc()).limit(10)).all()
+        recent_rows = conn.execute(
+            activity_select()
+            .order_by(activities.c.happened_at.desc(), activities.c.id.desc())
+            .limit(10)
+        ).all()
 
-    in_period = lambda d: d[:7] in months and d <= t  # noqa: E731
-    by_month = {m: {"month": m, "revenue_cents": 0, "won": 0, "lost": 0, "expected_cents": 0, "future": m > t[:7]} for m in months}
+    in_period = lambda d: d[:7] in months and d <= t
+    by_month: dict[str, MonthTotals] = {
+        m: {
+            "month": m,
+            "revenue_cents": 0,
+            "won": 0,
+            "lost": 0,
+            "expected_cents": 0,
+            "future": m > t[:7],
+        }
+        for m in months
+    }
     for d in all_deals:
         m = d["close_date"][:7]
         if m not in by_month:
@@ -106,7 +146,7 @@ def dashboard(period: Period = "last_12_months"):
     won = sum(m["won"] for m in by_month.values())
     lost = sum(m["lost"] for m in by_month.values())
     open_deals = [d for d in all_deals if d["stage"] in OPEN_STAGES]
-    by_stage = [
+    by_stage: list[StageTotals] = [
         {
             "stage": s,
             "count": len(col := [d for d in open_deals if d["stage"] == s]),
@@ -124,7 +164,13 @@ def dashboard(period: Period = "last_12_months"):
     follow_ups = {"overdue": [], "today": [], "upcoming": []}
     for r in follow_rows:
         a = activity_out(r)
-        key = "overdue" if a["follow_up_date"] < t else "today" if a["follow_up_date"] == t else "upcoming"
+        key = (
+            "overdue"
+            if a["follow_up_date"] < t
+            else "today"
+            if a["follow_up_date"] == t
+            else "upcoming"
+        )
         follow_ups[key].append(a)
 
     return {

@@ -18,7 +18,12 @@ import { EmptyState } from "./states";
 
 /** Each list's own sentences, whole, so the Turkish can be worded freely. */
 const TEXT = {
-  deals: (q: string) => ({ search: t("Search deals"), none: t("No deals yet."), match: t('No deals match "{{q}}".', { q }), filter: t("No deals match this filter.") }),
+  deals: (q: string) => ({
+    search: t("Search deals"),
+    none: t("No deals yet."),
+    match: t('No deals match "{{q}}".', { q }),
+    filter: t("No deals match this filter."),
+  }),
   contacts: (q: string) => ({
     search: t("Search contacts"),
     none: t("No contacts yet."),
@@ -37,7 +42,9 @@ const TEXT = {
 const byAlphabet: SortingFn<unknown> = (a, b, id) => {
   const x = a.getValue(id);
   const y = b.getValue(id);
-  return typeof x === "number" && typeof y === "number" ? x - y : compareText(String(x ?? ""), String(y ?? ""));
+  return typeof x === "number" && typeof y === "number"
+    ? x - y
+    : compareText(String(x ?? ""), String(y ?? ""));
 };
 
 export type TableColumn<T> = ColumnDef<T, unknown> & {
@@ -116,7 +123,8 @@ export function DataTable<T extends { id: number; name: string }>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    globalFilterFn: (row, columnId, query: string) => fold(String(row.getValue(columnId) ?? "")).includes(fold(query.trim())),
+    globalFilterFn: (row, columnId, query: string) =>
+      fold(String(row.getValue(columnId) ?? "")).includes(fold(query.trim())),
     sortingFns: { text: byAlphabet },
     defaultColumn: { sortingFn: byAlphabet as SortingFn<T> },
     getColumnCanGlobalFilter: (column) => column.columnDef.enableGlobalFilter !== false,
@@ -147,7 +155,12 @@ export function DataTable<T extends { id: number; name: string }>({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
-      if (el?.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog]")) return;
+      if (
+        el?.closest(
+          "input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog]",
+        )
+      )
+        return;
       if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
       e.preventDefault();
       searchRef.current?.focus();
@@ -168,7 +181,11 @@ export function DataTable<T extends { id: number; name: string }>({
     <section className="panel !p-0">
       <div className="flex flex-wrap items-center gap-3 p-4">
         <div className="relative w-80 max-w-full">
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+          />
           <input
             ref={searchRef}
             type="search"
@@ -180,7 +197,10 @@ export function DataTable<T extends { id: number; name: string }>({
             onChange={(e) => update({ q: e.target.value })}
           />
           {!q && (
-            <kbd aria-hidden="true" className="num pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md bg-page px-1.5 text-xs text-ink-muted">
+            <kbd
+              aria-hidden="true"
+              className="num pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md bg-page px-1.5 text-xs text-ink-muted"
+            >
               /
             </kbd>
           )}
@@ -222,12 +242,22 @@ export function DataTable<T extends { id: number; name: string }>({
                       <th
                         key={h.id}
                         scope="col"
-                        aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
+                        aria-sort={
+                          sorted === "asc"
+                            ? "ascending"
+                            : sorted === "desc"
+                              ? "descending"
+                              : undefined
+                        }
                         className={`h-10 whitespace-nowrap px-4 text-[13px] font-medium text-ink-muted bg-mist-tint/60 first:pl-5 ${meta?.numeric ? "text-right" : "text-left"}`}
                         style={meta?.width ? { width: meta.width } : undefined}
                       >
                         {h.column.getCanSort() ? (
-                          <button type="button" className={`inline-flex items-center gap-1 rounded hover:text-ink ${meta?.numeric ? "flex-row-reverse" : ""}`} onClick={() => toggleSort(h.column.id)}>
+                          <button
+                            type="button"
+                            className={`inline-flex items-center gap-1 rounded hover:text-ink ${meta?.numeric ? "flex-row-reverse" : ""}`}
+                            onClick={() => toggleSort(h.column.id)}
+                          >
                             {flexRender(h.column.columnDef.header, h.getContext())}
                             {sorted === "asc" && <ArrowUp size={14} aria-hidden="true" />}
                             {sorted === "desc" && <ArrowDown size={14} aria-hidden="true" />}
@@ -257,9 +287,15 @@ export function DataTable<T extends { id: number; name: string }>({
                   {row.getVisibleCells().map((cell, i) => {
                     const meta = (cell.column.columnDef as TableColumn<T>).meta;
                     return (
-                      <td key={cell.id} className={`px-4 py-1.5 first:pl-5 ${meta?.numeric ? "num whitespace-nowrap text-right" : ""}`}>
+                      <td
+                        key={cell.id}
+                        className={`px-4 py-1.5 first:pl-5 ${meta?.numeric ? "num whitespace-nowrap text-right" : ""}`}
+                      >
                         {i === 0 ? (
-                          <Link to={hrefFor(row.original)} className="font-medium text-ink hover:underline">
+                          <Link
+                            to={hrefFor(row.original)}
+                            className="font-medium text-ink hover:underline"
+                          >
                             {row.original.name}
                           </Link>
                         ) : (
@@ -270,11 +306,18 @@ export function DataTable<T extends { id: number; name: string }>({
                   })}
                   <td className="pr-3 text-right">
                     <DropdownMenu.Root>
-                      <DropdownMenu.Trigger className="icon-btn" aria-label={t("Actions for {{name}}", { name: row.original.name })}>
+                      <DropdownMenu.Trigger
+                        className="icon-btn"
+                        aria-label={t("Actions for {{name}}", { name: row.original.name })}
+                      >
                         <MoreHorizontal size={18} />
                       </DropdownMenu.Trigger>
                       <DropdownMenu.Portal>
-                        <DropdownMenu.Content align="end" sideOffset={4} className="z-30 min-w-36 rounded-[10px] bg-panel p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]">
+                        <DropdownMenu.Content
+                          align="end"
+                          sideOffset={4}
+                          className="z-30 min-w-36 rounded-[10px] bg-panel p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
+                        >
                           <DropdownMenu.Item
                             className="cursor-pointer rounded-lg px-3 py-2 text-[15px] outline-none data-[highlighted]:bg-cerulean-tint"
                             onSelect={() => window.setTimeout(() => onEdit(row.original))}
