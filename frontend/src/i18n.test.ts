@@ -11,24 +11,13 @@ import { applyLanguage, pickLanguage, t } from "./i18n";
 
 /** Files whose text isn't translated yet. Each task removes the files it converts. */
 const NOT_YET = [
-  "crm/activities/ActivityForm.tsx",
-  "crm/activities/Timeline.tsx",
-  "crm/contacts/ContactForm.tsx",
-  "crm/contacts/ContactPage.tsx",
-  "crm/contacts/ContactsPage.tsx",
   "crm/dashboard/DashboardPage.tsx",
   "crm/dashboard/charts.tsx",
-  "crm/deals/DealForm.tsx",
-  "crm/deals/DealPage.tsx",
-  "crm/deals/DealsPage.tsx",
-  "crm/organizations/OrganizationForm.tsx",
-  "crm/organizations/OrganizationPage.tsx",
-  "crm/organizations/OrganizationsPage.tsx",
   "crm/pipeline/PipelinePage.tsx",
 ];
 
 /** Props whose value people read or hear. */
-const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage", "savedMessage", "backLabel", "noneLabel", "emptyText"]);
+const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage", "savedMessage", "backLabel", "noneLabel", "emptyText", "hint"]);
 const ALLOWED = new Set(["Ordo", "English", "Türkçe", "npm run seed"]);
 
 const SRC = join(__dirname);
@@ -143,11 +132,19 @@ describe("Turkish catalog", () => {
         }
         if (ts.isJsxAttribute(n) && TEXT_PROPS.has(n.name.getText()) && n.initializer) {
           const init = n.initializer;
-          const value = ts.isStringLiteral(init) ? init.text : ts.isJsxExpression(init) && init.expression ? literal(init.expression) : null;
-          const template = ts.isJsxExpression(init) && init.expression && ts.isTemplateExpression(init.expression) ? init.expression : null;
-          if (value !== null && letters(value)) found.push(`${where()} ${n.name.getText()}="${value}"`);
-          if (template && [template.head, ...template.templateSpans.map((s) => s.literal)].some((p) => letters(p.text)))
-            found.push(`${where()} ${n.name.getText()}={\`…\`}`);
+          if (ts.isStringLiteral(init) && letters(init.text)) found.push(`${where()} ${n.name.getText()}="${init.text}"`);
+          // Anywhere inside the expression (a ternary, a template), text that isn't the key of a t() call.
+          // JSX nested inside is left to the main pass, which checks its own text and props.
+          const visit = (e: ts.Node) => {
+            if (ts.isJsxElement(e) || ts.isJsxSelfClosingElement(e) || ts.isJsxFragment(e)) return;
+            const insideT = ts.isCallExpression(e.parent) && e.parent.expression.getText() === "t";
+            const text = literal(e);
+            if (text !== null && letters(text) && !insideT) found.push(`${where()} ${n.name.getText()}={"${text}"}`);
+            if (ts.isTemplateExpression(e) && !insideT && [e.head, ...e.templateSpans.map((s) => s.literal)].some((p) => letters(p.text)))
+              found.push(`${where()} ${n.name.getText()}={\`…\`}`);
+            e.forEachChild(visit);
+          };
+          if (ts.isJsxExpression(init) && init.expression) visit(init.expression);
         }
       });
     }

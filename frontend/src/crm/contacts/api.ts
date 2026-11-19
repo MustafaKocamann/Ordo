@@ -1,7 +1,7 @@
+import { t } from "../../i18n";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, useRefreshAll } from "../../api";
-import { count } from "../../ui/ConfirmDelete";
 
 export const STATUSES = ["lead", "qualified", "customer"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -70,17 +70,18 @@ export type ContactImpact = { deals: number; activities: number; activities_on_d
 
 export function contactDeleteText(name: string, i: ContactImpact) {
   const parts: string[] = [];
-  if (i.deals) parts.push(`${count(i.deals, "deal")} will be kept with no main contact.`);
-  if (i.activities) {
-    const acts = count(i.activities, "activity", "activities");
-    if (!i.activities_dashboard_only) parts.push(`${acts} will be kept on their deals.`);
-    else if (!i.activities_on_deals)
-      parts.push(`${acts} will be kept, and will only show on the dashboard, labelled Deleted contact.`);
-    else
-      parts.push(
-        `${acts} will be kept: ${i.activities_on_deals} stay on their deals, and ${i.activities_dashboard_only} will only show on the dashboard, labelled Deleted contact.`,
-      );
-  }
-  parts.push("This can't be undone.");
-  return { title: `Delete ${name}?`, body: parts.join(" ") };
+  if (i.deals) parts.push(t("{{count}} deals will be kept with no main contact.", { count: i.deals }));
+  const count = i.activities;
+  if (count && !i.activities_dashboard_only) parts.push(t("{{count}} activities will be kept on their deals.", { count }));
+  else if (count && !i.activities_on_deals) parts.push(t("{{count}} activities will be kept, and will only show on the dashboard, labelled Deleted contact.", { count }));
+  else if (count)
+    parts.push(
+      t("{{count}} activities will be kept: {{kept}} stay on their deals, and {{dashboard}} will only show on the dashboard, labelled Deleted contact.", {
+        count,
+        kept: i.activities_on_deals,
+        dashboard: i.activities_dashboard_only,
+      }),
+    );
+  parts.push(t("This can't be undone."));
+  return { title: t("Delete {{name}}?", { name }), body: parts.join(" ") };
 }

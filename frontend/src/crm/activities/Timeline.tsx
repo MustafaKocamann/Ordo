@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { ArrowRight, Check, FileText, Mail, MessageSquareText, Pencil, Phone, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -7,6 +8,7 @@ import { ago, dateLabel } from "../../format";
 import { FollowUpChip } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
+import { useStageMap } from "../deals/api";
 import { useFollowUpDone, useTimeline, type Activity } from "./api";
 import { ActivityForm } from "./ActivityForm";
 
@@ -35,7 +37,7 @@ export function DoneBox({ activity }: { activity: Activity }) {
     <input
       type="checkbox"
       className="h-5 w-5 shrink-0 accent-[#037A5B]"
-      aria-label={`Mark "${activity.description}" done`}
+      aria-label={t('Mark "{{description}}" done', { description: activity.description })}
       checked={checked}
       onChange={(e) => {
         const next = e.target.checked;
@@ -61,18 +63,23 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
   const [editing, setEditing] = useState<Activity | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const logButton = useRef<HTMLButtonElement>(null);
+  const stages = useStageMap();
+  // A stage change is stored in English; it's shown from its two stages in the chosen language.
+  const stageName = (key: string) => t(stages[key]?.name ?? key);
+  const describe = (a: Activity) =>
+    a.kind === "stage_change" && a.from_stage && a.to_stage ? t("Moved from {{from}} to {{to}}", { from: stageName(a.from_stage), to: stageName(a.to_stage) }) : a.description;
 
   const logAction = (
     <button ref={logButton} type="button" className="btn btn-quiet" onClick={() => setEditing(null)}>
       <Plus size={16} aria-hidden="true" />
-      Log activity
+      {t("Log activity")}
     </button>
   );
 
   return (
     <section className="panel" aria-labelledby="timeline-heading">
       <div className="mb-2 flex items-center justify-between">
-        <h2 id="timeline-heading">Timeline</h2>
+        <h2 id="timeline-heading">{t("Timeline")}</h2>
         {logAction}
       </div>
       {list.isPending ? (
@@ -80,7 +87,7 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
       ) : list.isError ? (
         <LoadError error={list.error} />
       ) : list.data.length === 0 ? (
-        <EmptyState compact icon={MessageSquareText} message="Nothing logged yet." />
+        <EmptyState compact icon={MessageSquareText} message={t("Nothing logged yet.")} />
       ) : (
         <ol>
           {list.data.map((a) => {
@@ -92,14 +99,14 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
                   {a.contact_name}
                 </Link>
               ) : a.contact_deleted ? (
-                <i>Deleted contact</i>
+                <i>{t("Deleted contact")}</i>
               ) : null
             ) : a.deal_id ? (
               <Link className="hover:underline" to={`/deals/${a.deal_id}`}>
                 {a.deal_name}
               </Link>
             ) : a.deal_deleted ? (
-              <i>Deleted deal</i>
+              <i>{t("Deleted deal")}</i>
             ) : null;
             return (
               <li key={a.id} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-start gap-3 border-t border-grid/70 py-3 first:border-0">
@@ -107,7 +114,7 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
                   <Icon size={16} />
                 </span>
                 <div className="min-w-0">
-                  <p className={quiet ? "text-ink-muted" : "font-medium"}>{a.description}</p>
+                  <p className={quiet ? "text-ink-muted" : "font-medium"}>{describe(a)}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-muted">
                     <time dateTime={a.happened_at} title={`${dateLabel(a.happened_at)} ${a.happened_at.slice(11, 16)}`}>
                       {ago(a.happened_at)}
@@ -124,10 +131,10 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
                 </div>
                 {!quiet && (
                   <div className="flex gap-1">
-                    <button type="button" className="icon-btn" aria-label={`Edit "${a.description}"`} onClick={() => setEditing(a)}>
+                    <button type="button" className="icon-btn" aria-label={t('Edit "{{description}}"', { description: a.description })} onClick={() => setEditing(a)}>
                       <Pencil size={15} />
                     </button>
-                    <button type="button" className="icon-btn" aria-label={`Delete "${a.description}"`} onClick={() => setDeleting(a)}>
+                    <button type="button" className="icon-btn" aria-label={t('Delete "{{description}}"', { description: a.description })} onClick={() => setDeleting(a)}>
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -149,9 +156,9 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
         <ConfirmDelete
           open
           onOpenChange={(o) => !o && setDeleting(null)}
-          title="Delete this activity?"
-          description={`"${deleting.description}" will be removed from every timeline. This can't be undone.`}
-          deletedMessage="Activity deleted"
+          title={t("Delete this activity?")}
+          description={t('"{{description}}" will be removed from every timeline. This can\'t be undone.', { description: deleting.description })}
+          deletedMessage={t("Activity deleted")}
           onConfirm={async () => {
             await api.del(`/activities/${deleting.id}`);
             await refresh();

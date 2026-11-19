@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -85,32 +86,32 @@ export function ActivityForm({
     <FormDialog
       open={open}
       onClose={onClose}
-      title={activity ? "Edit activity" : "Log activity"}
+      title={activity ? t("Edit activity") : t("Log activity")}
       form={form}
-      savedMessage="Activity saved"
+      savedMessage={t("Activity saved")}
       onSave={(values) => save.mutateAsync(values)}
     >
-      <Field label="Type" required error={errors.kind?.message}>
+      <Field label={t("Type")} required error={errors.kind?.message}>
         {({ id, describedBy }) => (
           <Controller
             control={form.control}
             name="kind"
             render={({ field }) => (
-              <Segmented id={id} describedBy={describedBy} label="Type" onPanel options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} value={field.value} onChange={field.onChange} />
+              <Segmented id={id} describedBy={describedBy} label={t("Type")} onPanel options={KINDS.map((k) => ({ value: k, label: t(KIND_LABEL[k]) }))} value={field.value} onChange={field.onChange} />
             )}
           />
         )}
       </Field>
-      <Field label="Description" required error={errors.description?.message}>
+      <Field label={t("Description")} required error={errors.description?.message}>
         {({ id, describedBy, invalid }) => (
           <textarea id={id} rows={3} aria-describedby={describedBy} aria-invalid={invalid || undefined} className="input" {...form.register("description")} />
         )}
       </Field>
-      <Field label="When it happened" required error={errors.happened_at?.message}>
+      <Field label={t("When it happened")} required error={errors.happened_at?.message}>
         {({ id, describedBy, invalid }) => <Input id={id} type="datetime-local" aria-describedby={describedBy} invalid={invalid} {...form.register("happened_at")} />}
       </Field>
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Contact" error={errors.contact_id?.message}>
+        <Field label={t("Contact")} error={errors.contact_id?.message}>
           {({ id, describedBy, invalid }) => (
             <Controller
               control={form.control}
@@ -121,8 +122,8 @@ export function ActivityForm({
                   id={id}
                   describedBy={describedBy}
                   invalid={invalid}
-                  noneLabel="No contact"
-                  placeholder="No contact"
+                  noneLabel={t("No contact")}
+                  placeholder={t("No contact")}
                   options={contactOptions}
                   value={field.value}
                   onChange={(v) => {
@@ -138,9 +139,9 @@ export function ActivityForm({
           )}
         </Field>
         <Field
-          label="Deal"
+          label={t("Deal")}
           error={errors.deal_id?.message}
-          hint={contactWithoutOrg ? "This contact has no organization, so it can't be linked to a deal." : undefined}
+          hint={contactWithoutOrg ? t("This contact has no organization, so it can't be linked to a deal.") : undefined}
         >
           {({ id, describedBy, invalid }) => (
             <Controller
@@ -153,8 +154,8 @@ export function ActivityForm({
                   describedBy={describedBy}
                   invalid={invalid}
                   disabled={contactWithoutOrg}
-                  noneLabel="No deal"
-                  placeholder="No deal"
+                  noneLabel={t("No deal")}
+                  placeholder={t("No deal")}
                   options={dealOptions}
                   value={field.value}
                   onChange={(v) => {
@@ -169,14 +170,14 @@ export function ActivityForm({
             />
           )}
         </Field>
-        <Field label="Follow-up date" error={errors.follow_up_date?.message}>
+        <Field label={t("Follow-up date")} error={errors.follow_up_date?.message}>
           {({ id, describedBy, invalid }) => <Input id={id} type="date" aria-describedby={describedBy} invalid={invalid} {...form.register("follow_up_date")} />}
         </Field>
         {followUp && (
           <div className="flex flex-col justify-end pb-2">
             <label className="inline-flex items-center gap-2 text-[15px]">
               <input type="checkbox" className="h-5 w-5 accent-[#037A5B]" {...form.register("follow_up_done")} />
-              Done
+              {t("Done")}
             </label>
             {errors.follow_up_done && <p className="mt-1 text-[13px] font-medium text-raspberry-strong">{errors.follow_up_done.message}</p>}
           </div>

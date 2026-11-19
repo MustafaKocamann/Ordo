@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -34,29 +35,29 @@ export function ContactForm({
     <FormDialog
       open={open}
       onClose={onClose}
-      title={contact ? "Edit contact" : "New contact"}
+      title={contact ? t("Edit contact") : t("New contact")}
       form={form}
-      savedMessage="Contact saved"
+      savedMessage={t("Contact saved")}
       onSave={async (values) => {
         const saved = await save.mutateAsync(values);
         onSaved?.(saved);
       }}
     >
-      <Field label="Name" required error={errors.name?.message}>
+      <Field label={t("Name")} required error={errors.name?.message}>
         {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("name")} />}
       </Field>
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Email" error={errors.email?.message}>
+        <Field label={t("Email")} error={errors.email?.message}>
           {({ id, describedBy, invalid }) => <Input id={id} type="email" aria-describedby={describedBy} invalid={invalid} {...form.register("email")} />}
         </Field>
-        <Field label="Phone" error={errors.phone?.message}>
+        <Field label={t("Phone")} error={errors.phone?.message}>
           {({ id, describedBy, invalid }) => <Input id={id} type="tel" aria-describedby={describedBy} invalid={invalid} {...form.register("phone")} />}
         </Field>
       </div>
-      <Field label="Job title" error={errors.job_title?.message}>
+      <Field label={t("Job title")} error={errors.job_title?.message}>
         {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("job_title")} />}
       </Field>
-      <Field label="Organization" error={errors.organization_id?.message}>
+      <Field label={t("Organization")} error={errors.organization_id?.message}>
         {({ id, describedBy, invalid }) => (
           <Controller
             control={form.control}
@@ -67,8 +68,8 @@ export function ContactForm({
                 id={id}
                 describedBy={describedBy}
                 invalid={invalid}
-                noneLabel="No organization"
-                placeholder="No organization"
+                noneLabel={t("No organization")}
+                placeholder={t("No organization")}
                 options={(orgs.data ?? []).map((o) => ({ value: o.id, label: o.name }))}
                 value={field.value}
                 onChange={(v) => field.onChange(v === null ? null : Number(v))}
@@ -78,7 +79,7 @@ export function ContactForm({
           />
         )}
       </Field>
-      <Field label="Status" required error={errors.status?.message}>
+      <Field label={t("Status")} required error={errors.status?.message}>
         {({ id, describedBy }) => (
           <Controller
             control={form.control}
@@ -87,9 +88,9 @@ export function ContactForm({
               <Segmented
                 id={id}
                 describedBy={describedBy}
-                label="Status"
+                label={t("Status")}
                 onPanel
-                options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+                options={STATUSES.map((s) => ({ value: s, label: t(STATUS_LABEL[s]) }))}
                 value={field.value}
                 onChange={field.onChange}
               />

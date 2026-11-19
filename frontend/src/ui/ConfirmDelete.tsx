@@ -69,8 +69,3 @@ export function ConfirmDelete({
     </AlertDialog.Root>
   );
 }
-
-/** "4 contacts", "1 deal" */
-export function count(n: number, one: string, many = `${one}s`) {
-  return `${n} ${n === 1 ? one : many}`;
-}

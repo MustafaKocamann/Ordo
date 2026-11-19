@@ -1,7 +1,7 @@
+import { t } from "../../i18n";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, useRefreshAll } from "../../api";
-import { count } from "../../ui/ConfirmDelete";
 
 export type OrganizationRow = {
   id: number;
@@ -65,7 +65,10 @@ export function useSaveOrganization(id?: number) {
 export type OrganizationImpact = { contacts: number; deals: number };
 
 export function organizationDeleteText(name: string, i: OrganizationImpact) {
-  const kept = [i.contacts ? count(i.contacts, "contact") : null, i.deals ? count(i.deals, "deal") : null].filter(Boolean).join(" and ");
-  const keptText = kept ? ` Its ${kept} will be kept, without an organization.` : "";
-  return { title: `Delete ${name}?`, body: `${keptText.trim()} This can't be undone.`.trim() };
+  // "2 contacts and 1 deal": counted noun phrases, so each count gets its own singular or plural.
+  const contacts = i.contacts ? t("{{count}} contacts", { count: i.contacts }) : null;
+  const deals = i.deals ? t("{{count}} deals", { count: i.deals }) : null;
+  const things = contacts && deals ? t("{{contacts}} and {{deals}}", { contacts, deals }) : (contacts ?? deals);
+  const kept = things ? t("Its {{things}} will be kept, without an organization.", { things }) + " " : "";
+  return { title: t("Delete {{name}}?", { name }), body: kept + t("This can't be undone.") };
 }

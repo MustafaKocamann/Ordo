@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { Building2, Plus } from "lucide-react";
 import { useState } from "react";
@@ -12,20 +13,20 @@ import { organizationDeleteText, useOrganizations, type Organization, type Organ
 import { OrganizationForm } from "./OrganizationForm";
 
 const columns: TableColumn<OrganizationRow>[] = [
-  { id: "name", accessorKey: "name", header: "Name", sortingFn: "text" },
-  { id: "industry", accessorFn: (r) => r.industry ?? "", header: "Industry", cell: (c) => c.getValue<string>() || <span className="text-ink-muted">–</span> },
+  { id: "name", accessorKey: "name", header: () => t("Name"), sortingFn: "text" },
+  { id: "industry", accessorFn: (r) => r.industry ?? "", header: () => t("Industry"), cell: (c) => c.getValue<string>() || <span className="text-ink-muted">–</span> },
   {
     id: "website",
     accessorFn: (r) => (r.website ?? "").replace(/^https?:\/\/(www\.)?/, ""),
-    header: "Website",
+    header: () => t("Website"),
     cell: (c) => <span className="text-ink-muted">{c.getValue<string>() || "–"}</span>,
   },
-  { id: "contacts", accessorKey: "contact_count", header: "Contacts", enableGlobalFilter: false, meta: { numeric: true } },
-  { id: "open_deals", accessorKey: "open_deal_count", header: "Open deals", enableGlobalFilter: false, meta: { numeric: true } },
+  { id: "contacts", accessorKey: "contact_count", header: () => t("Contacts"), enableGlobalFilter: false, meta: { numeric: true } },
+  { id: "open_deals", accessorKey: "open_deal_count", header: () => t("Open deals"), enableGlobalFilter: false, meta: { numeric: true } },
   {
     id: "open_value",
     accessorKey: "open_value_cents",
-    header: "Open value",
+    header: () => t("Open value"),
     enableGlobalFilter: false,
     meta: { numeric: true },
     cell: (c) => money(c.getValue<number>()),
@@ -42,13 +43,13 @@ export function OrganizationsPage() {
   const newButton = (
     <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}>
       <Plus size={18} aria-hidden="true" />
-      New organization
+      {t("New organization")}
     </button>
   );
 
   return (
     <>
-      <PageHeader title="Organizations" actions={newButton} />
+      <PageHeader title={t("Organizations")} actions={newButton} />
       {list.isPending ? (
         <Loading />
       ) : list.isError ? (
@@ -81,7 +82,7 @@ export function OrganizationsPage() {
           onOpenChange={(o) => !o && setDeleting(null)}
           title={organizationDeleteText(deleting.row.name, deleting.impact).title}
           description={organizationDeleteText(deleting.row.name, deleting.impact).body}
-          deletedMessage="Organization deleted"
+          deletedMessage={t("Organization deleted")}
           onConfirm={async () => {
             await api.del(`/organizations/${deleting.row.id}`);
             deleting.done();

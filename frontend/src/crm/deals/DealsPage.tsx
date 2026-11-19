@@ -1,8 +1,9 @@
+import { t } from "../../i18n";
 import { BriefcaseBusiness, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
-import { dateLabel, money } from "../../format";
+import { dateLabel, money, percent } from "../../format";
 import { PageHeader } from "../../ui/AppLayout";
 import { LateBadge, StageBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
@@ -22,22 +23,22 @@ export function DealsPage() {
 
   const columns = useMemo<TableColumn<Deal>[]>(
     () => [
-      { id: "name", accessorKey: "name", header: "Name", sortingFn: "text" },
-      { id: "organization", accessorFn: (r) => r.organization_name ?? "", header: "Organization", cell: (c) => muted(c.getValue<string>()) },
-      { id: "contact", accessorFn: (r) => r.contact_name ?? "", header: "Main contact", cell: (c) => muted(c.getValue<string>()) },
+      { id: "name", accessorKey: "name", header: () => t("Name"), sortingFn: "text" },
+      { id: "organization", accessorFn: (r) => r.organization_name ?? "", header: () => t("Organization"), cell: (c) => muted(c.getValue<string>()) },
+      { id: "contact", accessorFn: (r) => r.contact_name ?? "", header: () => t("Main contact"), cell: (c) => muted(c.getValue<string>()) },
       {
         id: "stage",
-        accessorFn: (r) => stages[r.stage]?.name ?? r.stage,
+        accessorFn: (r) => t(stages[r.stage]?.name ?? r.stage),
         sortingFn: (a, b) => Object.keys(stages).indexOf(a.original.stage) - Object.keys(stages).indexOf(b.original.stage),
-        header: "Stage",
+        header: () => t("Stage"),
         cell: (c) => <StageBadge stage={c.row.original.stage} name={c.getValue<string>()} />,
       },
-      { id: "value", accessorKey: "value_cents", header: "Value", enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => money(c.getValue<number>()) },
-      { id: "probability", accessorKey: "probability", header: "Probability", enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => `${c.getValue<number>()}%` },
+      { id: "value", accessorKey: "value_cents", header: () => t("Value"), enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => money(c.getValue<number>()) },
+      { id: "probability", accessorKey: "probability", header: () => t("Probability"), enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => percent(c.getValue<number>()) },
       {
         id: "close_date",
         accessorKey: "close_date",
-        header: "Close date",
+        header: () => t("Close date"),
         enableGlobalFilter: false,
         cell: (c) => (
           <span className="flex flex-wrap items-center gap-2">
@@ -53,14 +54,14 @@ export function DealsPage() {
   const newButton = (
     <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}>
       <Plus size={18} aria-hidden="true" />
-      New deal
+      {t("New deal")}
     </button>
   );
   const text = deleting && dealDeleteText(deleting.row.name, deleting.impact);
 
   return (
     <>
-      <PageHeader title="Deals" actions={newButton} />
+      <PageHeader title={t("Deals")} actions={newButton} />
       {list.isPending ? (
         <Loading />
       ) : list.isError ? (
@@ -87,7 +88,7 @@ export function DealsPage() {
           onOpenChange={(o) => !o && setDeleting(null)}
           title={text.title}
           description={text.body}
-          deletedMessage="Deal deleted"
+          deletedMessage={t("Deal deleted")}
           onConfirm={async () => {
             await api.del(`/deals/${deleting.row.id}`);
             deleting.done();

@@ -1,8 +1,8 @@
+import { t } from "../../i18n";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, useRefreshAll } from "../../api";
 import { centsToInput, toCents } from "../../format";
-import { count } from "../../ui/ConfirmDelete";
 
 export type Stage = { key: string; name: string; probability: number; open: boolean };
 
@@ -115,15 +115,17 @@ export type DealImpact = { activities: number; activities_on_contacts: number; a
 
 export function dealDeleteText(name: string, i: DealImpact) {
   const parts: string[] = [];
-  if (i.activities) {
-    const acts = count(i.activities, "activity", "activities");
-    if (!i.activities_dashboard_only) parts.push(`${acts} will be kept on their contacts.`);
-    else if (!i.activities_on_contacts) parts.push(`${acts} will be kept, and will only show on the dashboard, labelled Deleted deal.`);
-    else
-      parts.push(
-        `${acts} will be kept: ${i.activities_on_contacts} stay on their contacts, and ${i.activities_dashboard_only} will only show on the dashboard, labelled Deleted deal.`,
-      );
-  }
-  parts.push("This can't be undone.");
-  return { title: `Delete ${name}?`, body: parts.join(" ") };
+  const count = i.activities;
+  if (count && !i.activities_dashboard_only) parts.push(t("{{count}} activities will be kept on their contacts.", { count }));
+  else if (count && !i.activities_on_contacts) parts.push(t("{{count}} activities will be kept, and will only show on the dashboard, labelled Deleted deal.", { count }));
+  else if (count)
+    parts.push(
+      t("{{count}} activities will be kept: {{kept}} stay on their contacts, and {{dashboard}} will only show on the dashboard, labelled Deleted deal.", {
+        count,
+        kept: i.activities_on_contacts,
+        dashboard: i.activities_dashboard_only,
+      }),
+    );
+  parts.push(t("This can't be undone."));
+  return { title: t("Delete {{name}}?", { name }), body: parts.join(" ") };
 }

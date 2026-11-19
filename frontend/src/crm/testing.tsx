@@ -31,13 +31,15 @@ const deal = (id: number, name: string, organization_id: number, contact_id: num
 });
 export const DEALS = [deal(101, "Alpha order", 1, 11), deal(201, "Beta order", 2, 21)];
 
-export function renderWithData(ui: ReactNode) {
+/** `more` adds cache entries a test needs, as [queryKey, data] pairs. */
+export function renderWithData(ui: ReactNode, more: [unknown[], unknown][] = []) {
   const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   qc.setQueryData(["stages"], STAGES);
   qc.setQueryData(["organizations"], ORGS);
   qc.setQueryData(["contacts"], CONTACTS);
   qc.setQueryData(["deals"], DEALS);
   qc.setQueryData(["industries"], []);
+  for (const [key, data] of more) qc.setQueryData(key, data);
   const router = createMemoryRouter([{ path: "/", element: ui }]);
   return render(
     <QueryClientProvider client={qc}>

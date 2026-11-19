@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -25,7 +26,7 @@ export function ContactPage() {
   const [impact, setImpact] = useState<ContactImpact | null>(null);
 
   if (contact.isPending) return <Loading />;
-  if (contact.isError) return <LoadError error={contact.error} notFound={<RecordNotFound what="contact" backTo="/contacts" backLabel="Back to contacts" />} />;
+  if (contact.isError) return <LoadError error={contact.error} notFound={<RecordNotFound what="contact" backTo="/contacts" backLabel={t("Back to contacts")} />} />;
   const c = contact.data;
   const text = impact && contactDeleteText(c.name, impact);
 
@@ -33,12 +34,12 @@ export function ContactPage() {
     <>
       <PageHeader
         title={c.name}
-        sub={<Link to="/contacts" className="link">Contacts</Link>}
+        sub={<Link to="/contacts" className="link">{t("Contacts")}</Link>}
         actions={
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" />
-              Edit
+              {t("Edit")}
             </button>
             <button
               type="button"
@@ -46,47 +47,47 @@ export function ContactPage() {
               onClick={() => api.get<ContactImpact>(`/contacts/${id}/delete-impact`).then(setImpact, (e) => toast.error(errorMessage(e)))}
             >
               <Trash2 size={16} aria-hidden="true" />
-              Delete
+              {t("Delete")}
             </button>
           </>
         }
       />
 
-      <section className="panel mb-4" aria-label="Details">
+      <section className="panel mb-4" aria-label={t("Details")}>
         <dl className="grid grid-cols-3 gap-x-6 gap-y-4">
-          <Detail label="Organization">
+          <Detail label={t("Organization")}>
             {c.organization_id ? (
               <Link className="link" to={`/organizations/${c.organization_id}`}>
                 {c.organization_name}
               </Link>
             ) : (
-              <Muted>No organization</Muted>
+              <Muted>{t("No organization")}</Muted>
             )}
           </Detail>
-          <Detail label="Job title">{c.job_title ?? <Muted>No job title</Muted>}</Detail>
-          <Detail label="Status">
+          <Detail label={t("Job title")}>{c.job_title ?? <Muted>{t("No job title")}</Muted>}</Detail>
+          <Detail label={t("Status")}>
             <StatusBadge status={c.status} />
           </Detail>
-          <Detail label="Email">
+          <Detail label={t("Email")}>
             {c.email ? (
               <a className="link" href={`mailto:${c.email}`}>
                 {c.email}
               </a>
             ) : (
-              <Muted>No email</Muted>
+              <Muted>{t("No email")}</Muted>
             )}
           </Detail>
-          <Detail label="Phone">{c.phone ? <span className="num">{c.phone}</span> : <Muted>No phone</Muted>}</Detail>
+          <Detail label={t("Phone")}>{c.phone ? <span className="num">{c.phone}</span> : <Muted>{t("No phone")}</Muted>}</Detail>
         </dl>
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-start gap-4">
         <section className="panel" aria-labelledby="contact-deals">
           <h2 id="contact-deals" className="mb-2">
-            Deals as main contact
+            {t("Deals as main contact")}
           </h2>
           {c.deals.length === 0 ? (
-            <EmptyState compact icon={BriefcaseBusiness} message="Not the main contact on any deal yet." />
+            <EmptyState compact icon={BriefcaseBusiness} message={t("Not the main contact on any deal yet.")} />
           ) : (
             <ul>
               {c.deals.map((d) => (
@@ -117,7 +118,7 @@ export function ContactPage() {
           onOpenChange={(open) => !open && setImpact(null)}
           title={text.title}
           description={text.body}
-          deletedMessage="Contact deleted"
+          deletedMessage={t("Contact deleted")}
           onConfirm={async () => {
             await api.del(`/contacts/${id}`);
             qc.removeQueries({ queryKey: ["contacts", id] });

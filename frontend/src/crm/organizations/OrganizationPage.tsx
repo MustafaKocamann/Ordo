@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useState } from "react";
@@ -27,7 +28,7 @@ export function OrganizationPage() {
 
   if (org.isPending) return <Loading />;
   if (org.isError)
-    return <LoadError error={org.error} notFound={<RecordNotFound what="organization" backTo="/organizations" backLabel="Back to organizations" />} />;
+    return <LoadError error={org.error} notFound={<RecordNotFound what="organization" backTo="/organizations" backLabel={t("Back to organizations")} />} />;
   const o = org.data;
   const text = impact && organizationDeleteText(o.name, impact);
 
@@ -35,12 +36,12 @@ export function OrganizationPage() {
     <>
       <PageHeader
         title={o.name}
-        sub={<Link to="/organizations" className="link">Organizations</Link>}
+        sub={<Link to="/organizations" className="link">{t("Organizations")}</Link>}
         actions={
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" />
-              Edit
+              {t("Edit")}
             </button>
             <button
               type="button"
@@ -48,29 +49,29 @@ export function OrganizationPage() {
               onClick={() => api.get<OrganizationImpact>(`/organizations/${id}/delete-impact`).then(setImpact, (e) => toast.error(errorMessage(e)))}
             >
               <Trash2 size={16} aria-hidden="true" />
-              Delete
+              {t("Delete")}
             </button>
           </>
         }
       />
 
-      <section className="panel mb-4" aria-label="Details">
+      <section className="panel mb-4" aria-label={t("Details")}>
         <dl className="grid grid-cols-3 gap-x-6 gap-y-4">
-          <Detail label="Industry">{o.industry ?? <Muted>No industry</Muted>}</Detail>
-          <Detail label="Website">
+          <Detail label={t("Industry")}>{o.industry ?? <Muted>{t("No industry")}</Muted>}</Detail>
+          <Detail label={t("Website")}>
             {o.website ? (
               <a className="link" href={o.website} target="_blank" rel="noreferrer">
                 {o.website.replace(/^https?:\/\/(www\.)?/, "")}
               </a>
             ) : (
-              <Muted>No website</Muted>
+              <Muted>{t("No website")}</Muted>
             )}
           </Detail>
-          <Detail label="Open deals">
+          <Detail label={t("Open deals")}>
             <span className="num">{o.deals.filter((d) => stages[d.stage]?.open).length}</span>
           </Detail>
           <div className="col-span-3">
-            <Detail label="Notes">{o.notes ? <p className="whitespace-pre-line">{o.notes}</p> : <Muted>No notes</Muted>}</Detail>
+            <Detail label={t("Notes")}>{o.notes ? <p className="whitespace-pre-line">{o.notes}</p> : <Muted>{t("No notes")}</Muted>}</Detail>
           </div>
         </dl>
       </section>
@@ -78,14 +79,14 @@ export function OrganizationPage() {
       <div className="grid grid-cols-2 gap-4">
         <section className="panel" aria-labelledby="org-contacts">
           <div className="mb-2 flex items-center justify-between">
-            <h2 id="org-contacts">Contacts</h2>
+            <h2 id="org-contacts">{t("Contacts")}</h2>
             <button type="button" className="btn btn-quiet" onClick={() => setAddingContact(true)}>
               <Plus size={16} aria-hidden="true" />
-              New contact
+              {t("New contact")}
             </button>
           </div>
           {o.contacts.length === 0 ? (
-            <EmptyState compact icon={Users} message="No contacts at this organization yet." />
+            <EmptyState compact icon={Users} message={t("No contacts at this organization yet.")} />
           ) : (
             <ul>
               {o.contacts.map((c) => (
@@ -105,10 +106,10 @@ export function OrganizationPage() {
 
         <section className="panel" aria-labelledby="org-deals">
           <h2 id="org-deals" className="mb-2 py-1.5">
-            Deals
+            {t("Deals")}
           </h2>
           {o.deals.length === 0 ? (
-            <EmptyState compact icon={BriefcaseBusiness} message="No deals with this organization yet." />
+            <EmptyState compact icon={BriefcaseBusiness} message={t("No deals with this organization yet.")} />
           ) : (
             <ul>
               {o.deals.map((d) => (
@@ -141,7 +142,7 @@ export function OrganizationPage() {
           onOpenChange={(open) => !open && setImpact(null)}
           title={text.title}
           description={text.body}
-          deletedMessage="Organization deleted"
+          deletedMessage={t("Organization deleted")}
           onConfirm={async () => {
             await api.del(`/organizations/${id}`);
             qc.removeQueries({ queryKey: ["organizations", id] });

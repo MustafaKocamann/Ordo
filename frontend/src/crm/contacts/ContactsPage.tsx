@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -16,15 +17,15 @@ import { ContactForm } from "./ContactForm";
 const muted = (v: string) => v || <span className="text-ink-muted">–</span>;
 
 const columns: TableColumn<ContactRow>[] = [
-  { id: "name", accessorKey: "name", header: "Name", sortingFn: "text" },
-  { id: "organization", accessorFn: (r) => r.organization_name ?? "", header: "Organization", cell: (c) => muted(c.getValue<string>()) },
-  { id: "job_title", accessorFn: (r) => r.job_title ?? "", header: "Job title", cell: (c) => muted(c.getValue<string>()) },
-  { id: "email", accessorFn: (r) => r.email ?? "", header: "Email", cell: (c) => muted(c.getValue<string>()) },
-  { id: "phone", accessorFn: (r) => r.phone ?? "", header: "Phone", cell: (c) => <span className="num">{muted(c.getValue<string>())}</span> },
+  { id: "name", accessorKey: "name", header: () => t("Name"), sortingFn: "text" },
+  { id: "organization", accessorFn: (r) => r.organization_name ?? "", header: () => t("Organization"), cell: (c) => muted(c.getValue<string>()) },
+  { id: "job_title", accessorFn: (r) => r.job_title ?? "", header: () => t("Job title"), cell: (c) => muted(c.getValue<string>()) },
+  { id: "email", accessorFn: (r) => r.email ?? "", header: () => t("Email"), cell: (c) => muted(c.getValue<string>()) },
+  { id: "phone", accessorFn: (r) => r.phone ?? "", header: () => t("Phone"), cell: (c) => <span className="num">{muted(c.getValue<string>())}</span> },
   {
     id: "status",
-    accessorFn: (r) => STATUS_LABEL[r.status],
-    header: "Status",
+    accessorFn: (r) => t(STATUS_LABEL[r.status]),
+    header: () => t("Status"),
     cell: (c) => <StatusBadge status={c.row.original.status} />,
   },
 ];
@@ -61,20 +62,20 @@ export function ContactsPage() {
   const newButton = (
     <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}>
       <Plus size={18} aria-hidden="true" />
-      New contact
+      {t("New contact")}
     </button>
   );
 
   const filterOptions: { value: Filter; label: React.ReactNode }[] = [
-    { value: "all", label: <>All <span className="num opacity-80">{counts.all}</span></> },
-    ...STATUSES.map((s) => ({ value: s as Filter, label: <>{STATUS_LABEL[s]} <span className="num opacity-80">{counts[s] ?? 0}</span></> })),
+    { value: "all", label: <>{t("All")} <span className="num opacity-80">{counts.all}</span></> },
+    ...STATUSES.map((s) => ({ value: s as Filter, label: <>{t(STATUS_LABEL[s])} <span className="num opacity-80">{counts[s] ?? 0}</span></> })),
   ];
 
   const text = deleting && contactDeleteText(deleting.row.name, deleting.impact);
 
   return (
     <>
-      <PageHeader title="Contacts" actions={newButton} />
+      <PageHeader title={t("Contacts")} actions={newButton} />
       {list.isPending ? (
         <Loading />
       ) : list.isError ? (
@@ -90,7 +91,7 @@ export function ContactsPage() {
           newAction={newButton}
           filtered={status !== "all" && (list.data?.length ?? 0) > 0}
           onClearFilter={() => setStatus("all")}
-          toolbar={<Segmented label="Status" onPanel options={filterOptions} value={status} onChange={setStatus} />}
+          toolbar={<Segmented label={t("Status")} onPanel options={filterOptions} value={status} onChange={setStatus} />}
           onEdit={(row) => setEditing(row)}
           onDelete={(row, done) =>
             qc
@@ -106,7 +107,7 @@ export function ContactsPage() {
           onOpenChange={(o) => !o && setDeleting(null)}
           title={text.title}
           description={text.body}
-          deletedMessage="Contact deleted"
+          deletedMessage={t("Contact deleted")}
           onConfirm={async () => {
             await api.del(`/contacts/${deleting.row.id}`);
             deleting.done();

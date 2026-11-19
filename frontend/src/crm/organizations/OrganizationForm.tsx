@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -37,21 +38,21 @@ export function OrganizationForm({
     <FormDialog
       open={open}
       onClose={onClose}
-      title={organization ? "Edit organization" : "New organization"}
+      title={organization ? t("Edit organization") : t("New organization")}
       form={form}
-      savedMessage="Organization saved"
+      savedMessage={t("Organization saved")}
       onSave={async (values) => {
         const saved = await save.mutateAsync(values);
         onSaved?.(saved);
       }}
     >
-      <Field label="Name" required error={errors.name?.message}>
+      <Field label={t("Name")} required error={errors.name?.message}>
         {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("name")} />}
       </Field>
-      <Field label="Website" error={errors.website?.message} hint="For example harborpoint.com">
+      <Field label={t("Website")} error={errors.website?.message} hint={t("For example harborpoint.com")}>
         {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} inputMode="url" {...form.register("website")} />}
       </Field>
-      <Field label="Industry" error={errors.industry?.message}>
+      <Field label={t("Industry")} error={errors.industry?.message}>
         {({ id, describedBy, invalid }) => (
           <Controller
             control={form.control}
@@ -72,7 +73,7 @@ export function OrganizationForm({
           />
         )}
       </Field>
-      <Field label="Notes" error={errors.notes?.message}>
+      <Field label={t("Notes")} error={errors.notes?.message}>
         {({ id, describedBy }) => <textarea id={id} aria-describedby={describedBy} rows={3} className="input" {...form.register("notes")} />}
       </Field>
     </FormDialog>

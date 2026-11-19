@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -56,19 +57,19 @@ export function DealForm({
     <FormDialog
       open={open}
       onClose={onClose}
-      title={deal ? "Edit deal" : "New deal"}
+      title={deal ? t("Edit deal") : t("New deal")}
       form={form}
-      savedMessage="Deal saved"
+      savedMessage={t("Deal saved")}
       fieldNames={{ value_cents: "value" }}
       onSave={async (values) => {
         const saved = await save.mutateAsync(values);
         onSaved?.(saved);
       }}
     >
-      <Field label="Name" required error={errors.name?.message}>
+      <Field label={t("Name")} required error={errors.name?.message}>
         {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("name")} />}
       </Field>
-      <Field label="Organization" required error={errors.organization_id?.message}>
+      <Field label={t("Organization")} required error={errors.organization_id?.message}>
         {({ id, describedBy, invalid }) => (
           <Controller
             control={form.control}
@@ -79,7 +80,7 @@ export function DealForm({
                 id={id}
                 describedBy={describedBy}
                 invalid={invalid}
-                placeholder="Choose an organization"
+                placeholder={t("Choose an organization")}
                 options={(orgs.data ?? []).map((o) => ({ value: o.id, label: o.name }))}
                 value={field.value}
                 onChange={(v) => {
@@ -96,9 +97,9 @@ export function DealForm({
         )}
       </Field>
       <Field
-        label="Main contact"
+        label={t("Main contact")}
         error={errors.contact_id?.message}
-        hint={orgId === null ? "Choose an organization first" : contactOptions.length === 0 ? "No contacts at this organization yet" : undefined}
+        hint={orgId === null ? t("Choose an organization first") : contactOptions.length === 0 ? t("No contacts at this organization yet") : undefined}
       >
         {({ id, describedBy, invalid }) => (
           <Controller
@@ -111,8 +112,8 @@ export function DealForm({
                 describedBy={describedBy}
                 invalid={invalid}
                 disabled={orgId === null}
-                noneLabel="No main contact"
-                placeholder="No main contact"
+                noneLabel={t("No main contact")}
+                placeholder={t("No main contact")}
                 options={contactOptions}
                 value={field.value}
                 onChange={(v) => field.onChange(v === null ? null : Number(v))}
@@ -123,7 +124,7 @@ export function DealForm({
         )}
       </Field>
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Stage" required error={errors.stage?.message}>
+        <Field label={t("Stage")} required error={errors.stage?.message}>
           {({ id, describedBy, invalid }) => (
             <Controller
               control={form.control}
@@ -147,7 +148,7 @@ export function DealForm({
                 >
                   {stages.map((s) => (
                     <option key={s.key} value={s.key}>
-                      {s.name}
+                      {t(s.name)}
                     </option>
                   ))}
                 </select>
@@ -155,7 +156,7 @@ export function DealForm({
             />
           )}
         </Field>
-        <Field label="Close date" required error={errors.close_date?.message}>
+        <Field label={t("Close date")} required error={errors.close_date?.message}>
           {({ id, describedBy, invalid }) => {
             const closeDate = form.register("close_date");
             return (
@@ -173,10 +174,10 @@ export function DealForm({
             );
           }}
         </Field>
-        <Field label="Value" required error={errors.value?.message}>
+        <Field label={t("Value")} required error={errors.value?.message}>
           {({ id, describedBy, invalid }) => <Input id={id} inputMode="decimal" prefix="$" aria-describedby={describedBy} invalid={invalid} {...form.register("value")} />}
         </Field>
-        <Field label="Probability" required error={errors.probability?.message}>
+        <Field label={t("Probability")} required error={errors.probability?.message}>
           {({ id, describedBy, invalid }) => {
             const probability = form.register("probability");
             return (
