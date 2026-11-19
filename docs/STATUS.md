@@ -58,6 +58,8 @@ Every success criterion in the intent has at least one end-to-end test:
 
 The global setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
+`npm test` fails when any test fails (checked 19 Nov 2026): a deliberately failing test in each suite made that suite, and `npm test`, exit with code 1. `AGENTS.md` now explains how to run the tests.
+
 ## Found during the build
 
 - **Chrome's own 4xx lines:** Chrome prints a "Failed to load resource" line for every 4xx API response, even ones the screen handles on purpose (a missing record, a duplicate name). A page can't turn that off. The spec's console rule now says so, and the test fixture ignores only that browser line for handled 404, 409 and 422 responses. Ordo's own errors, and any 500, still fail a test.
