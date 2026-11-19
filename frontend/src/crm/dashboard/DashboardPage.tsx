@@ -8,7 +8,7 @@ import { Segmented } from "../../ui/fields";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
 import { activityText, type Activity } from "../activities/api";
 import { DoneBox, stageIcon } from "../activities/Timeline";
-import { useStageMap } from "../deals/api";
+import { useStageMap, useStageName } from "../deals/api";
 import { DealForm } from "../deals/DealForm";
 import { PERIODS, useDashboard, type Period } from "./api";
 import { Funnel, RevenueChart, StageBar, WonLostChart } from "./charts";
@@ -240,6 +240,7 @@ function linkedTo(a: Activity) {
 }
 
 function FollowUpGroup({ title, items, today, alert }: { title: string; items: Activity[]; today: string; alert?: boolean }) {
+  const stageName = useStageName();
   if (!items.length) return null;
   return (
     <div>
@@ -264,7 +265,7 @@ function FollowUpGroup({ title, items, today, alert }: { title: string; items: A
                 <DoneBox activity={a} />
               </span>
               <div className="min-w-0">
-                <p className="font-medium">{activityText(a, (key) => t(key))}</p>
+                <p className="font-medium">{activityText(a, stageName)}</p>
                 <p className="text-[12.5px] text-ink-muted">{linkedTo(a)}</p>
               </div>
               {chip}
@@ -277,6 +278,7 @@ function FollowUpGroup({ title, items, today, alert }: { title: string; items: A
 }
 
 function RecentItem({ activity: a }: { activity: Activity }) {
+  const stageName = useStageName();
   const { Icon, tone } = stageIcon(a);
   return (
     <li className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-start gap-3 py-2" data-testid="recent-item">
@@ -284,7 +286,7 @@ function RecentItem({ activity: a }: { activity: Activity }) {
         <Icon size={16} />
       </span>
       <div className="min-w-0">
-        <p className="font-medium">{activityText(a, (key) => t(key))}</p>
+        <p className="font-medium">{activityText(a, stageName)}</p>
         <p className="text-[12.5px] text-ink-muted">
           {linkedTo(a)}
           {a.kind === "stage_change" && a.deal_value_cents !== null && (

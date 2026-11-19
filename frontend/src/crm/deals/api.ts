@@ -16,6 +16,12 @@ export function useStageMap(): Record<string, Stage> {
   return Object.fromEntries(stages.map((s) => [s.key, s]));
 }
 
+/** A stage's name from its key, in the chosen language. */
+export function useStageName(): (key: string) => string {
+  const stages = useStageMap();
+  return (key) => t(stages[key]?.name ?? key);
+}
+
 /** Value × probability ÷ 100 in whole cents, halves rounded up. Integer maths only. */
 export function expectedCents(valueCents: number, probability: number): number {
   return Math.floor((valueCents * probability + 50) / 100);

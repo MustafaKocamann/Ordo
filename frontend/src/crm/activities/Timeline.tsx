@@ -8,7 +8,7 @@ import { ago, dateLabel } from "../../format";
 import { FollowUpChip } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
-import { useStageMap } from "../deals/api";
+import { useStageName } from "../deals/api";
 import { activityText, useFollowUpDone, useTimeline, type Activity } from "./api";
 import { ActivityForm } from "./ActivityForm";
 
@@ -63,9 +63,8 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
   const [editing, setEditing] = useState<Activity | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const logButton = useRef<HTMLButtonElement>(null);
-  const stages = useStageMap();
+  const stageName = useStageName();
   // A stage change is stored in English; it's shown from its two stages in the chosen language.
-  const stageName = (key: string) => t(stages[key]?.name ?? key);
   const describe = (a: Activity) => activityText(a, stageName);
 
   const logAction = (
