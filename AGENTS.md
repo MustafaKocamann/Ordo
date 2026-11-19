@@ -11,7 +11,7 @@
 - `docs/spec.md`: the product as it is today
 - `docs/changes/<branch-name>/`: the current change's intent and plan
 - `docs/TECH_STACK.md`: the stack
-- `docs/CODE_STANDARDS.md`: how to write code here. Read it before changing code.
+- [docs/CODE_STANDARDS.md](docs/CODE_STANDARDS.md): how to write code here. Read it before changing code.
 - `.claude/skills/brand/SKILL.md`: the look (fonts, colours, tone), for UI work. Load it as the `brand` skill.
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: how changes are reviewed, what to check, and the findings still open

@@ -64,6 +64,7 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Code organisation
 
+- [ ] The diff follows [CODE_STANDARDS.md](CODE_STANDARDS.md): only the work asked for, no abstraction without a second real use, no commented-out code, few comments, clear names, and tests that check behaviour, not internals.
 - [ ] Code is grouped by business area: `crm/deals.py` and `crm/deals/`, not by technical layer. *(spec: Repo layout)*
 - [ ] No service, repository or helper layers. A function moves to a shared place (`ui/`, `format.ts`, `api.ts`, or the backend top level) only when a second area needs it.
 - [ ] A new file has a reason: a second user, or the file it came from passed roughly 400 lines.
