@@ -1,16 +1,38 @@
 # Ordo
 
 
+## Read first
+
+1. `docs/spec.md`: Ordo as it is today, from the problem it solves down to how it's built and tested. It is the main source for the product. Read it before anything else.
+2. The current change's folder, if there is one (see [Changes](#changes)).
+
 ## Where to find things
 
-- `docs/intent.md`: what we're building
-- `docs/spec.md`: the requirements and design for the MVP
+- `docs/spec.md`: the product as it is today
+- `docs/changes/<branch-name>/`: the current change's intent and plan
 - `docs/TECH_STACK.md`: the stack
+- `docs/CODE_STANDARDS.md`: how to write code here. Read it before changing code.
 - `.claude/skills/brand/SKILL.md`: the look (fonts, colours, tone), for UI work. Load it as the `brand` skill.
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: how changes are reviewed, what to check, and the findings still open
 
 Update `docs/STATUS.md` when you finish a piece of work
+
+## Changes
+
+Every change has its own branch and its own folder, `docs/changes/<branch-name>/`, named after the branch (a `/` in the name becomes `-`). The folder holds:
+
+- `intent.md`: what the change is for and why: the problem, the outcome, and what's left out. It's written and agreed first.
+- `plan.md`: how the change gets built, step by step, with a Review Focus list for the reviewer.
+
+Rules:
+
+- **Read only the current change's folder**, the one for the branch you're on (`git branch --show-current`). Other folders are history: what they decided is already in `docs/spec.md`. Don't read them unless you're asked to.
+- **No folder for your branch means no change is in progress.** Work from `docs/spec.md` alone. A new change starts with a new branch and a folder with its `intent.md`.
+- **When a change is done, `docs/spec.md` describes the product with the change in it.** Update it in the same branch, so it's never behind the code. Record the work in `docs/STATUS.md`.
+- Where the change's intent and the spec disagree while the work is going on, the intent says what the change should do. Once it's done, the spec is the only source.
+
+`docs/changes/mvp/` holds the first build: its intent, its plan, and the plan for the Turkish interface.
 
 ## Testing
 

@@ -2,7 +2,7 @@
 
 This is how a change to Ordo is reviewed before it reaches `main`, what a reviewer checks, and what earlier reviews found and left open.
 
-It works for a human reviewer and for an agent. The rules it checks against come from [intent.md](intent.md), [spec.md](spec.md), [TECH_STACK.md](TECH_STACK.md) and the brand skill (`.claude/skills/brand/SKILL.md`). Where this file and those disagree, they win and this file gets fixed.
+It works for a human reviewer and for an agent. The rules it checks against come from [spec.md](spec.md), the change's own `intent.md` and `plan.md` in `docs/changes/<branch-name>/`, [TECH_STACK.md](TECH_STACK.md) and the brand skill (`.claude/skills/brand/SKILL.md`). Where this file and those disagree, they win and this file gets fixed.
 
 ## Contents
 
@@ -20,13 +20,14 @@ The author makes sure that:
 1. **`npm test` passes** on the branch, all three suites (see `AGENTS.md`). A review never starts on a red run.
 2. **Each bug fix comes with a test that failed first.** The commit or the review notes say which test.
 3. **`docs/STATUS.md` is updated** with what was done, the date, and the test counts if they changed.
-4. **Larger work has a plan** in `docs/`, like [plan.md](plan.md) or [plan-turkish.md](plan-turkish.md), with its own Review Focus list.
-5. **The diff holds only this change.** No stray files, no `data/ordo.db`, no `test-results/` or `.playwright-mcp/` output.
+4. **The change has its folder**, `docs/changes/<branch-name>/`, with its `intent.md` and a `plan.md` that ends in a Review Focus list.
+5. **`docs/spec.md` describes the product with the change in it**, updated in the same branch.
+6. **The diff holds only this change.** No stray files, no `data/ordo.db`, no `test-results/` or `.playwright-mcp/` output.
 
 ## How a review runs
 
 1. **Fix the range.** Review a commit range, such as `git diff 964d970..11903db`, not "the branch". Write the range in the log entry.
-2. **Read the intent first.** Read the plan's Review Focus list and the spec sections the change touches, then the diff.
+2. **Read the change's folder first.** Its intent, its plan's Review Focus list, and the spec sections the change touches, then the diff. Only the current change's folder: older ones are history.
 3. **Go through [What to check](#what-to-check)** for the areas the diff touches.
 4. **Check claims, don't trust them.** If the change says a case is handled, find the test that proves it. When in doubt, run `npm test`, or a single suite or e2e file.
 5. **Write each finding:**
@@ -41,7 +42,7 @@ The author makes sure that:
 | Severity | Meaning | What happens |
 | --- | --- | --- |
 | **Critical** | Data loss or corruption, a test touching `data/ordo.db`, a crash on a main flow, or a security hole. | Blocks the merge. Fixed first. |
-| **Important** | Breaks a rule in the intent or spec, or a user can see it go wrong: wrong figures, untranslated text, a broken keyboard path, a console error. Also a gap in a test guard that lets such bugs through. | Fixed before merge, each with a test that failed first. |
+| **Important** | Breaks a rule in the spec or in the change's intent, or a user can see it go wrong: wrong figures, untranslated text, a broken keyboard path, a console error. Also a gap in a test guard that lets such bugs through. | Fixed before merge, each with a test that failed first. |
 | **Minor** | Real, but small: an edge case nobody hits in normal use, a missing test for code that works, a tidy-up. | May be deferred. A deferred item goes into the log as open, with its place. |
 
 A finding that contradicts a recorded decision (in the spec, a plan or STATUS) is at least Important, however small the code.
@@ -58,7 +59,7 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Scope
 
-- [ ] The change is in the intent, or in a spec concern or a plan the user agreed to. Nothing from "Not in the MVP" or "Open questions" slips in. *(spec: Scope)*
+- [ ] The change does what its intent says, and nothing more. Nothing from "Not in Ordo yet" slips in unless the intent brings it in. *(spec: Not in Ordo yet)*
 - [ ] Behaviour the user sees matches the spec's wording, including messages, empty states and error states. *(spec: Data rules, Empty states, Error states)*
 
 ### Code organisation
@@ -78,7 +79,7 @@ Check the areas the diff touches. Each point says where its rule comes from.
 - [ ] The stage list is defined only in `crm/deals.py`. A backend test fails on another list of stage keys.
 - [ ] Errors use the one error shape. A 500 never carries a stack trace. *(spec: API)*
 - [ ] **A new message the user can see** (a validation message or an `ApiError`) is listed in `shared/cases.json` and translated in `tr.json`. The backend message test fails otherwise. Check that it really did catch this one.
-- [ ] Linking rules are checked only when the links change, not on every save. *(spec: concern 5)*
+- [ ] Linking rules are checked only when the links change, not on every save. *(spec: Decisions)*
 
 ### Frontend
 
@@ -91,7 +92,7 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Languages
 
-- [ ] **Every text the user can see goes through `t()`.** That includes text in `??`, `||`, ternaries, fragments, toasts and fallbacks, not only plain JSX children. The catalog check in `i18n.test.ts` catches most cases but has missed these before. *(plan-turkish)*
+- [ ] **Every text the user can see goes through `t()`.** That includes text in `??`, `||`, ternaries, fragments, toasts and fallbacks, not only plain JSX children. The catalog check in `i18n.test.ts` catches most cases but has missed these before. *(spec: Languages)*
 - [ ] A sentence is one key with `{{placeholders}}`. It is never built from translated pieces, and no Turkish suffix follows a placeholder.
 - [ ] Text with a number starts with `{{count}}` and has `_one` and `_other` forms in both `en.json` and `tr.json`.
 - [ ] English stays exactly as the spec writes it. It is the key, so changing English text changes the key and drops its translation.
@@ -108,7 +109,7 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Offline
 
-- [ ] Nothing loads from a CDN or the network at run time: no fonts, scripts or catalogs. *(intent, TECH_STACK)*
+- [ ] Nothing loads from a CDN or the network at run time: no fonts, scripts or catalogs. *(spec: Constraints, TECH_STACK)*
 
 ### Tests
 
@@ -120,7 +121,8 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Documentation
 
-- [ ] `docs/STATUS.md` says what changed. The spec or TECH_STACK is updated when a decision changed. `README.md` is left as it is.
+- [ ] `docs/spec.md` describes the product with the change in it: new behaviour in its sections, new decisions under Decisions, nothing left that the code no longer does. *(AGENTS.md: Changes)*
+- [ ] `docs/STATUS.md` says what changed. TECH_STACK is updated when the stack changed. `README.md` is left as it is.
 
 ## Known traps
 
@@ -160,7 +162,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 19 Nov 2026: Turkish interface
 
-- **Range:** `964d970..11903db`, 10 commits on `mvp`. Planned in [plan-turkish.md](plan-turkish.md).
+- **Range:** `964d970..11903db`, 10 commits on `mvp`. Planned in [changes/mvp/plan-turkish.md](changes/mvp/plan-turkish.md).
 - **Reviewer:** an independent agent review against the plan's Review Focus list.
 - **Verdict:** ready to merge, with fixes. No Critical findings. Review Focus 2, 4 and 5 were met as built. Focus 1 and 3 were met after the fixes.
 - **Fixed before merge**, in `aa80d02`, each with a test that failed first:
@@ -187,7 +189,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 ### 18 Nov 2026: MVP, phases 0 to 8
 
 - **Range:** `cc4694e..c5b3708`, then the follow-up fixes up to `ae37743`.
-- **Review:** each phase was reviewed against [plan.md](plan.md), then the manual walk-through (criterion 9) was done by hand.
+- **Review:** each phase was reviewed against [changes/mvp/plan.md](changes/mvp/plan.md), then the manual walk-through (Quality bar item 9) was done by hand.
 - **Found in the walk-through and fixed:** ticking a follow-up in a timeline showed "Something went wrong on this page", because Chrome's translator had changed the page. Fixed in `54c07e4`, and the recheck passed (`ae37743`). The same commit fixed two problems found on the way: two quick clicks on a sort heading could leave the sort ascending, and the search-and-pick field left a timer running after it closed. Details are in `docs/STATUS.md`.
 - **Open:** none recorded.
 

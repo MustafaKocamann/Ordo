@@ -1,8 +1,8 @@
 # Plan: building the Ordo MVP
 
-This plan turns [spec.md](spec.md) into work. It covers which files change, in what order the work happens, what could go wrong, and how each part is proved done. [intent.md](intent.md) says what success looks like; the spec says how it's built. This plan adds no new requirements. Where it seems to, the spec wins and this plan gets fixed.
+This plan turns [spec.md](../../spec.md) into work. It covers which files change, in what order the work happens, what could go wrong, and how each part is proved done. [intent.md](intent.md) says what success looks like; the spec says how it's built. This plan adds no new requirements. Where it seems to, the spec wins and this plan gets fixed.
 
-The code is grouped by business area, as the spec's [repo layout](spec.md#repo-layout) describes. Each area keeps its models, rules, queries and routes together. There are no service, repository or helper layers, and a file is split only when it gets hard to read. The MVP has one area, `crm/`. Later ERP areas sit next to it.
+The code is grouped by business area, as the spec's [repo layout](../../spec.md#repo-layout) describes. Each area keeps its models, rules, queries and routes together. There are no service, repository or helper layers, and a file is split only when it gets hard to read. The MVP has one area, `crm/`. Later ERP areas sit next to it.
 
 ## 1. Files that change
 
@@ -147,7 +147,7 @@ Shared screen pieces (`api.ts`, `format.ts`, `states.tsx`) are built in the firs
 3. **Stages and money:** `crm/deals.py` starts here, with the stage list, `GET /api/stages` and `expected_cents()`. The seed needs the stages and their default probabilities. The rest of `deals.py` comes in phase 4.
 4. **Shared cases:** `shared/cases.json` with every data rule and every rounding case.
 
-   Expected revenue per deal is `(value_cents × probability + 50) // 100`, so half a cent rounds up. For example, $123.45 at 10% gives 1,234.5 cents, which becomes $12.35. Totals add up the already-rounded cents, and screens round to whole dollars once, also with halves up. See the spec's [Money and rounding](spec.md#money-and-rounding).
+   Expected revenue per deal is `(value_cents × probability + 50) // 100`, so half a cent rounds up. For example, $123.45 at 10% gives 1,234.5 cents, which becomes $12.35. Totals add up the already-rounded cents, and screens round to whole dollars once, also with halves up. See the spec's [Money and rounding](../../spec.md#money-and-rounding).
 5. **Sample data:** `seed.py` with the full sample data and stage history; `npm run seed`.
 6. **Formatting:** `format.ts`, checked against the rounding cases. The tables in phase 3 already show money and dates.
 7. **Tests:** `test_db.py`, `test_seed.py`, the rounding part of `test_deals.py`, `format.test.ts`, and the restart, reseed and first-start parts of `start.spec.ts`.

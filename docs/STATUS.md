@@ -1,6 +1,6 @@
 18.11.2026
 
-The MVP is built: phases 0 to 8 of `docs/plan.md`, including the manual walk-through (criterion 9), which was finished on 18 Nov 2026.
+The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
@@ -22,7 +22,7 @@ Install once:
 ### Decisions
 
 - **Dashboard layout:** draft A (Ledger), recorded in the spec.
-- **Spec concerns 3–10:** built with their defaults. They're still open if you want to change any of them.
+- **The spec's Decisions:** the build took the defaults the spec proposed. They're listed under Decisions in `docs/spec.md`, and any of them can still be changed.
 - **Package versions:** the frontend stays on the majors TECH_STACK lists (React Router 7, TanStack Table 8, Vite 6, TypeScript 5, Vitest 3). TECH_STACK now says why.
 
 ### What's built
@@ -51,7 +51,7 @@ Install once:
 | Frontend (Vitest) | 174 |
 | End to end (Playwright) | 74 |
 
-Every success criterion in the intent has at least one end-to-end test:
+Every item in the spec's Quality bar has at least one end-to-end test:
 - `start`, `organizations`, `contacts`, `deals`, `pipeline`, `activities`, `dashboard`
 - `forms`, `states`, `keyboard`, `console`
 - `turkish`: the same app in a Turkish browser
@@ -71,7 +71,7 @@ The global setup checks that `data/ordo.db` is byte-for-byte unchanged after eve
 - **Contrast:** every text colour pair was checked and reaches 4.5:1. The pipeline column background was lightened slightly so muted text on it passes. It is now the `column` token (`#E8EEF0`).
 - **OneDrive:** the repo lives in OneDrive. Test databases go to the temp folder. If OneDrive ever locks `data/ordo.db`, move the repo out of OneDrive.
 
-## Manual walk-through (criterion 9), 18 Nov 2026
+## Manual walk-through (Quality bar item 9), 18 Nov 2026
 
 Done by hand in Chrome, using the app as a salesperson would.
 
@@ -88,11 +88,11 @@ Done by hand in Chrome, using the app as a salesperson would.
   - The search-and-pick field left a timer running after it closed. It sometimes failed a unit test after the test had finished. The timer is now cleared.
 - **Tests: all passing** (`npm test`, 18 Nov 2026): 128 backend, 109 frontend, 63 end to end.
 
-**Checked again by hand, 18 Nov 2026:** follow-ups were ticked and unticked from the dashboard, a deal and a contact, with no problems. Criterion 9 is met.
+**Checked again by hand, 18 Nov 2026:** follow-ups were ticked and unticked from the dashboard, a deal and a contact, with no problems. Quality bar item 9 is met.
 
 ## Turkish interface, 19 Nov 2026
 
-Built from [plan-turkish.md](plan-turkish.md), all seven tasks, with its four decisions as written.
+Built from [changes/mvp/plan-turkish.md](changes/mvp/plan-turkish.md), all seven tasks, with its four decisions as written.
 
 **How it works:**
 - A Turkish browser opens Ordo in Turkish; any other opens it in English.
@@ -148,9 +148,18 @@ A second review of these fixes found one more: the check for invisible character
 
 Looked for but not there: clearing the follow-up date after ticking Done doesn't block Save. A test in `ActivityForm.test.tsx` now keeps it that way.
 
+## Documents reorganised for future changes, 19 Nov 2026
+
+- `docs/spec.md` now describes Ordo as it is today, on its own: the problem it solves (from the MVP's intent), who uses it, its constraints, what's not in it yet, the quality bar (the MVP's success criteria), the decisions behind it, and everything built since, including the Turkish interface with its glossary and the salesperson ideas. Nothing in it points to the intent as the authority any more, and the MVP's build order is left to its plan.
+- The MVP's own documents moved to `docs/changes/mvp/`: `intent.md`, `plan.md`, and `plan-turkish.md`.
+- `AGENTS.md` says to read `docs/spec.md` first. Each change gets a branch and a folder, `docs/changes/<branch-name>/`, with its own `intent.md` and `plan.md`, and only the current change's folder is read. When a change is done, the spec is updated in the same branch.
+- `docs/REVIEW.md` checks against the spec and the current change's folder, and asks that the spec describe the product with the change in it.
+- `docs/CODE_STANDARDS.md` sets how code is written here, in Turkish and kept short: do only the work asked for, no abstraction before a second real use, delete unused code instead of commenting it out, few comments, clear names, and tests that check behaviour rather than internals. `AGENTS.md` points to it.
+- Only documents changed, so the tests weren't rerun.
+
 ## Ideas from a salesperson's point of view, 19 Nov 2026
 
-Ten ideas, from using Ordo the way a salesperson spends the day: what needs doing next, which deals are going cold, and how to get in touch quickly. Each one stays inside the intent's limits: no integrations, no new kinds of data, no import or export.
+Ten ideas, from using Ordo the way a salesperson spends the day: what needs doing next, which deals are going cold, and how to get in touch quickly. Each one stays inside the spec's limits ("Not in Ordo yet"): no integrations, no new kinds of data, no import or export.
 
 | # | Idea | Why it helps a salesperson | Decision |
 | --- | --- | --- | --- |
@@ -167,7 +176,7 @@ Ten ideas, from using Ordo the way a salesperson spends the day: what needs doin
 
 ### What was built, and the test results
 
-Ideas 1 to 5 are built. The spec describes them under "Additions after the MVP" in its Frontend section.
+Ideas 1 to 5 are built. The spec describes them where they belong: Next steps and quiet deals under Business rules, and the rest under Tables, Record pages and Pipeline.
 
 - **Next step and quiet deals (1, 2):** the API gives each deal its next open follow-up and the day of its last activity. A card shows the next step as one short line coloured by the follow-up's state, plus "21 days quiet" when it applies. The deal page shows the same under "Next step".
 - **Reaching the main contact (3):** email and phone links under the main contact on the deal page. The contact page's phone is a call link.
@@ -193,4 +202,4 @@ Ideas 1 to 5 are built. The spec describes them under "Additions after the MVP" 
 
    The Turkish wording can be changed in `tr.json` without touching code.
 
-2. **Spec concerns 3–10:** confirm or change them.
+2. **The spec's Decisions:** confirm or change them.

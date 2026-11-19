@@ -6,9 +6,9 @@
 
 **Architecture:** Each piece of English text the interface shows becomes the key to its Turkish translation. The text goes through `t()` from i18next, and `frontend/src/locales/tr.json` holds the Turkish. Because the English text is the key, English stays exactly as it is today and the backend doesn't change. The server's English messages go through `t()` in the frontend too. Dates, money and percentages are formatted for the chosen language with `Intl`. Ordo picks the language once, when the page loads. Changing it saves the choice and reloads the page, so no screen can keep showing the old language.
 
-**Tech Stack:** i18next 27 (new). This plan doesn't need react-i18next: the language never changes while a page is open, so components import `t` directly. Everything else stays as in [TECH_STACK.md](TECH_STACK.md).
+**Tech Stack:** i18next 27 (new). This plan doesn't need react-i18next: the language never changes while a page is open, so components import `t` directly. Everything else stays as in [TECH_STACK.md](../../TECH_STACK.md).
 
-**Spec:** [spec.md](spec.md). Its Wording section is extended by Task 1 below. [STATUS.md](STATUS.md) records why the work exists: Chrome's own translation crashed the page, and Ordo now blocks it.
+**Spec:** [spec.md](../../spec.md). Its Wording section is extended by Task 1 below. [STATUS.md](../../STATUS.md) records why the work exists: Chrome's own translation crashed the page, and Ordo now blocks it.
 
 ## Decisions (please confirm or change before building)
 

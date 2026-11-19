@@ -1,30 +1,110 @@
-# Spec: the Ordo MVP
+# Ordo
 
-This spec turns [intent.md](intent.md) into requirements and a design that can be built and tested. The intent says what and why; this says how. Where they disagree, the intent wins and this spec gets fixed.
+This is the description of Ordo as it is today: the problem it solves, what it does, how it's built, and how we know it works. It is the main source for the product. Every change updates it in the same branch, so it always describes the product as it stands. How a change came about (its intent and its plan) lives in that change's folder under `docs/changes/`.
 
-## Concerns
+## Contents
 
-These need a decision or at least a nod before or during the build. Each one has the default this spec uses, so work can start without waiting.
+- [Problem](#problem)
+- [What Ordo is](#what-ordo-is)
+- [Who uses it](#who-uses-it)
+- [Constraints](#constraints)
+- [Not in Ordo yet](#not-in-ordo-yet)
+- [Quality bar](#quality-bar)
+- [Decisions](#decisions)
+- [Architecture](#architecture)
+- [Data model](#data-model)
+- [Business rules](#business-rules)
+- [API](#api)
+- [Frontend](#frontend)
+- [Visual design](#visual-design)
+- [Sample data](#sample-data)
+- [Testing](#testing)
 
-1. ~~**The brand guide has moved.**~~ *Resolved:* the brand lives in `.claude/skills/brand/SKILL.md`, and `AGENTS.md` now points there.
-2. ~~**The Python versions disagree.**~~ *Resolved:* Python 3.13 everywhere. `docs/TECH_STACK.md` now says 3.13 and lists minimum package versions that support it. `pyproject.toml` (`requires-python = ">=3.13"`) and `.python-version` already match.
-3. **"One command" assumes some setup.** A non-technical user can only start Ordo with one command if Node 24+ and uv are already installed. The first run also needs internet to install packages. After that it runs offline. Fonts can't come from Google Fonts at run time, because the intent forbids needing internet. *Default:* fonts are bundled with `@fontsource` packages. `npm run dev` installs missing packages itself on first run (see [Running it](#running-it)). `docs/STATUS.md` lists Node and uv as the two things to install once.
-4. **The brand palette doesn't fit the pipeline as it stands.**
-   - The brand gives five colours, but there are six stages.
-   - Raspberry means "highlight or alert", but it would also have to mean Lost.
-   - White text on Cerulean (≈4.0:1) and on Raspberry (≈3.6:1) fails WCAG AA for normal-size text.
+## Problem
 
-   *Default:* New gets Sea Mist, the brand's own neutral. The other stages get Cerulean, Marigold, Coral, Sea Green (Won) and Raspberry (Lost). The "Late" marker also uses Raspberry, which never collides with Lost because only open deals can be late. Small text on those fills uses the darker tones in [Colour tokens](#colour-tokens).
-5. **The same-organization rules can block an unrelated edit.** Two rules require the contact to belong to the same organization as the deal: a deal's main contact, and an activity linked to both. But a contact can later move to another organization, and an organization can be deleted. If the rules were checked on every save, fixing a deal's value could fail because of a contact who moved months ago. *Default:* the rule is checked only when the organization or contact on that record changes. A deal with no organization (because it was deleted) must get one the next time it's edited.
-6. **Won and Lost need a real close date.** The intent calls the date "expected or actual". A deal dragged to Won keeps its expected date, which may be next month or months ago. That puts the revenue in the wrong month on the dashboard. *Default:* moving a deal into Won or Lost sets its close date to today. The user can still edit the date afterwards. Moving a deal back out of Won or Lost keeps the date, which can make the deal late straight away.
-7. **The funnel needs stage history.** "How much value reaches each stage" only makes sense if Ordo remembers which stages each deal went through, including deals that were later lost. *Default:* stage changes are stored (they're needed for the timeline anyway), and the funnel is defined in [Dashboard](#dashboard). The sample data must include believable history.
-8. **The Won and Lost columns grow forever.** One column per stage means every deal ever closed is on the board. At the MVP's volume (up to about 1,000 deals) this is fine. *Default:* all six columns show all their deals, and each column scrolls on its own. A time filter for closed columns is for later.
-9. **This spec adds one data rule.** "When it happened" can't be in the future: things still to be done are follow-ups. Without this rule, a future-dated note would sit at the top of recent activity. *Default:* the rule is added (see [Data rules](#data-rules)).
-10. **The refresh warning can't use Ordo's wording.** The intent wants refreshing with unsaved changes to ask first. Browsers only allow their own generic "Leave site?" dialog for that. *Default:* the browser dialog is used for refresh and close. Ordo's own dialog is used everywhere else.
+A small wholesale and manufacturing business keeps track of its trade customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
 
-## Scope
+## What Ordo is
 
-In: everything in the intent. Out: everything the intent lists under "Not in the MVP" and "Open questions". Nothing else is added except what the concerns above name.
+Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+
+### Five sections
+
+- **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month over a period the user picks, the open pipeline and its expected revenue, a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. See [Dashboard](#dashboard).
+- **Pipeline:** the deals as cards on a board, one column per stage. Dragging a card to another column changes the deal's stage; dragging it within a column changes its place, and it stays where it was dropped. A new deal can be added straight into a column. The board and each column show their totals, which change as soon as a card moves. See [Pipeline](#pipeline).
+- **Deals:** the potential sales, with each one's stage, value and close date. A deal still open after its close date stands out.
+- **Contacts:** the people we deal with, including leads and customers, with a filter by status.
+- **Organizations:** the companies we do business with, with their contacts and deals.
+
+Every table has a search box, columns sorted by clicking their headings, a way to add a new record, and edit and delete on each row. Each record opens on its own page with the records linked to it. Contacts and deals have a timeline of everything that happened with them, where activities are logged.
+
+### Four kinds of record
+
+- **Organization:** a company we do business with. Name, website, industry and notes. It has many contacts and many deals.
+- **Contact:** a person we deal with. Name, email, phone, job title, the organization they belong to, and a status: lead, qualified or customer. A lead is a contact with the lead status, so there's no separate list of leads.
+- **Deal:** a potential sale. Name, its organization and main contact, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. A new deal must have an organization; the main contact is optional. Either can become empty later if the linked record is deleted.
+- **Activity:** something that happened, or needs to happen, with a contact or a deal. A note, call or email, linked to a contact, a deal or both, with a description, when it happened, and optionally a follow-up date and whether it's done. Ordo also writes an activity by itself each time a deal changes stage.
+
+The exact fields are in [Data model](#data-model), and the rules in [Business rules](#business-rules).
+
+## Who uses it
+
+- One salesperson at a small wholesale and manufacturing business, using Ordo on their own computer every day. The rest of the sales team joins later.
+- Volume is hundreds of records per table over a year (about 100 to 1,000). Tables load all their data at once and stay fast, with no server-side paging.
+- No other systems are involved.
+
+## Constraints
+
+- The technology in [TECH_STACK.md](TECH_STACK.md).
+- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
+- Every change is kept: it's still there after a browser refresh, and every time the app starts.
+- One documented command resets the data to the sample data, to start again from scratch.
+- Quality comes before speed.
+- Light mode, for a laptop or desktop screen.
+
+## Not in Ordo yet
+
+These are left out on purpose. A change that adds one starts with its own intent.
+
+- Sign-in, user accounts, several people sharing the same data, or a record of who did what.
+- Making Ordo available beyond the computer it runs on.
+- A dark mode or a layout for phones.
+- AI features.
+- Email, calendar or phone integrations. Plain `mailto:` and `tel:` links are fine; they hand off to the computer's own apps.
+- Currencies other than US dollars.
+- Reports beyond the dashboard.
+- Tags or custom fields.
+- Changing the pipeline stages.
+- Importing or exporting data.
+
+## Quality bar
+
+Ordo meets each of these, and every change keeps them true. The test that matters most is the first look: someone seeing Ordo for the first time, on the dashboard and the pipeline, should be impressed. Where a trade-off is needed, polish on those two screens comes first, without breaking anything below.
+
+1. Someone non-technical can start Ordo with the one documented command, open it in a browser and land on the dashboard, with sample data on every screen.
+2. Organizations, contacts and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first, says what will happen to linked records, and keeps them unlinked as in [Deleting](#deleting). The reset command brings back the sample data.
+3. Contacts can be filtered by status, and each record's page shows the records it's linked to.
+4. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
+5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. An activity linked to both a contact and a deal appears in both timelines. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
+6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up. Changing the period of the monthly charts updates them.
+7. Every data rule is enforced by both the forms and the backend: an invalid form can't be saved and says what's wrong next to each field, and invalid data sent straight to the API is refused. Leaving a form with unsaved changes asks first. Every empty state and error state appears when it should, and none of them is a blank or broken screen.
+8. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
+9. Someone uses it end to end in a real browser, the way a salesperson would: every section and every action, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough. A change that alters what the user sees gets the same check on what it changed, recorded in `docs/STATUS.md` with the date and anything found.
+
+## Decisions
+
+Choices that shape the behaviour described below, with the reason for each.
+
+- **Node and uv are installed once.** One command can only start Ordo if Node 24+ and uv are already there, and the very first run needs internet to install packages. After that it runs offline. Fonts are bundled with `@fontsource` packages, because they can't come from Google Fonts at run time. `npm run dev` installs missing packages by itself on the first run (see [Running it](#running-it)).
+- **Stage colours.** The brand gives five colours, but there are six stages. Raspberry means "highlight or alert", and white text on Cerulean (≈4.0:1) or Raspberry (≈3.6:1) fails WCAG AA for normal text. So New gets Sea Mist, the brand's own neutral, and the others get Cerulean (Qualified), Marigold (Proposal), Coral (Negotiation), Sea Green (Won) and Raspberry (Lost). The Late marker also uses Raspberry, which never collides with Lost because only open deals can be late. Small text on these fills uses the darker tones in [Colour tokens](#colour-tokens).
+- **Same-organization rules are checked only when a link changes.** A deal's main contact, and the contact on an activity linked to both, must be at the deal's organization. A contact can later move, and an organization can be deleted, so checking on every save could make fixing a deal's value fail because of a contact who moved months ago. The rule is checked only when the organization or contact on that record changes. A deal left with no organization must get one the next time it's edited.
+- **Won and Lost get today's close date.** A deal dragged to Won would otherwise keep its expected date, which puts the revenue in the wrong month. Moving a deal into Won or Lost sets its close date to today; the user can still edit it. Moving it back out keeps the date, which can make the deal late straight away.
+- **Stage history is stored.** "How much value reaches each stage" needs to know which stages each deal went through, including deals later lost. Stage changes are stored as activities, which the timeline needs anyway. The sample data includes believable history.
+- **The Won and Lost columns show every closed deal.** At this volume (up to about 1,000 deals) that's fine; each column scrolls on its own. A time filter for closed columns is for later.
+- **"When it happened" can't be in the future.** Things still to do are follow-ups. Otherwise a future-dated note would sit at the top of recent activity.
+- **Refresh and closing the tab use the browser's own dialog.** Browsers only allow their generic "Leave site?" dialog for those. Ordo's own dialog is used everywhere else.
+- **Languages.** A Turkish browser opens Ordo in Turkish; any other opens it in English. The sample data stays in English, since it's data, not interface. Money stays in US dollars, written the Turkish way in Turkish. English text is the key to its translation, so it changes only on purpose, and every English test checks it.
+- **A deal's value goes up to $100 billion.** Above that, the database, the browser and value × probability can no longer all stay exact.
 
 ## Architecture
 
@@ -33,9 +113,9 @@ In: everything in the intent. Out: everything the intent lists under "Not in the
 ```
 package.json          npm workspaces root ("frontend"), all commands
 scripts/dev.mjs       one-command start: installs packages on a fresh clone, then starts both
-pyproject.toml        Python project "ordo" (rename from "sales-tracker")
+pyproject.toml        Python project "ordo"
 uv.lock
-shared/cases.json     validation and rounding cases that both test suites check
+shared/cases.json     validation, rounding and formatting cases that both test suites check
 backend/
   ordo/
     main.py           app factory: routers, error handler, first-start check
@@ -52,30 +132,34 @@ frontend/
   src/
     main.tsx          entry, providers, routes
     api.ts            fetch wrapper and ApiError
-    format.ts         money and date formatting
+    format.ts         money, date and text formatting, search folding and sorting
+    i18n.ts           the interface language and t()
+    locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
-    ui/               pieces two or more areas use: layout, table, form dialog, fields, badges, states
+    ui/               pieces two or more areas use: layout, table, form dialog, fields, badges, states, tokens
     crm/              organizations/, contacts/, deals/, activities/, pipeline/, dashboard/
                       each holds its pages, its form and an api.ts (types, queries, Zod schema)
 e2e/                  Playwright tests
+design/               the dashboard design drafts
+docs/                 this spec, TECH_STACK, STATUS, REVIEW, and changes/<branch>/
 data/                 ordo.db and its backups (git-ignored)
 ```
+
+`README.md` is the course's guide and stays as it is.
 
 **How the code is organised**, so it stays simple now and has room to grow:
 
 - **Grouped by business area, not by technical layer.** Everything about deals lives in `crm/deals.py` on the backend and `crm/deals/` on the frontend: its models, rules, queries, routes, screens and form.
 - **No service, repository or helper layers.** A route runs its queries directly. A function moves to a shared place only when a second area needs it.
 - **Files are split when they become hard to read** (roughly 400 lines), not in advance.
-- **Code that belongs to no area stays at the top level:** `settings`, `db` and `errors` on the backend; `api`, `format` and `ui` on the frontend.
+- **Code that belongs to no area stays at the top level:** `settings`, `db` and `errors` on the backend; `api`, `format`, `i18n` and `ui` on the frontend.
 - **Growth:**
   - A new business area, such as inventory or invoicing for the ERP, is a new folder next to `crm/` on both sides. It brings its own tables, routes and screens, plus a sidebar entry. Nothing in `crm/` has to move.
   - Moving to Supabase later changes `db.py` and `settings.py`. The queries are SQLAlchemy Core, so they carry over to Postgres. SQLite-only details (PRAGMAs, `BEGIN IMMEDIATE`) are kept in `db.py`.
 
-The placeholder `main.py` at the root goes. `README.md` is the course's guide and stays as it is.
-
 ### Libraries
 
-Popular, well-supported libraries are used for anything a mature one does well. `docs/TECH_STACK.md` has the exact package names and minimum versions. If it and this table ever disagree, TECH_STACK wins.
+Popular, well-supported libraries are used for anything a mature one does well. [TECH_STACK.md](TECH_STACK.md) has the exact package names and minimum versions. If it and this table ever disagree, TECH_STACK wins.
 
 | Need | Library |
 | --- | --- |
@@ -91,8 +175,9 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 | Icons | lucide-react |
 | Toasts | sonner |
 | Dates | date-fns |
+| Interface languages | i18next |
 | Fonts, bundled | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` |
-| Backend | Python 3.13 with FastAPI, uvicorn, Pydantic, SQLAlchemy Core, `email-validator`, at or above the minimum versions in TECH_STACK |
+| Backend | Python 3.13 with FastAPI, uvicorn, Pydantic, SQLAlchemy Core, `email-validator` |
 | Running both in dev | concurrently |
 | Tests | Vitest + Testing Library, pytest + FastAPI TestClient, `@playwright/test` |
 
@@ -100,26 +185,26 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Starts the backend on port 8000 and the frontend on port 5173, and opens the browser at the dashboard. |
-| `npm run seed` | Resets the database to the sample data. Works whether the app is running or not; a refresh shows the reset data. |
-| `npm test` | Runs backend, frontend and end-to-end tests. Fails if any test fails. |
+| `npm run dev` | Installs packages on a fresh clone. Starts the backend on port 8000 and the frontend on port 5173, and opens the browser at the dashboard. |
+| `npm run seed` | Backs up the database, then resets it to the sample data. Works whether the app is running or not; a refresh shows the reset data. |
+| `npm test` | Runs the backend, frontend and end-to-end tests, in that order. Fails if any test fails. |
 
-- `scripts/dev.mjs` uses only Node's built-ins. It installs packages with `npm install` if `node_modules` is missing. It then starts `uv run uvicorn ordo.main:app --port 8000` and `vite --open` with `concurrently`. `uv run` installs the Python packages itself.
+- `scripts/dev.mjs` uses only Node's built-ins. It runs `npm install` if `node_modules` is missing. It then starts `uv run uvicorn ordo.main:app --port 8000` and `vite --open` with `concurrently`. `uv run` installs the Python packages itself.
 - In dev, Vite proxies `/api` to the backend, so the browser only talks to one address.
-- If a port is taken, startup stops with a message naming the port. Uvicorn does this itself, and Vite does too with `strictPort`, so `dev.mjs` doesn't check ports.
+- If a port is taken, startup stops with a message naming the port. Uvicorn does this itself, and Vite does too with `strictPort`.
 
 ### Data storage
 
 - SQLite file at `data/ordo.db`. The path can be changed with `ORDO_DB_PATH`; the tests use this.
-- Every connection sets `PRAGMA foreign_keys = ON`. The PRAGMA `journal_mode = WAL` is also set, so reseeding and reading at the same time don't block each other.
+- Every connection sets `PRAGMA foreign_keys = ON`. `journal_mode = WAL` is also set, so reseeding and reading at the same time don't block each other.
 - **First start.** A first start counts as done only when an `ordo_meta` row saying so has been written.
   - The schema, the sample data and that row are written in one transaction, so an interrupted first start leaves nothing behind.
-  - On every start, the backend checks for that row. If it's missing, the first start never finished. The backend then removes any half-made Ordo tables and runs the first start again.
-  - If the row is there, the data is left alone, even when every table is empty because the user deleted everything. In that case the empty states show.
+  - On every start, the backend checks for that row. If it's missing, the first start never finished: the backend removes any half-made Ordo tables and runs the first start again.
+  - If the row is there, the data is left alone, even when every table is empty because the user deleted everything. The empty states then show.
 - **Reset.** `npm run seed` first copies the current database to `data/backups/ordo-YYYYMMDD-HHMMSS.db`, keeping the last five copies. It then replaces all data in one transaction, so an interrupted reset leaves the previous data as it was.
 - **Test guard.** Test runs set `ORDO_ENV=test`. With that set, the backend refuses to start or reset unless `ORDO_DB_PATH` points into the system temp folder at a file named `ordo-test-*.db`. Tests can never open `data/ordo.db`.
-- There are no migrations in the MVP (`metadata.create_all`). A migration tool comes with the move to Supabase.
-- "Today" is the local date of the machine. `ORDO_TODAY=YYYY-MM-DD` overrides it for tests. Every rule that mentions today goes through one function.
+- There are no migrations yet (`metadata.create_all`). A migration tool comes with the move to Supabase.
+- "Today" is the local date of the machine. `ORDO_TODAY=YYYY-MM-DD` overrides it for tests. Every rule that mentions today goes through one function, and the frontend uses the server's today.
 
 ## Data model
 
@@ -152,10 +237,10 @@ All tables have `id INTEGER PRIMARY KEY` and also `created_at` and `updated_at` 
 | Column | Type | Rules |
 | --- | --- | --- |
 | name | TEXT NOT NULL | |
-| organization_id | INTEGER NULL → organizations, ON DELETE SET NULL | required whenever it's set or changed through the API (concern 5) |
+| organization_id | INTEGER NULL → organizations, ON DELETE SET NULL | required whenever it's set or changed through the API (see [Decisions](#decisions)) |
 | contact_id | INTEGER NULL → contacts, ON DELETE SET NULL | main contact, optional |
 | stage | TEXT NOT NULL | `new`, `qualified`, `proposal`, `negotiation`, `won`, `lost` |
-| value_cents | INTEGER NOT NULL | ≥ 0 |
+| value_cents | INTEGER NOT NULL | 0 to $100 billion in cents |
 | probability | INTEGER NOT NULL | 0 to 100 |
 | close_date | TEXT NOT NULL | `YYYY-MM-DD` |
 | position | INTEGER NOT NULL | place within its stage column, 0 = top |
@@ -167,13 +252,13 @@ Stage changes are stored here too, as read-only entries, so timelines and recent
 | Column | Type | Rules |
 | --- | --- | --- |
 | kind | TEXT NOT NULL | `note`, `call`, `email`, or `stage_change` (system only) |
-| description | TEXT NOT NULL | for `stage_change`, generated: "Moved from Proposal to Negotiation" |
+| description | TEXT NOT NULL | for `stage_change`, generated in English: "Moved from Proposal to Negotiation" |
 | happened_at | TEXT NOT NULL | local ISO datetime, not in the future |
 | contact_id | INTEGER NULL → contacts, ON DELETE SET NULL | |
 | deal_id | INTEGER NULL → deals, ON DELETE SET NULL | |
 | contact_deleted | INTEGER NOT NULL DEFAULT 0 | set when its contact is deleted; drives the "Deleted contact" label |
 | deal_deleted | INTEGER NOT NULL DEFAULT 0 | set when its deal is deleted; drives the "Deleted deal" label |
-| from_stage, to_stage | TEXT NULL | `stage_change` only; used by the funnel |
+| from_stage, to_stage | TEXT NULL | `stage_change` only; used by the funnel and to word the entry in either language |
 | follow_up_date | TEXT NULL | `YYYY-MM-DD` |
 | follow_up_done | INTEGER NOT NULL DEFAULT 0 | |
 
@@ -192,11 +277,11 @@ Indexes: `contacts.organization_id`, `deals.organization_id`, `deals.contact_id`
 | Won | 5 | 100% | no |
 | Lost | 6 | 0% | no |
 
-The stage list lives in `backend/ordo/crm/deals.py`, the single source. `GET /api/stages` serves it to the frontend, so the two can't drift.
+The stage list lives in `backend/ordo/crm/deals.py`, the single source. `GET /api/stages` serves it to the frontend, so the two can't drift. A backend test fails if another file writes out its own list of stage keys.
 
 ### Changing a deal's stage
 
-This applies to every way a deal can change stage: dragging, the deal form and the API.
+This applies to every way a deal can change stage: dragging, the stage selector on the deal page, the deal form and the API.
 
 1. If the stage changed and the probability wasn't changed in the same save, the probability becomes the new stage's default. A probability set by hand is otherwise kept. On the server, "wasn't changed" means the submitted probability equals the stored one. In the form, changing the stage fills in the new default straight away, unless the user has already typed a probability in this form.
 2. If the new stage is Won or Lost and the close date wasn't changed in the same save, the close date becomes today. The form shows this as it happens.
@@ -219,6 +304,15 @@ Money is stored and calculated as whole cents (integers). Floating-point numbers
 
 A deal is late when its stage is open and its close date is before today. Late deals carry a "Late" badge in the deals table, on pipeline cards and on the deal page, together with how late they are ("12 days late").
 
+### Next steps and quiet deals
+
+These help the salesperson see which open deals need attention.
+
+- **Next step:** a deal's earliest follow-up that isn't done. An open deal without one shows "No next step".
+- **Quiet:** an open deal whose last activity was 14 days ago or more. The last activity is the latest `happened_at` among its activities, including stage changes; a deal with no activity counts from the day it was made. It shows "21 days quiet" until something is logged.
+
+Both show on pipeline cards and the deal page, for open deals only.
+
 ### Pipeline order
 
 - `POST /api/deals/{id}/move` with `{stage, index}` puts the deal at that index in that column.
@@ -228,7 +322,8 @@ A deal is late when its stage is open and its close date is before today. Late d
 
 ### Linking and consistency
 
-- A deal's main contact must belong to the deal's organization. This is checked only when the deal is created, or when its organization or main contact changes (concern 5).
+- Links always point at records that exist: a form only offers existing records to link to, and deleting follows the rules in [Deleting](#deleting).
+- A deal's main contact must belong to the deal's organization. This is checked only when the deal is created, or when its organization or main contact changes (see [Decisions](#decisions)).
 - An activity needs a contact, a deal, or both. This is checked when it's created or when its links change. An orphaned activity can still be edited, marked done or deleted without relinking.
 - When an activity has both, the contact must belong to the deal's organization. This is checked under the same conditions.
 - When an activity is logged from a deal, the contact picker offers that organization's contacts, with the deal's main contact preselected. When it's logged from a contact, the deal picker offers deals of the contact's organization, with none preselected. A contact with no organization can't be linked to a deal, and the picker says why.
@@ -237,7 +332,7 @@ A deal is late when its stage is open and its close date is before today. Late d
 
 ### Deleting
 
-Deleting happens in one transaction in the service layer. The foreign keys' `SET NULL` is only a safety net.
+Deleting always asks first and says what will happen to linked records. It never removes linked records: they are kept and unlinked. Each delete runs in one transaction; the foreign keys' `SET NULL` is only a safety net.
 
 | Deleting | What happens to linked records |
 | --- | --- |
@@ -251,7 +346,7 @@ Deleting happens in one transaction in the service layer. The foreign keys' `SET
 - "Delete Northgate Supply? Its 4 contacts and 3 deals will be kept, without an organization. This can't be undone."
 - "Delete Dana Reyes? 2 deals will be kept with no main contact. 5 activities will be kept: 3 stay on their deals, and 2 will only show on the dashboard, labelled Deleted contact."
 
-An activity with neither a contact nor a deal left shows only in the dashboard's recent activity and follow-ups, labelled "Deleted contact" or "Deleted deal". An activity with one link left shows in that record's timeline as usual.
+An activity linked to both a contact and a deal stays in the timeline of whichever is left. An activity with neither left shows only in the dashboard's recent activity and follow-ups, labelled "Deleted contact" or "Deleted deal", so the history is kept.
 
 ### Follow-ups
 
@@ -265,7 +360,7 @@ Follow-ups further out show only in their timelines. "Done" can be ticked on the
 
 ### Data rules
 
-Each rule is checked by the Zod schema in the form and by the backend. Both use the messages below, so the user sees the same wording whichever catches the problem.
+Each rule is checked by the Zod schema in the form, so mistakes are caught before saving, and again by the backend, which refuses invalid data. Both use the messages below, so the user sees the same wording whichever catches the problem. `shared/cases.json` holds cases that both test suites check.
 
 | Field | Rule | Message |
 | --- | --- | --- |
@@ -276,7 +371,7 @@ Each rule is checked by the Zod schema in the form and by the backend. Both use 
 | Email | unique among contacts, ignoring capitals | "Another contact already uses this email" |
 | Phone | digits, spaces and `+ - ( )`, at least one digit | "Use only digits, spaces and + - ( )" |
 | Value | number ≥ 0 with at most 2 decimals | "Enter an amount of $0 or more" |
-| Value | at most $100 billion, so the database, the browser and value × probability all stay exact | "Enter an amount up to $100 billion" |
+| Value | at most $100 billion | "Enter an amount up to $100 billion" |
 | Probability | whole number 0–100 | "Enter a whole number from 0 to 100" |
 | Close date | a valid date | "Choose a close date" |
 | Main contact | belongs to the deal's organization | "This contact isn't at the deal's organization" |
@@ -284,6 +379,8 @@ Each rule is checked by the Zod schema in the form and by the backend. Both use 
 | Activity contact + deal | contact belongs to the deal's organization | "This contact isn't at the deal's organization" |
 | When it happened | not in the future | "This can't be in the future. Use a follow-up date for things still to do" |
 | Done | needs a follow-up date | "Add a follow-up date first" |
+
+Required fields: organization name; contact name and status (lead by default); deal name, organization, stage, value and close date; activity type, description, when it happened, and a contact or a deal.
 
 Uniqueness can only be fully checked on the server. The form shows the server's message next to the field without losing anything typed.
 
@@ -293,15 +390,16 @@ JSON under `/api`. Lists return everything, because the volume is at most about 
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/health` | Lets the frontend tell "backend down" from other errors |
+| `GET /api/health` | Lets the frontend tell "backend down" from other errors, and gives the server's today |
 | `GET /api/stages` | Stages, order, default probabilities, open/closed |
 | `GET, POST /api/organizations` | List (with contact count, open deal count, open value) / create |
+| `GET /api/organizations/industries` | Industries already in use, for the form's suggestions |
 | `GET, PUT, DELETE /api/organizations/{id}` | Read (with its contacts and deals) / update / delete |
 | `GET /api/organizations/{id}/delete-impact` | Counts for the delete dialog |
 | `GET, POST /api/contacts` | List (with organization name) / create |
 | `GET, PUT, DELETE /api/contacts/{id}` | Read (with organization and deals) / update / delete |
 | `GET /api/contacts/{id}/delete-impact` | |
-| `GET, POST /api/deals` | List (with organization and contact names, `is_late`) / create |
+| `GET, POST /api/deals` | List / create. Each deal carries its organization and contact names, `is_late`, `expected_cents`, `next_follow_up` and `last_activity_on` |
 | `GET, PUT, DELETE /api/deals/{id}` | Read / update / delete |
 | `GET /api/deals/{id}/delete-impact` | |
 | `POST /api/deals/{id}/move` | `{stage, index}`; returns the deal and the new order of both columns |
@@ -311,7 +409,7 @@ JSON under `/api`. Lists return everything, because the volume is at most about 
 | `PATCH /api/activities/{id}/follow-up` | `{done: bool}` |
 | `GET /api/dashboard?period=last_12_months\|last_6_months\|calendar_year` | Every figure on the dashboard, computed on the server |
 
-Money goes over the wire as integer cents (`value_cents`, `expected_cents`), already rounded as in [Money and rounding](#money-and-rounding). Dates are `YYYY-MM-DD`, and datetimes are local ISO without a zone.
+Money goes over the wire as integer cents (`value_cents`, `expected_cents`), already rounded as in [Money and rounding](#money-and-rounding). Dates are `YYYY-MM-DD`, and datetimes are local ISO without a zone. Lists the server sorts by name come in SQLite's order; the screen sorts them again in the chosen language's alphabet.
 
 **Errors** always have the same shape. FastAPI's default 422 body is replaced by a handler:
 
@@ -327,13 +425,15 @@ Money goes over the wire as integer cents (`value_cents`, `expected_cents`), alr
 | 403 | `read_only` | editing or deleting a `stage_change` |
 | 500 | `server_error` | anything else; the message never includes a stack trace |
 
+Every message the API can send is listed in `shared/cases.json` and translated in `tr.json`. A backend test fails on a new message that isn't listed.
+
 ## Frontend
 
 ### Layout and navigation
 
-- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted.
+- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted. At its foot are the **Language / Dil** switch and a note that the data is sample data, with the reset command.
 - The main area has a page header with the title on the left and the primary action ("New deal" etc.) on the right.
-- It's designed for 1440px wide and must work down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
+- It's designed for 1440px wide and works down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
 
 | Route | Screen |
 | --- | --- |
@@ -348,9 +448,9 @@ Money goes over the wire as integer cents (`value_cents`, `expected_cents`), alr
 
 All three tables share one component built on TanStack Table.
 
-- **Search:** one box that searches every text column, client-side, as you type.
-- **Sorting:** click a heading to sort; click again to reverse. `aria-sort` is set, and an arrow shows the direction.
-- **URL state:** search, sort and the contacts status filter live in the URL query, so Back and refresh keep them.
+- **Search:** one box that searches every text column, client-side, as you type. It ignores capitals and letter marks, and treats I, İ, ı and i as the same letter, so "istanbul" finds "İstanbul" and "celik" finds "Çelik". Pressing `/` anywhere on the page moves focus to the box, unless focus is already in a field or a dialog is open. A small `/` hint shows in the box while it's empty.
+- **Sorting:** click a heading to sort; click again to reverse. `aria-sort` is set, and an arrow shows the direction. Text sorts in the chosen language's alphabet (in Turkish, Ç after C and Ş after S), with numbers in text by size.
+- **URL state:** search, sort and the contacts status filter live in the URL query, so Back and refresh keep them. Changes to the address apply at once, so the search box and the rows never fall out of step.
 - **Rows:** clicking a row opens the record. Each row also has a "⋯" menu with Edit and Delete.
 - **Formatting:** numbers and money are right-aligned in JetBrains Mono.
 
@@ -364,18 +464,19 @@ The contacts status filter is a segmented control: All, Lead, Qualified and Cust
 
 ### Record pages
 
-Each page has a header panel with the record's fields and Edit and Delete buttons, plus panels for its linked records. Links to deleted or empty relations show "No organization" or "No main contact" in muted text.
+Each page has a header panel with the record's fields and its actions, plus panels for its linked records. Links to deleted or empty relations show "No organization" or "No main contact" in muted text.
 
-- **Organization:** details and notes, then its contacts (name, job title, status) and its deals (name, stage, value, close date). It has no timeline; the intent doesn't ask for one.
-- **Contact:** details, organization link, their deals as main contact, and the timeline.
-- **Deal:** stage badge, value, probability, expected value (value × probability), close date with Late badge, organization and main contact links, a stage selector that applies the stage-change rules, and the timeline.
+- **Organization:** details and notes, then its contacts (name, job title, status) and its deals (name, stage, value, close date). It has no timeline of its own. Edit and Delete.
+- **Contact:** details, with the email as a `mailto:` link and the phone as a `tel:` link; the organization link; their deals as main contact; and the timeline. Edit and Delete.
+- **Deal:** stage badge, value, probability, expected value (value × probability), close date with Late badge, organization link, and main contact link with their email and phone as `mailto:` and `tel:` links. For an open deal, its next step, and the quiet badge when it applies (see [Next steps and quiet deals](#next-steps-and-quiet-deals)). A stage selector that applies the stage-change rules, and the timeline. The actions are Repeat order, Edit and Delete.
+  - **Repeat order** opens the deal form for a new deal with the same name, organization, main contact and value, at New with its usual probability, closing 30 days from today. Saving opens the new deal. Wholesale customers reorder the same things, so this saves typing the deal again.
 
 ### Timeline
 
 - **Order:** newest first.
 - **Each entry:** an icon for its kind, the description, when it happened (relative, like "3 days ago", with the exact date on hover), and the other linked record if there is one. For example, a deal timeline shows the contact.
 - **Follow-ups:** the date shows as a chip coloured by state (overdue, due today, upcoming, done), with a checkbox to mark it done.
-- **Stage changes:** shown in a quieter style, with no edit or delete.
+- **Stage changes:** shown in a quieter style, with no edit or delete, and worded from their two stages in the chosen language.
 - **Logging:** a "Log activity" button opens the activity form.
 
 ### Forms
@@ -390,27 +491,29 @@ All forms open in a Radix dialog and use React Hook Form with the shared Zod sch
   - Stage\*, value\* (with a `$` prefix), probability\* (with a `%` suffix) and close date\*.
 - **Activity:** type\* (Note, Call, Email), description\*, when it happened\* (defaults to now), contact and deal (pickers as in [Linking](#linking-and-consistency)), follow-up date, and Done (shown only when there's a follow-up date).
 
+Pickers search the same way as tables: capitals, letter marks and the Turkish I don't matter.
+
 Behaviour:
 
 - Required fields are marked.
 - Fields are checked on blur and then on every change. Messages show under the field.
-- Save is never disabled, so it can always be reached with Tab. Pressing it, or Enter in a field, while the form is invalid saves nothing. Instead it shows every field's message, says how many fields need fixing above the buttons (read out by screen readers), and moves focus to the first invalid field. Saving is still impossible while a field is invalid, as the intent requires. While a save is in progress, the button shows "Saving…" and ignores further presses, but keeps its focus.
+- Save is never disabled, so it can always be reached with Tab. Pressing it, or Enter in a field, while the form is invalid saves nothing. Instead it shows every field's message, says how many fields need fixing above the buttons (read out by screen readers), and moves focus to the first invalid field. While a save is in progress, the button shows "Saving…" and ignores further presses, but keeps its focus.
 - Server errors map onto fields using `error.fields`, with `error.message` above the buttons. Nothing typed is lost.
-- **Unsaved changes:** closing a dirty form asks "Discard changes?" with "Keep editing" and "Discard". This covers Cancel, ×, Esc and clicking outside. A `beforeunload` handler covers refresh and closing the tab (concern 10). React Router's `useBlocker` covers leaving the page while a form is dirty.
+- **Unsaved changes:** closing a dirty form asks "Discard changes?" with "Keep editing" and "Discard". This covers Cancel, ×, Esc and clicking outside. A `beforeunload` handler covers refresh and closing the tab with the browser's own dialog (see [Decisions](#decisions)). React Router's `useBlocker` covers leaving the page while a form is dirty.
 - After saving, the dialog closes, a short toast confirms ("Deal saved"), and the affected queries refresh.
 
 ### Pipeline
 
 - **Summary bar:** open deals count, total open value, and expected revenue (Σ value × probability of open deals).
 - **Columns:** six, in stage order. Each header shows a stage colour dot, the name, the count, the total value and the expected revenue, plus a "+" button that opens the deal form with that stage set.
-- **Cards:** deal name, organization, value, probability, close date, and the Late badge when late. Clicking a card opens the deal.
+- **Cards:** deal name, organization, value, probability, close date, and the Late badge when late. An open deal's card also shows its next step as one short line with a calendar icon, coloured by the follow-up's state, or "No next step" in muted text, plus the quiet badge when it applies. Clicking a card opens the deal.
 - **Dragging:** cards move with dnd-kit sortable, by mouse and by keyboard (space to lift, arrows to move, space to drop). A card can go anywhere in any column, and the drop place is kept.
 - **Updates:** the move is applied to the query cache at once, so cards, column totals and board totals change on drop. Then `POST /move` is sent. If it fails, the cache rolls back and a toast says "Couldn't move the deal. It's back where it was."
-- **Layout:** each column scrolls on its own, and the page itself doesn't scroll vertically.
+- **Layout:** each column scrolls on its own, and the page itself doesn't scroll vertically. Nothing on a card is wider than the card, so no column scrolls sideways.
 
 ### Dashboard
 
-The period selector (Last 12 months, Last 6 months, This year) is a segmented control in the page header. It's kept in the URL and applies to everything marked *(period)*.
+The period selector (Last 12 months, Last 6 months, This year) is a segmented control in the page header. Last 12 months is the default. It's kept in the URL and applies to everything marked *(period)*.
 
 **Figures** (all from `GET /api/dashboard`):
 
@@ -442,22 +545,11 @@ The period selector (Last 12 months, Last 6 months, This year) is a segmented co
 - **Follow-ups:** overdue first, then due today, then upcoming, as defined in [Follow-ups](#follow-ups). Each shows the description, the linked contact or deal (or the "Deleted…" label), the date chip and a Done checkbox.
 - **Recent activity:** the last 10 entries by `happened_at`, including stage changes, each linking to its record.
 
-Which chart variant, layout and decoration to use beyond this is the designer's call (intent). The first look is the priority.
+**Layout** (draft A, Ledger, in `design/dashboard/draft-a-ledger.html`):
 
-**Chosen layout:** draft A, Ledger (`design/dashboard/draft-a-ledger.html`).
 - The revenue chart runs full width at the top.
 - Below it is a row of four figure panels: win rate, open pipeline with its stage bar, expected revenue, and overdue follow-ups.
 - Then the funnel sits beside the won-and-lost chart, and follow-ups sit beside recent activity.
-
-### Additions after the MVP: for the salesperson (19 Nov 2026)
-
-Agreed with the user after the MVP was done. The ideas and why each was or wasn't built are in `docs/STATUS.md`.
-
-- **Next step.** Each deal from the API carries `next_follow_up`: the earliest follow-up linked to it that isn't done, or null. A pipeline card for an open deal shows it as one line with a calendar icon, coloured like its follow-up state, or "No next step" in muted text. The deal page shows it under "Next step" as a follow-up chip.
-- **Quiet deals.** Each deal carries `last_activity_on`: the day of its latest activity, or the day it was made if it has none. An open deal whose last activity is 14 days ago or more shows a Marigold chip, "21 days quiet", on its card and its deal page.
-- **Reaching the main contact.** The deal page shows the main contact's email (`mailto:`) and phone (`tel:`) under their name. The contact page's phone is a `tel:` link. These are plain links, not an integration.
-- **Repeat order.** The deal page has "Repeat order". It opens the deal form for a new deal with the same name, organization, main contact and value, at New with its usual probability, closing 30 days from today. Saving opens the new deal.
-- **Press / to search.** On the three tables, `/` moves focus to the search box, unless focus is already in a field or a dialog is open. The box shows a small `/` hint while empty.
 
 ### Empty states
 
@@ -506,7 +598,7 @@ These rules follow the brand skill (`.claude/skills/brand/SKILL.md`), which wins
 | `sea-green` | `#06D6A0` | Won, primary fill (Midnight text) |
 | `sea-green-text` | `#037A5B` | Sea Green as text, ≈5.3:1 |
 | `marigold` | `#FFC145` | Proposal, fill (Midnight text) |
-| `marigold-text` | `#8A5A00` | ≈5.9:1 |
+| `marigold-text` | `#8A5A00` | ≈5.9:1; the quiet badge and "due today" |
 | `coral` | `#F78C6B` | Negotiation, fill (Midnight text) |
 | `coral-text` | `#B4471F` | ≈5.4:1 |
 | `cerulean` | `#118AB2` | Qualified, information, large fills |
@@ -516,11 +608,13 @@ These rules follow the brand skill (`.claude/skills/brand/SKILL.md`), which wins
 | `sea-mist` | `#CDD8DB` | New, neutral chips, chart gridlines (lighter) |
 | `column` | `#E8EEF0` | pipeline column background, a little lighter than Sea Mist so muted text on it reaches 4.5:1 |
 
+`styles.css` also has lighter tints of these for chip backgrounds, and a gridline grey.
+
 Components use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, and a test keeps that file equal to `styles.css`.
 
-The contrast figures are approximate. Check each pair with a contrast tool during the build; every text pair must reach 4.5:1.
+The contrast figures are approximate. Every text pair reaches 4.5:1, checked with a contrast tool.
 
-**Stage colours:** New Sea Mist, Qualified Cerulean, Proposal Marigold, Negotiation Coral, Won Sea Green and Lost Raspberry (concern 4). **Chart series** follow the brand order: Sea Green, Marigold, Coral, then Cerulean and Raspberry.
+**Stage colours:** New Sea Mist, Qualified Cerulean, Proposal Marigold, Negotiation Coral, Won Sea Green and Lost Raspberry (see [Decisions](#decisions)). **Chart series** follow the brand order: Sea Green, Marigold, Coral, then Cerulean and Raspberry.
 
 ### Shapes and surfaces
 
@@ -534,17 +628,38 @@ The contrast figures are approximate. Check each pair with a contrast tool durin
 ### Wording
 
 - Plain business English, with short labels and no exclamation marks.
+- Money always shows its currency: `$12,500`, and `$1.2M` on chart axes.
+- Dates read "18 Nov 2026" in tables and "3 days ago" in timelines.
 - The page tells the browser not to translate it (`translate="no"`). Chrome's translator swaps the text for its own, which makes React crash on the next change and leaves updated figures stale. Ordo has its own Turkish instead.
 
 ### Languages
 
-- Ordo speaks English and Turkish. A Turkish browser opens it in Turkish; any other in English. The **Language / Dil** switch at the bottom of the sidebar changes it, the choice is kept in this browser, and the page reloads in the new language.
-- The English text is the key to its Turkish translation (`frontend/src/locales/tr.json`). English stays exactly as written in this spec. The server's messages are English and are translated where they're shown.
-- Turkish is plain business Turkish: short labels, the polite form for instructions ("Bir ad girin"), no exclamation marks. The words for each thing are in the glossary in [plan-turkish.md](plan-turkish.md).
-- Money stays in US dollars, written the Turkish way in Turkish: `$12.500`, `18 Kas 2026`, `%69`.
-- Data is shown as typed. The sample data is in English.
-- Money always shows its currency: `$12,500`, and `$1.2M` on chart axes.
-- Dates read "18 Nov 2026" in tables and "3 days ago" in timelines.
+Ordo speaks English and Turkish.
+
+- **Choosing:** a Turkish browser opens Ordo in Turkish; any other in English. The **Language / Dil** switch at the bottom of the sidebar changes it, and the page reloads in the new language. The choice is kept in this browser. If the browser blocks storage, the tab keeps it until it's closed. `<html lang>` matches the language, and each option in the switch carries its own `lang`.
+- **Catalogs:** every piece of text the user can see goes through `t()`. The English text is the key to its Turkish translation in `frontend/src/locales/tr.json`; `en.json` holds only English count forms. English stays exactly as written in this spec. The server's messages are English and are translated where they're shown. Stored stage changes are worded from their two stages in the chosen language.
+- **Turkish tone:** plain business Turkish, as in the brand. Short labels, the polite form for instructions ("Bir ad girin"), no exclamation marks.
+- **Whole sentences:** a sentence is one key with `{{placeholders}}`, never built from translated pieces. No Turkish suffix comes straight after a placeholder (not `{{name}}'i`); rephrase instead, for example `Silinsin mi: {{name}}`.
+- **Counts:** text with a number starts with `{{count}}` and has `_one` and `_other` forms in both `en.json` and `tr.json`.
+- **Formats:** money stays in US dollars, written the Turkish way in Turkish: `$12.500`, and `$1,2 Mn` / `$80 B` on chart axes. Dates read `18 Kas 2026`, percentages `%69`. Rounding happens before formatting, as in [Money and rounding](#money-and-rounding).
+- **Data is shown as typed.** The sample data is in English.
+- **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left.
+
+**Glossary** (the Turkish words used everywhere):
+
+| English | Turkish | English | Turkish |
+| --- | --- | --- | --- |
+| Dashboard | Panel | Pipeline | Satış hattı |
+| Deal / Deals | Fırsat / Fırsatlar | Contact / Contacts | Kişi / Kişiler |
+| Organization / Organizations | Kuruluş / Kuruluşlar | Activity / Timeline | Etkinlik / Zaman çizelgesi |
+| Follow-up | Takip | Log activity | Etkinlik ekle |
+| New / Qualified / Proposal | Yeni / Nitelikli / Teklif | Negotiation / Won / Lost | Pazarlık / Kazanıldı / Kaybedildi |
+| Lead / Customer (contact status) | Aday / Müşteri | Note / Call / Email | Not / Arama / E-posta |
+| Revenue won | Kazanılan gelir | Expected revenue | Beklenen gelir |
+| Win rate | Kazanma oranı | Open pipeline | Açık fırsatlar |
+| Late / Overdue / Due today | Gecikmiş / Gecikti / Bugün | Save / Cancel / Delete / Edit | Kaydet / Vazgeç / Sil / Düzenle |
+| Next step / No next step | Sonraki adım / Sonraki adım yok | 21 days quiet | 21 gündür sessiz |
+| Repeat order | Tekrar sipariş | Discard changes? | Değişiklikler silinsin mi? |
 
 ### Keyboard and focus
 
@@ -552,7 +667,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
 
 **Focus:**
 
-- **The ring:** every interactive element shows the 2px `cerulean-strong` ring with a 2px offset when focused from the keyboard (`:focus-visible`). It must reach at least 3:1 contrast against both the page background and white panels.
+- **The ring:** every interactive element shows the 2px `cerulean-strong` ring with a 2px offset when focused from the keyboard (`:focus-visible`). It reaches at least 3:1 contrast against both the page background and white panels.
 - **Never hidden:** focus styles are never removed without a replacement. The ring is never clipped by a scrolling container or hidden behind a sticky header.
 - **Hover:** anything that appears on hover, such as row actions, also appears on focus.
 
@@ -568,9 +683,10 @@ Every control can be reached and used with the keyboard alone, and the focused c
 | Control | Keys |
 | --- | --- |
 | Links, buttons, sort headings | Tab to reach; Enter (and Space for buttons) to use |
+| Table search | `/` from anywhere on a table page |
 | Table rows | The record's name is a link: Enter opens it. The "⋯" button opens the row menu. |
 | Row menu, selects, comboboxes | Arrow keys to move, Enter to choose, Esc to close, typing to filter (comboboxes) |
-| Segmented controls (status filter, period, activity type) | One tab stop as a radio group; arrow keys to change |
+| Segmented controls (status filter, period, activity type, language) | One tab stop as a radio group; arrow keys to change |
 | Checkboxes (follow-up done) | Space |
 | Date fields | Can be typed as well as picked |
 | Dialogs | Focus goes to the first field on open, Tab stays inside, Esc closes (going through the unsaved-changes check), and focus goes back to the button that opened it |
@@ -598,11 +714,11 @@ The browser console stays free of errors on every screen and in every flow. This
   - Failed requests for the app's own files.
 - **Expected API failures:** the frontend handles these (404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 404, 409 or 422 API response the screen handled. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
 - **The one exception:** the "backend can't be reached" state. There, the browser itself reports the failed network requests. Ordo's code still logs nothing.
-- **Warnings:** `console.warn` output is fixed before the MVP is called done, but doesn't fail a test.
+- **Warnings:** `console.warn` output is fixed, but doesn't fail a test.
 
 ## Sample data
 
-`backend/ordo/seed.py` builds it in code. Content is fixed, using a fixed random seed. All dates are relative to "today", so the data always looks current. `npm run seed` drops and rebuilds every table in one transaction.
+`backend/ordo/seed.py` builds it in code, so every screen looks alive the first time Ordo starts. Content is fixed, using a fixed random seed. All dates are relative to "today", so the data always looks current. `npm run seed` rebuilds every table in one transaction.
 
 | Kind | Amount | Shape |
 | --- | --- | --- |
@@ -615,23 +731,28 @@ The sample data has no orphaned activities. They only appear after deletes.
 
 ## Testing
 
-`npm test` runs the following in order and fails if any of them fails. The tests use their own database (`ORDO_DB_PATH` pointing at a temp file) and a fixed `ORDO_TODAY`, so they never touch real data and give the same results on any day.
+`npm test` runs the following in order and fails if any of them fails. The tests use their own database (`ORDO_DB_PATH` pointing at a temp file) and a fixed `ORDO_TODAY`, so they never touch real data and give the same results on any day. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
 1. **Backend (pytest).**
-   - Every data rule in both directions.
+   - Every data rule in both directions, from `shared/cases.json`.
    - The stage-change rules: probability reset and kept, close date on Won and Lost, the `stage_change` entry.
    - Move ordering within and across columns.
    - Each delete and its impact counts, and the unlink flags.
    - Every dashboard figure against hand-computed values on a small fixture.
-   - The error shapes.
+   - Each deal's next follow-up and last activity.
+   - The error shapes, and that every message the API can send is listed.
+   - The stage list is written only in `deals.py`.
    - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations.
 2. **Frontend (Vitest).**
-   - The Zod schemas match the rules and messages table.
-   - Money and date formatting.
-   - Late and follow-up state helpers.
+   - The Zod schemas match the rules and messages, from `shared/cases.json`.
+   - Money, date and percentage formatting in both languages.
+   - Search folding and alphabet sorting in both languages.
+   - Late, follow-up and quiet state helpers, and repeat order.
    - The pipeline's optimistic reorder and totals.
    - The unsaved-changes guard.
-3. **End to end (Playwright with installed Chrome).** The test run starts the app itself on a fresh seeded database. There is at least one test for each success criterion in the intent:
+   - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
+   - The colour tokens match `styles.css`, and no component writes a colour of its own.
+3. **End to end (Playwright with installed Chrome).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](#quality-bar):
    - Start and land on the dashboard.
    - Create, search, sort, edit and delete in each table, then refresh.
    - Confirm deletes, including their wording and the unlinks.
@@ -645,6 +766,8 @@ The sample data has no orphaned activities. They only appear after deletes.
    - Dashboard figures change after a deal is won; the period switch works.
    - Form errors appear, pressing Save on an invalid form saves nothing and moves focus to the first invalid field, and unsaved changes are guarded.
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
+   - Every screen in a Turkish browser, with no English left, Turkish formats, and a server error shown in Turkish.
+   - Next steps and quiet deals on cards and the deal page, the main contact's links, repeat order, and `/` to search. No card makes its column scroll sideways.
    - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
    - **Keyboard only:** without the mouse, a test does each of these:
      - Tabs through every screen and checks that each focused element shows the focus ring, by checking its computed outline.
@@ -654,17 +777,4 @@ The sample data has no orphaned activities. They only appear after deletes.
      - Deletes a record through the confirm dialog.
      - Checks where focus lands after each step.
 
-Criterion 9 (use it end to end by hand, checking every screen by eye) is a manual pass done before the MVP is called done. It includes one full pass with the console open and one using only the keyboard. It's recorded in `docs/STATUS.md` with the date and anything found.
-
-## Build order
-
-Each step ends with its tests passing and `docs/STATUS.md` updated.
-
-1. **Skeleton:** root `package.json`, workspaces, `dev.mjs`, FastAPI app with health check, Vite app with layout and routing, fonts, tokens, the focus ring and skip link, test runners wired into `npm test`, and the Playwright console-error fixture, so both rules hold from the first screen.
-2. **Data:** schema, stages, rules, error handling, seed and `npm run seed`.
-3. **Organizations and contacts:** API, shared table, forms with validation and unsaved-changes guard, record pages, delete with impact.
-4. **Deals and activities:** API with stage-change rules, deals table and page, timeline, activity form, follow-ups.
-5. **Pipeline:** board, drag and drop, move endpoint, optimistic totals.
-6. **Dashboard:** endpoint with all figures, charts, lists, period selector.
-7. **Empty and error states** everywhere, then a polish pass on the dashboard and pipeline (the first-look priority).
-8. **End-to-end tests** for every criterion, then the manual walk-through.
+Item 9 of the [Quality bar](#quality-bar), using Ordo by hand, can't be automated. It includes one pass with the console open and one using only the keyboard, and is recorded in `docs/STATUS.md`.
