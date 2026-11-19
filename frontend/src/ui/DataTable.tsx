@@ -96,7 +96,9 @@ export function DataTable<T extends { id: number; name: string }>({
     const next = new URLSearchParams(latest.current);
     edit(next);
     latest.current = next;
-    setParams(next, { replace: true });
+    // Applied at once, not as a transition: the search box shows the address, and a transition
+    // held back by other renders (lists refreshing after a save) left the box and the rows a step behind.
+    setParams(next, { replace: true, flushSync: true });
   };
 
   const update = (changes: Record<string, string | null>) =>
