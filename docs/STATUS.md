@@ -2,6 +2,8 @@
 
 The MVP is built: phases 0 to 8 of `docs/plan.md`, including the manual walk-through (criterion 9), which was finished on 18 Nov 2026.
 
+Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
+
 ## How to run it
 
 Install once:
@@ -41,17 +43,18 @@ Install once:
 - all screens: dashboard (draft A), pipeline (drag and drop by mouse and keyboard), deals, contacts, organizations, record pages and timelines;
 - every empty and error state in the spec.
 
-### Tests: all passing (`npm test`, 18 Nov 2026)
+### Tests: all passing (`npm test`, 19 Nov 2026)
 
 | Level | Tests |
 | --- | --- |
-| Backend (pytest) | 128 |
-| Frontend (Vitest) | 109 |
-| End to end (Playwright) | 63 |
+| Backend (pytest) | 130 |
+| Frontend (Vitest) | 144 |
+| End to end (Playwright) | 70 |
 
 Every success criterion in the intent has at least one end-to-end test:
 - `start`, `organizations`, `contacts`, `deals`, `pipeline`, `activities`, `dashboard`
 - `forms`, `states`, `keyboard`, `console`
+- `turkish`: the same app in a Turkish browser
 
 The global setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
@@ -82,7 +85,36 @@ Done by hand in Chrome, using the app as a salesperson would.
 
 **Checked again by hand, 18 Nov 2026:** follow-ups were ticked and unticked from the dashboard, a deal and a contact, with no problems. Criterion 9 is met.
 
+## Turkish interface, 19 Nov 2026
+
+Built from [plan-turkish.md](plan-turkish.md), all seven tasks, with its four decisions as written.
+
+**How it works:**
+- A Turkish browser opens Ordo in Turkish; any other opens it in English.
+- The **Language / Dil** switch at the bottom of the sidebar changes it. The choice is kept in this browser, and the page reloads in the new language.
+- Every piece of English text is the key to its Turkish translation in `frontend/src/locales/tr.json`. English didn't change: all the earlier English tests pass as they were.
+- The server's messages stay in English and are translated where they're shown.
+- Dates, money and percentages are written the Turkish way: `18 Kas 2026`, `$12.500`, `%69`.
+- Search treats I, İ, ı and i as the same letter, so "istanbul" finds "İstanbul". Names sort in alphabet order, with Ç after C and Ş after S.
+- The sample data stays in English.
+
+**What keeps it complete:**
+- **Catalog check:** a test reads the code and fails if any text on screen isn't translated, or if a Turkish entry is no longer used.
+- **Server messages:** a backend test fails if the API gains a message that `shared/cases.json` doesn't list. The frontend test then requires Turkish for it.
+- **End to end:** `turkish.spec.ts` opens every screen in a Turkish browser and fails on any English text left. It also ticks the follow-up that crashed on 18 Nov, and checks the money and date formats.
+
+**Found on the way:**
+- **Search box falling behind the list (a bug from before this work):** under load, a search could reset the box and leave the list unfiltered, a step behind the address. React Router applied the change at low priority, and other updates kept pushing it back. The table now applies its address changes at once.
+  - This was the intermittent `keyboard.spec` failure.
+  - A stress test showed it: with the CPU slowed six times, 3–6 bad rounds in 15 before the fix, none after.
+- **Stage changes on the dashboard:** for a while these read "Moved from negotiation to won". The cause was stage keys being passed where stage names belong. The end-to-end tests caught it, and one hook now names stages for both screens.
+
 ## Next
 
-1. **Turkish interface (asked for on 18 Nov 2026):** put every screen's text in one place, with English and Turkish versions, and add a language choice. The plan is in [plan-turkish.md](plan-turkish.md) (18 Nov 2026), waiting for its four decisions to be confirmed before building starts.
+1. **Check the Turkish interface by hand:**
+   - use Ordo in Turkish as a salesperson would, and switch the language both ways;
+   - record the date and anything odd here.
+
+   The Turkish wording can be changed in `tr.json` without touching code.
+
 2. **Spec concerns 3–10:** confirm or change them.
