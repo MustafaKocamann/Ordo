@@ -67,10 +67,16 @@ function parts(iso: string) {
   return { y, m, d, day: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
 }
 
+/** Each Turkish date format is built once and kept: Intl formatters are slow to make. */
+const turkishFormats = new Map<string, Intl.DateTimeFormat>();
+
 /** A Turkish date through Intl, read as a calendar day so the time zone can't shift it. */
 function turkish(iso: string, options: Intl.DateTimeFormatOptions): string {
   const { y, m, d } = parts(iso.length === 7 ? `${iso}-01` : iso);
-  return new Intl.DateTimeFormat("tr-TR", { ...options, timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+  const key = JSON.stringify(options);
+  let format = turkishFormats.get(key);
+  if (!format) turkishFormats.set(key, (format = new Intl.DateTimeFormat("tr-TR", { ...options, timeZone: "UTC" })));
+  return format.format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 /** "18 Nov 2026"; "18 Kas 2026" */
@@ -112,9 +118,11 @@ export function monthYear(ym: string, l: Lang = lang): string {
   return `${FULL_MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 }
 
+const percentTr = new Intl.NumberFormat("tr-TR", { style: "percent" });
+
 /** "69%"; "%69" */
 export function percent(n: number, l: Lang = lang): string {
-  return l === "tr" ? new Intl.NumberFormat("tr-TR", { style: "percent" }).format(n / 100) : `${n}%`;
+  return l === "tr" ? percentTr.format(n / 100) : `${n}%`;
 }
 
 /** Whole days from a to b (b − a), both YYYY-MM-DD. */
@@ -168,4 +176,11 @@ export function nowInput(): string {
  *  I, İ, ı and i all read as i, so plain typing finds Turkish names in either language. */
 export function fold(s: string): string {
   return s.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
+}
+
+const collators: Partial<Record<Lang, Intl.Collator>> = {};
+
+/** Text in the language's alphabet (Ç after C and Ş after S in Turkish), with numbers in text by size. */
+export function compareText(a: string, b: string, l: Lang = lang): number {
+  return (collators[l] ??= new Intl.Collator(l, { numeric: true, sensitivity: "base" })).compare(a, b);
 }

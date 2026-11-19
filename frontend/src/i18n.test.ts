@@ -2,12 +2,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import cases from "../../shared/cases.json";
 import en from "./locales/en.json";
 import tr from "./locales/tr.json";
 import { UNREACHABLE } from "./api";
-import { applyLanguage, pickLanguage, t } from "./i18n";
+import { applyLanguage, pickLanguage, readChoice, saveChoice, t } from "./i18n";
 
 /** Files whose text isn't translated yet. Each task removes the files it converts. */
 const NOT_YET: string[] = [];
@@ -72,6 +72,23 @@ describe("language choice", () => {
     expect(pickLanguage(null, [])).toBe("en");
   });
 
+  it("keeps the choice across a reload in this tab when storage is blocked", () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+    try {
+      saveChoice("tr");
+      expect(readChoice()).toBe("tr");
+      saveChoice("en");
+      expect(readChoice()).toBe("en");
+    } finally {
+      vi.restoreAllMocks();
+      window.name = "";
+    }
+  });
+
   it("switches t() and the page's lang attribute", () => {
     applyLanguage("tr");
     expect(document.documentElement.lang).toBe("tr");
@@ -110,11 +127,34 @@ describe("Turkish catalog", () => {
         if (ts.isPropertyAssignment(n.parent) && n.parent.name.getText() === "message") formMessages.add(text);
       });
     expect(formMessages.size).toBeGreaterThan(10);
+    // The fallbacks api.ts uses when a response has no message of its own.
+    for (const f of files.filter((f) => f.name === "api.ts"))
+      walk(f.ast, (n) => {
+        if (!ts.isNewExpression(n) || n.expression.getText() !== "ApiError") return;
+        const arg = n.arguments?.[2];
+        const each = (e: ts.Expression | undefined): void => {
+          if (!e) return;
+          if (ts.isBinaryExpression(e)) return (each(e.left), each(e.right));
+          const text = literal(e);
+          if (text !== null) formMessages.add(text);
+        };
+        each(arg);
+      });
     const missing = [...caseMessages, ...formMessages, UNREACHABLE].filter((m) => !(m in tr));
     expect(missing).toEqual([]);
   });
 
   it("has every file converted", () => expect(NOT_YET).toEqual([]));
+
+  it("has no invisible control characters in the code, which an editor hides and retyping loses", () => {
+    // Every file, tests included.
+    const all = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
+    const found = all(SRC)
+      .filter((path) => /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(readFileSync(path, "utf8")))
+      .map((path) => relative(SRC, path));
+    expect(found).toEqual([]);
+  });
 
   it("leaves no English outside t() in converted files", () => {
     const found: string[] = [];
@@ -133,6 +173,8 @@ describe("Turkish catalog", () => {
             return (rendered(e.left, label), rendered(e.right, label));
           const text = literal(e);
           if (text !== null && letters(text)) found.push(`${where()} ${label}"${text}"`);
+          // A form error's message is English from the schema: shown bare, it stays English.
+          if (ts.isPropertyAccessExpression(e) && e.name.text === "message") found.push(`${where()} ${label}${e.getText()}`);
           if (ts.isTemplateExpression(e) && [e.head, ...e.templateSpans.map((s) => s.literal)].some((p) => letters(p.text))) found.push(`${where()} ${label}\`…\``);
         };
         if (ts.isJsxExpression(n) && n.expression && (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent))) rendered(n.expression, "");

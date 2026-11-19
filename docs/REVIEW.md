@@ -1,0 +1,204 @@
+# Reviewing changes to Ordo
+
+This is how a change to Ordo is reviewed before it reaches `main`, what a reviewer checks, and what earlier reviews found and left open.
+
+It works for a human reviewer and for an agent. The rules it checks against come from [intent.md](intent.md), [spec.md](spec.md), [TECH_STACK.md](TECH_STACK.md) and the brand skill (`.claude/skills/brand/SKILL.md`). Where this file and those disagree, they win and this file gets fixed.
+
+## Contents
+
+- [Before asking for a review](#before-asking-for-a-review)
+- [How a review runs](#how-a-review-runs)
+- [Severity and verdict](#severity-and-verdict)
+- [What to check](#what-to-check)
+- [Known traps](#known-traps)
+- [Review log](#review-log)
+
+## Before asking for a review
+
+The author makes sure that:
+
+1. **`npm test` passes** on the branch, all three suites (see `AGENTS.md`). A review never starts on a red run.
+2. **Each bug fix comes with a test that failed first.** The commit or the review notes say which test.
+3. **`docs/STATUS.md` is updated** with what was done, the date, and the test counts if they changed.
+4. **Larger work has a plan** in `docs/`, like [plan.md](plan.md) or [plan-turkish.md](plan-turkish.md), with its own Review Focus list.
+5. **The diff holds only this change.** No stray files, no `data/ordo.db`, no `test-results/` or `.playwright-mcp/` output.
+
+## How a review runs
+
+1. **Fix the range.** Review a commit range, such as `git diff 964d970..11903db`, not "the branch". Write the range in the log entry.
+2. **Read the intent first.** Read the plan's Review Focus list and the spec sections the change touches, then the diff.
+3. **Go through [What to check](#what-to-check)** for the areas the diff touches.
+4. **Check claims, don't trust them.** If the change says a case is handled, find the test that proves it. When in doubt, run `npm test`, or a single suite or e2e file.
+5. **Write each finding:**
+   - the place, as `file:line`;
+   - what is wrong, in one sentence;
+   - how it shows, as concrete input and wrong result;
+   - a severity.
+6. **Give a verdict** and add an entry to the [Review log](#review-log).
+
+## Severity and verdict
+
+| Severity | Meaning | What happens |
+| --- | --- | --- |
+| **Critical** | Data loss or corruption, a test touching `data/ordo.db`, a crash on a main flow, or a security hole. | Blocks the merge. Fixed first. |
+| **Important** | Breaks a rule in the intent or spec, or a user can see it go wrong: wrong figures, untranslated text, a broken keyboard path, a console error. Also a gap in a test guard that lets such bugs through. | Fixed before merge, each with a test that failed first. |
+| **Minor** | Real, but small: an edge case nobody hits in normal use, a missing test for code that works, a tidy-up. | May be deferred. A deferred item goes into the log as open, with its place. |
+
+A finding that contradicts a recorded decision (in the spec, a plan or STATUS) is at least Important, however small the code.
+
+**Verdicts:**
+
+- **Ready to merge:** no open Critical or Important findings.
+- **Ready to merge, with fixes:** Important findings, each small and local. They're fixed, `npm test` passes again, and then the change merges without another full review.
+- **Not ready:** any Critical finding, or Important findings that need a design change. After the fixes, a new review.
+
+## What to check
+
+Check the areas the diff touches. Each point says where its rule comes from.
+
+### Scope
+
+- [ ] The change is in the intent, or in a spec concern or a plan the user agreed to. Nothing from "Not in the MVP" or "Open questions" slips in. *(spec: Scope)*
+- [ ] Behaviour the user sees matches the spec's wording, including messages, empty states and error states. *(spec: Data rules, Empty states, Error states)*
+
+### Code organisation
+
+- [ ] Code is grouped by business area: `crm/deals.py` and `crm/deals/`, not by technical layer. *(spec: Repo layout)*
+- [ ] No service, repository or helper layers. A function moves to a shared place (`ui/`, `format.ts`, `api.ts`, or the backend top level) only when a second area needs it.
+- [ ] A new file has a reason: a second user, or the file it came from passed roughly 400 lines.
+- [ ] A popular library is used where one does the job well. No hand-rolled table, chart, drag and drop, dialog or date code. *(TECH_STACK)*
+- [ ] New packages are at the versions TECH_STACK allows, and the majors it locks are not moved without a deliberate upgrade.
+
+### Backend
+
+- [ ] Queries use SQLAlchemy Core. No raw SQL. SQLite-only details stay in `db.py`. *(TECH_STACK, spec: Repo layout)*
+- [ ] Every change that writes more than one row runs in one transaction: stage change with its `stage_change` entry, moves with renumbering, deletes with their unlinks. *(spec: Business rules)*
+- [ ] **Money is integer cents everywhere.** No floats, no Python `round()`. Expected revenue goes through `expected_cents()` and nowhere else. *(spec: Money and rounding)*
+- [ ] Rules that need "today" call the one today function, so `ORDO_TODAY` controls them in tests.
+- [ ] The stage list is defined only in `crm/deals.py`. A backend test fails on another list of stage keys.
+- [ ] Errors use the one error shape. A 500 never carries a stack trace. *(spec: API)*
+- [ ] **A new message the user can see** (a validation message or an `ApiError`) is listed in `shared/cases.json` and translated in `tr.json`. The backend message test fails otherwise. Check that it really did catch this one.
+- [ ] Linking rules are checked only when the links change, not on every save. *(spec: concern 5)*
+
+### Frontend
+
+- [ ] Server data goes through TanStack Query. An optimistic change rolls back on failure and shows a toast. *(spec: Pipeline, Error states)*
+- [ ] Forms use React Hook Form with the shared Zod schema, and the rules and messages match the backend's. Save is never disabled. *(spec: Forms)*
+- [ ] **Keyboard:** every new control can be reached and used without a mouse, shows the focus ring, and leaves focus in the right place after an action. No positive `tabindex`. *(spec: Keyboard and focus)*
+- [ ] **Console:** no `console.error`, React warning, uncaught exception or unhandled rejection on any screen. Expected 404, 409 and 422 responses are shown in the UI, not logged. *(spec: Browser console)*
+- [ ] No raw error text, stack trace or blank screen can reach the user.
+- [ ] Icons without text have labels. Charts keep a hidden summary and table.
+
+### Languages
+
+- [ ] **Every text the user can see goes through `t()`.** That includes text in `??`, `||`, ternaries, fragments, toasts and fallbacks, not only plain JSX children. The catalog check in `i18n.test.ts` catches most cases but has missed these before. *(plan-turkish)*
+- [ ] A sentence is one key with `{{placeholders}}`. It is never built from translated pieces, and no Turkish suffix follows a placeholder.
+- [ ] Text with a number starts with `{{count}}` and has `_one` and `_other` forms in both `en.json` and `tr.json`.
+- [ ] English stays exactly as the spec writes it. It is the key, so changing English text changes the key and drops its translation.
+- [ ] Search goes through `fold()` and sorting through `compareText()`, in tables, pickers and lists the server sends alike. "istanbul" finds "İstanbul", and "celik" finds "Çelik".
+- [ ] Stored English text, such as stage changes, is shown through the stage-name hook, not as stored. Stage keys are never shown as names.
+- [ ] The page keeps `translate="no"`, and `<html lang>` matches the language.
+
+### Visual design
+
+- [ ] Colours come from the brand tokens in `styles.css`, or from `ui/tokens.ts` where a value is needed. No hex values in components; `tokens.test.ts` fails on one. *(spec: Colour tokens)*
+- [ ] Every text pair reaches 4.5:1 contrast, and the focus ring reaches 3:1. Small text on Cerulean or Raspberry uses the `-strong` tones.
+- [ ] Money, counts, percentages and table dates use JetBrains Mono with tabular figures. Instrument Serif is for accents only.
+- [ ] No border on one edge of a panel, and no line across the top of the page. *(brand)*
+
+### Offline
+
+- [ ] Nothing loads from a CDN or the network at run time: no fonts, scripts or catalogs. *(intent, TECH_STACK)*
+
+### Tests
+
+- [ ] New tests sit where `npm test` finds them: `backend/tests/test_*.py`, `frontend/src/**/*.test.{ts,tsx}`, `e2e/*.spec.ts`.
+- [ ] **Tests never touch `data/ordo.db`.** The backend refuses to start in test mode without a temp `ordo-test-*.db`, and the e2e global setup checks that the real file is unchanged. Neither guard is weakened.
+- [ ] Tests that depend on the date use the fixed `ORDO_TODAY`.
+- [ ] E2E tests use the shared fixture, so a console error fails them.
+- [ ] A test proves the behaviour, not the implementation. A test that would still pass with the bug back in is a finding.
+
+### Documentation
+
+- [ ] `docs/STATUS.md` says what changed. The spec or TECH_STACK is updated when a decision changed. `README.md` is left as it is.
+
+## Known traps
+
+Things that went wrong before and are easy to bring back:
+
+| Trap | What happened | Where it's handled |
+| --- | --- | --- |
+| **Chrome's page translator** | It swaps the text out from under React, which crashes on the next update and leaves figures stale. | `translate="no"` on the page; Ordo has its own Turkish. |
+| **Search box and list out of step** | Under load, React Router applied the address change at low priority, so the list stayed unfiltered, a step behind the box. This was the intermittent `keyboard.spec` failure. | `flushSync` in `ui/DataTable.tsx:100`, and the app uses `RouterProvider` from `react-router/dom`, without which `flushSync` does nothing. `DataTable.flush.test.tsx` guards both. |
+| **TanStack "auto" sorting** | `"auto"` ignores `sortingFns` overrides, so a custom text sort silently doesn't apply. | The alphabet sort is every column's default in `DataTable.tsx`. |
+| **Turkish compact money** | `Intl` writes `$1,2 Mn` with a non-breaking space. Tests that type a plain space fail. | `shared/cases.json` writes it as ` `. |
+| **Stage keys shown as names** | "Moved from negotiation to won" on the dashboard. | One hook names stages for every screen. |
+| **Python `round()`** | It rounds halves to even, so `round(0.5) == 0`. | Money uses integer arithmetic only. |
+
+## Review log
+
+Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
+
+### 19 Nov 2026: whole project
+
+- **Range:** the whole project on `main` at `48fb40d`, against every section of [What to check](#what-to-check). The fixes are in the working tree, not yet committed.
+- **Reviewer:** an agent, with `npm test` run before and after.
+- **Verdict:** ready to merge, with fixes. No Critical findings. One Important (S1), small and local.
+- **Fixed**, each with a test that failed first (S5 is documents only):
+
+| # | Severity | Where | Finding |
+| --- | --- | --- | --- |
+| S1 | Important | `backend/ordo/crm/dashboard.py:17`, `backend/ordo/seed.py:152` | Stage keys listed outside `crm/deals.py`, against the spec's one stage list. |
+| S2 | Minor | `charts.tsx`, `badges.tsx`, `ActivityForm.tsx`, `Timeline.tsx` | Brand colours written as hex values in components. |
+| S3 | Minor | `PipelinePage.tsx:244` | A colour that wasn't a token (`#E8EEF0`); now the `column` token. |
+| S4 | Minor | `crm/deals/api.ts`, `crm/deals.py` | No upper limit on a deal's value: 17 digits changed the number, and a huge one crashed the save with a 500. |
+| S5 | Minor | `docs/STATUS.md` on `main` | Pointed to a review ledger that wasn't there. |
+
+- **Also fixed:** M1–M10 from the Turkish interface review.
+- **Re-review of the fixes**, against the same checklist, found one more, now fixed: the new check for invisible characters had real control characters in its own pattern, so git read `i18n.test.ts` as a binary file. The pattern is written with escapes now, and the check covers test files too. A probe file with a control character made it fail.
+- **Open:** none.
+
+### 19 Nov 2026: Turkish interface
+
+- **Range:** `964d970..11903db`, 10 commits on `mvp`. Planned in [plan-turkish.md](plan-turkish.md).
+- **Reviewer:** an independent agent review against the plan's Review Focus list.
+- **Verdict:** ready to merge, with fixes. No Critical findings. Review Focus 2, 4 and 5 were met as built. Focus 1 and 3 were met after the fixes.
+- **Fixed before merge**, in `aa80d02`, each with a test that failed first:
+  1. Two English labels on Turkish screens, "No job title" and "No organization", because the catalog check missed text in `??`, ternaries and fragments. The check now covers them.
+  2. Two server messages without Turkish: "This contact isn't at the deal's organization" and "Something went wrong on the server." The backend message check now also scans `invalid()`, `ApiError()` and `_body()`.
+  3. `fold()` ignored letter marks only partly, so "ISIK" didn't find "Işık".
+  4. The form pickers filtered with plain `toLowerCase()`, so "istanbul" didn't find "İstanbul".
+  5. The English fallback in `ConfirmDelete` had changed. Graded Important because it contradicted decision D4.
+- **Left open (Minor), all fixed on 19 Nov 2026** with the whole-project review below. Each fix is listed in [STATUS.md](STATUS.md#review-fixes-19-nov-2026). The table keeps what was found:
+
+| # | Where | Finding | How it shows |
+| --- | --- | --- | --- |
+| M1 | `frontend/src/crm/activities/ActivityForm.tsx:182` | The Done error message is shown without `t()`. | Ticking Done with no follow-up date, in Turkish, shows "Add a follow-up date first" in English. Hard to reach, because Done only shows when there's a date. |
+| M2 | `frontend/src/api.ts:55` | The fallback "Something went wrong." has no Turkish entry. | An error response without a message shows English on a Turkish screen. |
+| M3 | `frontend/src/i18n.ts:48` | With storage blocked, `setLanguage` reloads, and the reload falls back to the browser language. The choice is lost, despite what the comment says. No test. | In a private window with storage blocked, switching to Turkish on an English browser does nothing visible. |
+| M4 | `frontend/src/crm/deals/DealsPage.tsx:31-34` | The stage name is translated in `accessorFn` and passed to `StageBadge` as `name`. Two places translate stage names. | None today. A later change to one of them could translate twice or not at all. |
+| M5 | `frontend/src/ui/AppLayout.tsx:127` | The sample-data note splits a translated sentence on an invisible U+0001 character. | None today. Hard to see in an editor, and easy to break by retyping the line. |
+| M6 | `frontend/src/ui/DataTable.test.tsx` | The Turkish sort test runs with the collator built for the test's language, which is English. | The test could pass while Turkish sorting is wrong. |
+| M7 | `frontend/src/format.ts:73`, `:117` | Turkish date and percent formatters are built on every call. | None at Ordo's size. A cost on long lists. |
+| M8 | `backend/ordo/crm/organizations.py:93`, `:107` | Lists the server sorts, such as an organization's contacts and the industry suggestions, use SQLite's order. | Names starting with Ç, Ö, Ş or İ come after Z. The main tables are fine: they sort in the browser. |
+| M9 | `frontend/src/ui/AppLayout.tsx:93-101` | The language options have no `lang` attribute. | A screen reader reads "Türkçe" with English pronunciation. |
+| M10 | `frontend/src/ui/DataTable.tsx:101` | The `flushSync` fix has no unit test. Only the e2e suite covers it, and only under load. | A refactor could remove it without a fast test failing. |
+
+### 18 Nov 2026: MVP, phases 0 to 8
+
+- **Range:** `cc4694e..c5b3708`, then the follow-up fixes up to `ae37743`.
+- **Review:** each phase was reviewed against [plan.md](plan.md), then the manual walk-through (criterion 9) was done by hand.
+- **Found in the walk-through and fixed:** ticking a follow-up in a timeline showed "Something went wrong on this page", because Chrome's translator had changed the page. Fixed in `54c07e4`, and the recheck passed (`ae37743`). The same commit fixed two problems found on the way: two quick clicks on a sort heading could leave the sort ascending, and the search-and-pick field left a timer running after it closed. Details are in `docs/STATUS.md`.
+- **Open:** none recorded.
+
+### Template for a new entry
+
+```markdown
+### <date>: <what was reviewed>
+
+- **Range:** `<from>..<to>`
+- **Reviewer:** <who or which agent>
+- **Verdict:** <ready / ready with fixes / not ready>
+- **Fixed before merge:** <list, with commit>
+- **Open:** <table of Minor items, or "none">
+```

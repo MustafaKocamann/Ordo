@@ -2,6 +2,7 @@ import { t } from "../../i18n";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, useRefreshAll } from "../../api";
+import { compareText } from "../../format";
 
 export type OrganizationRow = {
   id: number;
@@ -49,10 +50,19 @@ export function organizationToForm(o: Organization): OrganizationForm {
 
 export const useOrganizations = () => useQuery({ queryKey: ["organizations"], queryFn: () => api.get<OrganizationRow[]>("/organizations") });
 
-export const useOrganization = (id: number) =>
-  useQuery({ queryKey: ["organizations", id], queryFn: () => api.get<Organization>(`/organizations/${id}`) });
+/** The server sorts these lists in SQLite's order, which puts Ç, Ö, Ş and İ after Z; the screen uses the language's alphabet. */
+export function sortOrganization(o: Organization): Organization {
+  return { ...o, contacts: [...o.contacts].sort((a, b) => compareText(a.name, b.name)) };
+}
 
-export const useIndustries = () => useQuery({ queryKey: ["industries"], queryFn: () => api.get<string[]>("/organizations/industries") });
+export function sortIndustries(list: string[]): string[] {
+  return [...list].sort((a, b) => compareText(a, b));
+}
+
+export const useOrganization = (id: number) =>
+  useQuery({ queryKey: ["organizations", id], queryFn: () => api.get<Organization>(`/organizations/${id}`), select: sortOrganization });
+
+export const useIndustries = () => useQuery({ queryKey: ["industries"], queryFn: () => api.get<string[]>("/organizations/industries"), select: sortIndustries });
 
 export function useSaveOrganization(id?: number) {
   const refresh = useRefreshAll();

@@ -276,6 +276,7 @@ Each rule is checked by the Zod schema in the form and by the backend. Both use 
 | Email | unique among contacts, ignoring capitals | "Another contact already uses this email" |
 | Phone | digits, spaces and `+ - ( )`, at least one digit | "Use only digits, spaces and + - ( )" |
 | Value | number ≥ 0 with at most 2 decimals | "Enter an amount of $0 or more" |
+| Value | at most $100 billion, so the database, the browser and value × probability all stay exact | "Enter an amount up to $100 billion" |
 | Probability | whole number 0–100 | "Enter a whole number from 0 to 100" |
 | Close date | a valid date | "Choose a close date" |
 | Main contact | belongs to the deal's organization | "This contact isn't at the deal's organization" |
@@ -503,6 +504,9 @@ These rules follow the brand skill (`.claude/skills/brand/SKILL.md`), which wins
 | `raspberry` | `#EF476F` | Lost, alerts, large fills |
 | `raspberry-strong` | `#C42350` | Late badge, overdue, errors, destructive buttons, ≈5.7:1 |
 | `sea-mist` | `#CDD8DB` | New, neutral chips, chart gridlines (lighter) |
+| `column` | `#E8EEF0` | pipeline column background, a little lighter than Sea Mist so muted text on it reaches 4.5:1 |
+
+Components use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, and a test keeps that file equal to `styles.css`.
 
 The contrast figures are approximate. Check each pair with a contrast tool during the build; every text pair must reach 4.5:1.
 

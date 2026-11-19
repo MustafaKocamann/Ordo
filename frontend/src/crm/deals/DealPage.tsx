@@ -11,13 +11,14 @@ import { LateBadge, StageBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { LoadError, Loading, RecordNotFound } from "../../ui/states";
 import { Timeline } from "../activities/Timeline";
-import { dealDeleteText, moveDeal, useDeal, useStages, type DealImpact } from "./api";
+import { dealDeleteText, moveDeal, useDeal, useStageName, useStages, type DealImpact } from "./api";
 import { DealForm } from "./DealForm";
 
 export function DealPage() {
   const id = Number(useParams().id);
   const deal = useDeal(id);
   const stages = useStages();
+  const stageName = useStageName();
   const navigate = useNavigate();
   const refresh = useRefreshAll();
   const qc = useQueryClient();
@@ -29,7 +30,6 @@ export function DealPage() {
   if (deal.isPending) return <Loading />;
   if (deal.isError) return <LoadError error={deal.error} notFound={<RecordNotFound what="deal" backTo="/deals" backLabel={t("Back to deals")} />} />;
   const d = deal.data;
-  const stage = stages.find((s) => s.key === d.stage);
   const text = impact && dealDeleteText(d.name, impact);
 
   const changeStage = async (key: string) => {
@@ -38,7 +38,7 @@ export function DealPage() {
     try {
       // Same rules as dragging: the deal goes to the top of the new column.
       await moveDeal(d.id, key, 0);
-      toast.success(t("Moved to {{stage}}", { stage: t(stages.find((s) => s.key === key)?.name ?? key) }));
+      toast.success(t("Moved to {{stage}}", { stage: stageName(key) }));
       await refresh();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -72,7 +72,7 @@ export function DealPage() {
 
       <section className="panel mb-4" aria-label={t("Details")}>
         <div className="mb-5 flex flex-wrap items-center gap-3">
-          <StageBadge stage={d.stage} name={stage?.name ?? d.stage} />
+          <StageBadge stage={d.stage} />
           {d.is_late && <LateBadge closeDate={d.close_date} />}
           <label htmlFor={stageId} className="ml-auto text-sm font-medium text-ink-muted">
             {t("Move to stage")}

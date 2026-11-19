@@ -12,6 +12,9 @@ test("a Turkish browser opens Ordo in Turkish, and the choice can be changed", a
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
   const switcher = page.getByRole("radiogroup", { name: "Dil" });
   await expect(switcher.getByRole("radio", { name: "Türkçe" })).toHaveAttribute("aria-checked", "true");
+  // Each option is read in its own language by a screen reader.
+  await expect(switcher.getByRole("radio", { name: "Türkçe" })).toHaveAttribute("lang", "tr");
+  await expect(switcher.getByRole("radio", { name: "English" })).toHaveAttribute("lang", "en");
   await expect(page.getByRole("navigation", { name: "Bölümler" }).getByRole("link", { name: "Panel" })).toBeVisible();
 
   await switcher.getByRole("radio", { name: "English" }).click();

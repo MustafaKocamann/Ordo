@@ -252,3 +252,20 @@ def test_delete_keeps_activities_with_deal_deleted_set(org):
         rows = conn.execute(select(activities).where(activities.c.deal_deleted == 1)).all()
     assert len(rows) == 3 and all(r.deal_id is None for r in rows)
     assert positions("new") == []
+
+
+def test_the_stage_list_is_written_only_in_deals_py():
+    """spec: Stages. A list of three or more stage keys anywhere else is a second copy that can drift."""
+    import ast
+
+    keys = {s["key"] for s in STAGES}
+    found = []
+    for path in (ROOT / "backend" / "ordo").rglob("*.py"):
+        if path.name == "deals.py" and path.parent.name == "crm":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+                items = [e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+                if len(items) >= 3 and len(items) == len(node.elts) and set(items) <= keys:
+                    found.append(f"{path.relative_to(ROOT)}:{node.lineno} {items}")
+    assert found == []

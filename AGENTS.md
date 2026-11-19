@@ -8,6 +8,7 @@
 - `docs/TECH_STACK.md`: the stack
 - `.claude/skills/brand/SKILL.md`: the look (fonts, colours, tone), for UI work. Load it as the `brand` skill.
 - `docs/STATUS.md`: what's done so far
+- `docs/REVIEW.md`: how changes are reviewed, what to check, and the findings still open
 
 Update `docs/STATUS.md` when you finish a piece of work
 

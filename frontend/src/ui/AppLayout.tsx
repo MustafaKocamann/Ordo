@@ -94,8 +94,8 @@ export function AppLayout() {
             <Segmented<Lang>
               label={t("Language")}
               options={[
-                { value: "en", label: "English" },
-                { value: "tr", label: "Türkçe" },
+                { value: "en", label: "English", lang: "en" },
+                { value: "tr", label: "Türkçe", lang: "tr" },
               ]}
               value={lang}
               onChange={(next) => next !== lang && setLanguage(next)}
@@ -122,13 +122,15 @@ export function AppLayout() {
   );
 }
 
+const SEED_COMMAND = "npm run seed";
+
 /** The sample-data note, with the command kept in the code font in either language. */
 function SampleNote() {
-  const [before, after] = t("Sample data. Reset it any time with {{command}}.", { command: "" }).split("");
+  const [before, after] = t("Sample data. Reset it any time with {{command}}.", { command: SEED_COMMAND }).split(SEED_COMMAND);
   return (
     <p className="rounded-xl bg-white/60 p-3 text-xs text-ink-muted">
       {before}
-      <span className="num">npm run seed</span>
+      <span className="num">{SEED_COMMAND}</span>
       {after}
     </p>
   );

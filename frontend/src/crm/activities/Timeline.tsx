@@ -36,7 +36,7 @@ export function DoneBox({ activity }: { activity: Activity }) {
   return (
     <input
       type="checkbox"
-      className="h-5 w-5 shrink-0 accent-[#037A5B]"
+      className="h-5 w-5 shrink-0 accent-sea-green-text"
       aria-label={t('Mark "{{description}}" done', { description: activity.description })}
       checked={checked}
       onChange={(e) => {

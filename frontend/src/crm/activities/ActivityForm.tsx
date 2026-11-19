@@ -176,10 +176,10 @@ export function ActivityForm({
         {followUp && (
           <div className="flex flex-col justify-end pb-2">
             <label className="inline-flex items-center gap-2 text-[15px]">
-              <input type="checkbox" className="h-5 w-5 accent-[#037A5B]" {...form.register("follow_up_done")} />
+              <input type="checkbox" className="h-5 w-5 accent-sea-green-text" {...form.register("follow_up_done")} />
               {t("Done")}
             </label>
-            {errors.follow_up_done && <p className="mt-1 text-[13px] font-medium text-raspberry-strong">{errors.follow_up_done.message}</p>}
+            {errors.follow_up_done && <p className="mt-1 text-[13px] font-medium text-raspberry-strong">{t(errors.follow_up_done.message ?? "")}</p>}
           </div>
         )}
       </div>

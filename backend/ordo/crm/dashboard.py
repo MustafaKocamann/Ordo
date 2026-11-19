@@ -14,7 +14,7 @@ from ordo.crm.tables import activities, deals
 router = APIRouter()
 
 Period = Literal["last_12_months", "last_6_months", "calendar_year"]
-FUNNEL_STAGES = ["new", "qualified", "proposal", "negotiation", "won"]
+FUNNEL_STAGES = [*OPEN_STAGES, "won"]  # the funnel runs from New to Won
 
 
 def _month(d: date, back: int) -> date:

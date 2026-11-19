@@ -12,11 +12,10 @@ import { ArrowDown, ArrowUp, MoreHorizontal, Search, X, type LucideIcon } from "
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { fold } from "../format";
-import { lang, t } from "../i18n";
+import { compareText, fold } from "../format";
+import { t } from "../i18n";
 import { EmptyState } from "./states";
 
-const collator = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
 /** Each list's own sentences, whole, so the Turkish can be worded freely. */
 const TEXT = {
   deals: (q: string) => ({ search: t("Search deals"), none: t("No deals yet."), match: t('No deals match "{{q}}".', { q }), filter: t("No deals match this filter.") }),
@@ -38,7 +37,7 @@ const TEXT = {
 const byAlphabet: SortingFn<unknown> = (a, b, id) => {
   const x = a.getValue(id);
   const y = b.getValue(id);
-  return typeof x === "number" && typeof y === "number" ? x - y : collator.compare(String(x ?? ""), String(y ?? ""));
+  return typeof x === "number" && typeof y === "number" ? x - y : compareText(String(x ?? ""), String(y ?? ""));
 };
 
 export type TableColumn<T> = ColumnDef<T, unknown> & {

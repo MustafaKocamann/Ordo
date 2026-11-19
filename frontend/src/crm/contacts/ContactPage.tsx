@@ -11,14 +11,12 @@ import { LateBadge, StageBadge, StatusBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { EmptyState, LoadError, Loading, RecordNotFound } from "../../ui/states";
 import { Timeline } from "../activities/Timeline";
-import { useStageMap } from "../deals/api";
 import { contactDeleteText, useContact, type ContactImpact } from "./api";
 import { ContactForm } from "./ContactForm";
 
 export function ContactPage() {
   const id = Number(useParams().id);
   const contact = useContact(id);
-  const stages = useStageMap();
   const navigate = useNavigate();
   const refresh = useRefreshAll();
   const qc = useQueryClient();
@@ -99,7 +97,7 @@ export function ContactPage() {
                     <span className="num">{money(d.value_cents)}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-                    <StageBadge stage={d.stage} name={stages[d.stage]?.name ?? d.stage} />
+                    <StageBadge stage={d.stage} />
                     <span className="num">{dateLabel(d.close_date)}</span>
                     {d.is_late && <LateBadge closeDate={d.close_date} />}
                   </div>

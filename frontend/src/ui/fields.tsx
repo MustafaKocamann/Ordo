@@ -216,7 +216,8 @@ export function Segmented<V extends string>({
   describedBy,
 }: {
   label: string;
-  options: { value: V; label: ReactNode }[];
+  /** `lang` marks an option written in another language, so a screen reader says it right. */
+  options: { value: V; label: ReactNode; lang?: string }[];
   value: V;
   onChange: (v: V) => void;
   onPanel?: boolean;
@@ -240,6 +241,7 @@ export function Segmented<V extends string>({
           }}
           type="button"
           role="radio"
+          lang={o.lang}
           aria-checked={o.value === value}
           tabIndex={i === index ? 0 : -1}
           onClick={() => onChange(o.value)}

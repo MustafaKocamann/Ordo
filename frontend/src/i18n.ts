@@ -16,12 +16,30 @@ export function pickLanguage(stored: string | null, browser: readonly string[]):
   return browser[0]?.toLowerCase().startsWith("tr") ? "tr" : "en";
 }
 
-function storedLanguage(): string | null {
+// The tab's window.name holds the choice when storage is blocked (a private window, site data
+// off). It survives the reload and the tab's navigation, and goes when the tab is closed.
+const TAB_KEY = /(?:^|;)ordo\.lang=(en|tr)(?:;|$)/;
+
+/** The language this browser chose, if any. */
+export function readChoice(): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) return stored;
   } catch {
-    return null; // storage blocked: fall back to the browser's language
+    // storage blocked: try the tab
   }
+  return TAB_KEY.exec(typeof window === "undefined" ? "" : window.name)?.[1] ?? null;
+}
+
+/** Keeps the choice in storage, or in the tab when storage is blocked. */
+export function saveChoice(next: Lang) {
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+    return;
+  } catch {
+    // storage blocked
+  }
+  window.name = `ordo.lang=${next}`;
 }
 
 i18n.init({
@@ -46,15 +64,11 @@ export function applyLanguage(next: Lang) {
 
 /** Saves the choice and reloads, so no screen keeps text in the old language. */
 export function setLanguage(next: Lang) {
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    // storage blocked: the choice lasts until the page is closed
-  }
+  saveChoice(next);
   applyLanguage(next);
   location.reload();
 }
 
 export const t = i18n.t.bind(i18n);
 
-applyLanguage(pickLanguage(storedLanguage(), typeof navigator === "undefined" ? [] : navigator.languages));
+applyLanguage(pickLanguage(readChoice(), typeof navigator === "undefined" ? [] : navigator.languages));

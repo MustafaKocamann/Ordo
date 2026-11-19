@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setToday } from "../../format";
 import { renderWithData } from "../testing";
 import { ActivityForm } from "./ActivityForm";
@@ -46,4 +46,23 @@ describe("ActivityForm", () => {
     await user.clear(screen.getByLabelText("Follow-up date"));
     expect(screen.queryByLabelText("Done")).not.toBeInTheDocument();
   });
+
+  it("clearing the follow-up date also clears Done, so Save isn't blocked by a hidden box", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ id: 1 }), { status: 201 });
+    });
+    renderWithData(<ActivityForm open onClose={() => undefined} dealId={101} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/Description/), "Called about pricing");
+    await user.type(screen.getByLabelText("Follow-up date"), "2026-11-25");
+    await user.click(screen.getByLabelText("Done"));
+    await user.clear(screen.getByLabelText("Follow-up date"));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ follow_up_date: null, follow_up_done: false });
+  });
 });
+
+afterEach(() => vi.unstubAllGlobals());

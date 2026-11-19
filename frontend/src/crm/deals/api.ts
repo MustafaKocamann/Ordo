@@ -43,6 +43,9 @@ export type Deal = {
   expected_cents: number;
 };
 
+/** The largest deal value, as in the backend: value × probability stays an exact whole number. */
+export const MAX_VALUE_CENTS = 10_000_000_000_000;
+
 const MONEY = /^\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/;
 
 export function isValidDate(v: string) {
@@ -64,7 +67,8 @@ export const dealSchema = z.object({
     .string()
     .trim()
     .min(1, "Enter a value")
-    .refine((v) => v === "" || MONEY.test(v), "Enter an amount of $0 or more"),
+    .refine((v) => v === "" || MONEY.test(v), "Enter an amount of $0 or more")
+    .refine((v) => !MONEY.test(v) || toCents(v) <= MAX_VALUE_CENTS, "Enter an amount up to $100 billion"),
   probability: z
     .string()
     .trim()

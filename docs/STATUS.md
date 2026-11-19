@@ -43,12 +43,12 @@ Install once:
 - all screens: dashboard (draft A), pipeline (drag and drop by mouse and keyboard), deals, contacts, organizations, record pages and timelines;
 - every empty and error state in the spec.
 
-### Tests: all passing (`npm test`, 19 Nov 2026)
+### Tests: all passing (`npm test`, 19 Nov 2026, after the review fixes)
 
 | Level | Tests |
 | --- | --- |
-| Backend (pytest) | 130 |
-| Frontend (Vitest) | 150 |
+| Backend (pytest) | 134 |
+| Frontend (Vitest) | 167 |
 | End to end (Playwright) | 70 |
 
 Every success criterion in the intent has at least one end-to-end test:
@@ -60,12 +60,14 @@ The global setup checks that `data/ordo.db` is byte-for-byte unchanged after eve
 
 `npm test` fails when any test fails (checked 19 Nov 2026): a deliberately failing test in each suite made that suite, and `npm test`, exit with code 1. `AGENTS.md` now explains how to run the tests.
 
+**Reviews (19 Nov 2026):** [REVIEW.md](REVIEW.md) sets out how changes are reviewed, the checklist drawn from the spec, and a log of past reviews. A whole-project review found five more points (S1–S5). They and the ten left open by the Turkish interface review (M1–M10) are all fixed: see [Review fixes](#review-fixes-19-nov-2026).
+
 ## Found during the build
 
 - **Chrome's own 4xx lines:** Chrome prints a "Failed to load resource" line for every 4xx API response, even ones the screen handles on purpose (a missing record, a duplicate name). A page can't turn that off. The spec's console rule now says so, and the test fixture ignores only that browser line for handled 404, 409 and 422 responses. Ordo's own errors, and any 500, still fail a test.
 - **Leftover processes on Windows:** when a dev server is stopped from outside its terminal, its child processes can survive and keep ports 8000 and 5173 busy. Ctrl+C in the terminal running `npm run dev` stops everything. If a port stays busy, end the leftover `python.exe` or `node.exe` in Task Manager.
 - **Date fields and Tab:** Chrome's date fields take one Tab per part (month, day, year). That is the browser's normal behaviour.
-- **Contrast:** every text colour pair was checked and reaches 4.5:1. The pipeline column background was lightened slightly (`#E8EEF0`) so muted text on it passes.
+- **Contrast:** every text colour pair was checked and reaches 4.5:1. The pipeline column background was lightened slightly so muted text on it passes. It is now the `column` token (`#E8EEF0`).
 - **OneDrive:** the repo lives in OneDrive. Test databases go to the temp folder. If OneDrive ever locks `data/ordo.db`, move the repo out of OneDrive.
 
 ## Manual walk-through (criterion 9), 18 Nov 2026
@@ -116,8 +118,34 @@ Built from [plan-turkish.md](plan-turkish.md), all seven tasks, with its four de
   - form pickers searching without the Turkish rules;
   - one English fallback that had changed.
 
-  The catalog check and the backend message check now cover the cases they missed. Smaller points are noted for later in the review ledger.
+  The catalog check and the backend message check now cover the cases they missed. Smaller points are noted for later in the review log in [REVIEW.md](REVIEW.md#review-log).
 - **Stage changes on the dashboard:** for a while these read "Moved from negotiation to won". The cause was stage keys being passed where stage names belong. The end-to-end tests caught it, and one hook now names stages for both screens.
+
+## Review fixes, 19 Nov 2026
+
+A review of the whole project against [REVIEW.md](REVIEW.md), on `main` at `48fb40d`, found five points (S1–S5). The ten minor points left open by the Turkish interface review (M1–M10) were fixed with them. Each fix has a test that failed first, except S5 (documents only) and M10, whose test was checked by taking the fix out and seeing it fail.
+
+| # | Severity | Found | Fixed | Test |
+| --- | --- | --- | --- | --- |
+| S1 | Important | The dashboard wrote out its own list of stage keys for the funnel, and the sample data a second one. The spec makes `crm/deals.py` the only stage list. | Both are taken from `deals.py` now. | `test_deals.py`: no other backend file lists three or more stage keys. |
+| S2 | Minor | Charts, stage badges and two checkboxes wrote the brand colours as hex values, so a change to a token wouldn't reach them. | They take them from `ui/tokens.ts` or a Tailwind class. | `ui/tokens.test.ts`: `tokens.ts` matches `styles.css`, and no other file writes a colour. |
+| S3 | Minor | The pipeline columns used `#E8EEF0`, which wasn't a token. | It's the `column` token now, in `styles.css` and the spec. | Same as S2. |
+| S4 | Minor | A deal's value had no upper limit. A value of 17 digits or more was saved as a different number, and one over about $92 quadrillion crashed the save with a server error. | Values go up to $100 billion. Above that, the form and the API say "Enter an amount up to $100 billion". The spec's data rules list it. | Three new cases in `shared/cases.json`, checked by both suites. |
+| S5 | Minor | `STATUS.md` on `main` pointed to a review ledger that wasn't there. | `REVIEW.md` is the ledger. It reaches `main` with the next commit. | None (documents). |
+| M1 | Minor | The Done error on the activity form wasn't translated. | Translated. | The catalog check now also catches a form error's `.message` shown bare. |
+| M2 | Minor | The fallback "Something went wrong." had no Turkish. | It has. | The catalog check now reads the fallbacks in `api.ts`. |
+| M3 | Minor | With browser storage blocked, the language choice was lost on the reload it causes. | The tab keeps it (in `window.name`) until it's closed. | `i18n.test.ts`, with storage blocked. |
+| M4 | Minor | Stage names were translated in two places on the deals list. | `StageBadge` names a stage from its key through the one stage-name hook. | `ui/badges.test.tsx`. |
+| M5 | Minor | The sample-data note split its sentence on an invisible character. | It splits on the command itself. | The catalog check fails on any invisible control character in the code. |
+| M6 | Minor | The Turkish sort test ran with the English sort order. | Sorting reads the language when it runs (`compareText()` in `format.ts`). | `DataTable.test.tsx` sorts in Turkish: Sarp, Sözen, Şahin. |
+| M7 | Minor | Turkish date and percent formatters were built on every call. | Each is built once. | `format.test.ts`. |
+| M8 | Minor | An organization's contacts and the industry suggestions came in SQLite's order, with Ç, Ö, Ş and İ after Z. | The browser sorts them in the language's alphabet. | `crm/organizations/api.test.ts`. |
+| M9 | Minor | "Türkçe" in the language switch had no `lang`, so screen readers said it in English. | Each option has its language. | `fields.test.tsx` and `turkish.spec.ts`. |
+| M10 | Minor | The fix that keeps the search box and the rows in step had no fast test. | — | `DataTable.flush.test.tsx`: changes are applied at once, and the app's router comes from `react-router/dom`. |
+
+A second review of these fixes found one more: the check for invisible characters had real control characters in its own pattern, so git treated `i18n.test.ts` as binary. It's written with escapes now, and the check also covers test files.
+
+Looked for but not there: clearing the follow-up date after ticking Done doesn't block Save. A test in `ActivityForm.test.tsx` now keeps it that way.
 
 ## Next
 

@@ -31,6 +31,10 @@ DEFAULT_PROBABILITY = {s["key"]: s["probability"] for s in STAGES}
 NOT_AT_ORG = "This contact isn't at the deal's organization"
 
 
+# The largest deal value: SQLite and the browser both hold it, and value × probability, exactly.
+MAX_VALUE_CENTS = 10_000_000_000_000
+
+
 def expected_cents(value_cents: int, probability: int) -> int:
     """Value × probability ÷ 100 in whole cents, halves rounded up. Integers only, never round()."""
     return (value_cents * probability + 50) // 100
@@ -91,6 +95,8 @@ class DealIn(BaseModel):
         v = _whole(v, "Enter an amount of $0 or more")
         if v < 0:
             raise ValueError("Enter an amount of $0 or more")
+        if v > MAX_VALUE_CENTS:
+            raise ValueError("Enter an amount up to $100 billion")
         return v
 
     @field_validator("probability", mode="before")

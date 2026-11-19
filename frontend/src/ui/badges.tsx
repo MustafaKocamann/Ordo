@@ -1,33 +1,37 @@
 import { AlertCircle, Check } from "lucide-react";
+import { useStageName } from "../crm/deals/api";
 import { followUpState, lateLabel, shortDay } from "../format";
 import { t } from "../i18n";
+import { COLOR } from "./tokens";
 
 /** Stage colours (spec concern 4). Fills with dark text; Qualified uses the strong cerulean behind white text. */
 export const STAGE_STYLE: Record<string, { fill: string; text: string; dot: string; chip: string }> = {
-  new: { fill: "#CDD8DB", text: "#073B4C", dot: "bg-sea-mist", chip: "bg-mist-tint text-ink" },
-  qualified: { fill: "#0C6A8A", text: "#FFFFFF", dot: "bg-cerulean", chip: "bg-cerulean-tint text-cerulean-strong" },
-  proposal: { fill: "#FFC145", text: "#073B4C", dot: "bg-marigold", chip: "bg-marigold-tint text-marigold-text" },
-  negotiation: { fill: "#F78C6B", text: "#073B4C", dot: "bg-coral", chip: "bg-coral-tint text-coral-text" },
-  won: { fill: "#06D6A0", text: "#073B4C", dot: "bg-sea-green", chip: "bg-sea-tint text-sea-green-text" },
-  lost: { fill: "#EF476F", text: "#073B4C", dot: "bg-raspberry", chip: "bg-raspberry-tint text-raspberry-strong" },
+  new: { fill: COLOR.seaMist, text: COLOR.ink, dot: "bg-sea-mist", chip: "bg-mist-tint text-ink" },
+  qualified: { fill: COLOR.ceruleanStrong, text: COLOR.panel, dot: "bg-cerulean", chip: "bg-cerulean-tint text-cerulean-strong" },
+  proposal: { fill: COLOR.marigold, text: COLOR.ink, dot: "bg-marigold", chip: "bg-marigold-tint text-marigold-text" },
+  negotiation: { fill: COLOR.coral, text: COLOR.ink, dot: "bg-coral", chip: "bg-coral-tint text-coral-text" },
+  won: { fill: COLOR.seaGreen, text: COLOR.ink, dot: "bg-sea-green", chip: "bg-sea-tint text-sea-green-text" },
+  lost: { fill: COLOR.raspberry, text: COLOR.ink, dot: "bg-raspberry", chip: "bg-raspberry-tint text-raspberry-strong" },
 };
 
 /** Bar and chart fills, in the brand's stage order. */
 export const STAGE_BAR: Record<string, string> = {
-  new: "#CDD8DB",
-  qualified: "#118AB2",
-  proposal: "#FFC145",
-  negotiation: "#F78C6B",
-  won: "#06D6A0",
-  lost: "#EF476F",
+  new: COLOR.seaMist,
+  qualified: COLOR.cerulean,
+  proposal: COLOR.marigold,
+  negotiation: COLOR.coral,
+  won: COLOR.seaGreen,
+  lost: COLOR.raspberry,
 };
 
-export function StageBadge({ stage, name }: { stage: string; name: string }) {
+/** A stage's chip, named from its key by the one stage-name hook. */
+export function StageBadge({ stage }: { stage: string }) {
   const s = STAGE_STYLE[stage] ?? STAGE_STYLE.new;
+  const stageName = useStageName();
   return (
     <span className={`chip ${s.chip}`}>
       <i className={`inline-block h-2 w-2 rounded-full ${s.dot}`} aria-hidden="true" />
-      {t(name)}
+      {stageName(stage)}
     </span>
   );
 }

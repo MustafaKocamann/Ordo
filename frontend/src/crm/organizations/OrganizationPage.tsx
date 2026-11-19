@@ -124,7 +124,7 @@ export function OrganizationPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <StageBadge stage={d.stage} name={stages[d.stage]?.name ?? d.stage} />
+                    <StageBadge stage={d.stage} />
                     <span className="num w-24 text-right">{money(d.value_cents)}</span>
                   </div>
                 </li>

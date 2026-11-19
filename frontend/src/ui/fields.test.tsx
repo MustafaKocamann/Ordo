@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Combobox } from "./fields";
+import { Combobox, Segmented } from "./fields";
 
 const options = [
   { value: 1, label: "İstanbul Lojistik" },
@@ -23,5 +23,22 @@ describe("Combobox search", () => {
 
   it("finds Çelik without the letter mark", async () => {
     expect(await typeIn("celik")).toEqual(["Çelik Yapı"]);
+  });
+});
+
+describe("Segmented", () => {
+  it("marks an option written in another language with its lang", () => {
+    render(
+      <Segmented
+        label="Language"
+        options={[
+          { value: "en", label: "English", lang: "en" },
+          { value: "tr", label: "Türkçe", lang: "tr" },
+        ]}
+        value="en"
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: "Türkçe" })).toHaveAttribute("lang", "tr");
   });
 });

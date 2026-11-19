@@ -9,7 +9,7 @@ import { LateBadge, StageBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { DataTable, type TableColumn } from "../../ui/DataTable";
 import { LoadError, Loading } from "../../ui/states";
-import { dealDeleteText, useDeals, useStageMap, type Deal, type DealImpact } from "./api";
+import { dealDeleteText, useDeals, useStageMap, useStageName, type Deal, type DealImpact } from "./api";
 import { DealForm } from "./DealForm";
 
 const muted = (v: string) => v || <span className="text-ink-muted">–</span>;
@@ -17,6 +17,7 @@ const muted = (v: string) => v || <span className="text-ink-muted">–</span>;
 export function DealsPage() {
   const list = useDeals();
   const stages = useStageMap();
+  const stageName = useStageName();
   const refresh = useRefreshAll();
   const [editing, setEditing] = useState<Deal | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<{ row: Deal; impact: DealImpact; done: () => void } | null>(null);
@@ -28,10 +29,10 @@ export function DealsPage() {
       { id: "contact", accessorFn: (r) => r.contact_name ?? "", header: () => t("Main contact"), cell: (c) => muted(c.getValue<string>()) },
       {
         id: "stage",
-        accessorFn: (r) => t(stages[r.stage]?.name ?? r.stage),
+        accessorFn: (r) => stageName(r.stage),
         sortingFn: (a, b) => Object.keys(stages).indexOf(a.original.stage) - Object.keys(stages).indexOf(b.original.stage),
         header: () => t("Stage"),
-        cell: (c) => <StageBadge stage={c.row.original.stage} name={c.getValue<string>()} />,
+        cell: (c) => <StageBadge stage={c.row.original.stage} />,
       },
       { id: "value", accessorKey: "value_cents", header: () => t("Value"), enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => money(c.getValue<number>()) },
       { id: "probability", accessorKey: "probability", header: () => t("Probability"), enableGlobalFilter: false, meta: { numeric: true }, cell: (c) => percent(c.getValue<number>()) },
@@ -48,7 +49,7 @@ export function DealsPage() {
         ),
       },
     ],
-    [stages],
+    [stages, stageName],
   );
 
   const newButton = (

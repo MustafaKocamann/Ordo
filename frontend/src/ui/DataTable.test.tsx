@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Users } from "lucide-react";
 import { MemoryRouter, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { applyLanguage } from "../i18n";
 import { DataTable, type TableColumn } from "./DataTable";
 
 type Row = { id: number; name: string; city: string; value: number };
@@ -97,6 +98,16 @@ describe("DataTable", () => {
   it("sorts Turkish names in alphabet order", () => {
     setup("/", ["Zeta", "Çelik", "Avcı", "Öztürk"].map((name, i) => ({ id: i + 1, name, city: "", value: i })));
     expect(names()).toEqual(["Avcı", "Çelik", "Öztürk", "Zeta"]);
+  });
+
+  it("in Turkish, sorts by the Turkish alphabet (Ş after S)", () => {
+    applyLanguage("tr");
+    try {
+      setup("/", ["Şahin", "Sözen", "Sarp"].map((name, i) => ({ id: i + 1, name, city: "", value: i })));
+      expect(names()).toEqual(["Sarp", "Sözen", "Şahin"]);
+    } finally {
+      applyLanguage("en");
+    }
   });
 
   it("restores search and sort from the URL", () => {

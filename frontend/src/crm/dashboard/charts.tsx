@@ -4,13 +4,14 @@ import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveCont
 import { money, moneyShort, monthLabel, monthYear, percent } from "../../format";
 import { t } from "../../i18n";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
+import { COLOR } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
-const GRID = "#E3EAEC";
-const SEA = "#06D6A0";
-const MARIGOLD = "#FFC145";
-const RASPBERRY = "#EF476F";
-const AXIS = { fontFamily: "JetBrains Mono, monospace", fontSize: 11, fill: "#52707A" };
+const GRID = COLOR.grid;
+const SEA = COLOR.seaGreen;
+const MARIGOLD = COLOR.marigold;
+const RASPBERRY = COLOR.raspberry;
+const AXIS = { fontFamily: "JetBrains Mono, monospace", fontSize: 11, fill: COLOR.inkMuted };
 
 
 function TextAlternative({ summary, head, rows }: { summary: string; head: string[]; rows: (string | number)[][] }) {
@@ -90,7 +91,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
               width={56}
             />
             <Tooltip content={<MoneyTooltip />} cursor={{ stroke: GRID }} />
-            <Area type="monotone" dataKey="revenue" name={t("Revenue won")} stroke={SEA} strokeWidth={3} fill="url(#revenueFill)" dot={{ r: 3.5, fill: "#fff", stroke: SEA, strokeWidth: 2 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+            <Area type="monotone" dataKey="revenue" name={t("Revenue won")} stroke={SEA} strokeWidth={3} fill="url(#revenueFill)" dot={{ r: 3.5, fill: COLOR.panel, stroke: SEA, strokeWidth: 2 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
             <Line type="monotone" dataKey="expected" name={t("Expected revenue")} stroke={MARIGOLD} strokeWidth={2} strokeDasharray="5 5" dot={false} connectNulls isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
@@ -126,7 +127,7 @@ export function WonLostChart({ months }: { months: Month[] }) {
             <CartesianGrid stroke={GRID} strokeDasharray="3 4" vertical={false} />
             <XAxis dataKey="month" tickFormatter={(m: string) => monthLabel(m)[0]} tick={{ ...AXIS, fontFamily: "Instrument Sans, sans-serif" }} axisLine={{ stroke: GRID }} tickLine={false} />
             <YAxis allowDecimals={false} domain={[0, (max: number) => Math.max(max, 4)]} tick={AXIS} axisLine={false} tickLine={false} />
-            <Tooltip cursor={{ fill: "#EEF2F3" }} labelFormatter={(m) => monthYear(String(m))} contentStyle={{ borderRadius: 10, border: "none", fontSize: 12 }} />
+            <Tooltip cursor={{ fill: COLOR.mistTint }} labelFormatter={(m) => monthYear(String(m))} contentStyle={{ borderRadius: 10, border: "none", fontSize: 12 }} />
             <Bar dataKey="won" name={t("Won")} fill={SEA} radius={[3, 3, 0, 0]} maxBarSize={10} isAnimationActive={false} />
             <Bar dataKey="lost" name={t("Lost")} fill={RASPBERRY} radius={[3, 3, 0, 0]} maxBarSize={10} isAnimationActive={false} />
           </BarChart>
@@ -197,11 +198,11 @@ export function Funnel({ stages, names }: { stages: FunnelStage[]; names: Record
               <text x={area / 2} y={mid + 5} textAnchor="middle" style={{ font: "600 14px 'Instrument Sans', sans-serif", fill: style.text }}>
                 {names[b.stage]}
               </text>
-              <line x1={area / 2 + (b.topWidth + b.bottomWidth) / 4 + 8} x2={labelX - 10} y1={mid} y2={mid} stroke="#CDD8DB" strokeDasharray="2 4" />
-              <text x={labelX} y={mid - 3} style={{ font: "600 14px 'JetBrains Mono', monospace", fill: "#073B4C" }}>
+              <line x1={area / 2 + (b.topWidth + b.bottomWidth) / 4 + 8} x2={labelX - 10} y1={mid} y2={mid} stroke={COLOR.seaMist} strokeDasharray="2 4" />
+              <text x={labelX} y={mid - 3} style={{ font: "600 14px 'JetBrains Mono', monospace", fill: COLOR.ink }}>
                 {money(s.value_cents)}
               </text>
-              <text x={labelX} y={mid + 14} style={{ font: "400 12px 'Instrument Sans', sans-serif", fill: "#52707A" }}>
+              <text x={labelX} y={mid + 14} style={{ font: "400 12px 'Instrument Sans', sans-serif", fill: COLOR.inkMuted }}>
                 {funnelCaption(s)}
               </text>
             </g>

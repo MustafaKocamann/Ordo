@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import cases from "../../shared/cases.json";
 import {
   ago,
   centsToInput,
+  compareText,
   dateLabel,
   fold,
   followUpState,
@@ -125,5 +126,33 @@ describe("fold", () => {
     expect(fold("IŞIK")).toBe("isik");
     expect(fold("Çelik")).toBe("celik");
     expect(fold("Öztürk Güneş")).toBe("ozturk gunes");
+  });
+});
+
+describe("compareText", () => {
+  it("sorts in each language's own alphabet", () => {
+    // Turkish puts Ş after S; English treats Ş as S.
+    expect(compareText("Sözen", "Şahin", "tr")).toBeLessThan(0);
+    expect(compareText("Sözen", "Şahin", "en")).toBeGreaterThan(0);
+    expect(compareText("Item 2", "Item 10", "en")).toBeLessThan(0);
+  });
+});
+
+describe("Turkish formatters", () => {
+  it("are built once, not on every call", () => {
+    dateLabel("2026-11-18", "tr");
+    percent(69, "tr");
+    const dates = vi.spyOn(Intl, "DateTimeFormat");
+    const numbers = vi.spyOn(Intl, "NumberFormat");
+    try {
+      for (let i = 0; i < 3; i++) {
+        dateLabel("2026-11-18", "tr");
+        percent(69, "tr");
+      }
+      expect(dates).not.toHaveBeenCalled();
+      expect(numbers).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

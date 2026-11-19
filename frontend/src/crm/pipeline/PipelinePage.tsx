@@ -241,7 +241,7 @@ function Column({ stage, deals, onAdd, justDragged }: { stage: Stage; deals: Dea
   const sum = columnTotals(deals);
   const style = STAGE_STYLE[stage.key];
   return (
-    <section aria-labelledby={`col-${stage.key}`} className={`flex min-h-0 flex-col rounded-[16px] bg-[#E8EEF0] ${isOver ? "ring-2 ring-cerulean-strong/40" : ""}`} data-stage={stage.key}>
+    <section aria-labelledby={`col-${stage.key}`} className={`flex min-h-0 flex-col rounded-[16px] bg-column ${isOver ? "ring-2 ring-cerulean-strong/40" : ""}`} data-stage={stage.key}>
       <header className="px-3 pt-3 pb-2">
         <div className="flex items-center justify-between gap-2">
           <h2 id={`col-${stage.key}`} className="flex min-w-0 items-center gap-2 text-[15px]">

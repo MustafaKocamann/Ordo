@@ -149,7 +149,7 @@ def build(conn: Connection) -> None:
         org_id = rng.choice(selling_orgs)
         value = rng.randint(20, 900) * 100 if rng.random() < 0.85 else rng.randint(900, 2500) * 100
         prob = DEFAULT_PROBABILITY[stage]
-        if stage in ("qualified", "proposal", "negotiation") and rng.random() < 0.2:
+        if stage in OPEN_STAGES[1:] and rng.random() < 0.2:  # open stages after New
             prob += rng.choice((-10, 10))
         deal = {
             "id": len(deal_rows) + 1, "name": rng.choice(PRODUCTS), "organization_id": org_id,
