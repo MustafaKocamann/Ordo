@@ -449,6 +449,16 @@ Which chart variant, layout and decoration to use beyond this is the designer's 
 - Below it is a row of four figure panels: win rate, open pipeline with its stage bar, expected revenue, and overdue follow-ups.
 - Then the funnel sits beside the won-and-lost chart, and follow-ups sit beside recent activity.
 
+### Additions after the MVP: for the salesperson (19 Nov 2026)
+
+Agreed with the user after the MVP was done. The ideas and why each was or wasn't built are in `docs/STATUS.md`.
+
+- **Next step.** Each deal from the API carries `next_follow_up`: the earliest follow-up linked to it that isn't done, or null. A pipeline card for an open deal shows it as one line with a calendar icon, coloured like its follow-up state, or "No next step" in muted text. The deal page shows it under "Next step" as a follow-up chip.
+- **Quiet deals.** Each deal carries `last_activity_on`: the day of its latest activity, or the day it was made if it has none. An open deal whose last activity is 14 days ago or more shows a Marigold chip, "21 days quiet", on its card and its deal page.
+- **Reaching the main contact.** The deal page shows the main contact's email (`mailto:`) and phone (`tel:`) under their name. The contact page's phone is a `tel:` link. These are plain links, not an integration.
+- **Repeat order.** The deal page has "Repeat order". It opens the deal form for a new deal with the same name, organization, main contact and value, at New with its usual probability, closing 30 days from today. Saving opens the new deal.
+- **Press / to search.** On the three tables, `/` moves focus to the search box, unless focus is already in a field or a dialog is open. The box shows a small `/` hint while empty.
+
 ### Empty states
 
 Each empty state has an illustration-free icon, one line saying what goes there, and the action that fills it.

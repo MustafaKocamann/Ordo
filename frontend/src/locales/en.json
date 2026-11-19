@@ -38,5 +38,7 @@
   "{{count}} open in the next 14 days_one": "{{count}} open in the next 14 days",
   "{{count}} open in the next 14 days_other": "{{count}} open in the next 14 days",
   "{{count}} days_one": "{{count}} day",
-  "{{count}} days_other": "{{count}} days"
+  "{{count}} days_other": "{{count}} days",
+  "{{count}} days quiet_one": "{{count}} day quiet",
+  "{{count}} days quiet_other": "{{count}} days quiet"
 }

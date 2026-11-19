@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { applyLanguage } from "../../i18n";
 import { contactDeleteText } from "../contacts/api";
 import { organizationDeleteText } from "../organizations/api";
-import { dealDeleteText } from "./api";
+import { STAGES } from "../testing";
+import { dealDeleteText, quietDays, repeatOrder, type Deal } from "./api";
 
 const deal = (activities: number, on: number, only: number) => ({ activities, activities_on_contacts: on, activities_dashboard_only: only });
 
@@ -40,5 +41,32 @@ describe("delete texts", () => {
     expect(texts[0]).toEqual({ title: "Big order silinsin mi?", body: "1 etkinlik kişilerinde kalacak. Bu işlem geri alınamaz." });
     expect(texts[3].body).toBe("3 fırsat ana kişisiz kalacak. 1 etkinlik fırsatlarında kalacak. Bu işlem geri alınamaz.");
     expect(texts[4].body).toBe("Bağlı 2 kişi ve 1 fırsat kuruluşsuz kalacak. Bu işlem geri alınamaz.");
+  });
+});
+
+describe("quiet deals (salesperson idea 2)", () => {
+  it("counts the days since the last activity once they reach 14, and not before", () => {
+    expect(quietDays("2026-11-04", "2026-11-18")).toBe(14);
+    expect(quietDays("2026-10-28", "2026-11-18")).toBe(21);
+    expect(quietDays("2026-11-05", "2026-11-18")).toBeNull();
+    expect(quietDays("2026-11-18", "2026-11-18")).toBeNull();
+  });
+});
+
+describe("repeat order (salesperson idea 5)", () => {
+  const won: Deal = {
+    id: 7, name: "Pallet wrap", organization_id: 3, organization_name: "Acme", contact_id: 9, contact_name: "Dana",
+    stage: "won", value_cents: 125050, probability: 100, close_date: "2026-10-02", position: 0, is_late: false, expected_cents: 125050,
+    next_follow_up: null, last_activity_on: "2026-10-02",
+  };
+
+  it("starts a new deal with the same customer and value, at New, closing in 30 days", () => {
+    expect(repeatOrder(won, STAGES, "2026-11-18")).toEqual({
+      name: "Pallet wrap", organization_id: 3, contact_id: 9, stage: "new", value: "1250.50", probability: "10", close_date: "2026-12-18",
+    });
+  });
+
+  it("leaves the organization to choose when the old one was deleted", () => {
+    expect(repeatOrder({ ...won, organization_id: null, contact_id: null }, STAGES, "2026-11-18")).toMatchObject({ organization_id: null, contact_id: null });
   });
 });

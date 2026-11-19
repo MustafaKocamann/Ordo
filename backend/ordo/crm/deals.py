@@ -138,10 +138,20 @@ class MoveIn(BaseModel):
 
 def _select():
     main = aliased(contacts)
+    of_deal = activities.c.deal_id == deals.c.id
+    # The next step: the earliest follow-up not done yet. The last activity: the latest one logged.
+    next_follow_up = (
+        select(func.min(activities.c.follow_up_date))
+        .where(of_deal, activities.c.follow_up_date.is_not(None), activities.c.follow_up_done == 0)
+        .scalar_subquery()
+    )
+    last_activity = select(func.max(activities.c.happened_at)).where(of_deal).scalar_subquery()
     return select(
         deals,
         organizations.c.name.label("organization_name"),
         main.c.name.label("contact_name"),
+        next_follow_up.label("next_follow_up"),
+        last_activity.label("last_activity_at"),
     ).select_from(
         deals.outerjoin(organizations, deals.c.organization_id == organizations.c.id).outerjoin(main, deals.c.contact_id == main.c.id)
     )
@@ -151,6 +161,8 @@ def deal_out(row) -> dict:
     d = dict(row._mapping)
     d["is_late"] = is_late(d["stage"], d["close_date"])
     d["expected_cents"] = expected_cents(d["value_cents"], d["probability"])
+    # The day anything last happened on the deal; a deal with no activity counts from the day it was made.
+    d["last_activity_on"] = (d.pop("last_activity_at", None) or d["created_at"])[:10]
     return d
 
 

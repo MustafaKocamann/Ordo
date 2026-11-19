@@ -27,7 +27,7 @@ export const CONTACTS = [
 
 const deal = (id: number, name: string, organization_id: number, contact_id: number | null) => ({
   id, name, organization_id, organization_name: organization_id === 1 ? "Alpha Supply" : "Beta Foods", contact_id, contact_name: null,
-  stage: "new", value_cents: 100000, probability: 10, close_date: "2026-12-01", position: 0, is_late: false, expected_cents: 10000,
+  stage: "new", value_cents: 100000, probability: 10, close_date: "2026-12-01", position: 0, is_late: false, expected_cents: 10000, next_follow_up: null, last_activity_on: "2026-11-01",
 });
 export const DEALS = [deal(101, "Alpha order", 1, 11), deal(201, "Beta order", 2, 21)];
 

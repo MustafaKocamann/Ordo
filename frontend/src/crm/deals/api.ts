@@ -2,7 +2,7 @@ import { t } from "../../i18n";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, useRefreshAll } from "../../api";
-import { centsToInput, toCents } from "../../format";
+import { addDays, centsToInput, daysBetween, toCents, today } from "../../format";
 
 export type Stage = { key: string; name: string; probability: number; open: boolean };
 
@@ -41,7 +41,34 @@ export type Deal = {
   position: number;
   is_late: boolean;
   expected_cents: number;
+  /** The earliest follow-up on the deal not done yet. */
+  next_follow_up: string | null;
+  /** The day of the latest activity, or the day the deal was made. */
+  last_activity_on: string;
 };
+
+/** An open deal with no activity for this many days is flagged as quiet. */
+export const QUIET_AFTER_DAYS = 14;
+
+/** Days since the last activity, once there have been enough to flag; otherwise null. */
+export function quietDays(lastActivityOn: string, now = today()): number | null {
+  const days = daysBetween(lastActivityOn, now);
+  return days >= QUIET_AFTER_DAYS ? days : null;
+}
+
+/** A new deal for the same customer and amount: wholesale customers reorder. At the first stage, closing in 30 days. */
+export function repeatOrder(d: Deal, stages: Stage[], now = today()): DealForm {
+  const first = stages[0];
+  return {
+    name: d.name,
+    organization_id: d.organization_id,
+    contact_id: d.organization_id === null ? null : d.contact_id,
+    stage: first.key,
+    value: centsToInput(d.value_cents),
+    probability: String(first.probability),
+    close_date: addDays(now, 30),
+  };
+}
 
 /** The largest deal value, as in the backend: value × probability stays an exact whole number. */
 export const MAX_VALUE_CENTS = 10_000_000_000_000;

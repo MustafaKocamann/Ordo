@@ -10,7 +10,7 @@ let nextId = 1;
 function deal(stage: string, position: number, value_cents: number, probability: number, close_date = "2026-12-01"): Deal {
   return {
     id: nextId++, name: `D${nextId}`, organization_id: 1, organization_name: "Org", contact_id: null, contact_name: null, stage, value_cents, probability,
-    close_date, position, is_late: false, expected_cents: Math.floor((value_cents * probability + 50) / 100),
+    close_date, position, is_late: false, expected_cents: Math.floor((value_cents * probability + 50) / 100), next_follow_up: null, last_activity_on: "2026-11-18",
   };
 }
 

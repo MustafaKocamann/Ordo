@@ -7,7 +7,7 @@ import { Combobox, Field, Input } from "../../ui/fields";
 import { FormDialog } from "../../ui/FormDialog";
 import { useContacts } from "../contacts/api";
 import { useOrganizations } from "../organizations/api";
-import { dealSchema, dealToForm, useSaveDeal, useStages, type Deal, type DealForm as Values } from "./api";
+import { dealSchema, dealToForm, repeatOrder, useSaveDeal, useStages, type Deal, type DealForm as Values } from "./api";
 
 export function DealForm({
   open,
@@ -15,6 +15,7 @@ export function DealForm({
   deal,
   stage,
   organizationId,
+  copyOf,
   onSaved,
 }: {
   open: boolean;
@@ -23,10 +24,13 @@ export function DealForm({
   /** Preset stage, when adding from a pipeline column. */
   stage?: string;
   organizationId?: number;
+  /** A deal to repeat: the new deal starts with its customer and value. */
+  copyOf?: Deal;
   onSaved?: (saved: Deal) => void;
 }) {
   const stages = useStages();
   const blank = (): Values => {
+    if (copyOf) return repeatOrder(copyOf, stages);
     const s = stages.find((x) => x.key === (stage ?? "new")) ?? stages[0];
     return { name: "", organization_id: organizationId ?? null, contact_id: null, stage: s.key, value: "", probability: String(s.probability), close_date: "" };
   };
@@ -42,7 +46,7 @@ export function DealForm({
     typed.current = { probability: false, close_date: false };
     form.reset(deal ? dealToForm(deal) : blank());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, deal, stage, organizationId]);
+  }, [open, deal, stage, organizationId, copyOf]);
 
   const orgId = form.watch("organization_id");
   const contactOptions = useMemo(

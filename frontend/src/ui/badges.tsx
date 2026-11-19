@@ -1,4 +1,4 @@
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle, CalendarClock, Check } from "lucide-react";
 import { useStageName } from "../crm/deals/api";
 import { followUpState, lateLabel, shortDay } from "../format";
 import { t } from "../i18n";
@@ -66,6 +66,39 @@ const FOLLOW_UP_CHIP = {
   later: "bg-mist-tint text-ink",
   done: "bg-sea-tint text-sea-green-text",
 };
+
+const NEXT_TEXT = {
+  overdue: "font-semibold text-raspberry-strong",
+  today: "font-semibold text-marigold-text",
+  upcoming: "text-ink",
+  later: "text-ink",
+  done: "text-ink",
+};
+
+/**
+ * An open deal's next step: its next follow-up, or a plain note that there's none. It sits under a
+ * "Next step" label; `compact` is one quiet line for a pipeline card, coloured by the follow-up's state.
+ */
+export function NextStep({ date, compact = false }: { date: string | null; compact?: boolean }) {
+  if (compact) {
+    if (!date) return <span className="text-ink-muted">{t("No next step")}</span>;
+    const state = followUpState(date, false);
+    return (
+      <span className={`relative inline-flex min-w-0 items-center gap-1 ${NEXT_TEXT[state]}`} title={t("Next step")}>
+        <CalendarClock size={12} aria-hidden="true" className="shrink-0" />
+        <span className="sr-only">{t("Next step")}: </span>
+        <span className="num truncate">{state === "today" ? t("Due today") : shortDay(date)}</span>
+      </span>
+    );
+  }
+  if (!date) return <span className="chip bg-mist-tint text-ink-muted">{t("No next step")}</span>;
+  return <FollowUpChip date={date} done={false} />;
+}
+
+/** An open deal nobody has touched for a while. */
+export function QuietBadge({ days, compact = false }: { days: number; compact?: boolean }) {
+  return <span className={`chip bg-marigold-tint text-marigold-text ${compact ? "!px-1.5 !py-0" : ""}`}>{t("{{count}} days quiet", { count: days })}</span>;
+}
 
 export function FollowUpChip({ date, done }: { date: string; done: boolean }) {
   const state = followUpState(date, done);

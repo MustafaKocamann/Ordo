@@ -28,10 +28,11 @@ import { useRefreshAll } from "../../api";
 import { dateLabel, daysBetween, lateLabel, money, percent, today } from "../../format";
 import { t } from "../../i18n";
 import { PageHeader } from "../../ui/AppLayout";
-import { STAGE_STYLE } from "../../ui/badges";
+import { NextStep, QuietBadge, STAGE_STYLE } from "../../ui/badges";
 import { LoadError, Loading } from "../../ui/states";
 import { moveDeal, useDeals, useStages, type Deal, type Stage } from "../deals/api";
 import { DealForm } from "../deals/DealForm";
+import { quietDays } from "../deals/api";
 import { applyMoveResult, boardTotals, columnTotals, moveCard, toColumns, toDeals, type Columns } from "./board";
 
 const COLUMN = "column:";
@@ -316,6 +317,8 @@ function Card({ deal, justDragged }: { deal: Deal; justDragged: () => boolean })
 }
 
 function CardBody({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
+  const open = deal.stage !== "won" && deal.stage !== "lost";
+  const quiet = open ? quietDays(deal.last_activity_on) : null;
   return (
     <div className={`cursor-grab rounded-xl bg-panel p-3 text-left shadow-[0_1px_2px_rgb(7_59_76/0.06)] ${lifted ? "shadow-[var(--shadow-panel)] ring-2 ring-cerulean-strong/50" : ""}`}>
       <p className="text-[14px] leading-snug font-medium">{deal.name}</p>
@@ -337,6 +340,12 @@ function CardBody({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
           </span>
         )}
       </div>
+      {open && (
+        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid="card-next-step">
+          <NextStep date={deal.next_follow_up} compact />
+          {quiet !== null && <QuietBadge days={quiet} compact />}
+        </div>
+      )}
     </div>
   );
 }

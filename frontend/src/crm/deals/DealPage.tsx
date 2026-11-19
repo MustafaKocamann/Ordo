@@ -1,17 +1,18 @@
 import { t } from "../../i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Repeat2, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
 import { dateLabel, money, percent } from "../../format";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
-import { LateBadge, StageBadge } from "../../ui/badges";
+import { LateBadge, NextStep, QuietBadge, StageBadge } from "../../ui/badges";
+import { useContacts } from "../contacts/api";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { LoadError, Loading, RecordNotFound } from "../../ui/states";
 import { Timeline } from "../activities/Timeline";
-import { dealDeleteText, moveDeal, useDeal, useStageName, useStages, type DealImpact } from "./api";
+import { dealDeleteText, moveDeal, quietDays, useDeal, useStageName, useStages, type DealImpact } from "./api";
 import { DealForm } from "./DealForm";
 
 export function DealPage() {
@@ -26,11 +27,16 @@ export function DealPage() {
   const [editing, setEditing] = useState(false);
   const [impact, setImpact] = useState<DealImpact | null>(null);
   const [moving, setMoving] = useState(false);
+  const [repeating, setRepeating] = useState(false);
+  const contacts = useContacts();
 
   if (deal.isPending) return <Loading />;
   if (deal.isError) return <LoadError error={deal.error} notFound={<RecordNotFound what="deal" backTo="/deals" backLabel={t("Back to deals")} />} />;
   const d = deal.data;
   const text = impact && dealDeleteText(d.name, impact);
+  const isOpen = stages.find((s) => s.key === d.stage)?.open ?? false;
+  const quiet = isOpen ? quietDays(d.last_activity_on) : null;
+  const mainContact = (contacts.data ?? []).find((c) => c.id === d.contact_id);
 
   const changeStage = async (key: string) => {
     if (key === d.stage || moving) return;
@@ -54,6 +60,10 @@ export function DealPage() {
         sub={<Link to="/deals" className="link">{t("Deals")}</Link>}
         actions={
           <>
+            <button type="button" className="btn btn-secondary" onClick={() => setRepeating(true)}>
+              <Repeat2 size={16} aria-hidden="true" />
+              {t("Repeat order")}
+            </button>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" />
               {t("Edit")}
@@ -111,19 +121,40 @@ export function DealPage() {
           </Detail>
           <Detail label={t("Main contact")}>
             {d.contact_id ? (
-              <Link className="link" to={`/contacts/${d.contact_id}`}>
-                {d.contact_name}
-              </Link>
+              <>
+                <Link className="link" to={`/contacts/${d.contact_id}`}>
+                  {d.contact_name}
+                </Link>
+                {mainContact?.email && (
+                  <a className="link block w-fit text-sm" href={`mailto:${mainContact.email}`}>
+                    {mainContact.email}
+                  </a>
+                )}
+                {mainContact?.phone && (
+                  <a className="link num block w-fit text-sm" href={`tel:${mainContact.phone}`}>
+                    {mainContact.phone}
+                  </a>
+                )}
+              </>
             ) : (
               <Muted>{t("No main contact")}</Muted>
             )}
           </Detail>
+          {isOpen && (
+            <Detail label={t("Next step")}>
+              <span className="flex flex-wrap items-center gap-1.5 text-sm" data-testid="deal-next-step">
+                <NextStep date={d.next_follow_up} />
+                {quiet !== null && <QuietBadge days={quiet} />}
+              </span>
+            </Detail>
+          )}
         </dl>
       </section>
 
       <Timeline dealId={d.id} mainContactId={d.contact_id} />
 
       <DealForm open={editing} onClose={() => setEditing(false)} deal={d} />
+      <DealForm open={repeating} onClose={() => setRepeating(false)} copyOf={d} onSaved={(saved) => navigate(`/deals/${saved.id}`)} />
       {impact && text && (
         <ConfirmDelete
           open

@@ -142,6 +142,20 @@ export function DataTable<T extends { id: number; name: string }>({
     return () => window.clearInterval(timer);
   }, [rows]);
 
+  // "/" jumps to the search box, as in most apps, unless the user is typing somewhere or a dialog is open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog]")) return;
+      if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   const toggleSort = (id: string) =>
     change((next) => {
       const currentId = next.get("sort") ?? defaultSort.id;
@@ -159,11 +173,17 @@ export function DataTable<T extends { id: number; name: string }>({
             ref={searchRef}
             type="search"
             aria-label={text.search}
+            aria-keyshortcuts="/"
             placeholder={text.search}
-            className="input pl-9 !text-[15px]"
+            className="input pl-9 pr-9 !text-[15px]"
             value={q}
             onChange={(e) => update({ q: e.target.value })}
           />
+          {!q && (
+            <kbd aria-hidden="true" className="num pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md bg-page px-1.5 text-xs text-ink-muted">
+              /
+            </kbd>
+          )}
         </div>
         {toolbar}
       </div>

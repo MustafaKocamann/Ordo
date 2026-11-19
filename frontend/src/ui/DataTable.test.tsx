@@ -52,6 +52,15 @@ describe("DataTable", () => {
     expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "ascending");
   });
 
+  it("puts the cursor in the search box when / is pressed (salesperson idea 4)", async () => {
+    const user = setup();
+    await user.keyboard("/");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    await user.keyboard("a/b");
+    expect(screen.getByRole("searchbox")).toHaveValue("a/b");
+  });
+
   it("searches across text columns as you type", async () => {
     const user = setup();
     await user.type(screen.getByRole("searchbox", { name: "Search organizations" }), "leeds");

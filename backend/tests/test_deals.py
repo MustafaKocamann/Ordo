@@ -269,3 +269,32 @@ def test_the_stage_list_is_written_only_in_deals_py():
                 if len(items) >= 3 and len(items) == len(node.elts) and set(items) <= keys:
                     found.append(f"{path.relative_to(ROOT)}:{node.lineno} {items}")
     assert found == []
+
+
+def _log(c, deal_id, happened_at, follow_up_date=None, done=False):
+    body = {"kind": "call", "description": "Called", "happened_at": happened_at, "deal_id": deal_id, "follow_up_date": follow_up_date, "follow_up_done": done}
+    r = c.post("/api/activities", json=body)
+    assert r.status_code == 201, r.text
+
+
+def test_a_deal_carries_its_next_step_and_its_last_activity(org):
+    """Salesperson ideas 1 and 2: the next open follow-up, and the day of the latest activity."""
+    c = org["client"]
+    d = new_deal(c, org["a"])
+    fresh = c.get(f"/api/deals/{d['id']}").json()
+    assert fresh["next_follow_up"] is None
+    assert fresh["last_activity_on"] == TODAY  # no activity yet: the day it was created
+
+    _log(c, d["id"], "2026-10-01T09:00", follow_up_date="2026-11-30")
+    _log(c, d["id"], "2026-10-20T09:00", follow_up_date="2026-11-25")
+    _log(c, d["id"], "2026-11-02T09:00", follow_up_date="2026-11-20", done=True)
+    _log(c, d["id"], "2026-11-01T09:00")
+    other = new_deal(c, org["b"])
+    _log(c, other["id"], "2026-11-17T09:00", follow_up_date="2026-11-19")
+
+    got = c.get(f"/api/deals/{d['id']}").json()
+    assert got["next_follow_up"] == "2026-11-25"  # the earliest not done; the done one doesn't count
+    assert got["last_activity_on"] == "2026-11-02"
+    listed = {x["id"]: x for x in c.get("/api/deals").json()}
+    assert listed[d["id"]]["next_follow_up"] == "2026-11-25"
+    assert listed[other["id"]]["next_follow_up"] == "2026-11-19"

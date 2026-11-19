@@ -75,7 +75,15 @@ export function ContactPage() {
               <Muted>{t("No email")}</Muted>
             )}
           </Detail>
-          <Detail label={t("Phone")}>{c.phone ? <span className="num">{c.phone}</span> : <Muted>{t("No phone")}</Muted>}</Detail>
+          <Detail label={t("Phone")}>
+            {c.phone ? (
+              <a className="link num" href={`tel:${c.phone}`}>
+                {c.phone}
+              </a>
+            ) : (
+              <Muted>{t("No phone")}</Muted>
+            )}
+          </Detail>
         </dl>
       </section>
 

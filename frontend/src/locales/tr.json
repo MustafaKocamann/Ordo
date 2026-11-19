@@ -274,5 +274,10 @@
   "Couldn't move the deal. It's back where it was.": "Fırsat taşınamadı. Eski yerine döndü.",
   "This contact isn't at the deal's organization": "Bu kişi, fırsatın kuruluşunda değil",
   "Something went wrong on the server.": "Sunucuda bir sorun oluştu.",
-  "Couldn't delete. Try again.": "Silinemedi. Yeniden deneyin."
+  "Couldn't delete. Try again.": "Silinemedi. Yeniden deneyin.",
+  "No next step": "Sonraki adım yok",
+  "Next step": "Sonraki adım",
+  "Repeat order": "Tekrar sipariş",
+  "{{count}} days quiet_one": "{{count}} gündür sessiz",
+  "{{count}} days quiet_other": "{{count}} gündür sessiz"
 }

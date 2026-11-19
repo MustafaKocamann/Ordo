@@ -43,18 +43,19 @@ Install once:
 - all screens: dashboard (draft A), pipeline (drag and drop by mouse and keyboard), deals, contacts, organizations, record pages and timelines;
 - every empty and error state in the spec.
 
-### Tests: all passing (`npm test`, 19 Nov 2026, after the review fixes)
+### Tests: all passing (`npm test`, 19 Nov 2026, after the salesperson ideas)
 
 | Level | Tests |
 | --- | --- |
-| Backend (pytest) | 134 |
-| Frontend (Vitest) | 167 |
-| End to end (Playwright) | 70 |
+| Backend (pytest) | 135 |
+| Frontend (Vitest) | 174 |
+| End to end (Playwright) | 74 |
 
 Every success criterion in the intent has at least one end-to-end test:
 - `start`, `organizations`, `contacts`, `deals`, `pipeline`, `activities`, `dashboard`
 - `forms`, `states`, `keyboard`, `console`
 - `turkish`: the same app in a Turkish browser
+- `salesperson`: the ideas built on 19 Nov 2026
 
 The global setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
@@ -146,6 +147,43 @@ A review of the whole project against [REVIEW.md](REVIEW.md), on `main` at `48fb
 A second review of these fixes found one more: the check for invisible characters had real control characters in its own pattern, so git treated `i18n.test.ts` as binary. It's written with escapes now, and the check also covers test files.
 
 Looked for but not there: clearing the follow-up date after ticking Done doesn't block Save. A test in `ActivityForm.test.tsx` now keeps it that way.
+
+## Ideas from a salesperson's point of view, 19 Nov 2026
+
+Ten ideas, from using Ordo the way a salesperson spends the day: what needs doing next, which deals are going cold, and how to get in touch quickly. Each one stays inside the intent's limits: no integrations, no new kinds of data, no import or export.
+
+| # | Idea | Why it helps a salesperson | Decision |
+| --- | --- | --- | --- |
+| 1 | **Next step on every open deal.** The pipeline card and the deal page show the deal's next open follow-up, or "No next step" when there isn't one. | Every open deal should have a next step. This shows at a glance which deals have none. | Built |
+| 2 | **Quiet deals.** An open deal with no activity for 14 days or more shows "21 days quiet". | Deals that nobody has touched go cold. This catches them before they're lost. | Built |
+| 3 | **Reach the main contact from the deal.** The deal page shows the main contact's email and phone, both clickable. The contact page's phone becomes a call link as well. | Most calls start from a deal. No need to open the contact first. These are plain `mailto:` and `tel:` links, not an integration. | Built |
+| 4 | **Press / to search.** In any list, `/` puts the cursor in the search box. | The fastest way to find a customer while on the phone. | Built |
+| 5 | **Repeat order.** A deal page has "Repeat order", which opens a new deal with the same organization, contact and value, at New, closing in 30 days. | Wholesale customers reorder the same things. Typing the deal again is wasted time. | Built |
+| 6 | **Plan the next step when a follow-up is done.** Ticking a follow-up offers to log the next one. | Keeps the chain of follow-ups going. | Not now. It changes the done flow that several tests and the manual pass rely on. Worth doing with its own plan. |
+| 7 | **Search on the pipeline board.** | Finding one card among 50. | Not now. With cards hidden, where a dropped card lands in its column becomes unclear. Press / on the deals list does the job. |
+| 8 | **Win and loss reasons.** Ask why when a deal is won or lost. | Learning why deals are lost. | Not now. It's a new field on deals, which needs your decision and a spec change. |
+| 9 | **Monthly sales target.** A target on the dashboard with progress. | Shows whether the month is on track. | Not now. It needs a stored setting, a new kind of data the MVP doesn't have. |
+| 10 | **Closing this month.** The pipeline summary shows the open deals expected to close this month and their value. | The deals to push this month, in one figure. | Not now. The dashboard's expected-revenue line already shows it by month. Worth revisiting after use. |
+
+### What was built, and the test results
+
+Ideas 1 to 5 are built. The spec describes them under "Additions after the MVP" in its Frontend section.
+
+- **Next step and quiet deals (1, 2):** the API gives each deal its next open follow-up and the day of its last activity. A card shows the next step as one short line coloured by the follow-up's state, plus "21 days quiet" when it applies. The deal page shows the same under "Next step".
+- **Reaching the main contact (3):** email and phone links under the main contact on the deal page. The contact page's phone is a call link.
+- **Press / to search (4):** in the deals, contacts and organizations lists. A small `/` hint sits in the empty search box.
+- **Repeat order (5):** a button on the deal page. It opens a new deal at New for the same customer and value, closing in 30 days, and opens the new deal after saving.
+- **Turkish:** every new label is in `tr.json`, for example "Sonraki adım yok", "21 gündür sessiz" and "Tekrar sipariş".
+
+**Found while checking by eye:** the first version of the card line used chips. A long overdue chip pushed past the card's edge, so the columns scrolled sideways. The hidden screen-reader text then made the whole page scroll. The card now uses a plain line, and `salesperson.spec.ts` checks that no column scrolls sideways and the page doesn't scroll.
+
+**Tests: all passing** (`npm test`, 19 Nov 2026):
+
+| Level | Tests | New |
+| --- | --- | --- |
+| Backend (pytest) | 135 | the next follow-up and last activity on each deal |
+| Frontend (Vitest) | 174 | quiet days, repeat order, the next-step and quiet badges in both languages, `/` in the table |
+| End to end (Playwright) | 74 | `salesperson.spec.ts`: card, deal page, contact links, repeat order, `/` |
 
 ## Next
 
