@@ -7,10 +7,29 @@ import { applyMoveResult, boardTotals, columnTotals, moveCard, toColumns, toDeal
 setToday("2026-11-18");
 
 let nextId = 1;
-function deal(stage: string, position: number, value_cents: number, probability: number, close_date = "2026-12-01"): Deal {
+function deal(
+  stage: string,
+  position: number,
+  value_cents: number,
+  probability: number,
+  close_date = "2026-12-01",
+): Deal {
   return {
-    id: nextId++, name: `D${nextId}`, organization_id: 1, organization_name: "Org", contact_id: null, contact_name: null, stage, value_cents, probability,
-    close_date, position, is_late: false, expected_cents: Math.floor((value_cents * probability + 50) / 100), next_follow_up: null, last_activity_on: "2026-11-18",
+    id: nextId++,
+    name: `D${nextId}`,
+    organization_id: 1,
+    organization_name: "Org",
+    contact_id: null,
+    contact_name: null,
+    stage,
+    value_cents,
+    probability,
+    close_date,
+    position,
+    is_late: false,
+    expected_cents: Math.floor((value_cents * probability + 50) / 100),
+    next_follow_up: null,
+    last_activity_on: "2026-11-18",
   };
 }
 
@@ -32,7 +51,14 @@ const ids = (c: Deal[]) => c.map((d) => d.id);
 describe("board", () => {
   it("groups deals into the six columns in position order", () => {
     const { columns } = board();
-    expect(Object.keys(columns)).toEqual(["new", "qualified", "proposal", "negotiation", "won", "lost"]);
+    expect(Object.keys(columns)).toEqual([
+      "new",
+      "qualified",
+      "proposal",
+      "negotiation",
+      "won",
+      "lost",
+    ]);
     expect(ids(columns.new)).toEqual([1, 2, 3]);
     expect(columns.lost).toEqual([]);
   });
@@ -66,16 +92,27 @@ describe("board", () => {
   it("renumbers positions when flattened", () => {
     const { columns } = board();
     const flat = toDeals(moveCard(columns, 3, "new", 0, STAGES));
-    expect(flat.filter((d) => d.stage === "new").map((d) => [d.id, d.position])).toEqual([[3, 0], [1, 1], [2, 2]]);
+    expect(flat.filter((d) => d.stage === "new").map((d) => [d.id, d.position])).toEqual([
+      [3, 0],
+      [1, 1],
+      [2, 2],
+    ]);
   });
 
   it("totals count open deals only, and add up already-rounded cents", () => {
     const { columns } = board();
-    expect(columnTotals(columns.new)).toEqual({ count: 3, valueCents: 162345, expectedCents: 10000 + 1235 + 5000 });
+    expect(columnTotals(columns.new)).toEqual({
+      count: 3,
+      valueCents: 162345,
+      expectedCents: 10000 + 1235 + 5000,
+    });
     const totals = boardTotals(columns, STAGES);
     expect(totals.count).toBe(5);
     expect(totals.valueCents).toBe(100000 + 12345 + 50000 + 200000 + 10005);
-    const sumOfColumns = STAGES.filter((s) => s.open).reduce((n, s) => n + columnTotals(columns[s.key]).expectedCents, 0);
+    const sumOfColumns = STAGES.filter((s) => s.open).reduce(
+      (n, s) => n + columnTotals(columns[s.key]).expectedCents,
+      0,
+    );
     expect(totals.expectedCents).toBe(sumOfColumns);
   });
 
@@ -98,7 +135,10 @@ describe("board", () => {
   it("takes the server's column order after a move", () => {
     const { deals } = board();
     const saved = { ...deals[1], stage: "proposal", probability: 60, expected_cents: 7407 };
-    const result = applyMoveResult(deals, { deal: saved, columns: { proposal: [4, 2, 5], new: [1, 3] } });
+    const result = applyMoveResult(deals, {
+      deal: saved,
+      columns: { proposal: [4, 2, 5], new: [1, 3] },
+    });
     const cols = toColumns(result, STAGES);
     expect(ids(cols.proposal)).toEqual([4, 2, 5]);
     expect(ids(cols.new)).toEqual([1, 3]);

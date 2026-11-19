@@ -22,7 +22,11 @@ const LINKS: Record<string, unknown> = { $org: 1, $deal: 1 };
 
 type Case = { schema: string; field: string; form?: unknown; message: string | null };
 
-function messageFor(schema: ZodType, values: Record<string, unknown>, field: string): string | null {
+function messageFor(
+  schema: ZodType,
+  values: Record<string, unknown>,
+  field: string,
+): string | null {
   const result = schema.safeParse(values);
   if (result.success) return null;
   return result.error.issues.find((i) => i.path[0] === field)?.message ?? null;
@@ -31,16 +35,23 @@ function messageFor(schema: ZodType, values: Record<string, unknown>, field: str
 describe.each(Object.keys(SCHEMAS))("%s schema", (name) => {
   const rules = (cases.rules as Case[]).filter((c) => c.schema === name && "form" in c);
   const base = Object.fromEntries(
-    Object.entries((cases.bases as Record<string, { form: Record<string, unknown> }>)[name].form).map(([k, v]) => [k, typeof v === "string" && v in LINKS ? LINKS[v] : v]),
+    Object.entries(
+      (cases.bases as Record<string, { form: Record<string, unknown> }>)[name].form,
+    ).map(([k, v]) => [k, typeof v === "string" && v in LINKS ? LINKS[v] : v]),
   );
 
   it("accepts the valid base record", () => {
     expect(SCHEMAS[name].safeParse(base).success).toBe(true);
   });
 
-  it.each(rules.map((r) => [`${r.field} = ${JSON.stringify(r.form)}`, r] as const))("%s", (_, rule) => {
-    expect(messageFor(SCHEMAS[name], { ...base, [rule.field]: rule.form }, rule.field)).toBe(rule.message);
-  });
+  it.each(rules.map((r) => [`${r.field} = ${JSON.stringify(r.form)}`, r] as const))(
+    "%s",
+    (_, rule) => {
+      expect(messageFor(SCHEMAS[name], { ...base, [rule.field]: rule.form }, rule.field)).toBe(
+        rule.message,
+      );
+    },
+  );
 });
 
 describe("expectedCents", () => {

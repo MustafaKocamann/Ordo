@@ -60,8 +60,13 @@ class ContactIn(BaseModel):
         return v
 
 
-def organization_exists(conn: Connection, org_id: int | None, field: str = "organization_id") -> None:
-    if org_id is not None and not conn.execute(select(organizations.c.id).where(organizations.c.id == org_id)).first():
+def organization_exists(
+    conn: Connection, org_id: int | None, field: str = "organization_id"
+) -> None:
+    if (
+        org_id is not None
+        and not conn.execute(select(organizations.c.id).where(organizations.c.id == org_id)).first()
+    ):
         raise errors.invalid({field: "This organization doesn't exist. It may have been deleted."})
 
 
@@ -82,7 +87,9 @@ def _values(body: ContactIn) -> dict:
 def _get(conn: Connection, contact_id: int) -> dict:
     row = conn.execute(
         select(contacts, organizations.c.name.label("organization_name"))
-        .select_from(contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id))
+        .select_from(
+            contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
+        )
         .where(contacts.c.id == contact_id)
     ).first()
     if row is None:
@@ -96,10 +103,18 @@ def _get(conn: Connection, contact_id: int) -> dict:
 def list_contacts():
     q = (
         select(
-            contacts.c.id, contacts.c.name, contacts.c.email, contacts.c.phone, contacts.c.job_title,
-            contacts.c.status, contacts.c.organization_id, organizations.c.name.label("organization_name"),
+            contacts.c.id,
+            contacts.c.name,
+            contacts.c.email,
+            contacts.c.phone,
+            contacts.c.job_title,
+            contacts.c.status,
+            contacts.c.organization_id,
+            organizations.c.name.label("organization_name"),
         )
-        .select_from(contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id))
+        .select_from(
+            contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
+        )
         .order_by(func.lower(contacts.c.name))
     )
     with db.engine().connect() as conn:
@@ -111,7 +126,11 @@ def create_contact(body: ContactIn):
     now = settings.now().isoformat()
     with db.write() as conn:
         _check(conn, body)
-        new_id = conn.execute(insert(contacts).values(**_values(body), created_at=now, updated_at=now)).inserted_primary_key[0]
+        new_id = conn.execute(
+            insert(contacts)
+            .values(**_values(body), created_at=now, updated_at=now)
+            .returning(contacts.c.id)
+        ).scalar_one()
         return _get(conn, new_id)
 
 
@@ -134,7 +153,9 @@ def update_contact(contact_id: int, body: ContactIn):
         _get(conn, contact_id)
         _check(conn, body, own_id=contact_id)
         conn.execute(
-            update(contacts).where(contacts.c.id == contact_id).values(**_values(body), updated_at=settings.now().isoformat())
+            update(contacts)
+            .where(contacts.c.id == contact_id)
+            .values(**_values(body), updated_at=settings.now().isoformat())
         )
         return _get(conn, contact_id)
 
@@ -143,11 +164,20 @@ def update_contact(contact_id: int, body: ContactIn):
 def contact_delete_impact(contact_id: int):
     with db.engine().connect() as conn:
         _get(conn, contact_id)
-        n_deals = conn.execute(select(func.count()).where(deals.c.contact_id == contact_id)).scalar_one()
+        n_deals = conn.execute(
+            select(func.count()).where(deals.c.contact_id == contact_id)
+        ).scalar_one()
         linked = activities.c.contact_id == contact_id
         n_acts = conn.execute(select(func.count()).where(linked)).scalar_one()
-        on_deals = conn.execute(select(func.count()).where(linked, activities.c.deal_id.is_not(None))).scalar_one()
-        return {"deals": n_deals, "activities": n_acts, "activities_on_deals": on_deals, "activities_dashboard_only": n_acts - on_deals}
+        on_deals = conn.execute(
+            select(func.count()).where(linked, activities.c.deal_id.is_not(None))
+        ).scalar_one()
+        return {
+            "deals": n_deals,
+            "activities": n_acts,
+            "activities_on_deals": on_deals,
+            "activities_dashboard_only": n_acts - on_deals,
+        }
 
 
 @router.delete("/{contact_id}", status_code=204)
@@ -156,9 +186,15 @@ def delete_contact(contact_id: int):
     with db.write() as conn:
         _get(conn, contact_id)
         now = settings.now().isoformat()
-        conn.execute(update(deals).where(deals.c.contact_id == contact_id).values(contact_id=None, updated_at=now))
         conn.execute(
-            update(activities).where(activities.c.contact_id == contact_id).values(contact_id=None, contact_deleted=1, updated_at=now)
+            update(deals)
+            .where(deals.c.contact_id == contact_id)
+            .values(contact_id=None, updated_at=now)
+        )
+        conn.execute(
+            update(activities)
+            .where(activities.c.contact_id == contact_id)
+            .values(contact_id=None, contact_deleted=1, updated_at=now)
         )
         conn.execute(contacts.delete().where(contacts.c.id == contact_id))
     return Response(status_code=204)

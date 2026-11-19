@@ -1,6 +1,7 @@
 import tempfile
 import uuid
 from datetime import date, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,10 @@ TODAY = date(2026, 11, 18)
 
 def dump(e):
     with e.connect() as c:
-        return {t.name: [dict(r._mapping) for r in c.execute(select(t).order_by(t.c.id))] for t in (organizations, contacts, deals, activities)}
+        return {
+            t.name: [dict(r._mapping) for r in c.execute(select(t).order_by(t.c.id))]
+            for t in (organizations, contacts, deals, activities)
+        }
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +46,9 @@ def test_amounts(data):
 def test_every_stage_and_late_deals(data):
     d, _ = data
     assert {x["stage"] for x in d["deals"]} == set(STAGE_KEYS)
-    late = [x for x in d["deals"] if x["stage"] in OPEN_STAGES and x["close_date"] < TODAY.isoformat()]
+    late = [
+        x for x in d["deals"] if x["stage"] in OPEN_STAGES and x["close_date"] < TODAY.isoformat()
+    ]
     assert 6 <= len(late) <= 8
     for x in d["deals"]:
         assert 200_000 <= x["value_cents"] <= 25_000_000
@@ -81,13 +87,16 @@ def test_links_are_consistent_and_nothing_is_orphaned(data):
 def test_stage_history_matches_each_deal(data):
     d, _ = data
     for x in d["deals"]:
-        steps = sorted((a for a in d["activities"] if a["kind"] == "stage_change" and a["deal_id"] == x["id"]), key=lambda a: (a["happened_at"], a["id"]))
+        steps = sorted(
+            (a for a in d["activities"] if a["kind"] == "stage_change" and a["deal_id"] == x["id"]),
+            key=lambda a: (a["happened_at"], a["id"]),
+        )
         if not steps:
             assert x["stage"] in ("new", "qualified")
             continue
         assert steps[-1]["to_stage"] == x["stage"]
         assert steps[0]["from_stage"] in ("new", "qualified")
-        for a, b in zip(steps, steps[1:]):
+        for a, b in pairwise(steps):
             assert a["to_stage"] == b["from_stage"]
         assert all(s["description"].startswith("Moved from ") for s in steps)
 

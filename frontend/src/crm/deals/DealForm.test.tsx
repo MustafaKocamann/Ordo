@@ -18,7 +18,9 @@ const stage = () => screen.getByLabelText(/^Stage/);
 
 async function chooseOrg(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByLabelText(/^Organization/));
-  await user.click(within(screen.getByRole("listbox", { hidden: false })).getByRole("option", { name }));
+  await user.click(
+    within(screen.getByRole("listbox", { hidden: false })).getByRole("option", { name }),
+  );
 }
 
 describe("DealForm", () => {
@@ -60,7 +62,9 @@ describe("DealForm", () => {
     await chooseOrg(user, "Alpha Supply");
     expect(contact).toBeEnabled();
     await user.click(contact);
-    const options = within(screen.getByRole("listbox", { hidden: false })).getAllByRole("option").map((o) => o.textContent);
+    const options = within(screen.getByRole("listbox", { hidden: false }))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
     expect(options).toEqual(["No main contact", "Ann AlphaBuyer", "Andy Alpha"]);
     await user.click(screen.getByRole("option", { name: /Ann Alpha/ }));
     expect(contact).toHaveValue("Ann Alpha");

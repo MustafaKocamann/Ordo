@@ -18,11 +18,18 @@ describe("lists the server sends in SQLite's order", () => {
   it("puts an organization's contacts in the Turkish alphabet in Turkish", () => {
     applyLanguage("tr");
     // SQLite's order puts Ç, Ö and Ş after Z.
-    expect(sortOrganization(org(["Ahmet", "Zeynep", "Çağla", "Şule"])).contacts.map((c) => c.name)).toEqual(["Ahmet", "Çağla", "Şule", "Zeynep"]);
+    expect(
+      sortOrganization(org(["Ahmet", "Zeynep", "Çağla", "Şule"])).contacts.map((c) => c.name),
+    ).toEqual(["Ahmet", "Çağla", "Şule", "Zeynep"]);
   });
 
   it("puts industry suggestions in the alphabet's order", () => {
     applyLanguage("tr");
-    expect(sortIndustries(["Yazılım", "Gıda", "Çelik", "Ölçüm"])).toEqual(["Çelik", "Gıda", "Ölçüm", "Yazılım"]);
+    expect(sortIndustries(["Yazılım", "Gıda", "Çelik", "Ölçüm"])).toEqual([
+      "Çelik",
+      "Gıda",
+      "Ölçüm",
+      "Yazılım",
+    ]);
   });
 });

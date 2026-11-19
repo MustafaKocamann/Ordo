@@ -34,9 +34,20 @@ Rules:
 
 `docs/changes/mvp/` holds the first build: its intent, its plan, and the plan for the Turkish interface.
 
-## Testing
+## Checks and testing
 
-`npm test` runs every test and exits non-zero if any of them fails. Run it before you call a piece of work done, and fix failures until it passes.
+`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. In order:
+
+| Script | What it checks |
+| --- | --- |
+| `npm run lint` | Prettier and ESLint on `frontend/`, `ruff format --check` and `ruff check` on `backend/`, and a cyclomatic complexity of at most 15 per function |
+| `npm run typecheck` | `tsc` on the frontend, `ty` on the backend |
+| `npm run secrets` | gitleaks over every commit and the uncommitted files |
+| `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |
+
+`npm run format` fixes formatting and the safe lint findings. Don't switch a rule off to pass a check: fix the code. If a rule is wrong for one line, disable it on that line with the reason (`-- reason` in ESLint, a comment above a `# noqa` in Python).
+
+`npm test` runs every test and exits non-zero if any of them fails or coverage is under 80%.
 
 It runs three suites in order and stops at the first one that fails:
 

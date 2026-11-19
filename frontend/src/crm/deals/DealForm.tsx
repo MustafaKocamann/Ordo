@@ -7,7 +7,15 @@ import { Combobox, Field, Input } from "../../ui/fields";
 import { FormDialog } from "../../ui/FormDialog";
 import { useContacts } from "../contacts/api";
 import { useOrganizations } from "../organizations/api";
-import { dealSchema, dealToForm, repeatOrder, useSaveDeal, useStages, type Deal, type DealForm as Values } from "./api";
+import {
+  dealSchema,
+  dealToForm,
+  repeatOrder,
+  useSaveDeal,
+  useStages,
+  type Deal,
+  type DealForm as Values,
+} from "./api";
 
 export function DealForm({
   open,
@@ -32,9 +40,21 @@ export function DealForm({
   const blank = (): Values => {
     if (copyOf) return repeatOrder(copyOf, stages);
     const s = stages.find((x) => x.key === (stage ?? "new")) ?? stages[0];
-    return { name: "", organization_id: organizationId ?? null, contact_id: null, stage: s.key, value: "", probability: String(s.probability), close_date: "" };
+    return {
+      name: "",
+      organization_id: organizationId ?? null,
+      contact_id: null,
+      stage: s.key,
+      value: "",
+      probability: String(s.probability),
+      close_date: "",
+    };
   };
-  const form = useForm<Values>({ resolver: zodResolver(dealSchema), mode: "onTouched", defaultValues: blank() });
+  const form = useForm<Values>({
+    resolver: zodResolver(dealSchema),
+    mode: "onTouched",
+    defaultValues: blank(),
+  });
   const save = useSaveDeal(deal?.id);
   const orgs = useOrganizations();
   const contacts = useContacts();
@@ -50,12 +70,18 @@ export function DealForm({
 
   const orgId = form.watch("organization_id");
   const contactOptions = useMemo(
-    () => (contacts.data ?? []).filter((c) => orgId !== null && c.organization_id === orgId).map((c) => ({ value: c.id, label: c.name, hint: c.job_title ?? undefined })),
+    () =>
+      (contacts.data ?? [])
+        .filter((c) => orgId !== null && c.organization_id === orgId)
+        .map((c) => ({ value: c.id, label: c.name, hint: c.job_title ?? undefined })),
     [contacts.data, orgId],
   );
 
   const set = (name: "probability" | "close_date", value: string) =>
-    form.setValue(name, value, { shouldDirty: true, shouldValidate: form.getFieldState(name).isTouched });
+    form.setValue(name, value, {
+      shouldDirty: true,
+      shouldValidate: form.getFieldState(name).isTouched,
+    });
 
   return (
     <FormDialog
@@ -71,7 +97,14 @@ export function DealForm({
       }}
     >
       <Field label={t("Name")} required error={errors.name?.message}>
-        {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("name")} />}
+        {({ id, describedBy, invalid }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            invalid={invalid}
+            {...form.register("name")}
+          />
+        )}
       </Field>
       <Field label={t("Organization")} required error={errors.organization_id?.message}>
         {({ id, describedBy, invalid }) => (
@@ -91,8 +124,11 @@ export function DealForm({
                   const next = v === null ? null : Number(v);
                   field.onChange(next);
                   // Clear the main contact if they aren't at the new organization.
-                  const contact = (contacts.data ?? []).find((c) => c.id === form.getValues("contact_id"));
-                  if (contact && contact.organization_id !== next) form.setValue("contact_id", null, { shouldDirty: true });
+                  const contact = (contacts.data ?? []).find(
+                    (c) => c.id === form.getValues("contact_id"),
+                  );
+                  if (contact && contact.organization_id !== next)
+                    form.setValue("contact_id", null, { shouldDirty: true });
                 }}
                 onBlur={field.onBlur}
               />
@@ -103,7 +139,13 @@ export function DealForm({
       <Field
         label={t("Main contact")}
         error={errors.contact_id?.message}
-        hint={orgId === null ? t("Choose an organization first") : contactOptions.length === 0 ? t("No contacts at this organization yet") : undefined}
+        hint={
+          orgId === null
+            ? t("Choose an organization first")
+            : contactOptions.length === 0
+              ? t("No contacts at this organization yet")
+              : undefined
+        }
       >
         {({ id, describedBy, invalid }) => (
           <Controller
@@ -147,7 +189,8 @@ export function DealForm({
                     const s = stages.find((x) => x.key === e.target.value);
                     if (!s) return;
                     if (!typed.current.probability) set("probability", String(s.probability));
-                    if ((s.key === "won" || s.key === "lost") && !typed.current.close_date) set("close_date", today());
+                    if ((s.key === "won" || s.key === "lost") && !typed.current.close_date)
+                      set("close_date", today());
                   }}
                 >
                   {stages.map((s) => (
@@ -179,7 +222,16 @@ export function DealForm({
           }}
         </Field>
         <Field label={t("Value")} required error={errors.value?.message}>
-          {({ id, describedBy, invalid }) => <Input id={id} inputMode="decimal" prefix="$" aria-describedby={describedBy} invalid={invalid} {...form.register("value")} />}
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              inputMode="decimal"
+              prefix="$"
+              aria-describedby={describedBy}
+              invalid={invalid}
+              {...form.register("value")}
+            />
+          )}
         </Field>
         <Field label={t("Probability")} required error={errors.probability?.message}>
           {({ id, describedBy, invalid }) => {

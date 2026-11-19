@@ -15,10 +15,13 @@ os.environ["ORDO_ENV"] = "test"
 os.environ["ORDO_DB_PATH"] = str(TEST_DB)
 os.environ["ORDO_TODAY"] = TODAY
 
-from ordo import settings  # noqa: E402
+from ordo import settings
 
 if os.path.normcase(str(TEST_DB.resolve())) == os.path.normcase(str(settings.REAL_DB.resolve())):
-    pytest.exit("The test database resolves to data/ordo.db. Stopping before anything is touched.", returncode=2)
+    pytest.exit(
+        "The test database resolves to data/ordo.db. Stopping before anything is touched.",
+        returncode=2,
+    )
 settings.db_path()  # raises UnsafeDatabase if the guard refuses it
 
 

@@ -1,7 +1,17 @@
 import { Check, ChevronDown } from "lucide-react";
 import { fold } from "../format";
 import { t } from "../i18n";
-import { forwardRef, useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 /** Label, control, and the message under it. The control gets the ids it needs through render props. */
 export function Field({
@@ -20,14 +30,16 @@ export function Field({
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
-  const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
         {required && (
           <span className="text-raspberry-strong" aria-hidden="true">
-            {" "}*
+            {" "}
+            *
           </span>
         )}
         {required && <span className="sr-only"> ({t("required")})</span>}
@@ -47,10 +59,17 @@ export function Field({
   );
 }
 
-type InputProps = InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; prefix?: string; suffix?: string };
+type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  invalid?: boolean;
+  prefix?: string;
+  suffix?: string;
+};
 
 /** A text input, optionally with a "$" prefix or "%" suffix. Works with react-hook-form's register(). */
-export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ invalid, prefix, suffix, className = "", ...rest }, ref) {
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  { invalid, prefix, suffix, className = "", ...rest },
+  ref,
+) {
   const input = (
     <input
       ref={ref}
@@ -62,9 +81,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ i
   if (!prefix && !suffix) return input;
   return (
     <div className="relative">
-      {prefix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted">{prefix}</span>}
+      {prefix && (
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted">
+          {prefix}
+        </span>
+      )}
       {input}
-      {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">{suffix}</span>}
+      {suffix && (
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">
+          {suffix}
+        </span>
+      )}
     </div>
   );
 });
@@ -91,7 +118,23 @@ export const Combobox = forwardRef<
     noneLabel?: string;
     emptyText?: string;
   }
->(function Combobox({ id, describedBy, invalid, options, value, onChange, onBlur, placeholder, disabled, allowFree, noneLabel, emptyText }, ref) {
+>(function Combobox(
+  {
+    id,
+    describedBy,
+    invalid,
+    options,
+    value,
+    onChange,
+    onBlur,
+    placeholder,
+    disabled,
+    allowFree,
+    noneLabel,
+    emptyText,
+  },
+  ref,
+) {
   const listId = useId();
   const selected = options.find((o) => o.value === value);
   const shown = allowFree ? String(value ?? "") : (selected?.label ?? "");
@@ -103,7 +146,9 @@ export const Combobox = forwardRef<
 
   const items = useMemo(() => {
     const q = fold((text ?? "").trim());
-    const list: Option<number | string | null>[] = options.filter((o) => !q || fold(o.label).includes(q));
+    const list: Option<number | string | null>[] = options.filter(
+      (o) => !q || fold(o.label).includes(q),
+    );
     if (noneLabel && !q) list.unshift({ value: null, label: noneLabel });
     return list;
   }, [options, text, noneLabel]);
@@ -119,10 +164,17 @@ export const Combobox = forwardRef<
       e.preventDefault();
       if (!open) {
         setOpen(true);
-        setActive(Math.max(0, items.findIndex((o) => o.value === value)));
+        setActive(
+          Math.max(
+            0,
+            items.findIndex((o) => o.value === value),
+          ),
+        );
         return;
       }
-      setActive((i) => (items.length ? (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length : 0));
+      setActive((i) =>
+        items.length ? (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length : 0,
+      );
     } else if (e.key === "Enter") {
       if (open && items[active]) {
         e.preventDefault();
@@ -174,15 +226,24 @@ export const Combobox = forwardRef<
         }}
         onFocus={() => window.clearTimeout(blurTimer.current)}
       />
-      <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+      <ChevronDown
+        size={16}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted"
+      />
       <ul
         id={listId}
         role="listbox"
         hidden={!open}
         className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-[10px] bg-panel p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
       >
-        {items.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">{allowFree ? t("New value") : t(emptyText ?? "No matches")}</li>}
+        {items.length === 0 && (
+          <li className="px-3 py-2 text-sm text-ink-muted">
+            {allowFree ? t("New value") : t(emptyText ?? "No matches")}
+          </li>
+        )}
         {items.map((o, i) => (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the input above handles the keys and points here with aria-activedescendant
           <li
             key={String(o.value)}
             id={`${listId}-${i}`}
@@ -197,7 +258,9 @@ export const Combobox = forwardRef<
               {o.label}
               {o.hint && <span className="ml-2 text-[13px] text-ink-muted">{o.hint}</span>}
             </span>
-            {o.value === value && <Check size={15} aria-hidden="true" className="text-sea-green-text" />}
+            {o.value === value && (
+              <Check size={15} aria-hidden="true" className="text-sea-green-text" />
+            )}
           </li>
         ))}
       </ul>
@@ -225,14 +288,23 @@ export function Segmented<V extends string>({
   describedBy?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const index = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
   const move = (to: number) => {
     const i = (to + options.length) % options.length;
     onChange(options[i].value);
     refs.current[i]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} id={id} aria-describedby={describedBy} className={`seg ${onPanel ? "on-panel" : ""}`}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      id={id}
+      aria-describedby={describedBy}
+      className={`seg ${onPanel ? "on-panel" : ""}`}
+    >
       {options.map((o, i) => (
         <button
           key={o.value}

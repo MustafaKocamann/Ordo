@@ -1,7 +1,7 @@
 import sqlite3
 import tempfile
-import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -56,7 +56,10 @@ def test_schema_changes_run_inside_the_transaction(eng):
 
 def test_first_start_that_fails_partway_leaves_nothing_and_next_start_completes(eng):
     def broken(conn):
-        conn.execute(insert(organizations), [{"name": "Half", "name_key": "half", "created_at": "x", "updated_at": "x"}])
+        conn.execute(
+            insert(organizations),
+            [{"name": "Half", "name_key": "half", "created_at": "x", "updated_at": "x"}],
+        )
         raise RuntimeError("power cut")
 
     with pytest.raises(RuntimeError):
@@ -71,7 +74,10 @@ def test_first_start_that_fails_partway_leaves_nothing_and_next_start_completes(
 def test_tables_without_the_marker_are_rebuilt(eng):
     with eng.connect() as conn, conn.begin():
         db.metadata.create_all(conn)
-        conn.execute(insert(organizations), [{"name": "Junk", "name_key": "junk", "created_at": "x", "updated_at": "x"}])
+        conn.execute(
+            insert(organizations),
+            [{"name": "Junk", "name_key": "junk", "created_at": "x", "updated_at": "x"}],
+        )
     assert db.ensure_initialized(eng, seed.build) is True
     with eng.connect() as c:
         names = c.execute(select(organizations.c.name)).scalars().all()
@@ -90,22 +96,10 @@ def test_marked_database_is_left_alone_even_when_empty(eng):
 def test_two_starts_at_once_seed_only_once():
     path = fresh_path()
     engines = [db.make_engine(path), db.make_engine(path)]
-    results: list[bool] = []
-    errors: list[Exception] = []
-
-    def start(e):
-        try:
-            results.append(db.ensure_initialized(e, seed.build))
-        except Exception as exc:  # pragma: no cover - reported below
-            errors.append(exc)
-
-    threads = [threading.Thread(target=start, args=(e,)) for e in engines]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
     try:
-        assert not errors
+        # map() raises here any error a thread hit.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda e: db.ensure_initialized(e, seed.build), engines))
         assert sorted(results) == [False, True]
         assert count(engines[0], organizations) == 20
     finally:
@@ -149,7 +143,9 @@ def test_reset_backs_up_first_and_keeps_the_last_five(own_db):
 def test_reset_that_fails_partway_leaves_the_old_data(own_db):
     db.ensure_initialized(db.engine(), seed.build)
     with db.engine().connect() as conn, conn.begin():
-        conn.execute(organizations.update().where(organizations.c.id == 1).values(name="Kept as it was"))
+        conn.execute(
+            organizations.update().where(organizations.c.id == 1).values(name="Kept as it was")
+        )
     before = count(db.engine(), activities)
 
     def broken(conn):
@@ -159,5 +155,8 @@ def test_reset_that_fails_partway_leaves_the_old_data(own_db):
     with pytest.raises(RuntimeError):
         db.reset(broken)
     with db.engine().connect() as c:
-        assert c.execute(select(organizations.c.name).where(organizations.c.id == 1)).scalar_one() == "Kept as it was"
+        assert (
+            c.execute(select(organizations.c.name).where(organizations.c.id == 1)).scalar_one()
+            == "Kept as it was"
+        )
     assert count(db.engine(), activities) == before

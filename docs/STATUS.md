@@ -10,12 +10,15 @@ Install once:
 - Node.js 24 or later
 - uv
 - Google Chrome, which the end-to-end tests use
+- gitleaks, which `npm run check` uses (`winget install Gitleaks.Gitleaks`, or `brew install gitleaks`)
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Installs packages on a fresh clone. Starts the backend on port 8000 and the frontend on 5173, and opens the browser on the dashboard. The first start creates `data/ordo.db` with the sample data. |
 | `npm run seed` | Backs up the database to `data/backups/` (the last five are kept), then puts the sample data back. |
 | `npm test` | Runs the backend, frontend and end-to-end tests. They use their own database in the temp folder and never touch `data/ordo.db`. |
+| `npm run check` | Every check before calling work done: formatting and lint rules, types, secrets, then `npm test` with its 80% coverage floor. |
+| `npm run format` | Formats the frontend and backend and applies the safe lint fixes. |
 
 ## Done
 
@@ -193,6 +196,28 @@ Ideas 1 to 5 are built. The spec describes them where they belong: Next steps an
 | Backend (pytest) | 135 | the next follow-up and last activity on each deal |
 | Frontend (Vitest) | 174 | quiet days, repeat order, the next-step and quiet badges in both languages, `/` in the table |
 | End to end (Playwright) | 74 | `salesperson.spec.ts`: card, deal page, contact links, repeat order, `/` |
+
+## Quality gates, 20 Nov 2026
+
+Branch `quality-gates`, folder `docs/changes/quality-gates/`. `npm run check` now runs every gate and fails at the first one that fails:
+
+| Gate | Tool | Result |
+| --- | --- | --- |
+| Frontend format and lint | Prettier; ESLint with the recommended TypeScript, React Hooks and jsx-a11y rules | clean |
+| Backend format and lint | `ruff format`, `ruff check` (ruff's default rules) | clean |
+| Complexity at most 15 per function | ESLint `complexity`, ruff C901 | clean |
+| Types | `tsc`, `ty` | clean |
+| Secrets | gitleaks over all 37 commits and the working tree | no leaks |
+| Tests and coverage | `npm test` | backend 135 tests, 98% covered; frontend 222 tests, 94% of lines (89% of branches, 88% of functions); end to end 74 |
+
+What the tools found and how it was fixed:
+- **React Hooks:** refs written during render, state copied from props in effects, and `Date.now()` in a handler the compiler treats as render. Fixed with layout effects, state adjusted during render, and a timer. Behaviour is the same, and the e2e tests pass.
+- **Accessibility:** a pipeline card's `li` had the button role from dnd-kit, so the list lost its items. The `li` is a list item again, with a `div` button inside.
+- **Complexity:** `DashboardPage`, `DealPage` and `seed.build` (26) are split. The seed's output is byte-for-byte the same.
+- **ty:** untyped stage lists and totals, optional insert ids, and validated fields typed as optional. Fixed with `TypedDict`s, `RETURNING`, and `validated()`.
+- **Coverage:** the frontend was at 50%, because the screens were tested only end to end. The routes moved to `routes.tsx`, and `crm/testing.tsx` gained a fake backend. Every screen now has unit tests.
+
+Found on the way: `salesperson.spec.ts` logged a call at 09:00 on the fixed test day, so it failed whenever the tests ran before 9 a.m. It now logs the call on the day before.
 
 ## Next
 

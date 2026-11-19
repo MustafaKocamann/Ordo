@@ -13,17 +13,43 @@ import { applyLanguage, pickLanguage, readChoice, saveChoice, t } from "./i18n";
 const NOT_YET: string[] = [];
 
 /** Props whose value people read or hear. */
-const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage", "savedMessage", "backLabel", "noneLabel", "emptyText", "hint", "text"]);
+const TEXT_PROPS = new Set([
+  "aria-label",
+  "placeholder",
+  "title",
+  "label",
+  "message",
+  "description",
+  "sub",
+  "summary",
+  "deletedMessage",
+  "savedMessage",
+  "backLabel",
+  "noneLabel",
+  "emptyText",
+  "hint",
+  "text",
+]);
 const ALLOWED = new Set(["Ordo", "English", "Türkçe", "npm run seed"]);
 
 const SRC = join(__dirname);
 const sourceFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? sourceFiles(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$|testing\.tsx$|test-setup\.ts$/.test(e.name) ? [join(dir, e.name)] : [],
+    e.isDirectory()
+      ? sourceFiles(join(dir, e.name))
+      : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$|testing\.tsx$|test-setup\.ts$/.test(e.name)
+        ? [join(dir, e.name)]
+        : [],
   );
 const files = sourceFiles(SRC).map((path) => ({
   name: relative(SRC, path).replaceAll("\\", "/"),
-  ast: ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS),
+  ast: ts.createSourceFile(
+    path,
+    readFileSync(path, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  ),
 }));
 
 function walk(node: ts.Node, visit: (n: ts.Node) => void) {
@@ -31,7 +57,8 @@ function walk(node: ts.Node, visit: (n: ts.Node) => void) {
   node.forEachChild((c) => walk(c, visit));
 }
 
-const literal = (n: ts.Node | undefined) => (n && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) ? n.text : null);
+const literal = (n: ts.Node | undefined) =>
+  n && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) ? n.text : null;
 
 /** Every key the code passes to t() as a literal. */
 const keys = new Set<string>();
@@ -49,7 +76,13 @@ for (const f of files)
 
 /** Text the server sends that the frontend shows, like stage names, also counts as in use. */
 const pythonFiles = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? pythonFiles(join(dir, e.name)) : e.name.endsWith(".py") ? [join(dir, e.name)] : []));
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? pythonFiles(join(dir, e.name))
+      : e.name.endsWith(".py")
+        ? [join(dir, e.name)]
+        : [],
+  );
 for (const path of pythonFiles(join(SRC, "..", "..", "backend", "ordo")))
   for (const m of readFileSync(path, "utf8").matchAll(/"([^"\\\n]+)"/g)) literals.add(m[1]);
 
@@ -57,9 +90,10 @@ const counted = (key: string) => key.startsWith("{{count}}");
 const entries = (key: string) => (counted(key) ? [`${key}_one`, `${key}_other`] : [key]);
 const trKeys = Object.keys(tr);
 const caseMessages = new Set<string>(
-  [...cases.rules.map((r: { message: string | null }) => r.message), ...((cases as { server_messages?: string[] }).server_messages ?? [])].filter(
-    (m): m is string => !!m,
-  ),
+  [
+    ...cases.rules.map((r: { message: string | null }) => r.message),
+    ...((cases as { server_messages?: string[] }).server_messages ?? []),
+  ].filter((m): m is string => !!m),
 );
 
 afterEach(() => applyLanguage("en"));
@@ -106,7 +140,10 @@ describe("Turkish catalog", () => {
   });
 
   it("has English count forms for every counted key", () => {
-    const missing = [...keys].filter(counted).flatMap(entries).filter((k) => !(k in en));
+    const missing = [...keys]
+      .filter(counted)
+      .flatMap(entries)
+      .filter((k) => !(k in en));
     expect(missing).toEqual([]);
   });
 
@@ -123,8 +160,10 @@ describe("Turkish catalog", () => {
       walk(f.ast, (n) => {
         const text = literal(n);
         if (text === null || !/^[A-Z][a-z]*( |$)/.test(text) || !text.includes(" ")) return;
-        if (ts.isCallExpression(n.parent) && n.parent.arguments.includes(n as ts.Expression)) formMessages.add(text);
-        if (ts.isPropertyAssignment(n.parent) && n.parent.name.getText() === "message") formMessages.add(text);
+        if (ts.isCallExpression(n.parent) && n.parent.arguments.includes(n as ts.Expression))
+          formMessages.add(text);
+        if (ts.isPropertyAssignment(n.parent) && n.parent.name.getText() === "message")
+          formMessages.add(text);
       });
     expect(formMessages.size).toBeGreaterThan(10);
     // The fallbacks api.ts uses when a response has no message of its own.
@@ -149,9 +188,17 @@ describe("Turkish catalog", () => {
   it("has no invisible control characters in the code, which an editor hides and retyping loses", () => {
     // Every file, tests included.
     const all = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? all(join(dir, e.name))
+          : /\.tsx?$/.test(e.name)
+            ? [join(dir, e.name)]
+            : [],
+      );
+    // Control characters below space, except tab, newline and carriage return.
+    const isHidden = (ch: string) => ch < " " && !"\t\n\r".includes(ch);
     const found = all(SRC)
-      .filter((path) => /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(readFileSync(path, "utf8")))
+      .filter((path) => [...readFileSync(path, "utf8")].some(isHidden))
       .map((path) => relative(SRC, path));
     expect(found).toEqual([]);
   });
@@ -161,29 +208,57 @@ describe("Turkish catalog", () => {
     const letters = (s: string) => /[A-Za-z]/.test(s) && !ALLOWED.has(s.trim());
     for (const f of files.filter((f) => f.name.endsWith(".tsx") && !NOT_YET.includes(f.name))) {
       walk(f.ast, (n) => {
-        const where = () => `${f.name}:${f.ast.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
+        const where = () =>
+          `${f.name}:${f.ast.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
         if (ts.isJsxText(n) && letters(n.text)) found.push(`${where()} text "${n.text.trim()}"`);
         // Text that can reach the screen from an expression: the expression itself, either branch of a
         // ternary, either side of ?? || &&, a template. Not a comparison like state === "done", and not
         // a t() key. Nested JSX is left to this same pass.
         const rendered = (e: ts.Expression, label: string): void => {
           if (ts.isParenthesizedExpression(e)) return rendered(e.expression, label);
-          if (ts.isConditionalExpression(e)) return (rendered(e.whenTrue, label), rendered(e.whenFalse, label));
-          if (ts.isBinaryExpression(e) && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(e.operatorToken.kind))
+          if (ts.isConditionalExpression(e))
+            return (rendered(e.whenTrue, label), rendered(e.whenFalse, label));
+          if (
+            ts.isBinaryExpression(e) &&
+            [
+              ts.SyntaxKind.QuestionQuestionToken,
+              ts.SyntaxKind.BarBarToken,
+              ts.SyntaxKind.AmpersandAmpersandToken,
+            ].includes(e.operatorToken.kind)
+          )
             return (rendered(e.left, label), rendered(e.right, label));
           const text = literal(e);
           if (text !== null && letters(text)) found.push(`${where()} ${label}"${text}"`);
           // A form error's message is English from the schema: shown bare, it stays English.
-          if (ts.isPropertyAccessExpression(e) && e.name.text === "message") found.push(`${where()} ${label}${e.getText()}`);
-          if (ts.isTemplateExpression(e) && [e.head, ...e.templateSpans.map((s) => s.literal)].some((p) => letters(p.text))) found.push(`${where()} ${label}\`…\``);
+          if (ts.isPropertyAccessExpression(e) && e.name.text === "message")
+            found.push(`${where()} ${label}${e.getText()}`);
+          if (
+            ts.isTemplateExpression(e) &&
+            [e.head, ...e.templateSpans.map((s) => s.literal)].some((p) => letters(p.text))
+          )
+            found.push(`${where()} ${label}\`…\``);
         };
-        if (ts.isJsxExpression(n) && n.expression && (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent))) rendered(n.expression, "");
-        if (ts.isJsxAttribute(n) && TEXT_PROPS.has(n.name.getText()) && n.initializer) {
-          const init = n.initializer;
-          if (ts.isStringLiteral(init) && letters(init.text)) found.push(`${where()} ${n.name.getText()}="${init.text}"`);
-          if (ts.isJsxExpression(init) && init.expression) rendered(init.expression, `${n.name.getText()}=`);
-        }
-        if (ts.isCallExpression(n) && /^toast(\.\w+)?$/.test(n.expression.getText()) && n.arguments[0]) rendered(n.arguments[0], "toast ");
+        if (
+          ts.isJsxExpression(n) &&
+          n.expression &&
+          (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent))
+        )
+          rendered(n.expression, "");
+        const attribute = (a: ts.JsxAttribute) => {
+          const init = a.initializer;
+          if (!TEXT_PROPS.has(a.name.getText()) || !init) return;
+          if (ts.isStringLiteral(init) && letters(init.text))
+            found.push(`${where()} ${a.name.getText()}="${init.text}"`);
+          if (ts.isJsxExpression(init) && init.expression)
+            rendered(init.expression, `${a.name.getText()}=`);
+        };
+        if (ts.isJsxAttribute(n)) attribute(n);
+        if (
+          ts.isCallExpression(n) &&
+          /^toast(\.\w+)?$/.test(n.expression.getText()) &&
+          n.arguments[0]
+        )
+          rendered(n.arguments[0], "toast ");
       });
     }
     expect(found).toEqual([]);

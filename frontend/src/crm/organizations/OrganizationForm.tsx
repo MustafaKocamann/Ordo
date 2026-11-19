@@ -25,7 +25,11 @@ export function OrganizationForm({
   organization?: Organization;
   onSaved?: (saved: Organization) => void;
 }) {
-  const form = useForm<Values>({ resolver: zodResolver(organizationSchema), mode: "onTouched", defaultValues: emptyOrganization });
+  const form = useForm<Values>({
+    resolver: zodResolver(organizationSchema),
+    mode: "onTouched",
+    defaultValues: emptyOrganization,
+  });
   const save = useSaveOrganization(organization?.id);
   const industries = useIndustries();
   const { errors } = form.formState;
@@ -47,10 +51,29 @@ export function OrganizationForm({
       }}
     >
       <Field label={t("Name")} required error={errors.name?.message}>
-        {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("name")} />}
+        {({ id, describedBy, invalid }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            invalid={invalid}
+            {...form.register("name")}
+          />
+        )}
       </Field>
-      <Field label={t("Website")} error={errors.website?.message} hint={t("For example harborpoint.com")}>
-        {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} inputMode="url" {...form.register("website")} />}
+      <Field
+        label={t("Website")}
+        error={errors.website?.message}
+        hint={t("For example harborpoint.com")}
+      >
+        {({ id, describedBy, invalid }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            invalid={invalid}
+            inputMode="url"
+            {...form.register("website")}
+          />
+        )}
       </Field>
       <Field label={t("Industry")} error={errors.industry?.message}>
         {({ id, describedBy, invalid }) => (
@@ -74,7 +97,15 @@ export function OrganizationForm({
         )}
       </Field>
       <Field label={t("Notes")} error={errors.notes?.message}>
-        {({ id, describedBy }) => <textarea id={id} aria-describedby={describedBy} rows={3} className="input" {...form.register("notes")} />}
+        {({ id, describedBy }) => (
+          <textarea
+            id={id}
+            aria-describedby={describedBy}
+            rows={3}
+            className="input"
+            {...form.register("notes")}
+          />
+        )}
       </Field>
     </FormDialog>
   );

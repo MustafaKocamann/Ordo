@@ -41,8 +41,19 @@ Ordo'da kod yazan herkes, insan ya da agent, bu kurallara uyar. Ürünün kurall
 
 - Davranışı test et, uygulama ayrıntısını değil. İç fonksiyon çağrılarına, CSS sınıflarına veya iç durum yapısına bağlı kırılgan testler yazma: kod doğru kaldığı sürece test de geçmeli.
 - Bir hata düzeltmesi, önce başarısız olan bir testle gelir.
-- Önce en küçük ilgili testi, iş bitince `npm test`'i çalıştır.
+- Önce en küçük ilgili testi, iş bitince `npm run check`'i çalıştır.
+- Birim test kapsamı backend'de ve frontend'de en az %80'dir. Kapsamı artırmak için ekranı kullanıcının gözünden test et; kapsam dışı bırakarak ya da anlamsız testle sayıyı şişirme.
 - Çalıştırmadığın bir testin geçtiğini söyleme. Atladığın kontrolü ve nedenini yaz.
+
+## Otomatik kontroller
+
+`npm run check` hepsini çalıştırır; ayrıntısı AGENTS.md'de.
+
+- Frontend: Prettier ve ESLint (önerilen TypeScript, React Hooks ve erişilebilirlik kuralları), `tsc`.
+- Backend: `ruff format`, `ruff check`, `ty`.
+- Fonksiyon başına döngüsel karmaşıklık en fazla 15'tir (ESLint `complexity`, ruff C901). Aşan fonksiyonu tek işi olan parçalara böl.
+- gitleaks tüm repoda secret arar.
+- Kontrolü geçmek için kuralı kapatma, kodu düzelt. Kural tek bir satır için gerçekten yanlışsa, o satırda gerekçesiyle kapat.
 
 ## Değişiklik disiplini
 
@@ -50,4 +61,4 @@ Ordo'da kod yazan herkes, insan ya da agent, bu kurallara uyar. Ürünün kurall
 2. **Sırasında:** diff'i odaklı tut. Projede olmayan bir API, alan veya test uydurma. Yarım özellik, TODO ya da placeholder bırakma.
 3. **Sonra:** diff'i gözden geçir: yanlışlıkla değişen satırlar, gereksiz karmaşıklık, yoruma alınmış kod. Testleri çalıştır. Ne değiştiğini, neyin doğrulandığını ve neyin doğrulanmadığını raporla.
 
-İş bitti sayılır: istenen davranış var, testler geçiyor, ilgisiz hiçbir şey değişmemiş, spec ve STATUS gerektiği yerde güncel.
+İş bitti sayılır: istenen davranış var, `npm run check` geçiyor, ilgisiz hiçbir şey değişmemiş, spec ve STATUS gerektiği yerde güncel.

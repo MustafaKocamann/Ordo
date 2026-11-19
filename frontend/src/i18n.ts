@@ -71,4 +71,6 @@ export function setLanguage(next: Lang) {
 
 export const t = i18n.t.bind(i18n);
 
-applyLanguage(pickLanguage(readChoice(), typeof navigator === "undefined" ? [] : navigator.languages));
+applyLanguage(
+  pickLanguage(readChoice(), typeof navigator === "undefined" ? [] : navigator.languages),
+);

@@ -9,20 +9,43 @@ import { PageHeader } from "../../ui/AppLayout";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { DataTable, type TableColumn } from "../../ui/DataTable";
 import { LoadError, Loading } from "../../ui/states";
-import { organizationDeleteText, useOrganizations, type Organization, type OrganizationImpact, type OrganizationRow } from "./api";
+import {
+  organizationDeleteText,
+  useOrganizations,
+  type Organization,
+  type OrganizationImpact,
+  type OrganizationRow,
+} from "./api";
 import { OrganizationForm } from "./OrganizationForm";
 
 const columns: TableColumn<OrganizationRow>[] = [
   { id: "name", accessorKey: "name", header: () => t("Name"), sortingFn: "text" },
-  { id: "industry", accessorFn: (r) => r.industry ?? "", header: () => t("Industry"), cell: (c) => c.getValue<string>() || <span className="text-ink-muted">–</span> },
+  {
+    id: "industry",
+    accessorFn: (r) => r.industry ?? "",
+    header: () => t("Industry"),
+    cell: (c) => c.getValue<string>() || <span className="text-ink-muted">–</span>,
+  },
   {
     id: "website",
     accessorFn: (r) => (r.website ?? "").replace(/^https?:\/\/(www\.)?/, ""),
     header: () => t("Website"),
     cell: (c) => <span className="text-ink-muted">{c.getValue<string>() || "–"}</span>,
   },
-  { id: "contacts", accessorKey: "contact_count", header: () => t("Contacts"), enableGlobalFilter: false, meta: { numeric: true } },
-  { id: "open_deals", accessorKey: "open_deal_count", header: () => t("Open deals"), enableGlobalFilter: false, meta: { numeric: true } },
+  {
+    id: "contacts",
+    accessorKey: "contact_count",
+    header: () => t("Contacts"),
+    enableGlobalFilter: false,
+    meta: { numeric: true },
+  },
+  {
+    id: "open_deals",
+    accessorKey: "open_deal_count",
+    header: () => t("Open deals"),
+    enableGlobalFilter: false,
+    meta: { numeric: true },
+  },
   {
     id: "open_value",
     accessorKey: "open_value_cents",
@@ -38,7 +61,11 @@ export function OrganizationsPage() {
   const qc = useQueryClient();
   const refresh = useRefreshAll();
   const [editing, setEditing] = useState<Organization | null | undefined>(undefined); // undefined = closed, null = new
-  const [deleting, setDeleting] = useState<{ row: OrganizationRow; impact: OrganizationImpact; done: () => void } | null>(null);
+  const [deleting, setDeleting] = useState<{
+    row: OrganizationRow;
+    impact: OrganizationImpact;
+    done: () => void;
+  } | null>(null);
 
   const newButton = (
     <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}>
@@ -65,17 +92,25 @@ export function OrganizationsPage() {
           newAction={newButton}
           onEdit={(row) =>
             qc
-              .fetchQuery({ queryKey: ["organizations", row.id], queryFn: () => api.get<Organization>(`/organizations/${row.id}`) })
+              .fetchQuery({
+                queryKey: ["organizations", row.id],
+                queryFn: () => api.get<Organization>(`/organizations/${row.id}`),
+              })
               .then(setEditing, (e) => toast.error(errorMessage(e)))
           }
           onDelete={(row, done) =>
-            api
-              .get<OrganizationImpact>(`/organizations/${row.id}/delete-impact`)
-              .then((impact) => setDeleting({ row, done, impact }), (e) => toast.error(errorMessage(e)))
+            api.get<OrganizationImpact>(`/organizations/${row.id}/delete-impact`).then(
+              (impact) => setDeleting({ row, done, impact }),
+              (e) => toast.error(errorMessage(e)),
+            )
           }
         />
       )}
-      <OrganizationForm open={editing !== undefined} onClose={() => setEditing(undefined)} organization={editing ?? undefined} />
+      <OrganizationForm
+        open={editing !== undefined}
+        onClose={() => setEditing(undefined)}
+        organization={editing ?? undefined}
+      />
       {deleting && (
         <ConfirmDelete
           open

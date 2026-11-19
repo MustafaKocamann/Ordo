@@ -17,7 +17,7 @@ It works for a human reviewer and for an agent. The rules it checks against come
 
 The author makes sure that:
 
-1. **`npm test` passes** on the branch, all three suites (see `AGENTS.md`). A review never starts on a red run.
+1. **`npm run check` passes** on the branch: formatting and lint rules, types, secrets, and all three test suites with their coverage (see `AGENTS.md`). A review never starts on a red run.
 2. **Each bug fix comes with a test that failed first.** The commit or the review notes say which test.
 3. **`docs/STATUS.md` is updated** with what was done, the date, and the test counts if they changed.
 4. **The change has its folder**, `docs/changes/<branch-name>/`, with its `intent.md` and a `plan.md` that ends in a Review Focus list.
@@ -119,6 +119,8 @@ Check the areas the diff touches. Each point says where its rule comes from.
 - [ ] Tests that depend on the date use the fixed `ORDO_TODAY`.
 - [ ] E2E tests use the shared fixture, so a console error fails them.
 - [ ] A test proves the behaviour, not the implementation. A test that would still pass with the bug back in is a finding.
+- [ ] Coverage stays at 80% or more without new exclusions. A file added to a coverage `exclude`, or a test that only runs code without checking it, is a finding.
+- [ ] No lint, type or complexity rule is switched off to pass. A disable comment names its rule and says why.
 
 ### Documentation
 

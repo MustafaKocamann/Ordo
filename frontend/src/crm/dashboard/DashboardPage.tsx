@@ -1,7 +1,16 @@
 import { CalendarCheck, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ago, daysBetween, longDate, money, monthLabel, monthName, percent, shortDay } from "../../format";
+import {
+  ago,
+  daysBetween,
+  longDate,
+  money,
+  monthLabel,
+  monthName,
+  percent,
+  shortDay,
+} from "../../format";
 import { t } from "../../i18n";
 import { PageHeader } from "../../ui/AppLayout";
 import { Segmented } from "../../ui/fields";
@@ -10,12 +19,14 @@ import { activityText, type Activity } from "../activities/api";
 import { DoneBox, stageIcon } from "../activities/Timeline";
 import { useStageMap, useStageName } from "../deals/api";
 import { DealForm } from "../deals/DealForm";
-import { PERIODS, useDashboard, type Period } from "./api";
+import { PERIODS, useDashboard, type Dashboard, type Period } from "./api";
 import { Funnel, RevenueChart, StageBar, WonLostChart } from "./charts";
 
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
-  const period = (PERIODS.some((p) => p.value === params.get("period")) ? params.get("period") : "last_12_months") as Period;
+  const period = (
+    PERIODS.some((p) => p.value === params.get("period")) ? params.get("period") : "last_12_months"
+  ) as Period;
   const dash = useDashboard(period);
   const stages = useStageMap();
   const names = Object.fromEntries(Object.values(stages).map((s) => [s.key, t(s.name)]));
@@ -45,7 +56,12 @@ export function DashboardPage() {
       sub={dash.data ? longDate(dash.data.today) : undefined}
       actions={
         <>
-          <Segmented label={t("Period")} options={PERIODS.map((p) => ({ value: p.value, label: t(p.label) }))} value={period} onChange={setPeriod} />
+          <Segmented
+            label={t("Period")}
+            options={PERIODS.map((p) => ({ value: p.value, label: t(p.label) }))}
+            value={period}
+            onChange={setPeriod}
+          />
           {newDeal}
         </>
       }
@@ -71,8 +87,12 @@ export function DashboardPage() {
   const first = d.months[0].month;
   const last = d.months[d.months.length - 1];
   const current = d.months.find((m) => m.month === d.today.slice(0, 7));
-  const range = t("{{from}} to {{to}}", { from: `${monthLabel(first)} ${first.slice(0, 4)}`, to: `${monthLabel(last.month)} ${last.month.slice(0, 4)}` });
-  const followUpCount = d.follow_ups.overdue.length + d.follow_ups.today.length + d.follow_ups.upcoming.length;
+  const range = t("{{from}} to {{to}}", {
+    from: `${monthLabel(first)} ${first.slice(0, 4)}`,
+    to: `${monthLabel(last.month)} ${last.month.slice(0, 4)}`,
+  });
+  const followUpCount =
+    d.follow_ups.overdue.length + d.follow_ups.today.length + d.follow_ups.upcoming.length;
   const nothingClosed = d.deals_won === 0 && d.deals_lost === 0;
 
   return (
@@ -85,12 +105,17 @@ export function DashboardPage() {
             <h2 id="revenue-heading" className="!text-sm !font-medium text-ink-muted">
               {t("Revenue won")}
             </h2>
-            <p className="num mt-1 text-[44px] leading-[1.1] font-semibold tracking-[-0.04em]" data-testid="revenue-won">
+            <p
+              className="num mt-1 text-[44px] leading-[1.1] font-semibold tracking-[-0.04em]"
+              data-testid="revenue-won"
+            >
               {money(d.revenue_won_cents)}
             </p>
             <p className="mt-1 text-[13px] text-ink-muted">
               {t("{{count}} deals won, {{range}}.", { count: d.deals_won, range })}
-              {current && !current.future && ` ${t("{{month}} is month to date.", { month: monthName(current.month) })}`}
+              {current &&
+                !current.future &&
+                ` ${t("{{month}} is month to date.", { month: monthName(current.month) })}`}
             </p>
           </div>
           <div className="flex gap-4 text-xs text-ink-muted" aria-hidden="true">
@@ -105,40 +130,20 @@ export function DashboardPage() {
           </div>
         </div>
         <RevenueChart months={d.months} />
-        {nothingClosed && d.open.count === 0 && <div className="mt-2 flex justify-center">{newDeal}</div>}
+        {nothingClosed && d.open.count === 0 && (
+          <div className="mt-2 flex justify-center">{newDeal}</div>
+        )}
       </section>
 
-      <section className="mb-4 grid grid-cols-4 gap-4" aria-label={t("Key figures")}>
-        <Figure label={t("Win rate")} value={d.win_rate_percent === null ? "–" : percent(d.win_rate_percent)} testId="win-rate">
-          <span>{nothingClosed ? t("No deals closed in this period") : t("{{won}} won, {{lost}} lost", { won: d.deals_won, lost: d.deals_lost })}</span>
-          {!nothingClosed && (
-            <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
-              <span className="block h-full bg-sea-green" style={{ width: `${d.win_rate_percent}%` }} />
-              <span className="block h-full flex-1 bg-raspberry" />
-            </div>
-          )}
-        </Figure>
-        <Figure label={t("Open pipeline")} value={money(d.open.value_cents)} testId="open-pipeline">
-          <span>
-            {d.open.late_count > 0
-              ? t("{{count}} open deals, {{late}} running late", { count: d.open.count, late: d.open.late_count })
-              : t("{{count}} open deals", { count: d.open.count })}
-          </span>
-          <StageBar stages={d.open.by_stage} names={names} />
-        </Figure>
-        <Figure label={t("Expected revenue")} value={money(d.open.expected_cents)} testId="expected-revenue">
-          <span>{t("Open deals, value × probability")}</span>
-        </Figure>
-        <Figure label={t("Overdue follow-ups")} value={String(d.overdue_count)} alert={d.overdue_count > 0} testId="overdue-count">
-          <span>{d.follow_ups.today.length ? t("{{count}} more due today", { count: d.follow_ups.today.length }) : t("None due today")}</span>
-        </Figure>
-      </section>
+      <KeyFigures d={d} names={names} nothingClosed={nothingClosed} />
 
       <div className="grid grid-cols-2 gap-4">
         <section className="panel" aria-labelledby="funnel-heading">
           <div className="mb-3">
             <h2 id="funnel-heading">{t("Sales funnel")}</h2>
-            <p className="text-[13px] text-ink-muted">{t("Deals created in this period, and how many moved on")}</p>
+            <p className="text-[13px] text-ink-muted">
+              {t("Deals created in this period, and how many moved on")}
+            </p>
           </div>
           <Funnel stages={d.funnel} names={names} />
         </section>
@@ -163,13 +168,24 @@ export function DashboardPage() {
         <section className="panel" aria-labelledby="followups-heading">
           <div className="mb-2 flex items-baseline justify-between">
             <h2 id="followups-heading">{t("Follow-ups")}</h2>
-            <span className="text-[13px] text-ink-muted">{t("{{count}} open in the next 14 days", { count: followUpCount })}</span>
+            <span className="text-[13px] text-ink-muted">
+              {t("{{count}} open in the next 14 days", { count: followUpCount })}
+            </span>
           </div>
           {followUpCount === 0 ? (
-            <EmptyState compact icon={CalendarCheck} message={t("No follow-ups due. You're up to date.")} />
+            <EmptyState
+              compact
+              icon={CalendarCheck}
+              message={t("No follow-ups due. You're up to date.")}
+            />
           ) : (
             <div className="flex flex-col gap-1">
-              <FollowUpGroup title={t("Overdue")} items={d.follow_ups.overdue} today={d.today} alert />
+              <FollowUpGroup
+                title={t("Overdue")}
+                items={d.follow_ups.overdue}
+                today={d.today}
+                alert
+              />
               <FollowUpGroup title={t("Due today")} items={d.follow_ups.today} today={d.today} />
               <FollowUpGroup title={t("Upcoming")} items={d.follow_ups.upcoming} today={d.today} />
             </div>
@@ -197,11 +213,92 @@ export function DashboardPage() {
   );
 }
 
-function Figure({ label, value, alert, testId, children }: { label: string; value: string; alert?: boolean; testId: string; children: React.ReactNode }) {
+/** Win rate, open pipeline, expected revenue and overdue follow-ups. */
+function KeyFigures({
+  d,
+  names,
+  nothingClosed,
+}: {
+  d: Dashboard;
+  names: Record<string, string>;
+  nothingClosed: boolean;
+}) {
+  return (
+    <section className="mb-4 grid grid-cols-4 gap-4" aria-label={t("Key figures")}>
+      <Figure
+        label={t("Win rate")}
+        value={d.win_rate_percent === null ? "–" : percent(d.win_rate_percent)}
+        testId="win-rate"
+      >
+        <span>
+          {nothingClosed
+            ? t("No deals closed in this period")
+            : t("{{won}} won, {{lost}} lost", { won: d.deals_won, lost: d.deals_lost })}
+        </span>
+        {!nothingClosed && (
+          <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+            <span
+              className="block h-full bg-sea-green"
+              style={{ width: `${d.win_rate_percent}%` }}
+            />
+            <span className="block h-full flex-1 bg-raspberry" />
+          </div>
+        )}
+      </Figure>
+      <Figure label={t("Open pipeline")} value={money(d.open.value_cents)} testId="open-pipeline">
+        <span>
+          {d.open.late_count > 0
+            ? t("{{count}} open deals, {{late}} running late", {
+                count: d.open.count,
+                late: d.open.late_count,
+              })
+            : t("{{count}} open deals", { count: d.open.count })}
+        </span>
+        <StageBar stages={d.open.by_stage} names={names} />
+      </Figure>
+      <Figure
+        label={t("Expected revenue")}
+        value={money(d.open.expected_cents)}
+        testId="expected-revenue"
+      >
+        <span>{t("Open deals, value × probability")}</span>
+      </Figure>
+      <Figure
+        label={t("Overdue follow-ups")}
+        value={String(d.overdue_count)}
+        alert={d.overdue_count > 0}
+        testId="overdue-count"
+      >
+        <span>
+          {d.follow_ups.today.length
+            ? t("{{count}} more due today", { count: d.follow_ups.today.length })
+            : t("None due today")}
+        </span>
+      </Figure>
+    </section>
+  );
+}
+
+function Figure({
+  label,
+  value,
+  alert,
+  testId,
+  children,
+}: {
+  label: string;
+  value: string;
+  alert?: boolean;
+  testId: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="panel flex flex-col gap-1.5">
       <span className="text-[13px] font-medium text-ink-muted">{label}</span>
-      <span className={`num text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] ${alert ? "text-raspberry-strong" : ""}`} data-testid={testId}>
+      <span
+        className={`num text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] ${alert ? "text-raspberry-strong" : ""}`}
+        data-testid={testId}
+      >
         {value}
       </span>
       <div className="flex flex-col gap-1 text-[12.5px] text-ink-muted">{children}</div>
@@ -239,28 +336,50 @@ function linkedTo(a: Activity) {
   return parts.flatMap((p, i) => (i ? [<span key={`s${i}`}> · </span>, p] : [p]));
 }
 
-function FollowUpGroup({ title, items, today, alert }: { title: string; items: Activity[]; today: string; alert?: boolean }) {
+function FollowUpGroup({
+  title,
+  items,
+  today,
+  alert,
+}: {
+  title: string;
+  items: Activity[];
+  today: string;
+  alert?: boolean;
+}) {
   const stageName = useStageName();
   if (!items.length) return null;
   return (
     <div>
       <h3 className="mt-2 mb-1 flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-ink-muted uppercase">
         {title}
-        <span className={`num rounded-full px-1.5 tracking-normal ${alert ? "bg-raspberry-tint text-raspberry-strong" : "bg-mist-tint text-ink"}`}>{items.length}</span>
+        <span
+          className={`num rounded-full px-1.5 tracking-normal ${alert ? "bg-raspberry-tint text-raspberry-strong" : "bg-mist-tint text-ink"}`}
+        >
+          {items.length}
+        </span>
       </h3>
       <ul>
         {items.map((a) => {
           const late = daysBetween(a.follow_up_date!, today);
           const chip =
             late > 0 ? (
-              <span className="chip bg-raspberry-tint text-raspberry-strong">{t("{{count}} days", { count: late })}</span>
+              <span className="chip bg-raspberry-tint text-raspberry-strong">
+                {t("{{count}} days", { count: late })}
+              </span>
             ) : late === 0 ? (
               <span className="chip bg-marigold-tint text-marigold-text">{t("Today")}</span>
             ) : (
-              <span className="chip bg-cerulean-tint text-cerulean-strong">{shortDay(a.follow_up_date!)}</span>
+              <span className="chip bg-cerulean-tint text-cerulean-strong">
+                {shortDay(a.follow_up_date!)}
+              </span>
             );
           return (
-            <li key={a.id} className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-start gap-2.5 py-2" data-testid="follow-up">
+            <li
+              key={a.id}
+              className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-start gap-2.5 py-2"
+              data-testid="follow-up"
+            >
               <span className="pt-0.5">
                 <DoneBox activity={a} />
               </span>
@@ -281,7 +400,10 @@ function RecentItem({ activity: a }: { activity: Activity }) {
   const stageName = useStageName();
   const { Icon, tone } = stageIcon(a);
   return (
-    <li className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-start gap-3 py-2" data-testid="recent-item">
+    <li
+      className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-start gap-3 py-2"
+      data-testid="recent-item"
+    >
       <span className={`grid h-8 w-8 place-items-center rounded-[10px] ${tone}`} aria-hidden="true">
         <Icon size={16} />
       </span>

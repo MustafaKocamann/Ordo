@@ -89,12 +89,12 @@ def test_server_error_hides_details():
 
 # --- Every message the API can send is listed in shared/cases.json, so the frontend can translate it.
 
-import ast  # noqa: E402
-import json  # noqa: E402
-from pathlib import Path  # noqa: E402
+import ast
+import json
+from pathlib import Path
 
-from ordo import settings  # noqa: E402
-from ordo.crm import contacts, organizations  # noqa: E402
+from ordo import settings
+from ordo.crm import contacts, organizations
 
 CASES = json.loads((settings.ROOT / "shared" / "cases.json").read_text(encoding="utf-8"))
 KNOWN = set(CASES["server_messages"]) | {r["message"] for r in CASES["rules"] if r.get("message")}
@@ -116,7 +116,9 @@ def _messages_in(path: Path) -> set[str]:
     constants = {
         t.id: n.value.value
         for n in tree.body
-        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+        if isinstance(n, ast.Assign)
+        and isinstance(n.value, ast.Constant)
+        and isinstance(n.value.value, str)
         for t in n.targets
         if isinstance(t, ast.Name)
     }
@@ -132,7 +134,9 @@ def _messages_in(path: Path) -> set[str]:
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
-        name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+        name = (
+            node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+        )
         if name in ("ValueError", "required", "conflict"):
             candidates = node.args[-1:]
         elif name == "invalid":

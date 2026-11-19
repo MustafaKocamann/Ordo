@@ -28,7 +28,18 @@ export function OrganizationPage() {
 
   if (org.isPending) return <Loading />;
   if (org.isError)
-    return <LoadError error={org.error} notFound={<RecordNotFound what="organization" backTo="/organizations" backLabel={t("Back to organizations")} />} />;
+    return (
+      <LoadError
+        error={org.error}
+        notFound={
+          <RecordNotFound
+            what="organization"
+            backTo="/organizations"
+            backLabel={t("Back to organizations")}
+          />
+        }
+      />
+    );
   const o = org.data;
   const text = impact && organizationDeleteText(o.name, impact);
 
@@ -36,7 +47,11 @@ export function OrganizationPage() {
     <>
       <PageHeader
         title={o.name}
-        sub={<Link to="/organizations" className="link">{t("Organizations")}</Link>}
+        sub={
+          <Link to="/organizations" className="link">
+            {t("Organizations")}
+          </Link>
+        }
         actions={
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
@@ -46,7 +61,11 @@ export function OrganizationPage() {
             <button
               type="button"
               className="btn btn-secondary !text-raspberry-strong"
-              onClick={() => api.get<OrganizationImpact>(`/organizations/${id}/delete-impact`).then(setImpact, (e) => toast.error(errorMessage(e)))}
+              onClick={() =>
+                api
+                  .get<OrganizationImpact>(`/organizations/${id}/delete-impact`)
+                  .then(setImpact, (e) => toast.error(errorMessage(e)))
+              }
             >
               <Trash2 size={16} aria-hidden="true" />
               {t("Delete")}
@@ -71,7 +90,13 @@ export function OrganizationPage() {
             <span className="num">{o.deals.filter((d) => stages[d.stage]?.open).length}</span>
           </Detail>
           <div className="col-span-3">
-            <Detail label={t("Notes")}>{o.notes ? <p className="whitespace-pre-line">{o.notes}</p> : <Muted>{t("No notes")}</Muted>}</Detail>
+            <Detail label={t("Notes")}>
+              {o.notes ? (
+                <p className="whitespace-pre-line">{o.notes}</p>
+              ) : (
+                <Muted>{t("No notes")}</Muted>
+              )}
+            </Detail>
           </div>
         </dl>
       </section>
@@ -90,7 +115,10 @@ export function OrganizationPage() {
           ) : (
             <ul>
               {o.contacts.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 border-t border-grid/70 py-2.5 first:border-0">
+                <li
+                  key={c.id}
+                  className="flex items-center justify-between gap-3 border-t border-grid/70 py-2.5 first:border-0"
+                >
                   <div>
                     <Link to={`/contacts/${c.id}`} className="font-medium hover:underline">
                       {c.name}
@@ -109,11 +137,18 @@ export function OrganizationPage() {
             {t("Deals")}
           </h2>
           {o.deals.length === 0 ? (
-            <EmptyState compact icon={BriefcaseBusiness} message={t("No deals with this organization yet.")} />
+            <EmptyState
+              compact
+              icon={BriefcaseBusiness}
+              message={t("No deals with this organization yet.")}
+            />
           ) : (
             <ul>
               {o.deals.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-3 border-t border-grid/70 py-2.5 first:border-0">
+                <li
+                  key={d.id}
+                  className="flex items-center justify-between gap-3 border-t border-grid/70 py-2.5 first:border-0"
+                >
                   <div className="min-w-0">
                     <Link to={`/deals/${d.id}`} className="font-medium hover:underline">
                       {d.name}
@@ -135,7 +170,11 @@ export function OrganizationPage() {
       </div>
 
       <OrganizationForm open={editing} onClose={() => setEditing(false)} organization={o} />
-      <ContactForm open={addingContact} onClose={() => setAddingContact(false)} organizationId={o.id} />
+      <ContactForm
+        open={addingContact}
+        onClose={() => setAddingContact(false)}
+        organizationId={o.id}
+      />
       {impact && text && (
         <ConfirmDelete
           open

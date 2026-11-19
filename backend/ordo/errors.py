@@ -4,9 +4,9 @@ import logging
 from typing import Annotated
 
 from fastapi import FastAPI, Request
-from pydantic import BeforeValidator
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BeforeValidator
 from starlette.exceptions import HTTPException
 
 log = logging.getLogger("ordo")
@@ -43,7 +43,8 @@ def _clean(v):
     if v is None:
         return None
     if not isinstance(v, str):
-        raise ValueError("This value isn't valid")
+        # Pydantic turns only ValueError into a 422; a TypeError would become a 500.
+        raise ValueError("This value isn't valid")  # noqa: TRY004
     return v.strip() or None
 
 
@@ -53,6 +54,13 @@ Text = Annotated[str | None, BeforeValidator(_clean)]
 def required(v, message: str):
     if v is None:
         raise ValueError(message)
+    return v
+
+
+def validated[T](v: T | None) -> T:
+    """A field its model's validator has already required, typed as present."""
+    if v is None:
+        raise AssertionError("A required field was None after validation")
     return v
 
 
@@ -88,4 +96,6 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def server_error(_: Request, exc: Exception):
         log.exception("Unexpected error", exc_info=exc)
-        return JSONResponse(_body("server_error", "Something went wrong on the server."), status_code=500)
+        return JSONResponse(
+            _body("server_error", "Something went wrong on the server."), status_code=500
+        )

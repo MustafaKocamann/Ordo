@@ -34,8 +34,8 @@ test("a pipeline card shows the deal's next step and when it has gone quiet", as
   }));
   expect(overflow).toEqual({ page: false, columns: 0 });
 
-  // Logging a call brings the deal back to life.
-  await apiPost(page, "/activities", { kind: "call", description: "Checked in", happened_at: "2026-11-18T09:00", deal_id: busy.id });
+  // Logging a call brings the deal back to life. Yesterday, so the time of day the tests run never makes it "future".
+  await apiPost(page, "/activities", { kind: "call", description: "Checked in", happened_at: "2026-11-17T09:00", deal_id: busy.id });
   await page.reload();
   await expect(page.locator(`[data-testid=deal-card][data-deal-id="${busy.id}"]`).getByTestId("card-next-step")).not.toContainText("quiet");
 });

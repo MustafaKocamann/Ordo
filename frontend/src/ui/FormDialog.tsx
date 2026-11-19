@@ -1,6 +1,13 @@
 import { AlertDialog, Dialog } from "radix-ui";
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type BaseSyntheticEvent,
+  type ReactNode,
+} from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import { useBlocker } from "react-router";
 import { toast } from "sonner";
@@ -55,17 +62,19 @@ export function FormDialog<T extends FieldValues>({
 
   // Leaving the page inside the app.
   const blocker = useBlocker(dirty);
-  useEffect(() => {
-    if (blocker.state === "blocked") setAsking(true);
-  }, [blocker.state]);
+  const confirming = asking || blocker.state === "blocked";
 
   // Radix returns focus only to a Dialog.Trigger; these dialogs open from code, so the opener is kept here.
   const opener = useRef<HTMLElement | null>(null);
-  if (open && !opener.current) opener.current = document.activeElement as HTMLElement | null;
-
-  useEffect(() => {
-    if (open) setProblem(null);
+  useLayoutEffect(() => {
+    if (open && !opener.current) opener.current = document.activeElement as HTMLElement | null;
   }, [open]);
+
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setProblem(null);
+  }
 
   const tryClose = () => {
     if (form.formState.isDirty) setAsking(true);
@@ -74,33 +83,34 @@ export function FormDialog<T extends FieldValues>({
 
   const errorCount = Object.keys(form.formState.errors).filter((k) => k !== "root").length;
 
-  const submit = form.handleSubmit(
-    async (values) => {
-      if (saving.current) return;
-      saving.current = true;
-      setProblem(null);
-      try {
-        await onSave(values);
-        toast.success(savedMessage);
-        onClose();
-      } catch (err) {
-        if (err instanceof ApiError && Object.keys(err.fields).length) {
-          let first = true;
-          for (const [apiName, message] of Object.entries(err.fields)) {
-            const name = (fieldNames[apiName] ?? apiName) as Path<T>;
-            form.setError(name, { type: "server", message }, { shouldFocus: first });
-            first = false;
+  const submit = (e: BaseSyntheticEvent) =>
+    form.handleSubmit(
+      async (values) => {
+        if (saving.current) return;
+        saving.current = true;
+        setProblem(null);
+        try {
+          await onSave(values);
+          toast.success(savedMessage);
+          onClose();
+        } catch (err) {
+          if (err instanceof ApiError && Object.keys(err.fields).length) {
+            let first = true;
+            for (const [apiName, message] of Object.entries(err.fields)) {
+              const name = (fieldNames[apiName] ?? apiName) as Path<T>;
+              form.setError(name, { type: "server", message }, { shouldFocus: first });
+              first = false;
+            }
+            setProblem(err.status === 409 ? null : err.message);
+          } else {
+            setProblem(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
           }
-          setProblem(err.status === 409 ? null : err.message);
-        } else {
-          setProblem(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
+        } finally {
+          saving.current = false;
         }
-      } finally {
-        saving.current = false;
-      }
-    },
-    () => setProblem(null),
-  );
+      },
+      () => setProblem(null),
+    )(e);
 
   return (
     <>
@@ -118,11 +128,14 @@ export function FormDialog<T extends FieldValues>({
             }}
             onEscapeKeyDown={(e) => {
               // Esc in an open combobox closes its list, not the dialog.
-              if (document.activeElement?.getAttribute("aria-expanded") === "true") e.preventDefault();
+              if (document.activeElement?.getAttribute("aria-expanded") === "true")
+                e.preventDefault();
             }}
             onOpenAutoFocus={(e) => {
               e.preventDefault();
-              const first = (e.currentTarget as HTMLElement).querySelector<HTMLElement>("input, textarea, select, [role=radio][tabindex='0']");
+              const first = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
+                "input, textarea, select, [role=radio][tabindex='0']",
+              );
               first?.focus();
             }}
           >
@@ -147,7 +160,11 @@ export function FormDialog<T extends FieldValues>({
                   <button type="button" className="btn btn-secondary" onClick={tryClose}>
                     {t("Cancel")}
                   </button>
-                  <button type="submit" className="btn btn-primary" aria-disabled={form.formState.isSubmitting || undefined}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    aria-disabled={form.formState.isSubmitting || undefined}
+                  >
                     {form.formState.isSubmitting ? t("Saving…") : t("Save")}
                   </button>
                 </div>
@@ -157,7 +174,14 @@ export function FormDialog<T extends FieldValues>({
         </Dialog.Portal>
       </Dialog.Root>
 
-      <AlertDialog.Root open={asking} onOpenChange={setAsking}>
+      <AlertDialog.Root
+        open={confirming}
+        onOpenChange={(next) => {
+          setAsking(next);
+          // Keep editing or Esc: stay on this page. Discard lets the navigation go on itself.
+          if (!next && !discarding.current && blocker.state === "blocked") blocker.reset();
+        }}
+      >
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-ink/30" />
           <AlertDialog.Content
@@ -168,15 +192,14 @@ export function FormDialog<T extends FieldValues>({
               discarding.current = false;
             }}
           >
-            <AlertDialog.Title className="text-lg font-semibold">{t("Discard changes?")}</AlertDialog.Title>
-            <AlertDialog.Description className="mt-1 text-ink-muted">{t("What you've typed in this form will be lost.")}</AlertDialog.Description>
+            <AlertDialog.Title className="text-lg font-semibold">
+              {t("Discard changes?")}
+            </AlertDialog.Title>
+            <AlertDialog.Description className="mt-1 text-ink-muted">
+              {t("What you've typed in this form will be lost.")}
+            </AlertDialog.Description>
             <div className="mt-5 flex justify-end gap-3">
-              <AlertDialog.Cancel
-                className="btn btn-secondary"
-                onClick={() => {
-                  if (blocker.state === "blocked") blocker.reset();
-                }}
-              >
+              <AlertDialog.Cancel className="btn btn-secondary">
                 {t("Keep editing")}
               </AlertDialog.Cancel>
               <AlertDialog.Action

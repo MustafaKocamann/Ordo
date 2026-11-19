@@ -13,23 +13,51 @@ import { FormDialog } from "./FormDialog";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Enter a name"),
-  email: z.string().trim().refine((v) => v === "" || v.includes("@"), "Enter a valid email address"),
+  email: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || v.includes("@"), "Enter a valid email address"),
 });
 type Values = z.infer<typeof schema>;
 
 function Harness({ onSave }: { onSave: (v: Values) => Promise<unknown> }) {
   const [open, setOpen] = useState(true);
-  const form = useForm<Values>({ resolver: zodResolver(schema), mode: "onTouched", defaultValues: { name: "", email: "" } });
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    mode: "onTouched",
+    defaultValues: { name: "", email: "" },
+  });
   const { errors } = form.formState;
   return (
     <>
       <p>{open ? "dialog open" : "dialog closed"}</p>
-      <FormDialog open={open} onClose={() => setOpen(false)} title="New contact" form={form} onSave={onSave} savedMessage="Contact saved">
+      <FormDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="New contact"
+        form={form}
+        onSave={onSave}
+        savedMessage="Contact saved"
+      >
         <Field label="Name" required error={errors.name?.message}>
-          {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("name")} />}
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              aria-describedby={describedBy}
+              invalid={invalid}
+              {...form.register("name")}
+            />
+          )}
         </Field>
         <Field label="Email" error={errors.email?.message}>
-          {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} {...form.register("email")} />}
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              aria-describedby={describedBy}
+              invalid={invalid}
+              {...form.register("email")}
+            />
+          )}
         </Field>
       </FormDialog>
     </>
@@ -59,7 +87,9 @@ describe("FormDialog", () => {
 
   it("puts server field errors on their fields without losing what was typed", async () => {
     const onSave = vi.fn().mockRejectedValue(
-      new ApiError(409, "conflict", "Another contact already uses this email", { email: "Another contact already uses this email" }),
+      new ApiError(409, "conflict", "Another contact already uses this email", {
+        email: "Another contact already uses this email",
+      }),
     );
     const { user } = setup(onSave);
     await user.type(screen.getByLabelText(/^Name/), "Dana Reyes");
@@ -88,7 +118,9 @@ describe("FormDialog", () => {
     const { user } = setup();
     await user.type(screen.getByLabelText(/^Name/), "Dana");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(await screen.findByRole("alertdialog", { name: "Discard changes?" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("alertdialog", { name: "Discard changes?" }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.getByLabelText(/^Name/)).toHaveValue("Dana");
     expect(screen.getByText("dialog open")).toBeInTheDocument();
@@ -122,7 +154,11 @@ describe("FormDialog in Turkish", () => {
 
   it("shows a server message under its field in Turkish", async () => {
     applyLanguage("tr");
-    const onSave = vi.fn().mockRejectedValue(new ApiError(409, "conflict", "An organization with this name already exists", { name: "An organization with this name already exists" }));
+    const onSave = vi.fn().mockRejectedValue(
+      new ApiError(409, "conflict", "An organization with this name already exists", {
+        name: "An organization with this name already exists",
+      }),
+    );
     const { user } = setup(onSave);
     await user.type(screen.getByLabelText(/^Name/), "Corbel Packaging");
     await user.click(screen.getByRole("button", { name: "Kaydet" }));
@@ -137,6 +173,8 @@ describe("FormDialog in Turkish", () => {
     expect(screen.getByText("Bir ad girin")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Email"), "x");
     await user.click(screen.getByRole("button", { name: "Kaydet" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("2 alanın düzeltilmesi gerekiyor."));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("2 alanın düzeltilmesi gerekiyor."),
+    );
   });
 });

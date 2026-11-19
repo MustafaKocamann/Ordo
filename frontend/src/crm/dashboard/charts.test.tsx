@@ -4,7 +4,13 @@ import { applyLanguage } from "../../i18n";
 import type { FunnelStage, Month } from "./api";
 import { Funnel, funnelBands, funnelCaption, RevenueChart, StageBar, WonLostChart } from "./charts";
 
-const NAMES = { new: "New", qualified: "Qualified", proposal: "Proposal", negotiation: "Negotiation", won: "Won" };
+const NAMES = {
+  new: "New",
+  qualified: "Qualified",
+  proposal: "Proposal",
+  negotiation: "Negotiation",
+  won: "Won",
+};
 
 const funnel: FunnelStage[] = [
   { stage: "new", count: 74, value_cents: 512_000_000, moved_on_percent: 78 },
@@ -15,8 +21,22 @@ const funnel: FunnelStage[] = [
 ];
 
 const months: Month[] = [
-  { month: "2026-10", revenue_cents: 23_810_000, won: 4, lost: 1, expected_cents: 0, future: false },
-  { month: "2026-11", revenue_cents: 18_600_000, won: 2, lost: 1, expected_cents: 120_000, future: false },
+  {
+    month: "2026-10",
+    revenue_cents: 23_810_000,
+    won: 4,
+    lost: 1,
+    expected_cents: 0,
+    future: false,
+  },
+  {
+    month: "2026-11",
+    revenue_cents: 18_600_000,
+    won: 2,
+    lost: 1,
+    expected_cents: 120_000,
+    future: false,
+  },
   { month: "2026-12", revenue_cents: 0, won: 0, lost: 0, expected_cents: 900_000, future: true },
 ];
 
@@ -46,7 +66,9 @@ describe("funnel geometry", () => {
   it("captions each stage with its deals and the share that moved on, except Won", () => {
     expect(funnelCaption(funnel[0])).toBe("74 deals · 78% moved on");
     expect(funnelCaption(funnel[4])).toBe("27 deals");
-    expect(funnelCaption({ stage: "won", count: 1, value_cents: 1, moved_on_percent: null })).toBe("1 deal");
+    expect(funnelCaption({ stage: "won", count: 1, value_cents: 1, moved_on_percent: null })).toBe(
+      "1 deal",
+    );
   });
 
   it("draws a band and label for every stage", () => {
@@ -65,11 +87,18 @@ describe("text alternatives", () => {
         <RevenueChart months={months} />
         <WonLostChart months={months} />
         <Funnel stages={funnel} names={NAMES} />
-        <StageBar stages={[{ stage: "new", count: 2, value_cents: 500_000, expected_cents: 50_000 }]} names={{ new: "New" }} />
+        <StageBar
+          stages={[{ stage: "new", count: 2, value_cents: 500_000, expected_cents: 50_000 }]}
+          names={{ new: "New" }}
+        />
       </>,
     );
     expect(container.querySelectorAll("table")).toHaveLength(4);
-    expect(screen.getByText(/Revenue won by month from October 2026 to December 2026, highest in October 2026 at \$238,100/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Revenue won by month from October 2026 to December 2026, highest in October 2026 at \$238,100/,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("Still to come")).toBeInTheDocument();
     expect(screen.getByText(/6 won and 2 lost/)).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Qualified" })).toBeInTheDocument();
@@ -91,13 +120,19 @@ describe("charts in Turkish", () => {
   it("summarises revenue in Turkish, with no suffix after a placeholder", () => {
     applyLanguage("tr");
     render(<RevenueChart months={months} />);
-    expect(screen.getByText("Ekim 2026 – Aralık 2026 arası aylık kazanılan gelir. En yüksek ay Ekim 2026: $238.100.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Ekim 2026 – Aralık 2026 arası aylık kazanılan gelir. En yüksek ay Ekim 2026: $238.100.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("Henüz gelmedi")).toBeInTheDocument();
   });
 
   it("captions funnel stages with Turkish counts and percentages", () => {
     applyLanguage("tr");
-    expect(funnelCaption({ stage: "won", count: 1, value_cents: 0, moved_on_percent: null })).toBe("1 fırsat");
+    expect(funnelCaption({ stage: "won", count: 1, value_cents: 0, moved_on_percent: null })).toBe(
+      "1 fırsat",
+    );
     expect(funnelCaption(funnel[1])).toBe("58 fırsat · %79 ilerledi");
     render(<Funnel stages={funnel} names={NAMES} />);
     expect(screen.getAllByRole("cell", { name: "%78" }).length).toBeGreaterThan(0);

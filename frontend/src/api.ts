@@ -46,13 +46,20 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
   }
   if (res.ok) return data as T;
 
-  const err = (data as { error?: { code?: string; message?: string; fields?: Record<string, string> } })?.error;
+  const err = (
+    data as { error?: { code?: string; message?: string; fields?: Record<string, string> } }
+  )?.error;
   if (!err) {
     // A 5xx without Ordo's error shape comes from the dev proxy: the backend isn't running.
     if (res.status >= 500) throw new ApiError(0, "unreachable", UNREACHABLE);
     throw new ApiError(res.status, "http_error", "Something went wrong. Try again.");
   }
-  throw new ApiError(res.status, err.code ?? "error", err.message ?? "Something went wrong.", err.fields ?? {});
+  throw new ApiError(
+    res.status,
+    err.code ?? "error",
+    err.message ?? "Something went wrong.",
+    err.fields ?? {},
+  );
 }
 
 export const api = {
@@ -73,5 +80,8 @@ export function errorMessage(err: unknown): string {
 /** Every save or delete can change counts on other screens, so everything is refreshed. */
 export function useRefreshAll() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "stages" && q.queryKey[0] !== "health" });
+  return () =>
+    qc.invalidateQueries({
+      predicate: (q) => q.queryKey[0] !== "stages" && q.queryKey[0] !== "health",
+    });
 }

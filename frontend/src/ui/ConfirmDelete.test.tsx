@@ -11,7 +11,14 @@ async function failWith(err: unknown) {
   render(
     <>
       <Toaster />
-      <ConfirmDelete open onOpenChange={vi.fn()} title="Delete it?" description="Gone for good." deletedMessage="Deleted" onConfirm={() => Promise.reject(err)} />
+      <ConfirmDelete
+        open
+        onOpenChange={vi.fn()}
+        title="Delete it?"
+        description="Gone for good."
+        deletedMessage="Deleted"
+        onConfirm={() => Promise.reject(err)}
+      />
     </>,
   );
   await user.click(screen.getByRole("button", { name: /^(Delete|Sil)$/ }));
