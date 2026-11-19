@@ -26,5 +26,17 @@
   "{{count}} contacts_one": "{{count}} contact",
   "{{count}} contacts_other": "{{count}} contacts",
   "{{count}} deals_one": "{{count}} deal",
-  "{{count}} deals_other": "{{count}} deals"
+  "{{count}} deals_other": "{{count}} deals",
+  "{{count}} deals won, {{range}}._one": "{{count}} deal won, {{range}}.",
+  "{{count}} deals won, {{range}}._other": "{{count}} deals won, {{range}}.",
+  "{{count}} open deals, {{late}} running late_one": "{{count}} open deal, {{late}} running late",
+  "{{count}} open deals, {{late}} running late_other": "{{count}} open deals, {{late}} running late",
+  "{{count}} open deals_one": "{{count}} open deal",
+  "{{count}} open deals_other": "{{count}} open deals",
+  "{{count}} more due today_one": "{{count}} more due today",
+  "{{count}} more due today_other": "{{count}} more due today",
+  "{{count}} open in the next 14 days_one": "{{count}} open in the next 14 days",
+  "{{count}} open in the next 14 days_other": "{{count}} open in the next 14 days",
+  "{{count}} days_one": "{{count}} day",
+  "{{count}} days_other": "{{count}} days"
 }

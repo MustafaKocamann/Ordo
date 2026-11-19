@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api, useRefreshAll } from "../../api";
@@ -48,6 +49,12 @@ export const activitySchema = z
   });
 
 export type ActivityForm = z.infer<typeof activitySchema>;
+
+/** What an activity says. A stage change is stored in English, so it's worded from its two stages. */
+export function activityText(a: Activity, stageName: (key: string) => string): string {
+  if (a.kind === "stage_change" && a.from_stage && a.to_stage) return t("Moved from {{from}} to {{to}}", { from: stageName(a.from_stage), to: stageName(a.to_stage) });
+  return a.description;
+}
 
 export function activityToForm(a: Activity): ActivityForm {
   return {

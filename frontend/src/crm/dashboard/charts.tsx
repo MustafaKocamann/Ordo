@@ -1,7 +1,8 @@
 // The dashboard's charts. Each one is hidden from screen readers and paired with a visually
 // hidden summary and table, so nothing a chart shows is mouse-only. Charts aren't tab stops.
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { money, moneyShort, monthLabel } from "../../format";
+import { money, moneyShort, monthLabel, monthYear, percent } from "../../format";
+import { t } from "../../i18n";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
@@ -11,8 +12,6 @@ const MARIGOLD = "#FFC145";
 const RASPBERRY = "#EF476F";
 const AXIS = { fontFamily: "JetBrains Mono, monospace", fontSize: 11, fill: "#52707A" };
 
-const FULL_MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const fullMonth = (ym: string) => `${FULL_MONTH[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
 function TextAlternative({ summary, head, rows }: { summary: string; head: string[]; rows: (string | number)[][] }) {
   return (
@@ -52,7 +51,7 @@ function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: 
   if (!active || !payload?.length || !label) return null;
   return (
     <div className="rounded-[10px] bg-ink px-3 py-2 text-xs text-white shadow-lg">
-      <p className="mb-1 font-semibold">{fullMonth(label)}</p>
+      <p className="mb-1 font-semibold">{monthYear(label)}</p>
       {payload
         .filter((p) => p.value !== null && p.value !== undefined)
         .map((p) => (
@@ -91,20 +90,25 @@ export function RevenueChart({ months }: { months: Month[] }) {
               width={56}
             />
             <Tooltip content={<MoneyTooltip />} cursor={{ stroke: GRID }} />
-            <Area type="monotone" dataKey="revenue" name="Revenue won" stroke={SEA} strokeWidth={3} fill="url(#revenueFill)" dot={{ r: 3.5, fill: "#fff", stroke: SEA, strokeWidth: 2 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
-            <Line type="monotone" dataKey="expected" name="Expected revenue" stroke={MARIGOLD} strokeWidth={2} strokeDasharray="5 5" dot={false} connectNulls isAnimationActive={false} />
+            <Area type="monotone" dataKey="revenue" name={t("Revenue won")} stroke={SEA} strokeWidth={3} fill="url(#revenueFill)" dot={{ r: 3.5, fill: "#fff", stroke: SEA, strokeWidth: 2 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="expected" name={t("Expected revenue")} stroke={MARIGOLD} strokeWidth={2} strokeDasharray="5 5" dot={false} connectNulls isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      {empty && <NoData text="No deals closed in this period" />}
+      {empty && <NoData text={t("No deals closed in this period")} />}
       <TextAlternative
         summary={
           empty
-            ? "No deals closed in this period."
-            : `Revenue won by month from ${fullMonth(months[0].month)} to ${fullMonth(months[months.length - 1].month)}, highest in ${fullMonth(peak.month)} at ${money(peak.revenue_cents)}.`
+            ? t("No deals closed in this period.")
+            : t("Revenue won by month from {{from}} to {{to}}, highest in {{peak}} at {{amount}}.", {
+                from: monthYear(months[0].month),
+                to: monthYear(months[months.length - 1].month),
+                peak: monthYear(peak.month),
+                amount: money(peak.revenue_cents),
+              })
         }
-        head={["Month", "Revenue won", "Expected revenue"]}
-        rows={months.map((m) => [fullMonth(m.month), m.future ? "Still to come" : money(m.revenue_cents), money(m.expected_cents)])}
+        head={[t("Month"), t("Revenue won"), t("Expected revenue")]}
+        rows={months.map((m) => [monthYear(m.month), m.future ? t("Still to come") : money(m.revenue_cents), money(m.expected_cents)])}
       />
     </div>
   );
@@ -122,17 +126,17 @@ export function WonLostChart({ months }: { months: Month[] }) {
             <CartesianGrid stroke={GRID} strokeDasharray="3 4" vertical={false} />
             <XAxis dataKey="month" tickFormatter={(m: string) => monthLabel(m)[0]} tick={{ ...AXIS, fontFamily: "Instrument Sans, sans-serif" }} axisLine={{ stroke: GRID }} tickLine={false} />
             <YAxis allowDecimals={false} domain={[0, (max: number) => Math.max(max, 4)]} tick={AXIS} axisLine={false} tickLine={false} />
-            <Tooltip cursor={{ fill: "#EEF2F3" }} labelFormatter={(m) => fullMonth(String(m))} contentStyle={{ borderRadius: 10, border: "none", fontSize: 12 }} />
-            <Bar dataKey="won" name="Won" fill={SEA} radius={[3, 3, 0, 0]} maxBarSize={10} isAnimationActive={false} />
-            <Bar dataKey="lost" name="Lost" fill={RASPBERRY} radius={[3, 3, 0, 0]} maxBarSize={10} isAnimationActive={false} />
+            <Tooltip cursor={{ fill: "#EEF2F3" }} labelFormatter={(m) => monthYear(String(m))} contentStyle={{ borderRadius: 10, border: "none", fontSize: 12 }} />
+            <Bar dataKey="won" name={t("Won")} fill={SEA} radius={[3, 3, 0, 0]} maxBarSize={10} isAnimationActive={false} />
+            <Bar dataKey="lost" name={t("Lost")} fill={RASPBERRY} radius={[3, 3, 0, 0]} maxBarSize={10} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
-      {empty && <NoData text="No deals closed in this period" />}
+      {empty && <NoData text={t("No deals closed in this period")} />}
       <TextAlternative
-        summary={`Deals won and lost by month: ${months.reduce((n, m) => n + m.won, 0)} won and ${months.reduce((n, m) => n + m.lost, 0)} lost.`}
-        head={["Month", "Won", "Lost"]}
-        rows={months.map((m) => [fullMonth(m.month), m.won, m.lost])}
+        summary={t("Deals won and lost by month: {{won}} won and {{lost}} lost.", { won: months.reduce((n, m) => n + m.won, 0), lost: months.reduce((n, m) => n + m.lost, 0) })}
+        head={[t("Month"), t("Won"), t("Lost")]}
+        rows={months.map((m) => [monthYear(m.month), m.won, m.lost])}
       />
     </div>
   );
@@ -168,8 +172,8 @@ export function funnelBands(stages: FunnelStage[], width: number, height: number
 }
 
 export function funnelCaption(s: FunnelStage) {
-  const deals = `${s.count} ${s.count === 1 ? "deal" : "deals"}`;
-  return s.moved_on_percent === null ? deals : `${deals} · ${s.moved_on_percent}% moved on`;
+  const deals = t("{{count}} deals", { count: s.count });
+  return s.moved_on_percent === null ? deals : t("{{deals}} · {{percent}} moved on", { deals, percent: percent(s.moved_on_percent) });
 }
 
 /** The sales funnel as stacked trapezoid bands, with value and share beside each band. */
@@ -204,11 +208,11 @@ export function Funnel({ stages, names }: { stages: FunnelStage[]; names: Record
           );
         })}
       </svg>
-      {empty && <NoData text="No deals created in this period" />}
+      {empty && <NoData text={t("No deals created in this period")} />}
       <TextAlternative
-        summary={`Sales funnel for deals created in this period: ${stages.map((s) => `${names[s.stage]} ${s.count}`).join(", ")}.`}
-        head={["Stage", "Value reached", "Deals", "Moved on"]}
-        rows={stages.map((s) => [names[s.stage], money(s.value_cents), s.count, s.moved_on_percent === null ? "–" : `${s.moved_on_percent}%`])}
+        summary={t("Sales funnel for deals created in this period: {{stages}}.", { stages: stages.map((s) => `${names[s.stage]} ${s.count}`).join(", ") })}
+        head={[t("Stage"), t("Value reached"), t("Deals"), t("Moved on")]}
+        rows={stages.map((s) => [names[s.stage], money(s.value_cents), s.count, s.moved_on_percent === null ? "–" : percent(s.moved_on_percent)])}
       />
     </div>
   );
@@ -227,8 +231,8 @@ export function StageBar({ stages, names }: { stages: StageTotal[]; names: Recor
         {total === 0 && <span className="block h-full w-full bg-mist-tint" />}
       </div>
       <TextAlternative
-        summary="Open pipeline by stage."
-        head={["Stage", "Deals", "Value"]}
+        summary={t("Open pipeline by stage.")}
+        head={[t("Stage"), t("Deals"), t("Value")]}
         rows={stages.map((s) => [names[s.stage], s.count, money(s.value_cents)])}
       />
     </div>

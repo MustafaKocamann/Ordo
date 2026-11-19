@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { applyLanguage } from "../../i18n";
 import type { FunnelStage, Month } from "./api";
 import { Funnel, funnelBands, funnelCaption, RevenueChart, StageBar, WonLostChart } from "./charts";
 
@@ -81,5 +82,24 @@ describe("text alternatives", () => {
     const quiet = months.map((m) => ({ ...m, revenue_cents: 0, won: 0, lost: 0 }));
     render(<RevenueChart months={quiet} />);
     expect(screen.getAllByText(/No deals closed in this period/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("charts in Turkish", () => {
+  afterEach(() => applyLanguage("en"));
+
+  it("summarises revenue in Turkish, with no suffix after a placeholder", () => {
+    applyLanguage("tr");
+    render(<RevenueChart months={months} />);
+    expect(screen.getByText("Ekim 2026 – Aralık 2026 arası aylık kazanılan gelir. En yüksek ay Ekim 2026: $238.100.")).toBeInTheDocument();
+    expect(screen.getByText("Henüz gelmedi")).toBeInTheDocument();
+  });
+
+  it("captions funnel stages with Turkish counts and percentages", () => {
+    applyLanguage("tr");
+    expect(funnelCaption({ stage: "won", count: 1, value_cents: 0, moved_on_percent: null })).toBe("1 fırsat");
+    expect(funnelCaption(funnel[1])).toBe("58 fırsat · %79 ilerledi");
+    render(<Funnel stages={funnel} names={NAMES} />);
+    expect(screen.getAllByRole("cell", { name: "%78" }).length).toBeGreaterThan(0);
   });
 });

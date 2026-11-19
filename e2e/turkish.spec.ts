@@ -18,3 +18,12 @@ test("a Turkish browser opens Ordo in Turkish, and the choice can be changed", a
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 });
+
+test("a card picked up with the keyboard is announced in Turkish", async ({ page }) => {
+  await page.goto("/pipeline");
+  const card = page.getByTestId("deal-card").first();
+  await card.focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText(/^Taşınıyor:/);
+  await page.keyboard.press("Escape");
+});

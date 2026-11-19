@@ -1,25 +1,24 @@
 import { CalendarCheck, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ago, daysBetween, longDate, money, monthLabel, shortDay } from "../../format";
+import { ago, daysBetween, longDate, money, monthLabel, monthName, percent, shortDay } from "../../format";
+import { t } from "../../i18n";
 import { PageHeader } from "../../ui/AppLayout";
 import { Segmented } from "../../ui/fields";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
-import type { Activity } from "../activities/api";
+import { activityText, type Activity } from "../activities/api";
 import { DoneBox, stageIcon } from "../activities/Timeline";
 import { useStageMap } from "../deals/api";
 import { DealForm } from "../deals/DealForm";
 import { PERIODS, useDashboard, type Period } from "./api";
 import { Funnel, RevenueChart, StageBar, WonLostChart } from "./charts";
 
-const FULL_MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const period = (PERIODS.some((p) => p.value === params.get("period")) ? params.get("period") : "last_12_months") as Period;
   const dash = useDashboard(period);
   const stages = useStageMap();
-  const names = Object.fromEntries(Object.values(stages).map((s) => [s.key, s.name]));
+  const names = Object.fromEntries(Object.values(stages).map((s) => [s.key, t(s.name)]));
   const [adding, setAdding] = useState(false);
 
   const setPeriod = (p: Period) =>
@@ -36,17 +35,17 @@ export function DashboardPage() {
   const newDeal = (
     <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
       <Plus size={18} aria-hidden="true" />
-      New deal
+      {t("New deal")}
     </button>
   );
 
   const header = (
     <PageHeader
-      title="Dashboard"
+      title={t("Dashboard")}
       sub={dash.data ? longDate(dash.data.today) : undefined}
       actions={
         <>
-          <Segmented label="Period" options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} value={period} onChange={setPeriod} />
+          <Segmented label={t("Period")} options={PERIODS.map((p) => ({ value: p.value, label: t(p.label) }))} value={period} onChange={setPeriod} />
           {newDeal}
         </>
       }
@@ -72,7 +71,7 @@ export function DashboardPage() {
   const first = d.months[0].month;
   const last = d.months[d.months.length - 1];
   const current = d.months.find((m) => m.month === d.today.slice(0, 7));
-  const range = `${monthLabel(first)} ${first.slice(0, 4)} to ${monthLabel(last.month)} ${last.month.slice(0, 4)}`;
+  const range = t("{{from}} to {{to}}", { from: `${monthLabel(first)} ${first.slice(0, 4)}`, to: `${monthLabel(last.month)} ${last.month.slice(0, 4)}` });
   const followUpCount = d.follow_ups.overdue.length + d.follow_ups.today.length + d.follow_ups.upcoming.length;
   const nothingClosed = d.deals_won === 0 && d.deals_lost === 0;
 
@@ -84,24 +83,24 @@ export function DashboardPage() {
         <div className="mb-3 flex items-start justify-between gap-4">
           <div>
             <h2 id="revenue-heading" className="!text-sm !font-medium text-ink-muted">
-              Revenue won
+              {t("Revenue won")}
             </h2>
             <p className="num mt-1 text-[44px] leading-[1.1] font-semibold tracking-[-0.04em]" data-testid="revenue-won">
               {money(d.revenue_won_cents)}
             </p>
             <p className="mt-1 text-[13px] text-ink-muted">
-              {d.deals_won} {d.deals_won === 1 ? "deal" : "deals"} won, {range}.
-              {current && !current.future && ` ${FULL_MONTH[Number(current.month.slice(5)) - 1]} is month to date.`}
+              {t("{{count}} deals won, {{range}}.", { count: d.deals_won, range })}
+              {current && !current.future && ` ${t("{{month}} is month to date.", { month: monthName(current.month) })}`}
             </p>
           </div>
           <div className="flex gap-4 text-xs text-ink-muted" aria-hidden="true">
             <span className="inline-flex items-center gap-1.5">
               <i className="h-2 w-2 rounded-full bg-sea-green" />
-              Revenue won
+              {t("Revenue won")}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <i className="h-0.5 w-3 border-t-2 border-dashed border-marigold" />
-              Expected, by close month
+              {t("Expected, by close month")}
             </span>
           </div>
         </div>
@@ -109,9 +108,9 @@ export function DashboardPage() {
         {nothingClosed && d.open.count === 0 && <div className="mt-2 flex justify-center">{newDeal}</div>}
       </section>
 
-      <section className="mb-4 grid grid-cols-4 gap-4" aria-label="Key figures">
-        <Figure label="Win rate" value={d.win_rate_percent === null ? "–" : `${d.win_rate_percent}%`} testId="win-rate">
-          <span>{nothingClosed ? "No deals closed in this period" : `${d.deals_won} won, ${d.deals_lost} lost`}</span>
+      <section className="mb-4 grid grid-cols-4 gap-4" aria-label={t("Key figures")}>
+        <Figure label={t("Win rate")} value={d.win_rate_percent === null ? "–" : percent(d.win_rate_percent)} testId="win-rate">
+          <span>{nothingClosed ? t("No deals closed in this period") : t("{{won}} won, {{lost}} lost", { won: d.deals_won, lost: d.deals_lost })}</span>
           {!nothingClosed && (
             <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
               <span className="block h-full bg-sea-green" style={{ width: `${d.win_rate_percent}%` }} />
@@ -119,41 +118,42 @@ export function DashboardPage() {
             </div>
           )}
         </Figure>
-        <Figure label="Open pipeline" value={money(d.open.value_cents)} testId="open-pipeline">
+        <Figure label={t("Open pipeline")} value={money(d.open.value_cents)} testId="open-pipeline">
           <span>
-            {d.open.count} open {d.open.count === 1 ? "deal" : "deals"}
-            {d.open.late_count > 0 && `, ${d.open.late_count} running late`}
+            {d.open.late_count > 0
+              ? t("{{count}} open deals, {{late}} running late", { count: d.open.count, late: d.open.late_count })
+              : t("{{count}} open deals", { count: d.open.count })}
           </span>
           <StageBar stages={d.open.by_stage} names={names} />
         </Figure>
-        <Figure label="Expected revenue" value={money(d.open.expected_cents)} testId="expected-revenue">
-          <span>Open deals, value × probability</span>
+        <Figure label={t("Expected revenue")} value={money(d.open.expected_cents)} testId="expected-revenue">
+          <span>{t("Open deals, value × probability")}</span>
         </Figure>
-        <Figure label="Overdue follow-ups" value={String(d.overdue_count)} alert={d.overdue_count > 0} testId="overdue-count">
-          <span>{d.follow_ups.today.length ? `${d.follow_ups.today.length} more due today` : "None due today"}</span>
+        <Figure label={t("Overdue follow-ups")} value={String(d.overdue_count)} alert={d.overdue_count > 0} testId="overdue-count">
+          <span>{d.follow_ups.today.length ? t("{{count}} more due today", { count: d.follow_ups.today.length }) : t("None due today")}</span>
         </Figure>
       </section>
 
       <div className="grid grid-cols-2 gap-4">
         <section className="panel" aria-labelledby="funnel-heading">
           <div className="mb-3">
-            <h2 id="funnel-heading">Sales funnel</h2>
-            <p className="text-[13px] text-ink-muted">Deals created in this period, and how many moved on</p>
+            <h2 id="funnel-heading">{t("Sales funnel")}</h2>
+            <p className="text-[13px] text-ink-muted">{t("Deals created in this period, and how many moved on")}</p>
           </div>
           <Funnel stages={d.funnel} names={names} />
         </section>
 
         <section className="panel" aria-labelledby="wonlost-heading">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="wonlost-heading">Deals won and lost</h2>
+            <h2 id="wonlost-heading">{t("Deals won and lost")}</h2>
             <div className="flex gap-3 text-xs text-ink-muted" aria-hidden="true">
               <span className="inline-flex items-center gap-1.5">
                 <i className="h-2 w-2 rounded-full bg-sea-green" />
-                Won
+                {t("Won")}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <i className="h-2 w-2 rounded-full bg-raspberry" />
-                Lost
+                {t("Lost")}
               </span>
             </div>
           </div>
@@ -162,26 +162,26 @@ export function DashboardPage() {
 
         <section className="panel" aria-labelledby="followups-heading">
           <div className="mb-2 flex items-baseline justify-between">
-            <h2 id="followups-heading">Follow-ups</h2>
-            <span className="text-[13px] text-ink-muted">{followUpCount} open in the next 14 days</span>
+            <h2 id="followups-heading">{t("Follow-ups")}</h2>
+            <span className="text-[13px] text-ink-muted">{t("{{count}} open in the next 14 days", { count: followUpCount })}</span>
           </div>
           {followUpCount === 0 ? (
-            <EmptyState compact icon={CalendarCheck} message="No follow-ups due. You're up to date." />
+            <EmptyState compact icon={CalendarCheck} message={t("No follow-ups due. You're up to date.")} />
           ) : (
             <div className="flex flex-col gap-1">
-              <FollowUpGroup title="Overdue" items={d.follow_ups.overdue} today={d.today} alert />
-              <FollowUpGroup title="Due today" items={d.follow_ups.today} today={d.today} />
-              <FollowUpGroup title="Upcoming" items={d.follow_ups.upcoming} today={d.today} />
+              <FollowUpGroup title={t("Overdue")} items={d.follow_ups.overdue} today={d.today} alert />
+              <FollowUpGroup title={t("Due today")} items={d.follow_ups.today} today={d.today} />
+              <FollowUpGroup title={t("Upcoming")} items={d.follow_ups.upcoming} today={d.today} />
             </div>
           )}
         </section>
 
         <section className="panel" aria-labelledby="recent-heading">
           <h2 id="recent-heading" className="mb-2">
-            Recent activity
+            {t("Recent activity")}
           </h2>
           {d.recent.length === 0 ? (
-            <EmptyState compact icon={CalendarCheck} message="Nothing logged yet." />
+            <EmptyState compact icon={CalendarCheck} message={t("Nothing logged yet.")} />
           ) : (
             <ol>
               {d.recent.map((a) => (
@@ -232,7 +232,7 @@ function linkedTo(a: Activity) {
   if (!a.contact_id && !a.deal_id) {
     parts.push(
       <i key="x" className="italic">
-        {a.deal_deleted ? "Deleted deal" : "Deleted contact"}
+        {a.deal_deleted ? t("Deleted deal") : t("Deleted contact")}
       </i>,
     );
   }
@@ -252,9 +252,9 @@ function FollowUpGroup({ title, items, today, alert }: { title: string; items: A
           const late = daysBetween(a.follow_up_date!, today);
           const chip =
             late > 0 ? (
-              <span className="chip bg-raspberry-tint text-raspberry-strong">{late === 1 ? "1 day" : `${late} days`}</span>
+              <span className="chip bg-raspberry-tint text-raspberry-strong">{t("{{count}} days", { count: late })}</span>
             ) : late === 0 ? (
-              <span className="chip bg-marigold-tint text-marigold-text">Today</span>
+              <span className="chip bg-marigold-tint text-marigold-text">{t("Today")}</span>
             ) : (
               <span className="chip bg-cerulean-tint text-cerulean-strong">{shortDay(a.follow_up_date!)}</span>
             );
@@ -264,7 +264,7 @@ function FollowUpGroup({ title, items, today, alert }: { title: string; items: A
                 <DoneBox activity={a} />
               </span>
               <div className="min-w-0">
-                <p className="font-medium">{a.description}</p>
+                <p className="font-medium">{activityText(a, (key) => t(key))}</p>
                 <p className="text-[12.5px] text-ink-muted">{linkedTo(a)}</p>
               </div>
               {chip}
@@ -284,7 +284,7 @@ function RecentItem({ activity: a }: { activity: Activity }) {
         <Icon size={16} />
       </span>
       <div className="min-w-0">
-        <p className="font-medium">{a.description}</p>
+        <p className="font-medium">{activityText(a, (key) => t(key))}</p>
         <p className="text-[12.5px] text-ink-muted">
           {linkedTo(a)}
           {a.kind === "stage_change" && a.deal_value_cents !== null && (

@@ -25,7 +25,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useRefreshAll } from "../../api";
-import { dateLabel, lateLabel, money } from "../../format";
+import { dateLabel, daysBetween, lateLabel, money, percent, today } from "../../format";
+import { t } from "../../i18n";
 import { PageHeader } from "../../ui/AppLayout";
 import { STAGE_STYLE } from "../../ui/badges";
 import { LoadError, Loading } from "../../ui/states";
@@ -94,12 +95,12 @@ export function PipelinePage() {
     return Object.keys(cols).find((k) => cols[k].some((d) => d.id === id));
   };
   const name = (key: string) => stages.find((s) => s.key === key)?.name ?? key;
-  const dealName = (id: UniqueIdentifier) => (list.data ?? []).find((d) => d.id === id)?.name ?? "The deal";
+  const dealName = (id: UniqueIdentifier) => (list.data ?? []).find((d) => d.id === id)?.name ?? t("The deal");
   const where = (id: UniqueIdentifier) => {
     const stage = stageOf(id);
     if (!stage) return "";
     const col = latest.current[stage];
-    return `${name(stage)}, position ${col.findIndex((d) => d.id === id) + 1} of ${col.length}`;
+    return t("{{stage}}, position {{position}} of {{total}}", { stage: t(name(stage)), position: col.findIndex((d) => d.id === id) + 1, total: col.length });
   };
 
   // Announce only real changes of place, so "Picked up" isn't replaced by the card's own spot.
@@ -107,16 +108,16 @@ export function PipelinePage() {
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       announced.current = where(active.id);
-      return `Picked up ${dealName(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`;
+      return t("Picked up {{deal}}. Use the arrow keys to move it, Space to drop it, Escape to cancel.", { deal: dealName(active.id) });
     },
     onDragOver: ({ active, over }) => {
       const place = where(active.id);
       if (!over || place === announced.current) return undefined;
       announced.current = place;
-      return `Moved to ${place}.`;
+      return t("Moved to {{place}}.", { place });
     },
-    onDragEnd: ({ active, over }) => (over ? `Dropped in ${where(active.id)}.` : `Dropped ${dealName(active.id)}.`),
-    onDragCancel: ({ active }) => `Cancelled. ${dealName(active.id)} is back where it was.`,
+    onDragEnd: ({ active, over }) => (over ? t("Dropped in {{place}}.", { place: where(active.id) }) : t("Dropped {{deal}}.", { deal: dealName(active.id) })),
+    onDragCancel: ({ active }) => t("Cancelled. {{deal}} is back where it was.", { deal: dealName(active.id) }),
   };
 
   const onDragStart = ({ active }: DragStartEvent) => {
@@ -172,7 +173,7 @@ export function PipelinePage() {
       void refresh();
     } catch {
       qc.setQueryData(["deals"], before);
-      toast.error(MOVE_FAILED);
+      toast.error(t(MOVE_FAILED));
     }
   };
 
@@ -185,24 +186,24 @@ export function PipelinePage() {
   return (
     <>
       <PageHeader
-        title="Pipeline"
+        title={t("Pipeline")}
         sub={
           <span className="flex flex-wrap gap-x-6" data-testid="board-totals">
             <span>
-              Open deals <b className="num font-semibold text-ink">{totals.count}</b>
+              {t("Open deals")} <b className="num font-semibold text-ink">{totals.count}</b>
             </span>
             <span>
-              Open value <b className="num font-semibold text-ink">{money(totals.valueCents)}</b>
+              {t("Open value")} <b className="num font-semibold text-ink">{money(totals.valueCents)}</b>
             </span>
             <span>
-              Expected revenue <b className="num font-semibold text-sea-green-text" data-testid="board-expected">{money(totals.expectedCents)}</b>
+              {t("Expected revenue")} <b className="num font-semibold text-sea-green-text" data-testid="board-expected">{money(totals.expectedCents)}</b>
             </span>
           </span>
         }
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setAdding("new")}>
             <Plus size={18} aria-hidden="true" />
-            New deal
+            {t("New deal")}
           </button>
         }
       />
@@ -212,7 +213,7 @@ export function PipelinePage() {
         accessibility={{
           announcements,
           screenReaderInstructions: {
-            draggable: "Press Enter to open the deal. Press Space to pick it up, the arrow keys to move it, Space to drop it, and Escape to cancel.",
+            draggable: t("Press Enter to open the deal. Press Space to pick it up, the arrow keys to move it, Space to drop it, and Escape to cancel."),
           },
         }}
         onDragStart={onDragStart}
@@ -237,7 +238,7 @@ export function PipelinePage() {
 
 function Column({ stage, deals, onAdd, justDragged }: { stage: Stage; deals: Deal[]; onAdd: () => void; justDragged: () => boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${COLUMN}${stage.key}` });
-  const t = columnTotals(deals);
+  const sum = columnTotals(deals);
   const style = STAGE_STYLE[stage.key];
   return (
     <section aria-labelledby={`col-${stage.key}`} className={`flex min-h-0 flex-col rounded-[16px] bg-[#E8EEF0] ${isOver ? "ring-2 ring-cerulean-strong/40" : ""}`} data-stage={stage.key}>
@@ -245,34 +246,34 @@ function Column({ stage, deals, onAdd, justDragged }: { stage: Stage; deals: Dea
         <div className="flex items-center justify-between gap-2">
           <h2 id={`col-${stage.key}`} className="flex min-w-0 items-center gap-2 text-[15px]">
             <i className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
-            <span className="truncate">{stage.name}</span>
+            <span className="truncate">{t(stage.name)}</span>
           </h2>
-          <button type="button" className="icon-btn !h-7 !w-7" aria-label={`Add deal in ${stage.name}`} onClick={onAdd}>
+          <button type="button" className="icon-btn !h-7 !w-7" aria-label={t("Add deal in {{stage}}", { stage: t(stage.name) })} onClick={onAdd}>
             <Plus size={16} />
           </button>
         </div>
         <p className="mt-1 flex items-baseline gap-2 text-[13px]">
-          <span className="num rounded-full bg-white/70 px-1.5 text-xs font-medium text-ink-muted" data-testid="column-count" aria-label={`${t.count} deals`}>
-            {t.count}
+          <span className="num rounded-full bg-white/70 px-1.5 text-xs font-medium text-ink-muted" data-testid="column-count" aria-label={t("{{count}} deals", { count: sum.count })}>
+            {sum.count}
           </span>
           <span className="num font-semibold" data-testid="column-value">
-            {money(t.valueCents)}
+            {money(sum.valueCents)}
           </span>
         </p>
         {stage.open && (
           <p className="text-xs text-ink-muted">
-            Expected <span className="num" data-testid="column-expected">{money(t.expectedCents)}</span>
+            {t("Expected")} <span className="num" data-testid="column-expected">{money(sum.expectedCents)}</span>
           </p>
         )}
       </header>
       <SortableContext items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
-        <ol ref={setNodeRef} className="flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-3" aria-label={`${stage.name} deals`}>
+        <ol ref={setNodeRef} className="flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-3" aria-label={t("{{stage}} deals", { stage: t(stage.name) })}>
           {deals.length === 0 && (
             <li className="flex flex-col items-center gap-2 px-2 py-6 text-center text-[13px] text-ink-muted">
-              No deals in {stage.name}.
+              {t("No deals in {{stage}}.", { stage: t(stage.name) })}
               <button type="button" className="btn btn-quiet !text-[13px]" onClick={onAdd}>
                 <Plus size={14} aria-hidden="true" />
-                Add deal
+                {t("Add deal")}
               </button>
             </li>
           )}
@@ -296,7 +297,7 @@ function Card({ deal, justDragged }: { deal: Deal; justDragged: () => boolean })
       className={`rounded-xl outline-offset-2 ${isDragging ? "opacity-40" : ""}`}
       {...attributes}
       {...listeners}
-      aria-label={`${deal.name}, ${deal.organization_name ?? "no organization"}, ${money(deal.value_cents)}`}
+      aria-label={[deal.name, deal.organization_name ?? t("no organization"), money(deal.value_cents)].join(", ")}
       onClick={() => !justDragged() && open()}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
@@ -321,18 +322,18 @@ function CardBody({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
       <p className="truncate text-[12.5px] text-ink-muted">{deal.organization_name ?? "No organization"}</p>
       <div className="mt-2 flex items-baseline justify-between gap-2">
         <span className="num text-[13.5px] font-semibold">{money(deal.value_cents)}</span>
-        <span className="num text-xs text-ink-muted">{deal.probability}%</span>
+        <span className="num text-xs text-ink-muted">{percent(deal.probability)}</span>
       </div>
       {deal.stage !== "won" && deal.stage !== "lost" && (
         <p className="num text-xs text-ink-muted">
-          Exp. <span data-testid="card-expected">{money(deal.expected_cents)}</span>
+          {t("Exp.")} <span data-testid="card-expected">{money(deal.expected_cents)}</span>
         </p>
       )}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className={`num ${deal.is_late ? "font-semibold text-raspberry-strong" : "text-ink-muted"}`}>{dateLabel(deal.close_date)}</span>
         {deal.is_late && (
           <span className="chip !px-1.5 !py-0 bg-raspberry-tint text-raspberry-strong" title={lateLabel(deal.close_date)}>
-            Late · {lateLabel(deal.close_date).replace(" late", "")}
+            {t("Late")} · {t("{{count}} days", { count: daysBetween(deal.close_date, today()) })}
           </span>
         )}
       </div>

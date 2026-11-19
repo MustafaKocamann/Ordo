@@ -10,11 +10,7 @@ import { UNREACHABLE } from "./api";
 import { applyLanguage, pickLanguage, t } from "./i18n";
 
 /** Files whose text isn't translated yet. Each task removes the files it converts. */
-const NOT_YET = [
-  "crm/dashboard/DashboardPage.tsx",
-  "crm/dashboard/charts.tsx",
-  "crm/pipeline/PipelinePage.tsx",
-];
+const NOT_YET: string[] = [];
 
 /** Props whose value people read or hear. */
 const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage", "savedMessage", "backLabel", "noneLabel", "emptyText", "hint"]);
@@ -117,6 +113,8 @@ describe("Turkish catalog", () => {
     const missing = [...caseMessages, ...formMessages, UNREACHABLE].filter((m) => !(m in tr));
     expect(missing).toEqual([]);
   });
+
+  it("has every file converted", () => expect(NOT_YET).toEqual([]));
 
   it("leaves no English outside t() in converted files", () => {
     const found: string[] = [];

@@ -100,6 +100,12 @@ export function monthLabel(ym: string, l: Lang = lang): string {
   return MONTHS[Number(ym.slice(5, 7)) - 1];
 }
 
+/** "November"; "Kasım" */
+export function monthName(ym: string, l: Lang = lang): string {
+  if (l === "tr") return turkish(ym, { month: "long" });
+  return FULL_MONTHS[Number(ym.slice(5, 7)) - 1];
+}
+
 /** "November 2026"; "Kasım 2026" */
 export function monthYear(ym: string, l: Lang = lang): string {
   if (l === "tr") return turkish(ym, { month: "long", year: "numeric" });

@@ -9,7 +9,7 @@ import { FollowUpChip } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
 import { useStageMap } from "../deals/api";
-import { useFollowUpDone, useTimeline, type Activity } from "./api";
+import { activityText, useFollowUpDone, useTimeline, type Activity } from "./api";
 import { ActivityForm } from "./ActivityForm";
 
 export const KIND_ICON = { note: FileText, call: Phone, email: Mail, stage_change: ArrowRight };
@@ -66,8 +66,7 @@ export function Timeline({ dealId, contactId, mainContactId }: { dealId?: number
   const stages = useStageMap();
   // A stage change is stored in English; it's shown from its two stages in the chosen language.
   const stageName = (key: string) => t(stages[key]?.name ?? key);
-  const describe = (a: Activity) =>
-    a.kind === "stage_change" && a.from_stage && a.to_stage ? t("Moved from {{from}} to {{to}}", { from: stageName(a.from_stage), to: stageName(a.to_stage) }) : a.description;
+  const describe = (a: Activity) => activityText(a, stageName);
 
   const logAction = (
     <button ref={logButton} type="button" className="btn btn-quiet" onClick={() => setEditing(null)}>
