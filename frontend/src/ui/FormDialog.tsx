@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import { useBlocker } from "react-router";
 import { toast } from "sonner";
+import { t } from "../i18n";
 import { ApiError } from "../api";
 
 /**
@@ -127,7 +128,7 @@ export function FormDialog<T extends FieldValues>({
           >
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
               <Dialog.Title className="text-xl font-semibold">{title}</Dialog.Title>
-              <button type="button" className="icon-btn" aria-label="Close" onClick={tryClose}>
+              <button type="button" className="icon-btn" aria-label={t("Close")} onClick={tryClose}>
                 <X size={18} />
               </button>
             </div>
@@ -137,17 +138,17 @@ export function FormDialog<T extends FieldValues>({
                 <div aria-live="polite" role="status" className="text-sm">
                   {errorCount > 0 && (
                     <p className="font-medium text-raspberry-strong">
-                      {errorCount === 1 ? "1 field needs fixing." : `${errorCount} fields need fixing.`}
+                      {t("{{count}} fields need fixing.", { count: errorCount })}
                     </p>
                   )}
-                  {problem && <p className="font-medium text-raspberry-strong">{problem}</p>}
+                  {problem && <p className="font-medium text-raspberry-strong">{t(problem)}</p>}
                 </div>
                 <div className="flex justify-end gap-3">
                   <button type="button" className="btn btn-secondary" onClick={tryClose}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                   <button type="submit" className="btn btn-primary" aria-disabled={form.formState.isSubmitting || undefined}>
-                    {form.formState.isSubmitting ? "Saving…" : "Save"}
+                    {form.formState.isSubmitting ? t("Saving…") : t("Save")}
                   </button>
                 </div>
               </div>
@@ -167,8 +168,8 @@ export function FormDialog<T extends FieldValues>({
               discarding.current = false;
             }}
           >
-            <AlertDialog.Title className="text-lg font-semibold">Discard changes?</AlertDialog.Title>
-            <AlertDialog.Description className="mt-1 text-ink-muted">What you've typed in this form will be lost.</AlertDialog.Description>
+            <AlertDialog.Title className="text-lg font-semibold">{t("Discard changes?")}</AlertDialog.Title>
+            <AlertDialog.Description className="mt-1 text-ink-muted">{t("What you've typed in this form will be lost.")}</AlertDialog.Description>
             <div className="mt-5 flex justify-end gap-3">
               <AlertDialog.Cancel
                 className="btn btn-secondary"
@@ -176,7 +177,7 @@ export function FormDialog<T extends FieldValues>({
                   if (blocker.state === "blocked") blocker.reset();
                 }}
               >
-                Keep editing
+                {t("Keep editing")}
               </AlertDialog.Cancel>
               <AlertDialog.Action
                 className="btn btn-danger"
@@ -187,7 +188,7 @@ export function FormDialog<T extends FieldValues>({
                   if (blocker.state === "blocked") blocker.proceed();
                 }}
               >
-                Discard
+                {t("Discard")}
               </AlertDialog.Action>
             </div>
           </AlertDialog.Content>

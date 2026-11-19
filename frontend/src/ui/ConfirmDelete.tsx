@@ -1,7 +1,8 @@
 import { AlertDialog } from "radix-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ApiError } from "../api";
+import { errorMessage } from "../api";
+import { t } from "../i18n";
 
 /** The delete dialog. The description says what happens to linked records. */
 export function ConfirmDelete({
@@ -32,7 +33,7 @@ export function ConfirmDelete({
       toast.success(deletedMessage);
       onOpenChange(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Couldn't delete. Try again.");
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -58,9 +59,9 @@ export function ConfirmDelete({
             <div className="mt-2 text-ink-muted">{description}</div>
           </AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-3">
-            <AlertDialog.Cancel className="btn btn-secondary">Cancel</AlertDialog.Cancel>
+            <AlertDialog.Cancel className="btn btn-secondary">{t("Cancel")}</AlertDialog.Cancel>
             <button type="button" className="btn btn-danger" onClick={confirm} aria-disabled={busy || undefined}>
-              {busy ? "Deleting…" : "Delete"}
+              {busy ? t("Deleting…") : t("Delete")}
             </button>
           </div>
         </AlertDialog.Content>

@@ -35,6 +35,18 @@
     { "fn": "monthYear", "input": "2026-11", "text": "Kasım 2026" },
     { "fn": "percent", "input": 69, "text": "%69" }
   ],
+  "server_messages": [
+    "This deal doesn't exist. It may have been deleted.",
+    "This contact doesn't exist. It may have been deleted.",
+    "This organization doesn't exist. It may have been deleted.",
+    "This activity doesn't exist. It may have been deleted.",
+    "Check the highlighted fields.",
+    "Stage changes are recorded by Ordo and can't be changed.",
+    "An organization with this name already exists",
+    "Another contact already uses this email",
+    "This value isn't valid",
+    "Not found."
+  ],
   "bases": {
     "organization": {
       "form": { "name": "Acme Supply", "website": "", "industry": "", "notes": "" },

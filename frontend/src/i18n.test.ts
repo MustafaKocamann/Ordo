@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import cases from "../../shared/cases.json";
 import en from "./locales/en.json";
 import tr from "./locales/tr.json";
+import { UNREACHABLE } from "./api";
 import { applyLanguage, pickLanguage, t } from "./i18n";
 
 /** Files whose text isn't translated yet. Each task removes the files it converts. */
@@ -24,16 +25,10 @@ const NOT_YET = [
   "crm/organizations/OrganizationPage.tsx",
   "crm/organizations/OrganizationsPage.tsx",
   "crm/pipeline/PipelinePage.tsx",
-  "ui/ConfirmDelete.tsx",
-  "ui/DataTable.tsx",
-  "ui/FormDialog.tsx",
-  "ui/badges.tsx",
-  "ui/fields.tsx",
-  "ui/states.tsx",
 ];
 
 /** Props whose value people read or hear. */
-const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage"]);
+const TEXT_PROPS = new Set(["aria-label", "placeholder", "title", "label", "message", "description", "sub", "summary", "deletedMessage", "savedMessage", "backLabel", "noneLabel", "emptyText"]);
 const ALLOWED = new Set(["Ordo", "English", "Türkçe", "npm run seed"]);
 
 const SRC = join(__dirname);
@@ -66,6 +61,12 @@ for (const f of files)
       if (key !== null) keys.add(key);
     }
   });
+
+/** Text the server sends that the frontend shows, like stage names, also counts as in use. */
+const pythonFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? pythonFiles(join(dir, e.name)) : e.name.endsWith(".py") ? [join(dir, e.name)] : []));
+for (const path of pythonFiles(join(SRC, "..", "..", "backend", "ordo")))
+  for (const m of readFileSync(path, "utf8").matchAll(/"([^"\\\n]+)"/g)) literals.add(m[1]);
 
 const counted = (key: string) => key.startsWith("{{count}}");
 const entries = (key: string) => (counted(key) ? [`${key}_one`, `${key}_other`] : [key]);
@@ -111,6 +112,21 @@ describe("Turkish catalog", () => {
     const base = (k: string) => k.replace(/_(one|other)$/, "");
     const unused = trKeys.filter((k) => !literals.has(base(k)) && !caseMessages.has(base(k)));
     expect(unused).toEqual([]);
+  });
+
+  it("has Turkish for every message the server and the forms can send", () => {
+    // Form schemas (crm/*/api.ts) give their messages as literal arguments or `message:` properties.
+    const formMessages = new Set<string>();
+    for (const f of files.filter((f) => /^crm\/[^/]+\/api\.ts$/.test(f.name)))
+      walk(f.ast, (n) => {
+        const text = literal(n);
+        if (text === null || !/^[A-Z][a-z]*( |$)/.test(text) || !text.includes(" ")) return;
+        if (ts.isCallExpression(n.parent) && n.parent.arguments.includes(n as ts.Expression)) formMessages.add(text);
+        if (ts.isPropertyAssignment(n.parent) && n.parent.name.getText() === "message") formMessages.add(text);
+      });
+    expect(formMessages.size).toBeGreaterThan(10);
+    const missing = [...caseMessages, ...formMessages, UNREACHABLE].filter((m) => !(m in tr));
+    expect(missing).toEqual([]);
   });
 
   it("leaves no English outside t() in converted files", () => {

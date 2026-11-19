@@ -13,10 +13,27 @@ import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { fold } from "../format";
-import { lang } from "../i18n";
+import { lang, t } from "../i18n";
 import { EmptyState } from "./states";
 
 const collator = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
+/** Each list's own sentences, whole, so the Turkish can be worded freely. */
+const TEXT = {
+  deals: (q: string) => ({ search: t("Search deals"), none: t("No deals yet."), match: t('No deals match "{{q}}".', { q }), filter: t("No deals match this filter.") }),
+  contacts: (q: string) => ({
+    search: t("Search contacts"),
+    none: t("No contacts yet."),
+    match: t('No contacts match "{{q}}".', { q }),
+    filter: t("No contacts match this filter."),
+  }),
+  organizations: (q: string) => ({
+    search: t("Search organizations"),
+    none: t("No organizations yet."),
+    match: t('No organizations match "{{q}}".', { q }),
+    filter: t("No organizations match this filter."),
+  }),
+};
+
 /** Numbers by size; everything else in the alphabet's order (Ç after C, Ş after S), not by character code. */
 const byAlphabet: SortingFn<unknown> = (a, b, id) => {
   const x = a.getValue(id);
@@ -48,7 +65,7 @@ export function DataTable<T extends { id: number; name: string }>({
 }: {
   rows: T[];
   columns: TableColumn<T>[];
-  noun: string;
+  noun: keyof typeof TEXT;
   icon: LucideIcon;
   hrefFor: (row: T) => string;
   defaultSort: { id: string; desc?: boolean };
@@ -105,6 +122,7 @@ export function DataTable<T extends { id: number; name: string }>({
     sortDescFirst: false,
   });
   const visible = table.getRowModel().rows;
+  const text = TEXT[noun](q);
 
   // After a delete, focus moves to the next row, or to the search box if none is left.
   // The confirm dialog is still closing at this point, so wait until it has gone.
@@ -139,8 +157,8 @@ export function DataTable<T extends { id: number; name: string }>({
           <input
             ref={searchRef}
             type="search"
-            aria-label={`Search ${noun}`}
-            placeholder={`Search ${noun}`}
+            aria-label={text.search}
+            placeholder={text.search}
             className="input pl-9 !text-[15px]"
             value={q}
             onChange={(e) => update({ q: e.target.value })}
@@ -150,11 +168,11 @@ export function DataTable<T extends { id: number; name: string }>({
       </div>
 
       {rows.length === 0 && !filtered ? (
-        <EmptyState icon={icon} message={`No ${noun} yet.`} action={newAction} />
+        <EmptyState icon={icon} message={text.none} action={newAction} />
       ) : visible.length === 0 ? (
         <EmptyState
           icon={Search}
-          message={q ? `No ${noun} match "${q}".` : `No ${noun} match this filter.`}
+          message={q ? text.match : text.filter}
           action={
             <button
               type="button"
@@ -166,7 +184,7 @@ export function DataTable<T extends { id: number; name: string }>({
               }}
             >
               <X size={16} aria-hidden="true" />
-              {q ? "Clear search" : "Clear filter"}
+              {q ? t("Clear search") : t("Clear filter")}
             </button>
           }
         />
@@ -200,7 +218,7 @@ export function DataTable<T extends { id: number; name: string }>({
                     );
                   })}
                   <th className="w-12 bg-mist-tint/60">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t("Actions")}</span>
                   </th>
                 </tr>
               ))}
@@ -231,7 +249,7 @@ export function DataTable<T extends { id: number; name: string }>({
                   })}
                   <td className="pr-3 text-right">
                     <DropdownMenu.Root>
-                      <DropdownMenu.Trigger className="icon-btn" aria-label={`Actions for ${row.original.name}`}>
+                      <DropdownMenu.Trigger className="icon-btn" aria-label={t("Actions for {{name}}", { name: row.original.name })}>
                         <MoreHorizontal size={18} />
                       </DropdownMenu.Trigger>
                       <DropdownMenu.Portal>
@@ -240,7 +258,7 @@ export function DataTable<T extends { id: number; name: string }>({
                             className="cursor-pointer rounded-lg px-3 py-2 text-[15px] outline-none data-[highlighted]:bg-cerulean-tint"
                             onSelect={() => window.setTimeout(() => onEdit(row.original))}
                           >
-                            Edit
+                            {t("Edit")}
                           </DropdownMenu.Item>
                           <DropdownMenu.Item
                             className="cursor-pointer rounded-lg px-3 py-2 text-[15px] text-raspberry-strong outline-none data-[highlighted]:bg-raspberry-tint"
@@ -252,7 +270,7 @@ export function DataTable<T extends { id: number; name: string }>({
                               )
                             }
                           >
-                            Delete
+                            {t("Delete")}
                           </DropdownMenu.Item>
                         </DropdownMenu.Content>
                       </DropdownMenu.Portal>

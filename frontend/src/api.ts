@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 // The one way the frontend talks to the backend. Expected failures (404, 409, 422, server
 // down) become an ApiError that the screens show; nothing here logs to the console.
 
+import { t } from "./i18n";
 export const UNREACHABLE = "Ordo can't reach its server. Check that it's running, then try again.";
 
 export class ApiError extends Error {
@@ -64,8 +65,9 @@ export const api = {
 
 export type Health = { ok: boolean; today: string };
 
+/** What went wrong, in the chosen language. The server's English message is the key. */
 export function errorMessage(err: unknown): string {
-  return err instanceof ApiError ? err.message : "Something went wrong. Try again.";
+  return err instanceof ApiError ? t(err.message) : t("Something went wrong. Try again.");
 }
 
 /** Every save or delete can change counts on other screens, so everything is refreshed. */

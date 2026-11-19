@@ -1,5 +1,6 @@
 import { AlertCircle, Check } from "lucide-react";
 import { followUpState, lateLabel, shortDay } from "../format";
+import { t } from "../i18n";
 
 /** Stage colours (spec concern 4). Fills with dark text; Qualified uses the strong cerulean behind white text. */
 export const STAGE_STYLE: Record<string, { fill: string; text: string; dot: string; chip: string }> = {
@@ -26,7 +27,7 @@ export function StageBadge({ stage, name }: { stage: string; name: string }) {
   return (
     <span className={`chip ${s.chip}`}>
       <i className={`inline-block h-2 w-2 rounded-full ${s.dot}`} aria-hidden="true" />
-      {name}
+      {t(name)}
     </span>
   );
 }
@@ -35,7 +36,7 @@ export function LateBadge({ closeDate }: { closeDate: string }) {
   return (
     <span className="chip bg-raspberry-tint text-raspberry-strong" title={lateLabel(closeDate)}>
       <AlertCircle size={12} aria-hidden="true" />
-      Late
+      {t("Late")}
       <span className="font-medium">· {lateLabel(closeDate)}</span>
     </span>
   );
@@ -51,7 +52,7 @@ export const STATUS_LABEL: Record<string, string> = Object.fromEntries(Object.en
 
 export function StatusBadge({ status }: { status: string }) {
   const s = STATUS[status] ?? STATUS.lead;
-  return <span className={`chip ${s.chip}`}>{s.label}</span>;
+  return <span className={`chip ${s.chip}`}>{t(s.label)}</span>;
 }
 
 const FOLLOW_UP_CHIP = {
@@ -64,11 +65,12 @@ const FOLLOW_UP_CHIP = {
 
 export function FollowUpChip({ date, done }: { date: string; done: boolean }) {
   const state = followUpState(date, done);
-  const label = state === "today" ? "Due today" : state === "overdue" ? `Overdue · ${shortDay(date)}` : shortDay(date);
+  const day = shortDay(date);
+  const label = state === "today" ? t("Due today") : state === "overdue" ? t("Overdue · {{day}}", { day }) : day;
   return (
     <span className={`chip ${FOLLOW_UP_CHIP[state]}`}>
       {state === "done" && <Check size={12} aria-hidden="true" />}
-      {state === "done" ? `Done · ${shortDay(date)}` : label}
+      {state === "done" ? t("Done · {{day}}", { day }) : label}
     </span>
   );
 }

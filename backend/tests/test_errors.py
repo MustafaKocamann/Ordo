@@ -85,3 +85,56 @@ def test_server_error_hides_details():
     e = shape(r)
     assert e["code"] == "server_error"
     assert "secret" not in r.text and "line 42" not in r.text and "Traceback" not in r.text
+
+
+# --- Every message the API can send is listed in shared/cases.json, so the frontend can translate it.
+
+import ast  # noqa: E402
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from ordo import settings  # noqa: E402
+from ordo.crm import contacts, organizations  # noqa: E402
+
+CASES = json.loads((settings.ROOT / "shared" / "cases.json").read_text(encoding="utf-8"))
+KNOWN = set(CASES["server_messages"]) | {r["message"] for r in CASES["rules"] if r.get("message")}
+
+
+def test_server_messages_match_shared_cases():
+    for what in ("deal", "contact", "organization", "activity"):
+        assert errors.not_found(what).message in CASES["server_messages"]
+    assert errors.CHECK_FIELDS in CASES["server_messages"]
+    assert errors.read_only().message in CASES["server_messages"]
+    assert organizations.NAME_TAKEN in CASES["server_messages"]
+    assert contacts.EMAIL_TAKEN in CASES["server_messages"]
+
+
+def _messages_in(path: Path) -> set[str]:
+    """Literal messages given to ValueError, required() or conflict(), and the constants they name."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    constants = {
+        t.id: n.value.value
+        for n in tree.body
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+        for t in n.targets
+        if isinstance(t, ast.Name)
+    }
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+        if name not in ("ValueError", "required", "conflict"):
+            continue
+        arg = node.args[-1] if node.args else None
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            found.add(arg.value)
+        elif isinstance(arg, ast.Name) and arg.id in constants:
+            found.add(constants[arg.id])
+    return found
+
+
+def test_every_message_the_api_can_send_is_in_shared_cases():
+    sources = (settings.ROOT / "backend" / "ordo").rglob("*.py")
+    missing = {m for path in sources for m in _messages_in(path)} - KNOWN
+    assert missing == set()

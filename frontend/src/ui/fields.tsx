@@ -1,4 +1,5 @@
 import { Check, ChevronDown } from "lucide-react";
+import { t } from "../i18n";
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 
 /** Label, control, and the message under it. The control gets the ids it needs through render props. */
@@ -28,7 +29,7 @@ export function Field({
             {" "}*
           </span>
         )}
-        {required && <span className="sr-only"> (required)</span>}
+        {required && <span className="sr-only"> ({t("required")})</span>}
       </label>
       {children({ id, describedBy, invalid: !!error })}
       {hint && !error && (
@@ -38,7 +39,7 @@ export function Field({
       )}
       {error && (
         <p id={errorId} className="text-[13px] font-medium text-raspberry-strong">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
@@ -89,7 +90,7 @@ export const Combobox = forwardRef<
     noneLabel?: string;
     emptyText?: string;
   }
->(function Combobox({ id, describedBy, invalid, options, value, onChange, onBlur, placeholder, disabled, allowFree, noneLabel, emptyText = "No matches" }, ref) {
+>(function Combobox({ id, describedBy, invalid, options, value, onChange, onBlur, placeholder, disabled, allowFree, noneLabel, emptyText }, ref) {
   const listId = useId();
   const selected = options.find((o) => o.value === value);
   const shown = allowFree ? String(value ?? "") : (selected?.label ?? "");
@@ -179,7 +180,7 @@ export const Combobox = forwardRef<
         hidden={!open}
         className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-[10px] bg-panel p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
       >
-        {items.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">{allowFree ? "New value" : emptyText}</li>}
+        {items.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">{allowFree ? t("New value") : t(emptyText ?? "No matches")}</li>}
         {items.map((o, i) => (
           <li
             key={String(o.value)}

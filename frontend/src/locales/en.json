@@ -6,5 +6,7 @@
   "{{count}} h ago_one": "{{count}} h ago",
   "{{count}} h ago_other": "{{count}} h ago",
   "{{count}} days ago_one": "{{count}} day ago",
-  "{{count}} days ago_other": "{{count}} days ago"
+  "{{count}} days ago_other": "{{count}} days ago",
+  "{{count}} fields need fixing._one": "{{count}} field needs fixing.",
+  "{{count}} fields need fixing._other": "{{count}} fields need fixing."
 }

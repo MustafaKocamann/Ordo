@@ -4,9 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ApiError } from "../api";
+import { applyLanguage } from "../i18n";
 import { Field, Input } from "./fields";
 import { FormDialog } from "./FormDialog";
 
@@ -113,5 +114,29 @@ describe("FormDialog", () => {
     const after = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(true);
+  });
+});
+
+describe("FormDialog in Turkish", () => {
+  afterEach(() => applyLanguage("en"));
+
+  it("shows a server message under its field in Turkish", async () => {
+    applyLanguage("tr");
+    const onSave = vi.fn().mockRejectedValue(new ApiError(409, "conflict", "An organization with this name already exists", { name: "An organization with this name already exists" }));
+    const { user } = setup(onSave);
+    await user.type(screen.getByLabelText(/^Name/), "Corbel Packaging");
+    await user.click(screen.getByRole("button", { name: "Kaydet" }));
+    expect(await screen.findByText("Bu adda bir kuruluş zaten var")).toBeInTheDocument();
+  });
+
+  it("counts the fields to fix in Turkish", async () => {
+    applyLanguage("tr");
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Kaydet" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("1 alanın düzeltilmesi gerekiyor.");
+    expect(screen.getByText("Bir ad girin")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Email"), "x");
+    await user.click(screen.getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("2 alanın düzeltilmesi gerekiyor."));
   });
 });
