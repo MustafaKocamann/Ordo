@@ -31,6 +31,7 @@ Rules:
 - **No folder for your branch means no change is in progress.** Work from `docs/spec.md` alone. A new change starts with a new branch and a folder with its `intent.md`.
 - **When a change is done, `docs/spec.md` describes the product with the change in it.** Update it in the same branch, so it's never behind the code. Record the work in `docs/STATUS.md`.
 - Where the change's intent and the spec disagree while the work is going on, the intent says what the change should do. Once it's done, the spec is the only source.
+- **Deploy stage: after the review fixes and before the merge, follow [docs/IMPROVE.md](docs/IMPROVE.md).**
 
 `docs/changes/mvp/` holds the first build: its intent, its plan, and the plan for the Turkish interface.
 
