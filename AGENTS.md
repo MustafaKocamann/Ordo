@@ -45,6 +45,8 @@ Rules:
 | `npm run secrets` | gitleaks over every commit and the uncommitted files |
 | `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |
 
+Hooks run some of these for you (see the spec's Testing section): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, and if it fails you're sent back once to fix it; editing `.env` files is blocked.
+
 `npm run format` fixes formatting and the safe lint findings. Don't switch a rule off to pass a check: fix the code. If a rule is wrong for one line, disable it on that line with the reason (`-- reason` in ESLint, a comment above a `# noqa` in Python).
 
 `npm test` runs every test and exits non-zero if any of them fails or coverage is under 80%.
