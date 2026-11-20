@@ -49,6 +49,24 @@ describe("brand colours", () => {
       expect([token, dark[token]]).not.toEqual([token, light[token]]);
   });
 
+  it("styles.css writes colours only in its two token blocks", () => {
+    // A hex value in a rule would stay the same in dark mode; rules use var(--color-...).
+    const inBlock = (i: number, opening: string) => {
+      const start = css.slice(0, css.indexOf(opening)).split("\n").length;
+      return i + 1 >= start && i + 1 <= start + blockAfter(opening).split("\n").length;
+    };
+    const found = css
+      .split("\n")
+      .flatMap((line, i) =>
+        /#[0-9a-fA-F]{3,6}\b/.test(line) &&
+        !inBlock(i, "@theme {") &&
+        !inBlock(i, ':root[data-theme="dark"] {')
+          ? [`styles.css:${i + 1}: ${line.trim()}`]
+          : [],
+      );
+    expect(found).toEqual([]);
+  });
+
   it("no component writes a colour of its own", () => {
     // A hex value, rgb(), Tailwind's own white and black, or ink with an opacity: none of these
     // follows the mode, so each would stay the same colour in dark mode.

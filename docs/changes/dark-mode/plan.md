@@ -143,3 +143,14 @@ Then review, the fixes, and [docs/IMPROVE.md](../../IMPROVE.md) before the merge
 - Screenshots of the dashboard and the pipeline in both modes in `docs/changes/dark-mode/`.
 - The by-hand check: every screen in dark mode, in English and in Turkish, including dialogs, messages, empty and error states and the focus ring, recorded in `docs/STATUS.md`.
 - `npm run check` passes locally, and CI is green.
+
+## Review Focus
+
+- **Light mode is unchanged.** Every new token's light value equals the colour it replaced, and `light-unchanged.spec.ts` passes on both platforms (win32 here, Linux on CI) with `maxDiffPixels: 0`.
+- **No colour of its own.** No component, and no rule in `styles.css` outside its two token blocks, writes a colour that doesn't follow the mode (`tokens.test.ts`).
+- **Fills that carry text stay the same in both modes** and use `midnight` / `white`, not `ink` / `panel` (`contrast.test.ts`).
+- **Contrast in both modes:** text 4.5:1 on every surface it's shown on, the focus ring 3:1, and a hover state never weaker than its rest state.
+- **No flash of light,** with storage working and with it blocked: `index.html`'s inline script and `theme.ts` read the same keys the same way (`theme.spec.ts`).
+- **Theme and language share the tab fallback** without overwriting each other (`theme.test.ts`).
+- **Charts redraw** with the mode through `useColors()`.
+- **CI is green on the last commit,** not only `npm run check` here.

@@ -32,10 +32,13 @@ const LIGHT = {
   tooltipInk: "#ffffff",
   secondary: "#eef2f3",
   secondaryHover: "#e2e9eb",
+  fieldHover: "#a9babf",
   midnight: "#073b4c",
   white: "#ffffff",
   ceruleanDeep: "#0c6a8a",
   raspberryDeep: "#c42350",
+  seaGreenHover: "#05c492",
+  raspberryDeepHover: "#a91d44",
 };
 
 export type ColorName = keyof typeof LIGHT;
@@ -65,6 +68,7 @@ const DARK: Record<ColorName, string> = {
   tooltipInk: "#073b4c",
   secondary: "#21505f",
   secondaryHover: "#2a5d6d",
+  fieldHover: "#eef2f3",
 };
 
 export const COLORS = { light: LIGHT, dark: DARK };

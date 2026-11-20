@@ -58,6 +58,8 @@ const CHIPS: [ColorName, ColorName][] = [
   ["raspberryTint", "raspberryStrong"],
   ["mistTint", "ink"],
   ["mistTint", "inkMuted"],
+  // The highlighted item in row menus, the pipeline's menus and the combobox list.
+  ["ceruleanTint", "ink"],
 ];
 
 /** Secondary buttons (Cancel) carry ink, at rest and on hover. */
@@ -115,6 +117,10 @@ describe.each(MODES)("%s mode", (mode) => {
   it("the selected option and chart tooltips read clearly", () => {
     expect(ratio(c("panel"), c("ink"))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(c("tooltipInk"), c("tooltip"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("an input's border stands out more on hover than at rest", () => {
+    expect(ratio(c("fieldHover"), c("panel"))).toBeGreaterThan(ratio(c("seaMist"), c("panel")));
   });
 
   it("the focus ring reaches 3:1 against the page, panels, raised surfaces and columns", () => {

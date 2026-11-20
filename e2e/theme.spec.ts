@@ -58,6 +58,23 @@ test("after a reload the page is dark before the app's own script runs, and a ne
   await other.close();
 });
 
+test("with storage blocked, index.html still sets the mode the tab saved, before the app's script runs", async ({ page }) => {
+  // Storage throws, as with blocked site data; the mode lives only in the tab's window.name,
+  // where theme.ts saves it next to the language. index.html must read it the same way.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    window.name = "ordo.lang=en;ordo.theme=dark";
+  });
+  await page.route("**/src/main.tsx", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
+  await page.goto("/deals");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.locator("html").evaluate((el) => el.style.colorScheme)).toBe("dark");
+});
+
 test("the switch works with the keyboard alone, without a reload", async ({ page }) => {
   await page.goto("/organizations");
   await expect(page.locator("tbody tr").first()).toBeVisible();

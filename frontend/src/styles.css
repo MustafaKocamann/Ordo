@@ -31,12 +31,15 @@
   --color-tooltip-ink: #ffffff;
   --color-secondary: #eef2f3;
   --color-secondary-hover: #e2e9eb;
+  --color-field-hover: #a9babf;
 
   /* Fills that carry text, and their text: the same in both modes. */
   --color-midnight: #073b4c;
   --color-white: #ffffff;
   --color-cerulean-deep: #0c6a8a;
   --color-raspberry-deep: #c42350;
+  --color-sea-green-hover: #05c492;
+  --color-raspberry-deep-hover: #a91d44;
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
@@ -79,6 +82,7 @@
   --color-tooltip-ink: #073b4c;
   --color-secondary: #21505f;
   --color-secondary-hover: #2a5d6d;
+  --color-field-hover: #eef2f3;
   --shadow-panel: none;
   --shadow-card: none;
 }
@@ -153,7 +157,7 @@
     color: var(--color-midnight);
   }
   .btn-primary:hover {
-    background: #05c492;
+    background: var(--color-sea-green-hover);
   }
   .btn-secondary {
     background: var(--color-secondary);
@@ -167,7 +171,7 @@
     color: var(--color-white);
   }
   .btn-danger:hover {
-    background: #a91d44;
+    background: var(--color-raspberry-deep-hover);
   }
   .btn-quiet {
     color: var(--color-cerulean-strong);
@@ -233,7 +237,7 @@
     color: var(--color-ink);
   }
   .input:hover {
-    box-shadow: inset 0 0 0 1px #a9babf;
+    box-shadow: inset 0 0 0 1px var(--color-field-hover);
   }
   .input[aria-invalid="true"] {
     box-shadow: inset 0 0 0 2px var(--color-raspberry-strong);

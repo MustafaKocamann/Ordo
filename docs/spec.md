@@ -627,12 +627,14 @@ Each token has a light and a dark value. A dash means the value is the same in b
 | `scrim` | Midnight at 30% | black at 60% | behind dialogs |
 | `tooltip` / `tooltip-ink` | Midnight / white | Sea Mist / Midnight | chart tooltips, the reverse of the page |
 | `secondary` / `secondary-hover` | `#EEF2F3` / `#E2E9EB` | `#21505F` / `#2A5D6D` | secondary buttons (Cancel), so they stand out on a raised dialog in dark mode; ink on them reaches 4.5:1 |
+| `field-hover` | `#A9BABF` | `#EEF2F3` | an input's border on hover, which stands out more than its `sea-mist` border at rest in both modes |
 | `midnight`, `white` | `#073B4C`, `#FFFFFF` | – | text on fills that carry text |
 | `cerulean-deep`, `raspberry-deep` | `#0C6A8A`, `#C42350` | – | Qualified in the funnel, and the Delete button, both with white text |
+| `sea-green-hover`, `raspberry-deep-hover` | `#05C492`, `#A91D44` | – | the primary and Delete buttons on hover |
 
 **Fills that carry text** keep their light-mode colour and text in both modes: Midnight on Sea Green, Marigold, Coral and Sea Mist, white on `cerulean-deep` for Qualified in the funnel, and white on `raspberry-deep` for the Delete button. So the stage colours and the primary and delete buttons look the same in both modes. One known exception, kept from light mode: Midnight on Raspberry for Lost in the funnel is ≈3.3:1, below 4.5:1, and needs its own change.
 
-Components use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, which holds both modes' values, and a test keeps that file equal to `styles.css`.
+Components and the rules in `styles.css` use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, which holds both modes' values, and a test keeps that file equal to `styles.css`.
 
 The contrast figures are approximate. In both modes every text pair reaches 4.5:1, on every surface it's shown on (page, panel, raised, column, tints and veil), checked with a contrast tool.
 
@@ -803,7 +805,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The pipeline's optimistic reorder and totals.
    - The unsaved-changes guard.
    - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
-   - The colour tokens match `styles.css` in both modes, and no component writes a colour of its own.
+   - The colour tokens match `styles.css` in both modes, and no component, and no rule in `styles.css` outside its token blocks, writes a colour of its own.
    - Every text pair in the token table reaches 4.5:1 in both modes, and the focus ring 3:1.
 3. **End to end (Playwright with installed Chrome; on CI, Playwright's own Chromium and an HTML report).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](#quality-bar):
    - Start and land on the dashboard.
@@ -820,7 +822,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Form errors appear, pressing Save on an invalid form saves nothing and moves focus to the first invalid field, and unsaved changes are guarded.
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
    - Every screen in a Turkish browser, with no English left, Turkish formats, and a server error shown in Turkish.
-   - **Theme:** the switch turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, and switching back brings light mode back.
+   - **Theme:** the switch turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, also with storage blocked (from the tab's `window.name`), before the app's own script runs, and switching back brings light mode back.
    - **Light mode unchanged:** every screen in light mode matches the screenshots saved before dark mode was built, apart from the Theme switch. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally, Linux Chromium on CI; the Linux set was made in Playwright's Docker image).
    - Next steps and quiet deals on cards and the deal page, the main contact's links, repeat order, and `/` to search. No card makes its column scroll sideways.
    - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
