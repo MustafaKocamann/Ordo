@@ -740,6 +740,14 @@ The sample data has no orphaned activities. They only appear after deletes.
 3. **Secrets** (`npm run secrets`): gitleaks over every commit, then over the working tree, skipping installed packages, build and test output, and `data/` (`.gitleaks.toml`).
 4. **Tests** (`npm test`), below.
 
+`npm run check:quick` runs only the first two steps, lint and types.
+
+Three hooks run these checks without being asked:
+
+- **Before each commit** (lefthook, `lefthook.yml`, installed by `npm install`): the staged files are formatted (Prettier on `frontend/`, `ruff format` on `backend/`) and staged again, then lint, types and gitleaks on the staged changes run. The first failure stops the commit. Tests are left out to keep commits fast.
+- **When the coding agent ends a turn** (Claude Code Stop hook, `.claude/hooks/stop-check.mjs`): `npm run check:quick` runs. If it fails, the agent is sent back once with the errors to fix them. The next time it stops, it is let through, with a warning if the checks still fail, so it can't loop.
+- **When the coding agent edits a file** (Claude Code PreToolUse hook, `.claude/hooks/block-env-edits.mjs`): writing, editing, moving or deleting a `.env` file (`.env`, `.env.local`, ...) is refused, through the edit tools or the shell. Templates such as `.env.example` stay editable.
+
 A rule is switched off only where it is wrong for this code, with a comment that says why: `react-hooks/incompatible-library` (Ordo doesn't use the React Compiler), the combobox option's click (the input handles its keys), and `ValueError` in Pydantic validators (a `TypeError` would become a 500).
 
 `npm test` runs the following in order and fails if any of them fails. The tests use their own database (`ORDO_DB_PATH` pointing at a temp file) and a fixed `ORDO_TODAY`, so they never touch real data and give the same results on any day. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.

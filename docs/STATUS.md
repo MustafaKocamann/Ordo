@@ -19,6 +19,7 @@ Install once:
 | `npm test` | Runs the backend, frontend and end-to-end tests. They use their own database in the temp folder and never touch `data/ordo.db`. |
 | `npm run check` | Every check before calling work done: formatting and lint rules, types, secrets, then `npm test` with its 80% coverage floor. |
 | `npm run format` | Formats the frontend and backend and applies the safe lint fixes. |
+| `npm run check:quick` | Lint and types only. The agent's Stop hook runs it. |
 
 ## Done
 
@@ -218,6 +219,16 @@ What the tools found and how it was fixed:
 - **Coverage:** the frontend was at 50%, because the screens were tested only end to end. The routes moved to `routes.tsx`, and `crm/testing.tsx` gained a fake backend. Every screen now has unit tests.
 
 Found on the way: `salesperson.spec.ts` logged a call at 09:00 on the fixed test day, so it failed whenever the tests ran before 9 a.m. It now logs the call on the day before.
+
+### Hooks (20 Nov 2026)
+
+Branch `agent-hooks`, see `docs/changes/agent-hooks/`. Three hooks, each tested:
+
+- **Pre-commit (lefthook):** staged unformatted TypeScript and Python were formatted and staged again, and lint, types and gitleaks passed (83 s). A real `git commit` with an unused variable stopped at ESLint (exit 1), and one with a fake GitHub token stopped at gitleaks (exit 1). Nothing was committed.
+- **Stop hook:** run with the JSON Claude Code sends. Clean project: no output, the stop goes through (63 s). With an unused import planted: the first stop is blocked with ruff's F401 in the reason; the stop after that (`stop_hook_active`) goes through with a warning.
+- **`.env` guard:** 14 cases fed to the script, all as expected: Write, Edit and MultiEdit on `.env`, `.env.local` and `.env.production`, and `>>`, `cp .env.example .env`, `sed -i` and `rm` on them, are blocked; `.env.example`, `.envrc`, `env.ts`, `cat .env` and Read are not. Live in the agent: a Write to `frontend/.env.production` and a shell command naming `.env` with `>>` were both refused by the hook.
+
+Found on the way: a fake token like `ghp_abcdef...` passes gitleaks, which skips text that looks like a placeholder; a random one is caught.
 
 ## Next
 

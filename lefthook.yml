@@ -1,0 +1,20 @@
+# Git pre-commit checks (run by lefthook on every `git commit`).
+# Runs in order and stops at the first failure. Tests are left out to keep commits fast;
+# `npm run check` runs everything.
+pre-commit:
+  piped: true
+  commands:
+    format-frontend:
+      glob: "frontend/**/*.{ts,tsx,js,jsx,json,css,md}"
+      run: npx prettier --write {staged_files}
+      stage_fixed: true
+    format-backend:
+      glob: "backend/**/*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    lint:
+      run: npm run lint
+    typecheck:
+      run: npm run typecheck
+    secrets:
+      run: gitleaks git --staged --redact --no-banner

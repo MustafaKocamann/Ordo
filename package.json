@@ -9,6 +9,7 @@
     "dev": "node scripts/dev.mjs",
     "seed": "uv run python -m ordo.seed",
     "check": "npm run lint && npm run typecheck && npm run secrets && npm test",
+    "check:quick": "npm run lint && npm run typecheck",
     "lint": "npm run lint --workspace frontend && uv run ruff format --check backend && uv run ruff check backend",
     "format": "npm run format --workspace frontend && uv run ruff format backend && uv run ruff check --fix backend",
     "typecheck": "npm run typecheck --workspace frontend && uv run ty check backend",
@@ -16,11 +17,13 @@
     "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
     "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test --workspace frontend",
-    "test:e2e": "playwright test --config e2e/playwright.config.ts"
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.0.7",
+    "lefthook": "^2.2.2"
   }
 }
