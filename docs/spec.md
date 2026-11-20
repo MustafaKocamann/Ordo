@@ -737,7 +737,7 @@ The sample data has no orphaned activities. They only appear after deletes.
 
 1. **Lint and format** (`npm run lint`): Prettier and ESLint on `frontend/` (the recommended TypeScript, React Hooks and jsx-a11y rules), `ruff format --check` and `ruff check` on `backend/` (ruff's default rules). In both, no function may have a cyclomatic complexity above 15 (ESLint `complexity`, ruff C901). `npm run format` fixes what it can.
 2. **Types** (`npm run typecheck`): `tsc` for the frontend, `ty` for the backend.
-3. **Secrets** (`npm run secrets`): gitleaks over every commit, then over the working tree, skipping installed packages, build and test output, and `data/` (`.gitleaks.toml`).
+3. **Secrets** (`npm run secrets`): gitleaks over every commit, then over the working tree, skipping installed packages, build and test output, and `data/` (`.gitleaks.toml`). Besides gitleaks' default rules, `.gitleaks.toml` catches anything that starts like an OpenAI key (`sk-proj-`, `sk-svcacct-`, `sk-admin-` and 20 more characters), even when the rest isn't in OpenAI's exact format.
 4. **Tests** (`npm test`), below.
 
 `npm run check:quick` runs only the first two steps, lint and types.

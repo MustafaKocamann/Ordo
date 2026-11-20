@@ -1,6 +1,14 @@
 [extend]
 useDefault = true
 
+# The default OpenAI rule only matches keys in OpenAI's exact format. This one catches anything
+# with an OpenAI key prefix, whatever follows it.
+[[rules]]
+id = "openai-key-prefix"
+description = "Anything that starts like an OpenAI key (sk-proj-, sk-svcacct-, sk-admin-)"
+regex = '''sk-(?:proj|svcacct|admin)-[^\s'"`]{20,}'''
+keywords = ["sk-proj-", "sk-svcacct-", "sk-admin-"]
+
 # The directory scan reads files git ignores too; skip installed packages and local output.
 [allowlist]
 description = "Installed packages, build and test output, and the local database"
