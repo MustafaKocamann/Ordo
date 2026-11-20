@@ -253,3 +253,13 @@ Checked here:
 The first run on GitHub failed on one test, `keyboard.spec.ts` "create a deal with the keyboard alone". Its trace showed the cause: the test pressed Tab 80 times within 0.3 s of opening `/deals`, before the page had drawn anything, so Tab only went round the sidebar. It passed here because this machine loads the page faster. The four keyboard tests that tab straight after opening a page now wait for the element they tab to. The race couldn't be recreated here by slowing the CPU (that slows the key presses too), so the next run on GitHub is the check.
 
 The second run failed on a frontend test, `PipelinePage.test.tsx` "opens a deal on click and on Enter" (the pathname stayed `/pipeline`). After a route change the layout focuses the page heading from a 25 ms timer. The test focused a card as soon as the board appeared; on a slower machine the timer then fired and took focus back to the heading, so Enter did nothing. With the timer set to 300 ms the old test failed the same way and the fixed one passed. The test now waits for the heading to have focus first, as a user's focus does.
+
+### Secret rule (20 Nov 2026)
+
+Branch `secret-rule`, see `docs/changes/secret-rule/`. A fake key, `sk-proj-` and made-up text with Turkish letters, was committed and gitleaks didn't catch it. Neither its OpenAI rule (OpenAI's exact format only) nor its generic one (ASCII values only) matched. Our `.gitleaks.toml` wasn't the cause: the default config missed it too.
+
+`.gitleaks.toml` now has a rule, `openai-key-prefix`, for anything starting `sk-proj-`, `sk-svcacct-` or `sk-admin-` with 20 more characters. Tested:
+
+- Caught: the fake key itself, random ASCII, each of the three prefixes, a template string, and a key in OpenAI's real format (by both rules). Not caught: `sk-proj-abc123`, a sentence mentioning `sk-proj-`, `task-project-…` and `sk-projects-…`.
+- The repo's history and working tree have no false positives. The one finding is the fake key's own commit, on the local branch `make-it-fail`.
+- With the fake key staged, the pre-commit hook stops at `secrets` (exit 1).
