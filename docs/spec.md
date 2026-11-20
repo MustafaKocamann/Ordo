@@ -742,6 +742,8 @@ The sample data has no orphaned activities. They only appear after deletes.
 
 `npm run check:quick` runs only the first two steps, lint and types.
 
+On GitHub, every push to any branch runs the `check` job in `.github/workflows/ci.yml` on Ubuntu. It first installs gitleaks and scans the whole repo, so a leaked secret fails the run before anything else. Then it installs Node, uv and Playwright's Chromium and runs `npm run check`. If that fails, it uploads the Playwright report and traces. It needs no secrets.
+
 Three hooks run these checks without being asked:
 
 - **Before each commit** (lefthook, `lefthook.yml`, installed by `npm install`): the staged files are formatted (Prettier on `frontend/`, `ruff format` on `backend/`) and staged again, then lint, types and gitleaks on the staged changes run. The first failure stops the commit. Tests are left out to keep commits fast.
@@ -772,7 +774,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The unsaved-changes guard.
    - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
    - The colour tokens match `styles.css`, and no component writes a colour of its own.
-3. **End to end (Playwright with installed Chrome).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](#quality-bar):
+3. **End to end (Playwright with installed Chrome; on CI, Playwright's own Chromium and an HTML report).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](#quality-bar):
    - Start and land on the dashboard.
    - Create, search, sort, edit and delete in each table, then refresh.
    - Confirm deletes, including their wording and the unlinks.

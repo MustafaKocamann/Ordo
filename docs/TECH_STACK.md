@@ -92,6 +92,6 @@ Testing will cover:
 
 1. Unit tests for the frontend, using Vitest
 2. Unit tests for the backend, using pytest
-3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
+3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome (on CI, Playwright's own Chromium). They start the app themselves, so `npm test` needs nothing else running.
 
 The tests use a database of their own (`ORDO_DB_PATH`) and a fixed date for "today" (`ORDO_TODAY`), so running them never changes your data and gives the same results on any day.

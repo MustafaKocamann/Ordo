@@ -13,6 +13,9 @@ process.env.ORDO_ENV = "test";
 process.env.ORDO_TODAY = TODAY;
 guardTestDb(process.env.ORDO_DB_PATH);
 
+// On CI: Playwright's own Chromium, and an HTML report to upload when the run fails.
+const CI = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
@@ -21,11 +24,13 @@ export default defineConfig({
   retries: 0,
   timeout: 30_000,
   expect: { timeout: 7_000 },
-  reporter: [["list"]],
+  reporter: CI
+    ? [["list"], ["html", { open: "never", outputFolder: join(ROOT, "playwright-report") }]]
+    : [["list"]],
   globalSetup: "./global-setup.ts",
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
-    channel: "chrome",
+    channel: CI ? undefined : "chrome",
     locale: "en-US",
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",

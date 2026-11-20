@@ -239,3 +239,13 @@ Found on the way: a fake token like `ghp_abcdef...` passes gitleaks, which skips
    The Turkish wording can be changed in `tr.json` without touching code.
 
 2. **The spec's Decisions:** confirm or change them.
+
+### CI (20 Nov 2026)
+
+Branch `ci`, see `docs/changes/ci/`. `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch: gitleaks over the whole repo first, then Node, uv and Playwright's Chromium, then `npm run check`, uploading the Playwright report if it fails. Versions: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `astral-sh/setup-uv@v10.3.3` (its latest release) with the latest uv, and gitleaks 8.30.1. No secrets.
+
+Checked here:
+
+- The workflow parses as YAML, with one job and its steps in order.
+- With `CI=1`, the end-to-end suite runs on Playwright's Chromium (HeadlessChrome 159) instead of Chrome: 74 passed. A test failing on purpose wrote the HTML report to `playwright-report/` and its trace to `test-results/`, the two folders the workflow uploads.
+- Not checked here: the workflow itself on GitHub, and the gitleaks download step (running a downloaded binary was refused on this machine). The first push of the branch is that check.
