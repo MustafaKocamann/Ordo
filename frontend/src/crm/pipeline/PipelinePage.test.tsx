@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEALS, fakeServer, renderApp, STAGES, status } from "../testing";
@@ -71,6 +71,8 @@ describe("PipelinePage", () => {
     expect(router.state.location.pathname).toBe("/deals/101");
     await router.navigate("/pipeline");
     await screen.findByRole("list", { name: "New deals" });
+    // A route change moves focus to the heading; focusing the card before that would lose it.
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
     card("Beta refill").focus();
     await userEvent.keyboard("{Enter}");
     expect(router.state.location.pathname).toBe("/deals/202");
