@@ -147,6 +147,33 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
 
+### 20 Nov 2026: dark mode, second review
+
+- **Range:** `f3aee36..d590fcd`, 4 commits on `dark-mode`. `d590fcd` changes documents only, so the code is the same as in the first review.
+- **Reviewers:** the `reviewer` subagent, reading code and docs only, and the `ui-check` subagent, which walked every route in the running app in both themes and both languages through the Playwright MCP server.
+- **Verdict:** not ready, with fixes. No Critical findings and no code finding above Minor. D2 is a person's task, and the fixes' commit needs its own CI run.
+- **D1 settled:** CI run 44746874903 on `d590fcd` passed, the end-to-end suite and the 23 Linux light baselines included. Its code is identical to `0cf9e78`, whose run failed, so that failure was a flaky test, not the light-mode guard. Which test it was is still unknown: the log and report need a GitHub sign-in.
+- **Fixed before merge:**
+
+| # | Severity | Finding | Fix | Test that failed first |
+| --- | --- | --- | --- | --- |
+| D3 | Minor | No test ran the inline script's storage-blocked fallback (`frontend/index.html:18-20`). | A test in `e2e/theme.spec.ts`: storage throws, the mode is in `window.name`, `main.tsx` is blocked, and `<html>` must be dark. | It passed on the code as it was; with the fallback broken on purpose it failed (`light` instead of `dark`). |
+| D4 | Important | `docs/changes/dark-mode/plan.md` had no Review Focus list. | Added. | – |
+| D5 | Minor | In dark mode an input's hover border (`#a9babf`) was dimmer than its rest border, and `styles.css` wasn't scanned for colours of its own (`#05c492`, `#a91d44`, `#a9babf`). | The three are tokens now: `field-hover` (dark `#eef2f3`), `sea-green-hover`, `raspberry-deep-hover`. Light values unchanged. | `tokens.test.ts` "styles.css writes colours only in its two token blocks" (3 lines found); `contrast.test.ts` "an input's border stands out more on hover than at rest" (dark: 10.5:1 against 14.4:1). |
+| D6 | Minor | No contrast pair for ink on `cerulean-tint` (highlighted menu items). | Added to `contrast.test.ts`. | – (it passes in both modes) |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| D1 | Important | CI on the fixes' commit | It needs to be pushed and pass on GitHub. The flaky test from `0cf9e78` is unnamed. | If it comes back, download the run's `playwright-report` to name it. |
+| D2 | Important | `docs/STATUS.md`, Dark mode | Success criterion 5: the by-hand pass by a person. `ui-check` covered the screens in both languages and themes by screenshot, but not native date pickers or scrollbars by hand. | Not looked at by a person. |
+| D7 | Minor | `docs/IMPROVE.md` step 4, `d590fcd` | The IMPROVE pass ran before the review fixes, and its edits share a commit with the review log. | Process only: run it again after D1 and D2. |
+| U1 | Minor | Pipeline at 1280 wide, both modes | The Negotiation column title is cut to "Negotiati…". Not caused by dark mode. | The spec says nothing breaks down to 1280. |
+| U2 | Minor | Dashboard funnel at 1280 wide | The funnel scales down, and its labels drop to ≈10 px, under the 12 px minimum. Not caused by dark mode. | Small labels at 1280. |
+| U3 | Minor | Dashboard, won-and-lost tooltip | It reads "Lost : 2" before "Won : 2": a space before the colon, and the reverse of the legend's order. | Recharts' default format. |
+| U4 | Minor | Toaster | Its region is labelled "Notifications alt+T" in English on a Turkish screen (sonner's default). Not visible, but read by screen readers. | English in Turkish for screen-reader users. |
+
 ### 20 Nov 2026: dark mode
 
 - **Range:** `f3aee36..0cf9e78`, 3 commits on `dark-mode`. Planned in [changes/dark-mode/plan.md](changes/dark-mode/plan.md).
