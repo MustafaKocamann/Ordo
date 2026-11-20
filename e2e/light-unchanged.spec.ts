@@ -1,0 +1,167 @@
+// Light mode looks exactly as it did before dark mode existed. Every screen, and one of each kind
+// of dialog, menu, tooltip and message, is compared with screenshots taken from the code before
+// any style changed. The sidebar foot is hidden in the whole-page shots, because the Theme switch
+// sits there and moves the rest of it; its other parts are compared on their own.
+import type { Locator, Page } from "@playwright/test";
+import { API, expect, reseed, test, TODAY } from "./fixtures";
+
+test.beforeAll(() => reseed());
+
+/**
+ * Whole-page shots leave out the sidebar foot, where the Theme switch sits. Hidden, not masked: a
+ * mask follows the element's size, which grows when the switch is added. Added to the page itself,
+ * because the screenshot's own `style` option doesn't reach full-page shots.
+ */
+async function wholePage(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({ content: "aside > :last-child { visibility: hidden !important; }" });
+  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+}
+
+test.beforeEach(async ({ page }) => {
+  // A fixed time of day too, so "x hours ago" and the greeting never change between runs.
+  await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00`));
+});
+
+/** Waits until the page is still: heading shown, fonts loaded, charts drawn. */
+async function settle(page: Page) {
+  await expect(page.locator("main h1")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function shot(page: Page, name: string) {
+  await settle(page);
+  await wholePage(page, name);
+}
+
+async function shotOf(target: Locator, name: string) {
+  await target.page().evaluate(() => document.fonts.ready);
+  await expect(target).toHaveScreenshot(`${name}.png`);
+}
+
+/** Hovers a chart at a share of its width, halfway down; scrolls it into view first. */
+async function hoverAt(chart: Locator, share: number) {
+  await chart.scrollIntoViewIfNeeded();
+  const box = (await chart.boundingBox())!;
+  await chart.hover({ position: { x: box.width * share, y: box.height / 2 } });
+}
+
+type Deal = { id: number; contact_id: number | null; organization_id: number | null };
+
+async function firstLinkedDeal(page: Page) {
+  const deals = (await (await page.request.get(`${API}/deals`)).json()) as Deal[];
+  return deals.find((d) => d.contact_id && d.organization_id)!;
+}
+
+const SCREENS: [string, (deal: Deal) => string][] = [
+  ["dashboard", () => "/"],
+  ["pipeline", () => "/pipeline"],
+  ["deals", () => "/deals"],
+  ["contacts", () => "/contacts"],
+  ["organizations", () => "/organizations"],
+  ["deal", (d) => `/deals/${d.id}`],
+  ["contact", (d) => `/contacts/${d.contact_id}`],
+  ["organization", (d) => `/organizations/${d.organization_id}`],
+  ["not-found", () => "/nowhere"],
+  ["deal-not-found", () => "/deals/99999"],
+];
+
+for (const [name, path] of SCREENS) {
+  test(`the ${name} screen`, async ({ page }) => {
+    await page.goto(path(await firstLinkedDeal(page)));
+    if (name === "dashboard") await expect(page.locator(".recharts-surface").first()).toBeVisible();
+    if (name === "pipeline") await expect(page.getByTestId("deal-card").first()).toBeVisible();
+    if (["deals", "contacts", "organizations"].includes(name)) await expect(page.locator("tbody tr").first()).toBeVisible();
+    await shot(page, name);
+  });
+}
+
+test("an empty search", async ({ page }) => {
+  await page.goto("/deals");
+  await page.getByRole("searchbox", { name: "Search deals" }).fill("no such thing at all");
+  await expect(page.getByText("No deals match")).toBeVisible();
+  await shot(page, "deals-no-match");
+});
+
+test("a form dialog, its combobox list and the discard question", async ({ page }) => {
+  await page.goto("/deals");
+  await settle(page);
+  await page.getByRole("button", { name: "New deal", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New deal" });
+  await expect(dialog.getByLabel("Name")).toBeFocused();
+  await shot(page, "dialog-form");
+
+  await dialog.getByLabel("Name").fill("Screenshot deal");
+  await dialog.getByLabel("Organization").fill("Co");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await shot(page, "dialog-combobox");
+
+  await page.keyboard.press("Escape"); // closes the list
+  await page.keyboard.press("Escape"); // asks about the typed changes
+  await expect(page.getByRole("alertdialog", { name: "Discard changes?" })).toBeVisible();
+  await shot(page, "dialog-discard");
+});
+
+test("a row menu and the delete question", async ({ page }) => {
+  await page.goto("/organizations");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await page.locator("tbody tr").first().getByRole("button", { name: /^Actions for/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  await shot(page, "row-menu");
+
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await shot(page, "dialog-delete");
+});
+
+test("the chart tooltips", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  const revenue = page.locator('section[aria-labelledby="revenue-heading"]');
+  const wonLost = page.locator('section[aria-labelledby="wonlost-heading"]');
+  await expect(revenue.locator(".recharts-surface")).toBeVisible();
+
+  await hoverAt(revenue.locator(".recharts-surface"), 0.6);
+  await expect(revenue.locator(".recharts-tooltip-wrapper")).toBeVisible();
+  await shotOf(revenue, "tooltip-revenue");
+
+  await hoverAt(wonLost.locator(".recharts-surface"), 0.3);
+  await expect(wonLost.locator(".recharts-tooltip-wrapper")).toBeVisible();
+  await shotOf(wonLost, "tooltip-won-lost");
+});
+
+test("the sidebar's own parts: a hovered section, the language switch and the sample-data note", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  await page.getByRole("link", { name: "Deals" }).hover();
+  await shotOf(page.getByRole("navigation", { name: "Sections" }), "sidebar-nav-hover");
+  await shotOf(page.getByRole("radiogroup", { name: "Language" }), "sidebar-language");
+  await shotOf(page.getByText(/^Sample data\./), "sidebar-note");
+});
+
+test.describe("with the server failing", () => {
+  test.use({ allowApiNetworkErrors: true });
+
+  test("the can't-reach panel", async ({ page }) => {
+    await page.route("**/api/**", (route) => route.abort());
+    await page.goto("/deals");
+    await expect(page.getByText("Ordo can't reach its server.", { exact: false })).toBeVisible();
+    await wholePage(page, "unreachable");
+  });
+
+  test("an error message", async ({ page }) => {
+    await page.goto("/pipeline");
+    const card = page.locator('section[data-stage="new"]').getByTestId("deal-card").first();
+    await page.route("**/api/deals/*/move", (route) =>
+      route.fulfill({ status: 500, json: { error: { code: "server_error", message: "Something went wrong on the server.", fields: {} } } }),
+    );
+    await card.focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(200);
+    await page.keyboard.press("Space");
+    const toast = page.locator("[data-sonner-toast]");
+    await expect(toast).toBeVisible();
+    await shotOf(toast, "toast-error");
+  });
+});

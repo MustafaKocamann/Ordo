@@ -60,7 +60,7 @@ The exact fields are in [Data model](#data-model), and the rules in [Business ru
 - Every change is kept: it's still there after a browser refresh, and every time the app starts.
 - One documented command resets the data to the sample data, to start again from scratch.
 - Quality comes before speed.
-- Light mode, for a laptop or desktop screen.
+- Light mode by default, with a dark mode the user can choose, for a laptop or desktop screen.
 
 ## Not in Ordo yet
 
@@ -68,7 +68,7 @@ These are left out on purpose. A change that adds one starts with its own intent
 
 - Sign-in, user accounts, several people sharing the same data, or a record of who did what.
 - Making Ordo available beyond the computer it runs on.
-- A dark mode or a layout for phones.
+- Following the device's own dark mode setting, or a layout for phones.
 - AI features.
 - Email, calendar or phone integrations. Plain `mailto:` and `tel:` links are fine; they hand off to the computer's own apps.
 - Currencies other than US dollars.
@@ -88,8 +88,9 @@ Ordo meets each of these, and every change keeps them true. The test that matter
 5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. An activity linked to both a contact and a deal appears in both timelines. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
 6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up. Changing the period of the monthly charts updates them.
 7. Every data rule is enforced by both the forms and the backend: an invalid form can't be saved and says what's wrong next to each field, and invalid data sent straight to the API is refused. Leaving a form with unsaved changes asks first. Every empty state and error state appears when it should, and none of them is a blank or broken screen.
-8. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
+8. Every screen is sharp, modern and professional, and follows the brand, in light and in dark mode. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
 9. Someone uses it end to end in a real browser, the way a salesperson would: every section and every action, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough. A change that alters what the user sees gets the same check on what it changed, recorded in `docs/STATUS.md` with the date and anything found.
+10. The **Theme** switch on every page changes Ordo between light and dark at once, across every section, dialog, chart and message, and the choice is still there after a refresh and after a restart. Light mode looks exactly as it did before dark mode existed, apart from the switch.
 
 ## Decisions
 
@@ -105,6 +106,8 @@ Choices that shape the behaviour described below, with the reason for each.
 - **Refresh and closing the tab use the browser's own dialog.** Browsers only allow their generic "Leave site?" dialog for those. Ordo's own dialog is used everywhere else.
 - **Languages.** A Turkish browser opens Ordo in Turkish; any other opens it in English. The sample data stays in English, since it's data, not interface. Money stays in US dollars, written the Turkish way in Turkish. English text is the key to its translation, so it changes only on purpose, and every English test checks it.
 - **A deal's value goes up to $100 billion.** Above that, the database, the browser and value × probability can no longer all stay exact.
+- **Dark mode colours.** The brand gives dark mode its page (`#04232E`), black panels and Sea Mist ink, and says to lighten the bright colours for small text on dark. The lighter text tones and the dark tints are Ordo's own, each checked at 4.5:1. Two choices go beyond the brand, for readability. Dialogs, menus and toasts sit on a lighter `raised` surface, because a black dialog over the dimmed dark page barely stands out (≈1.1:1). And panels have no shadow in dark mode, since a shadow can't show on black. Fills that carry text keep their light-mode colour and text in both modes, so the stage colours read the same.
+- **Dark mode is chosen, never followed.** Light is the default, and Ordo ignores the device's own dark setting. The user picks the mode with the Theme switch.
 
 ## Architecture
 
@@ -433,7 +436,7 @@ Every message the API can send is listed in `shared/cases.json` and translated i
 
 ### Layout and navigation
 
-- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted. At its foot are the **Language / Dil** switch and a note that the data is sample data, with the reset command.
+- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted. At its foot are the **Theme** switch (Light / Dark), the **Language / Dil** switch and a note that the data is sample data, with the reset command.
 - The main area has a page header with the title on the left and the primary action ("New deal" etc.) on the right.
 - It's designed for 1440px wide and works down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
 
@@ -581,7 +584,7 @@ No raw error text, stack trace or blank screen is ever shown.
 
 ## Visual design
 
-These rules follow the brand skill (`.claude/skills/brand/SKILL.md`), which wins over general design taste. Light mode only.
+These rules follow the brand skill (`.claude/skills/brand/SKILL.md`), which wins over general design taste. Ordo has a light mode, the default, and a dark mode (see [Light and dark mode](#light-and-dark-mode)). Both use the same tokens; only their values change.
 
 ### Typography
 
@@ -591,36 +594,49 @@ These rules follow the brand skill (`.claude/skills/brand/SKILL.md`), which wins
 
 ### Colour tokens
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `page` | `#F0F4F5` | page background |
-| `panel` | `#FFFFFF` | panels, cards, dialogs |
-| `ink` | `#073B4C` (Midnight) | main text, ≈12:1 on white |
-| `ink-muted` | `#52707A` | secondary text, ≈5.3:1 |
-| `sea-green` | `#06D6A0` | Won, primary fill (Midnight text) |
-| `sea-green-text` | `#037A5B` | Sea Green as text, ≈5.3:1 |
-| `marigold` | `#FFC145` | Proposal, fill (Midnight text) |
-| `marigold-text` | `#8A5A00` | ≈5.9:1; the quiet badge and "due today" |
-| `coral` | `#F78C6B` | Negotiation, fill (Midnight text) |
-| `coral-text` | `#B4471F` | ≈5.4:1 |
-| `cerulean` | `#118AB2` | Qualified, information, large fills |
-| `cerulean-strong` | `#0C6A8A` | small text on white, and fills behind small white text, ≈6.1:1 |
-| `raspberry` | `#EF476F` | Lost, alerts, large fills |
-| `raspberry-strong` | `#C42350` | Late badge, overdue, errors, destructive buttons, ≈5.7:1 |
-| `sea-mist` | `#CDD8DB` | New, neutral chips, chart gridlines (lighter) |
-| `column` | `#E8EEF0` | pipeline column background, a little lighter than Sea Mist so muted text on it reaches 4.5:1 |
+Each token has a light and a dark value. A dash means the value is the same in both modes. Contrast figures are against the panel: white in light mode, black in dark mode.
 
-`styles.css` also has lighter tints of these for chip backgrounds, and a gridline grey.
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `page` | `#F0F4F5` | `#04232E` | page background |
+| `panel` | `#FFFFFF` | `#000000` | panels and cards |
+| `raised` | `#FFFFFF` | `#123845` | dialogs, menus, popovers and toasts |
+| `ink` | `#073B4C` (Midnight) | `#CDD8DB` (Sea Mist) | main text, ≈12:1 light, ≈14:1 dark |
+| `ink-muted` | `#52707A` | `#8CA6AE` | secondary text, ≈5.3:1 light, ≈8.2:1 dark |
+| `grid` | `#E3EAEC` | `#1C3D48` | chart gridlines and dividers |
+| `sea-green` | `#06D6A0` | – | Won, primary fill (Midnight text) |
+| `sea-green-text` | `#037A5B` | `#3EE2B6` | Sea Green as text, ≈5.3:1 light, ≈12.8:1 dark |
+| `sea-tint` | `#E1F8F1` | `#07382D` | Won chip background |
+| `marigold` | `#FFC145` | – | Proposal, fill (Midnight text) |
+| `marigold-text` | `#8A5A00` | `#FFCF6E` | the quiet badge and "due today", ≈5.9:1 light, ≈14:1 dark |
+| `marigold-tint` | `#FFF3D6` | `#3B2C0B` | Proposal chip background |
+| `coral` | `#F78C6B` | – | Negotiation, fill (Midnight text) |
+| `coral-text` | `#B4471F` | `#FFA184` | ≈5.4:1 light, ≈10.7:1 dark |
+| `coral-tint` | `#FDE9E2` | `#3E1F16` | Negotiation chip background |
+| `cerulean` | `#118AB2` | – | Qualified, information, large fills |
+| `cerulean-strong` | `#0C6A8A` | `#5BC0E3` | small text and the focus ring, ≈6.1:1 light, ≈10:1 dark |
+| `cerulean-tint` | `#E2F1F7` | `#0A3242` | Qualified chip background |
+| `raspberry` | `#EF476F` | – | Lost, alerts, large fills |
+| `raspberry-strong` | `#C42350` | `#FF7D9B` | Late badge, overdue, errors, ≈5.7:1 light, ≈8.7:1 dark |
+| `raspberry-tint` | `#FDE6EC` | `#3F1220` | Lost and Late chip background |
+| `sea-mist` | `#CDD8DB` | – | New, neutral fills |
+| `mist-tint` | `#EEF2F3` | `#123642` | neutral chips |
+| `column` | `#E8EEF0` | `#0B303C` | pipeline column background, so muted text on it reaches 4.5:1 |
+| `veil` | `#FFFFFF` | `#12404E` | a soft lift, used at 60–70%: column counts, the sidebar's hover and its sample-data note |
+| `scrim` | Midnight at 30% | black at 60% | behind dialogs |
+| `tooltip` / `tooltip-ink` | Midnight / white | Sea Mist / Midnight | chart tooltips, the reverse of the page |
 
-Components use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, and a test keeps that file equal to `styles.css`.
+**Fills that carry text** keep their light-mode colour and text in both modes: Midnight on Sea Green, Marigold, Coral and Sea Mist, and white on `#0C6A8A` for Qualified in the funnel. So the stage colours and the primary buttons look the same in both modes.
 
-The contrast figures are approximate. Every text pair reaches 4.5:1, checked with a contrast tool.
+Components use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, which holds both modes' values, and a test keeps that file equal to `styles.css`.
+
+The contrast figures are approximate. In both modes every text pair reaches 4.5:1, on every surface it's shown on (page, panel, raised, column, tints and veil), checked with a contrast tool.
 
 **Stage colours:** New Sea Mist, Qualified Cerulean, Proposal Marigold, Negotiation Coral, Won Sea Green and Lost Raspberry (see [Decisions](#decisions)). **Chart series** follow the brand order: Sea Green, Marigold, Coral, then Cerulean and Raspberry.
 
 ### Shapes and surfaces
 
-- **Panels:** 16px radius, no outline, separated from the page by colour and a very soft shadow (`0 1px 2px rgb(7 59 76 / 0.04), 0 8px 24px rgb(7 59 76 / 0.06)`).
+- **Panels:** 16px radius, no outline, separated from the page by colour and, in light mode, a very soft shadow (`0 1px 2px rgb(7 59 76 / 0.04), 0 8px 24px rgb(7 59 76 / 0.06)`). In dark mode they have no shadow and stand apart by colour alone.
 - **Controls:** 10px radius. Badges and chips are pill-shaped.
 - **Borders to avoid (brand):** no border on one edge of a panel, and no line across the top of the page. Late deals stand out with a badge and coloured date, not a stripe.
 - **Gradients:** at most one subtle fill, under the revenue line.
@@ -633,6 +649,14 @@ The contrast figures are approximate. Every text pair reaches 4.5:1, checked wit
 - Money always shows its currency: `$12,500`, and `$1.2M` on chart axes.
 - Dates read "18 Nov 2026" in tables and "3 days ago" in timelines.
 - The page tells the browser not to translate it (`translate="no"`). Chrome's translator swaps the text for its own, which makes React crash on the next change and leaves updated figures stale. Ordo has its own Turkish instead.
+
+### Light and dark mode
+
+- **Choosing:** Ordo opens in light mode. The **Theme** switch at the foot of the sidebar, next to **Language / Dil**, has two options, **Light** and **Dark**. Picking one changes the mode at once on the screen in use, with no reload. The choice is kept in this browser. If the browser blocks storage, the tab keeps it until it's closed. The device's own dark setting is not followed.
+- **No flash:** after a refresh or a restart, Ordo opens straight in the saved mode, without showing light mode first.
+- **Everything follows:** every section, dialog, menu, toast, empty and error state, chart and chart tooltip, and the not-found and error pages. `<html>` carries the mode and the matching `color-scheme`, so the browser's own parts follow too: date pickers, scrollbars and autofill.
+- **Charts** take their colours from `tokens.ts` for the current mode and redraw when it changes. Gridlines use `grid`, axis text `ink-muted`, and the series keep their brand colours.
+- **Light mode is unchanged:** apart from the Theme switch, light mode looks exactly as it did before dark mode existed.
 
 ### Languages
 
@@ -662,6 +686,7 @@ Ordo speaks English and Turkish.
 | Late / Overdue / Due today | Gecikmiş / Gecikti / Bugün | Save / Cancel / Delete / Edit | Kaydet / Vazgeç / Sil / Düzenle |
 | Next step / No next step | Sonraki adım / Sonraki adım yok | 21 days quiet | 21 gündür sessiz |
 | Repeat order | Tekrar sipariş | Discard changes? | Değişiklikler silinsin mi? |
+| Theme | Tema | Light / Dark | Açık / Koyu |
 
 ### Keyboard and focus
 
@@ -669,7 +694,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
 
 **Focus:**
 
-- **The ring:** every interactive element shows the 2px `cerulean-strong` ring with a 2px offset when focused from the keyboard (`:focus-visible`). It reaches at least 3:1 contrast against both the page background and white panels.
+- **The ring:** every interactive element shows the 2px `cerulean-strong` ring with a 2px offset when focused from the keyboard (`:focus-visible`). In both modes it reaches at least 3:1 contrast against the page, panels, raised surfaces and pipeline columns.
 - **Never hidden:** focus styles are never removed without a replacement. The ring is never clipped by a scrolling container or hidden behind a sticky header.
 - **Hover:** anything that appears on hover, such as row actions, also appears on focus.
 
@@ -688,7 +713,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
 | Table search | `/` from anywhere on a table page |
 | Table rows | The record's name is a link: Enter opens it. The "⋯" button opens the row menu. |
 | Row menu, selects, comboboxes | Arrow keys to move, Enter to choose, Esc to close, typing to filter (comboboxes) |
-| Segmented controls (status filter, period, activity type, language) | One tab stop as a radio group; arrow keys to change |
+| Segmented controls (status filter, period, activity type, theme, language) | One tab stop as a radio group; arrow keys to change |
 | Checkboxes (follow-up done) | Space |
 | Date fields | Can be typed as well as picked |
 | Dialogs | Focus goes to the first field on open, Tab stays inside, Esc closes (going through the unsaved-changes check), and focus goes back to the button that opened it |
@@ -773,7 +798,8 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The pipeline's optimistic reorder and totals.
    - The unsaved-changes guard.
    - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
-   - The colour tokens match `styles.css`, and no component writes a colour of its own.
+   - The colour tokens match `styles.css` in both modes, and no component writes a colour of its own.
+   - Every text pair in the token table reaches 4.5:1 in both modes, and the focus ring 3:1.
 3. **End to end (Playwright with installed Chrome; on CI, Playwright's own Chromium and an HTML report).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](#quality-bar):
    - Start and land on the dashboard.
    - Create, search, sort, edit and delete in each table, then refresh.
@@ -789,6 +815,8 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Form errors appear, pressing Save on an invalid form saves nothing and moves focus to the first invalid field, and unsaved changes are guarded.
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
    - Every screen in a Turkish browser, with no English left, Turkish formats, and a server error shown in Turkish.
+   - **Theme:** the switch turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, and switching back brings light mode back.
+   - **Light mode unchanged:** every screen in light mode matches the screenshots saved before dark mode was built, apart from the Theme switch. It uses Playwright's own screenshot comparison.
    - Next steps and quiet deals on cards and the deal page, the main contact's links, repeat order, and `/` to search. No card makes its column scroll sideways.
    - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
    - **Keyboard only:** without the mouse, a test does each of these:
@@ -799,4 +827,4 @@ A rule is switched off only where it is wrong for this code, with a comment that
      - Deletes a record through the confirm dialog.
      - Checks where focus lands after each step.
 
-Item 9 of the [Quality bar](#quality-bar), using Ordo by hand, can't be automated. It includes one pass with the console open and one using only the keyboard, and is recorded in `docs/STATUS.md`.
+Item 9 of the [Quality bar](#quality-bar), using Ordo by hand, can't be automated. It includes one pass with the console open, one using only the keyboard, and one in dark mode in both languages, and is recorded in `docs/STATUS.md`.

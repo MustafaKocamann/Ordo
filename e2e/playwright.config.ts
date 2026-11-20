@@ -23,7 +23,13 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   timeout: 30_000,
-  expect: { timeout: 7_000 },
+  // Screenshots differ between Chrome on Windows and Chromium on Linux (CI), so each platform
+  // keeps its own baselines. A low threshold, so a token that is only slightly off still shows.
+  snapshotPathTemplate: "{testDir}/__screenshots__/{testFileName}/{platform}/{arg}{ext}",
+  expect: {
+    timeout: 7_000,
+    toHaveScreenshot: { threshold: 0.02, maxDiffPixels: 0, animations: "disabled", caret: "hide" },
+  },
   reporter: CI
     ? [["list"], ["html", { open: "never", outputFolder: join(ROOT, "playwright-report") }]]
     : [["list"]],
