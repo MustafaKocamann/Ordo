@@ -57,6 +57,8 @@ test("the skip link jumps to the content, and a route change moves focus to the 
 test("create a deal with the keyboard alone, and focus returns to the button", async ({ page }) => {
   const name = unique("Keyboard deal");
   await page.goto("/deals");
+  // Tab only once the page has loaded: on a slow machine the presses outrun it.
+  await expect(page.getByRole("button", { name: "New deal" })).toBeVisible();
   await page.locator("body").focus();
   await tabTo(page, (f) => f.text === "New deal");
   await page.keyboard.press("Enter");
@@ -95,6 +97,7 @@ test("move a pipeline card across and within columns with the keyboard", async (
     name: unique("Key card"), organization_id: org.id, stage: "new", value_cents: 100000, probability: 10, close_date: "2027-01-15",
   });
   await page.goto("/pipeline");
+  await expect(page.getByTestId("deal-card").filter({ hasText: deal.name })).toBeVisible();
   await page.locator("body").focus();
   await tabTo(page, (f) => (f.label ?? "").startsWith(deal.name));
   await page.keyboard.press("Space");
@@ -117,6 +120,7 @@ test("log an activity and tick its follow-up done with the keyboard", async ({ p
     name: unique("Log deal"), organization_id: org.id, stage: "new", value_cents: 100000, probability: 10, close_date: "2027-01-15",
   });
   await page.goto(`/deals/${deal.id}`);
+  await expect(page.getByRole("button", { name: "Log activity" })).toBeVisible();
   await page.locator("body").focus();
   await tabTo(page, (f) => f.text === "Log activity");
   await page.keyboard.press("Enter");
@@ -143,6 +147,7 @@ test("delete through the confirm dialog with the keyboard; focus goes to the nex
   const a = await apiPost<{ name: string }>(page, "/contacts", { name: `${tag} A` });
   const b = await apiPost<{ name: string }>(page, "/contacts", { name: `${tag} B` });
   await page.goto(`/contacts?q=${encodeURIComponent(tag)}`);
+  await expect(page.getByLabel(`Actions for ${a.name}`)).toBeVisible();
   await page.locator("body").focus();
   await tabTo(page, (f) => f.label === `Actions for ${a.name}`);
   await page.keyboard.press("Enter");

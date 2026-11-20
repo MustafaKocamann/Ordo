@@ -248,4 +248,6 @@ Checked here:
 
 - The workflow parses as YAML, with one job and its steps in order.
 - With `CI=1`, the end-to-end suite runs on Playwright's Chromium (HeadlessChrome 159) instead of Chrome: 74 passed. A test failing on purpose wrote the HTML report to `playwright-report/` and its trace to `test-results/`, the two folders the workflow uploads.
-- Not checked here: the workflow itself on GitHub, and the gitleaks download step (running a downloaded binary was refused on this machine). The first push of the branch is that check.
+- The gitleaks download step wasn't run here (running a downloaded binary was refused on this machine); it passed on GitHub.
+
+The first run on GitHub failed on one test, `keyboard.spec.ts` "create a deal with the keyboard alone". Its trace showed the cause: the test pressed Tab 80 times within 0.3 s of opening `/deals`, before the page had drawn anything, so Tab only went round the sidebar. It passed here because this machine loads the page faster. The four keyboard tests that tab straight after opening a page now wait for the element they tab to. The race couldn't be recreated here by slowing the CPU (that slows the key presses too), so the next run on GitHub is the check.
