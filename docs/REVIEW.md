@@ -17,7 +17,7 @@ It works for a human reviewer and for an agent. The rules it checks against come
 
 The author makes sure that:
 
-1. **`npm run check` passes** on the branch: formatting and lint rules, types, secrets, and all three test suites with their coverage (see `AGENTS.md`). A review never starts on a red run.
+1. **`npm run check` passes** on the branch: formatting and lint rules, types, secrets, and all three test suites with their coverage (see `AGENTS.md`). **CI passes on the range's last commit too**: a local pass has hidden a GitHub failure twice. A review never starts on a red run.
 2. **Each bug fix comes with a test that failed first.** The commit or the review notes say which test.
 3. **`docs/STATUS.md` is updated** with what was done, the date, and the test counts if they changed.
 4. **The change has its folder**, `docs/changes/<branch-name>/`, with its `intent.md` and a `plan.md` that ends in a Review Focus list.
@@ -103,8 +103,9 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Visual design
 
-- [ ] Colours come from the brand tokens in `styles.css`, or from `ui/tokens.ts` where a value is needed. No hex values in components; `tokens.test.ts` fails on one. *(spec: Colour tokens)*
-- [ ] Every text pair reaches 4.5:1 contrast, and the focus ring reaches 3:1. Small text on Cerulean or Raspberry uses the `-strong` tones.
+- [ ] Colours come from the brand tokens in `styles.css`, or from `ui/tokens.ts` where a value is needed. No hex values, `rgb()`, `white`, `black` or `ink/` opacity classes in components; `tokens.test.ts` fails on one. A new token has a dark value, or is a fill that stays the same in both modes. *(spec: Colour tokens)*
+- [ ] Every text pair reaches 4.5:1 contrast and the focus ring 3:1, **in both modes**. A new pair or surface is added to `contrast.test.ts`. Small text on Cerulean or Raspberry uses the `-strong` tones. Text on a fill that stays the same in both modes uses `midnight` or `white`, never `ink` or `panel`, which flip in dark mode. *(spec: Light and dark mode)*
+- [ ] A new screen, dialog or message is looked at in dark mode too, and light mode still matches `light-unchanged.spec.ts`. If light mode changes on purpose, the intent says so and both baseline sets are remade: Windows here, Linux in Playwright's Docker image.
 - [ ] Money, counts, percentages and table dates use JetBrains Mono with tabular figures. Instrument Serif is for accents only.
 - [ ] No border on one edge of a panel, and no line across the top of the page. *(brand)*
 
@@ -134,15 +135,31 @@ Things that went wrong before and are easy to bring back:
 | Trap | What happened | Where it's handled |
 | --- | --- | --- |
 | **Chrome's page translator** | It swaps the text out from under React, which crashes on the next update and leaves figures stale. | `translate="no"` on the page; Ordo has its own Turkish. |
-| **Search box and list out of step** | Under load, React Router applied the address change at low priority, so the list stayed unfiltered, a step behind the box. This was the intermittent `keyboard.spec` failure. | `flushSync` in `ui/DataTable.tsx:100`, and the app uses `RouterProvider` from `react-router/dom`, without which `flushSync` does nothing. `DataTable.flush.test.tsx` guards both. |
+| **Search box and list out of step** | Under load, React Router applied the address change at low priority, so the list stayed unfiltered, a step behind the box. This was the intermittent `keyboard.spec` failure. | `flushSync` in `ui/DataTable.tsx:107`, and the app uses `RouterProvider` from `react-router/dom`, without which `flushSync` does nothing. `DataTable.flush.test.tsx` guards both. |
 | **TanStack "auto" sorting** | `"auto"` ignores `sortingFns` overrides, so a custom text sort silently doesn't apply. | The alphabet sort is every column's default in `DataTable.tsx`. |
 | **Turkish compact money** | `Intl` writes `$1,2 Mn` with a non-breaking space. Tests that type a plain space fail. | `shared/cases.json` writes it as ` `. |
 | **Stage keys shown as names** | "Moved from negotiation to won" on the dashboard. | One hook names stages for every screen. |
 | **Python `round()`** | It rounds halves to even, so `round(0.5) == 0`. | Money uses integer arithmetic only. |
+| **Charts stuck in light mode** | Recharts sets fills as SVG attributes, where `var(--color-…)` does nothing, so a chart coloured from CSS stays light. | Charts take colours from `useColors()` in `ui/tokens.ts`, which redraws them when the mode changes. |
+| **Green here, red on GitHub** | The keyboard race on the CI branch, and the end-to-end failure on `dark-mode`, passed on this machine and failed on the first GitHub run. | The CI check in [Before asking for a review](#before-asking-for-a-review). |
 
 ## Review log
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
+
+### 20 Nov 2026: dark mode
+
+- **Range:** `f3aee36..0cf9e78`, 3 commits on `dark-mode`. Planned in [changes/dark-mode/plan.md](changes/dark-mode/plan.md).
+- **Reviewer:** an agent, against [What to check](#what-to-check) and the plan's Proof list, with `npm run check` run locally. Findings only; style was left out on request.
+- **Verdict:** not ready. No Critical findings, and no code finding above Minor. But CI is red on the last commit, for a reason not yet known (D1), and success criterion 5 isn't done (D2).
+- **Checked and met:** the scope matches the intent (the device's own dark setting isn't followed). Every colour is a token, both modes are checked against `styles.css`, and the colour test now also catches `white`, `black`, `rgb()` and `ink/` opacity classes. Contrast is tested in both modes on every surface. Fills that carry text use `midnight` and `white`, so they stay the same in both modes. Charts redraw through `useColors()`. The tab fallback is shared with the language and tested both ways. There's no flash on reload, proven with the app script blocked. Tema / Açık / Koyu are in `tr.json`. The switch works with the keyboard, and the dark passes of the keyboard and console tests run. Nothing loads from the network. The spec and STATUS describe the change.
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| D1 | Important | CI run 44738200576 on `0cf9e78`, step "Run every check" | CI fails in the end-to-end suite: lint, types, secrets and both unit suites passed, and the Playwright report was uploaded. The failing test isn't known yet: the log needs a GitHub sign-in. The first suspect is `light-unchanged.spec.ts` on Linux, with `maxDiffPixels: 0` (`e2e/playwright.config.ts:31`), but that is a guess. | Success criterion 1 and plan Phase 5 step 4 ("confirm CI is green") aren't met. The light-mode guard isn't known to work on GitHub. |
+| D2 | Important | `docs/STATUS.md`, Dark mode, "Still to do by a person" | Success criterion 5, every screen checked by hand in dark mode in English and Turkish, isn't done. | Native date pickers, scrollbars and Turkish dark screens haven't been looked at by a person. |
+| D3 | Minor | `frontend/index.html:18-20` | The inline script's tab fallback (storage blocked) copies `theme.ts`'s pattern, and no test runs that path. | If the two patterns drift apart, a dark tab with storage blocked flashes light on every reload, and every test still passes. |
 
 ### 19 Nov 2026: whole project
 

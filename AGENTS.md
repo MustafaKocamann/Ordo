@@ -37,7 +37,7 @@ Rules:
 
 ## Checks and testing
 
-`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. In order:
+`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. A pass here isn't enough for a change: push its branch and wait for CI to pass on its last commit before you ask for a review. GitHub's Linux runners are slower and draw screenshots differently, and twice a change passed here and failed there. In order:
 
 | Script | What it checks |
 | --- | --- |
