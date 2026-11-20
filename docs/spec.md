@@ -750,6 +750,11 @@ Three hooks run these checks without being asked:
 - **When the coding agent ends a turn** (Claude Code Stop hook, `.claude/hooks/stop-check.mjs`): `npm run check:quick` runs. If it fails, the agent is sent back once with the errors to fix them. The next time it stops, it is let through, with a warning if the checks still fail, so it can't loop.
 - **When the coding agent edits a file** (Claude Code PreToolUse hook, `.claude/hooks/block-env-edits.mjs`): writing, editing, moving or deleting a `.env` file (`.env`, `.env.local`, ...) is refused, through the edit tools or the shell. Templates such as `.env.example` stay editable.
 
+Two Claude Code subagents (`.claude/agents/`, both on Sonnet) check work without changing it:
+
+- **reviewer** reviews a branch's changes against `docs/REVIEW.md` and reports findings by severity, a verdict and a review log entry. It only reads files and runs read-only commands (`git diff`, `git log`, `git show`, `grep`).
+- **ui-check** opens the running app through the Playwright MCP server (`.mcp.json`), screenshots every screen in both languages, and reports what breaks the brand skill or this spec. Its screenshots go to the git-ignored `.playwright-mcp/`; it saves no data and changes no code.
+
 A rule is switched off only where it is wrong for this code, with a comment that says why: `react-hooks/incompatible-library` (Ordo doesn't use the React Compiler), the combobox option's click (the input handles its keys), and `ValueError` in Pydantic validators (a `TypeError` would become a 500).
 
 `npm test` runs the following in order and fails if any of them fails. The tests use their own database (`ORDO_DB_PATH` pointing at a temp file) and a fixed `ORDO_TODAY`, so they never touch real data and give the same results on any day. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.

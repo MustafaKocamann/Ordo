@@ -263,3 +263,12 @@ Branch `secret-rule`, see `docs/changes/secret-rule/`. A fake key, `sk-proj-` an
 - Caught: the fake key itself, random ASCII, each of the three prefixes, a template string, and a key in OpenAI's real format (by both rules). Not caught: `sk-proj-abc123`, a sentence mentioning `sk-proj-`, `task-project-…` and `sk-projects-…`.
 - The repo's history and working tree have no false positives. The one finding is the fake key's own commit, on the local branch `make-it-fail`.
 - With the fake key staged, the pre-commit hook stops at `secrets` (exit 1).
+
+### Subagents (20 Nov 2026)
+
+Branch `subagents`, see `docs/changes/subagents/`. Two Claude Code subagents in `.claude/agents/`, both on Sonnet:
+
+- `reviewer`: reviews a branch against `docs/REVIEW.md` and reports Critical / Important / Minor findings, a verdict and a review log entry. Tools: Read, Grep, Glob, Bash, with read-only commands only (`git diff`, `git log`, `git show`, `grep`); no Edit or Write.
+- `ui-check`: walks every route in the running app through the Playwright MCP server, in English and Turkish (and both themes where there is a switch), at 1440 and 1280 wide, and reports what breaks the brand skill or the spec. Screenshots go to `.playwright-mcp/` (git-ignored); it cancels dialogs instead of saving and has no Edit or Write.
+
+Not yet run against a real branch: the first use is the check.

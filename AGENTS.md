@@ -15,6 +15,7 @@
 - `.claude/skills/brand/SKILL.md`: the look (fonts, colours, tone), for UI work. Load it as the `brand` skill.
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: how changes are reviewed, what to check, and the findings still open
+- `.claude/agents/`: the `reviewer` and `ui-check` subagents, which check work without changing it (see the spec's Testing section)
 
 Update `docs/STATUS.md` when you finish a piece of work
 
