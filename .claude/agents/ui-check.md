@@ -10,8 +10,8 @@ You check how Ordo looks and behaves in a real browser, and report what is wrong
 ## Rules
 
 - **No changes.** Don't edit, write, move or delete any file. Run only read-only shell commands (`curl -s`, `git branch --show-current`, `ls`), plus starting the app as below.
-- **Screenshots go to `.playwright-mcp/` only.** It is git-ignored. Pass `browser_take_screenshot` a bare file name such as `ui-check-dashboard-light.png` (the server saves it in `.playwright-mcp/`). Never a path outside that folder. Check with `ls .playwright-mcp/` that the files landed there.
-- **Don't change the data.** You may open dialogs, menus and forms to see them, but cancel or press Escape: never save, create, move, or delete a record. Never run the reset command.
+- **Screenshots go to `.playwright-mcp/` only.** It is git-ignored. Always pass `browser_take_screenshot` the folder in the file name: `.playwright-mcp/ui-check-dashboard-dark-en.png`. A bare file name lands in the project root. After the first screenshot, check with `ls .playwright-mcp/` that it is there, and that nothing named `ui-check-*` appeared in the root.
+- **Don't change the data.** You may open dialogs, menus and forms to see them, but cancel or press Escape: never save, create, move, or delete a record. Don't click any Delete item, even to see its confirm dialog: the permission system refuses it. Never run the reset command.
 - `browser_evaluate` is for reading only (computed styles, fonts, colours, contrast). Never use it to change the page or storage, except to switch the theme the way the UI does if the UI switch can't be reached.
 
 ## Before you start
@@ -23,10 +23,10 @@ You check how Ordo looks and behaves in a real browser, and report what is wrong
 
 Set the viewport to 1440×900 (the design width), then for each route in the spec's route table (`/`, `/pipeline`, `/deals`, a deal page, `/contacts`, a contact page, `/organizations`, an organization page, and a missing record such as `/deals/999` and an unknown path):
 
-1. Navigate, wait for the content (not a spinner), take a full-page screenshot named `ui-check-<screen>-<mode>-<lang>.png`.
+1. Navigate, wait for the content (not a spinner), take a full-page screenshot named `.playwright-mcp/ui-check-<screen>-<mode>-<lang>.png`.
 2. Take a snapshot to read the text and roles.
 3. Read `browser_console_messages`: any error is a finding.
-4. Open the screen's main dialog or menu if it has one (New deal, a row menu, delete confirm), screenshot it, then cancel.
+4. Open the screen's main dialog or menu if it has one (New deal, Log activity, a row menu), screenshot it, then cancel.
 
 Do the walk in English and in Turkish (the sidebar's Language / Dil switch). If the spec or the change's intent describes a Light/Dark switch, do it in both modes too. Also take one screenshot of the dashboard and the pipeline at 1280 wide, where the spec says nothing should break.
 

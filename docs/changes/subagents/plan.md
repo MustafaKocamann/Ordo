@@ -7,5 +7,5 @@
 ## Review Focus
 
 - Neither agent has Edit or Write, and each prompt forbids shell commands that write.
-- ui-check's screenshot names can't land outside `.playwright-mcp/`, and it cancels every dialog instead of saving.
+- ui-check's screenshot names include `.playwright-mcp/` (a bare name lands in the project root), and it cancels every dialog instead of saving.
 - Both reports follow REVIEW.md's severities.

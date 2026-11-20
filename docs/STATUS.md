@@ -271,4 +271,7 @@ Branch `subagents`, see `docs/changes/subagents/`. Two Claude Code subagents in 
 - `reviewer`: reviews a branch against `docs/REVIEW.md` and reports Critical / Important / Minor findings, a verdict and a review log entry. Tools: Read, Grep, Glob, Bash, with read-only commands only (`git diff`, `git log`, `git show`, `grep`); no Edit or Write.
 - `ui-check`: walks every route in the running app through the Playwright MCP server, in English and Turkish (and both themes where there is a switch), at 1440 and 1280 wide, and reports what breaks the brand skill or the spec. Screenshots go to `.playwright-mcp/` (git-ignored); it cancels dialogs instead of saving and has no Edit or Write.
 
-Not yet run against a real branch: the first use is the check.
+First run, on `dark-mode` (`f3aee36..d590fcd`), 20 Nov 2026:
+
+- `reviewer` changed no file. Verdict "not ready": D1 (CI red, cause unknown) and D2 (the by-hand pass) still open, and `plan.md` has no Review Focus list; in code, only Minor findings, such as the dark `.input:hover` border.
+- `ui-check` walked every route in both themes and languages: nothing stayed light or unreadable, and only Minor findings (a column title cut at 1280, small funnel labels at 1280, the won/lost tooltip's order, the toast region's English label). Its first screenshot, given a bare file name, landed in the project root, not `.playwright-mcp/`; its prompt now puts the folder in every file name. Clicking a Delete item was refused by the permission system, so it no longer tries.
