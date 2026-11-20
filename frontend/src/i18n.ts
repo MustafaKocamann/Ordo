@@ -16,9 +16,16 @@ export function pickLanguage(stored: string | null, browser: readonly string[]):
   return browser[0]?.toLowerCase().startsWith("tr") ? "tr" : "en";
 }
 
-// The tab's window.name holds the choice when storage is blocked (a private window, site data
-// off). It survives the reload and the tab's navigation, and goes when the tab is closed.
+// The tab's window.name holds a choice when storage is blocked (a private window, site data
+// off). It survives the reload and the tab's navigation, and goes when the tab is closed. The
+// language and the mode share it as "ordo.lang=tr;ordo.theme=dark", so neither overwrites the other.
 const TAB_KEY = /(?:^|;)ordo\.lang=(en|tr)(?:;|$)/;
+
+/** Keeps `key=value` in the tab, leaving every other entry there as it was. */
+export function keepInTab(key: string, value: string) {
+  const others = window.name.split(";").filter((part) => part && !part.startsWith(`${key}=`));
+  window.name = [...others, `${key}=${value}`].join(";");
+}
 
 /** The language this browser chose, if any. */
 export function readChoice(): string | null {
@@ -39,7 +46,7 @@ export function saveChoice(next: Lang) {
   } catch {
     // storage blocked
   }
-  window.name = `ordo.lang=${next}`;
+  keepInTab("ordo.lang", next);
 }
 
 i18n.init({

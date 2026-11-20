@@ -14,15 +14,19 @@ import {
 } from "recharts";
 import { money, moneyShort, monthLabel, monthYear, percent } from "../../format";
 import { t } from "../../i18n";
+import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
-import { COLOR } from "../../ui/tokens";
+import { FIXED, useColors, type Colors } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
-const GRID = COLOR.grid;
-const SEA = COLOR.seaGreen;
-const MARIGOLD = COLOR.marigold;
-const RASPBERRY = COLOR.raspberry;
-const AXIS = { fontFamily: "JetBrains Mono, monospace", fontSize: 11, fill: COLOR.inkMuted };
+const SEA = FIXED.seaGreen;
+const MARIGOLD = FIXED.marigold;
+const RASPBERRY = FIXED.raspberry;
+const axis = (c: Colors) => ({
+  fontFamily: "JetBrains Mono, monospace",
+  fontSize: 11,
+  fill: c.inkMuted,
+});
 
 function TextAlternative({
   summary,
@@ -85,7 +89,7 @@ function MoneyTooltip({
 }) {
   if (!active || !payload?.length || !label) return null;
   return (
-    <div className="rounded-[10px] bg-ink px-3 py-2 text-xs text-white shadow-lg">
+    <div className="rounded-[10px] bg-tooltip px-3 py-2 text-xs text-tooltip-ink shadow-lg">
       <p className="mb-1 font-semibold">{monthYear(label)}</p>
       {payload
         .filter((p) => p.value !== null && p.value !== undefined)
@@ -100,6 +104,9 @@ function MoneyTooltip({
 
 /** Revenue won per month, with a light fill, and a dashed line for expected revenue. */
 export function RevenueChart({ months }: { months: Month[] }) {
+  const c = useColors();
+  const GRID = c.grid;
+  const AXIS = axis(c);
   const data = months.map((m) => ({
     month: m.month,
     revenue: m.future ? null : m.revenue_cents,
@@ -149,7 +156,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
               stroke={SEA}
               strokeWidth={3}
               fill="url(#revenueFill)"
-              dot={{ r: 3.5, fill: COLOR.panel, stroke: SEA, strokeWidth: 2 }}
+              dot={{ r: 3.5, fill: c.panel, stroke: SEA, strokeWidth: 2 }}
               activeDot={{ r: 5 }}
               connectNulls={false}
               isAnimationActive={false}
@@ -196,6 +203,11 @@ export function RevenueChart({ months }: { months: Month[] }) {
 
 /** Deals won and lost per month, as grouped bars. */
 export function WonLostChart({ months }: { months: Month[] }) {
+  const c = useColors();
+  const GRID = c.grid;
+  const AXIS = axis(c);
+  // In dark mode the rows are in ink: Raspberry on the raised surface would be too faint to read.
+  const dark = useTheme() === "dark";
   const empty = months.every((m) => m.won === 0 && m.lost === 0);
   const data = months.map((m) => ({
     month: m.month,
@@ -228,9 +240,15 @@ export function WonLostChart({ months }: { months: Month[] }) {
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: COLOR.mistTint }}
+              cursor={{ fill: c.mistTint }}
               labelFormatter={(m) => monthYear(String(m))}
-              contentStyle={{ borderRadius: 10, border: "none", fontSize: 12 }}
+              contentStyle={{
+                borderRadius: 10,
+                border: "none",
+                fontSize: 12,
+                backgroundColor: c.raised,
+              }}
+              itemStyle={dark ? { color: c.ink } : undefined}
             />
             <Bar
               dataKey="won"
@@ -321,6 +339,7 @@ export function Funnel({
   const bands = funnelBands(stages, area, H);
   const labelX = area + 52;
   const empty = stages.every((s) => s.count === 0);
+  const c = useColors();
   return (
     <div className="relative">
       <svg
@@ -355,20 +374,20 @@ export function Funnel({
                 x2={labelX - 10}
                 y1={mid}
                 y2={mid}
-                stroke={COLOR.seaMist}
+                stroke={FIXED.seaMist}
                 strokeDasharray="2 4"
               />
               <text
                 x={labelX}
                 y={mid - 3}
-                style={{ font: "600 14px 'JetBrains Mono', monospace", fill: COLOR.ink }}
+                style={{ font: "600 14px 'JetBrains Mono', monospace", fill: c.ink }}
               >
                 {money(s.value_cents)}
               </text>
               <text
                 x={labelX}
                 y={mid + 14}
-                style={{ font: "400 12px 'Instrument Sans', sans-serif", fill: COLOR.inkMuted }}
+                style={{ font: "400 12px 'Instrument Sans', sans-serif", fill: c.inkMuted }}
               >
                 {funnelCaption(s)}
               </text>

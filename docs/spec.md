@@ -138,6 +138,7 @@ frontend/
     api.ts            fetch wrapper and ApiError
     format.ts         money, date and text formatting, search folding and sorting
     i18n.ts           the interface language and t()
+    theme.ts          light or dark mode: read, save, put on <html>; index.html sets it before the first paint
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
     ui/               pieces two or more areas use: layout, table, form dialog, fields, badges, states, tokens
@@ -625,8 +626,11 @@ Each token has a light and a dark value. A dash means the value is the same in b
 | `veil` | `#FFFFFF` | `#12404E` | a soft lift, used at 60–70%: column counts, the sidebar's hover and its sample-data note |
 | `scrim` | Midnight at 30% | black at 60% | behind dialogs |
 | `tooltip` / `tooltip-ink` | Midnight / white | Sea Mist / Midnight | chart tooltips, the reverse of the page |
+| `secondary` / `secondary-hover` | `#EEF2F3` / `#E2E9EB` | `#21505F` / `#2A5D6D` | secondary buttons (Cancel), so they stand out on a raised dialog in dark mode; ink on them reaches 4.5:1 |
+| `midnight`, `white` | `#073B4C`, `#FFFFFF` | – | text on fills that carry text |
+| `cerulean-deep`, `raspberry-deep` | `#0C6A8A`, `#C42350` | – | Qualified in the funnel, and the Delete button, both with white text |
 
-**Fills that carry text** keep their light-mode colour and text in both modes: Midnight on Sea Green, Marigold, Coral and Sea Mist, and white on `#0C6A8A` for Qualified in the funnel. So the stage colours and the primary buttons look the same in both modes.
+**Fills that carry text** keep their light-mode colour and text in both modes: Midnight on Sea Green, Marigold, Coral and Sea Mist, white on `cerulean-deep` for Qualified in the funnel, and white on `raspberry-deep` for the Delete button. So the stage colours and the primary and delete buttons look the same in both modes. One known exception, kept from light mode: Midnight on Raspberry for Lost in the funnel is ≈3.3:1, below 4.5:1, and needs its own change.
 
 Components use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, which holds both modes' values, and a test keeps that file equal to `styles.css`.
 
@@ -655,7 +659,8 @@ The contrast figures are approximate. In both modes every text pair reaches 4.5:
 - **Choosing:** Ordo opens in light mode. The **Theme** switch at the foot of the sidebar, next to **Language / Dil**, has two options, **Light** and **Dark**. Picking one changes the mode at once on the screen in use, with no reload. The choice is kept in this browser. If the browser blocks storage, the tab keeps it until it's closed. The device's own dark setting is not followed.
 - **No flash:** after a refresh or a restart, Ordo opens straight in the saved mode, without showing light mode first.
 - **Everything follows:** every section, dialog, menu, toast, empty and error state, chart and chart tooltip, and the not-found and error pages. `<html>` carries the mode and the matching `color-scheme`, so the browser's own parts follow too: date pickers, scrollbars and autofill.
-- **Charts** take their colours from `tokens.ts` for the current mode and redraw when it changes. Gridlines use `grid`, axis text `ink-muted`, and the series keep their brand colours.
+- **Charts** take their colours from `tokens.ts` for the current mode and redraw when it changes. Gridlines use `grid`, axis text `ink-muted`, and the series keep their brand colours. The revenue tooltip uses `tooltip` / `tooltip-ink`; the won-and-lost tooltip sits on `raised`, and in dark mode its rows are in `ink`, since Raspberry text on `raised` would be too faint.
+- **Toasts** follow the mode, and in dark mode sit on `raised` with `ink` text.
 - **Light mode is unchanged:** apart from the Theme switch, light mode looks exactly as it did before dark mode existed.
 
 ### Languages
@@ -816,7 +821,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
    - Every screen in a Turkish browser, with no English left, Turkish formats, and a server error shown in Turkish.
    - **Theme:** the switch turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, and switching back brings light mode back.
-   - **Light mode unchanged:** every screen in light mode matches the screenshots saved before dark mode was built, apart from the Theme switch. It uses Playwright's own screenshot comparison.
+   - **Light mode unchanged:** every screen in light mode matches the screenshots saved before dark mode was built, apart from the Theme switch. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally, Linux Chromium on CI; the Linux set was made in Playwright's Docker image).
    - Next steps and quiet deals on cards and the deal page, the main contact's links, repeat order, and `/` to search. No card makes its column scroll sideways.
    - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
    - **Keyboard only:** without the mouse, a test does each of these:

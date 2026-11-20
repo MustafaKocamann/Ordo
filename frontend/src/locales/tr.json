@@ -279,5 +279,8 @@
   "Next step": "Sonraki adım",
   "Repeat order": "Tekrar sipariş",
   "{{count}} days quiet_one": "{{count}} gündür sessiz",
-  "{{count}} days quiet_other": "{{count}} gündür sessiz"
+  "{{count}} days quiet_other": "{{count}} gündür sessiz",
+  "Theme": "Tema",
+  "Light": "Açık",
+  "Dark": "Koyu"
 }

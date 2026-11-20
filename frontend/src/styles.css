@@ -24,14 +24,70 @@
   --color-sea-mist: #cdd8db;
   --color-mist-tint: #eef2f3;
   --color-column: #e8eef0;
+  --color-raised: #ffffff;
+  --color-veil: #ffffff;
+  --color-scrim: rgb(7 59 76 / 0.3);
+  --color-tooltip: #073b4c;
+  --color-tooltip-ink: #ffffff;
+  --color-secondary: #eef2f3;
+  --color-secondary-hover: #e2e9eb;
+
+  /* Fills that carry text, and their text: the same in both modes. */
+  --color-midnight: #073b4c;
+  --color-white: #ffffff;
+  --color-cerulean-deep: #0c6a8a;
+  --color-raspberry-deep: #c42350;
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --shadow-panel: 0 1px 2px rgb(7 59 76 / 0.04), 0 8px 24px rgb(7 59 76 / 0.06);
+  --shadow-card: 0 1px 2px rgb(7 59 76 / 0.06);
   --radius-panel: 16px;
   --radius-control: 10px;
+}
+
+/*
+ * Dark mode, set on <html> by theme.ts (and before the first paint by index.html). Tokens not
+ * listed keep their light value: the fills that carry text look the same in both modes. Panels
+ * have no shadow, since a shadow can't show on black.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #04232e;
+  --color-panel: #000000;
+  --color-raised: #123845;
+  --color-ink: #cdd8db;
+  --color-ink-muted: #8ca6ae;
+  --color-grid: #1c3d48;
+  --color-sea-green-text: #3ee2b6;
+  --color-sea-tint: #07382d;
+  --color-marigold-text: #ffcf6e;
+  --color-marigold-tint: #3b2c0b;
+  --color-coral-text: #ffa184;
+  --color-coral-tint: #3e1f16;
+  --color-cerulean-strong: #5bc0e3;
+  --color-cerulean-tint: #0a3242;
+  --color-raspberry-strong: #ff7d9b;
+  --color-raspberry-tint: #3f1220;
+  --color-mist-tint: #123642;
+  --color-column: #0b303c;
+  --color-veil: #12404e;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-tooltip: #cdd8db;
+  --color-tooltip-ink: #073b4c;
+  --color-secondary: #21505f;
+  --color-secondary-hover: #2a5d6d;
+  --shadow-panel: none;
+  --shadow-card: none;
+}
+
+/* Toasts sit on the raised surface in dark mode, like dialogs and menus. */
+:root[data-theme="dark"] [data-sonner-toast] {
+  --normal-bg: var(--color-raised);
+  --normal-border: var(--color-raised);
+  --normal-text: var(--color-ink);
 }
 
 @layer base {
@@ -94,21 +150,21 @@
   }
   .btn-primary {
     background: var(--color-sea-green);
-    color: var(--color-ink);
+    color: var(--color-midnight);
   }
   .btn-primary:hover {
     background: #05c492;
   }
   .btn-secondary {
-    background: var(--color-mist-tint);
+    background: var(--color-secondary);
     color: var(--color-ink);
   }
   .btn-secondary:hover {
-    background: #e2e9eb;
+    background: var(--color-secondary-hover);
   }
   .btn-danger {
-    background: var(--color-raspberry-strong);
-    color: #fff;
+    background: var(--color-raspberry-deep);
+    color: var(--color-white);
   }
   .btn-danger:hover {
     background: #a91d44;
@@ -155,7 +211,7 @@
   }
   .seg [role="radio"][aria-checked="true"] {
     background: var(--color-ink);
-    color: #fff;
+    color: var(--color-panel);
   }
   .chip {
     display: inline-flex;

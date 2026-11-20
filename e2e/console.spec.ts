@@ -13,70 +13,79 @@ async function openAndClose(page: Page, button: string, dialogName: string | Reg
   await expect(dialog).toBeHidden();
 }
 
-test("every list screen and its dialogs", async ({ page }) => {
-  await page.goto("/");
-  await openAndClose(page, "New deal", "New deal");
-  for (const p of ["Last 6 months", "This year", "Last 12 months"]) await page.getByRole("radio", { name: p }).click();
+// Each visit runs in light mode and again in dark mode.
+for (const mode of ["light", "dark"]) {
+  test.describe(`${mode} mode`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
+    });
 
-  await page.goto("/pipeline");
-  await openAndClose(page, "New deal", "New deal");
-  await openAndClose(page, "Add deal in Won", "New deal");
+    test("every list screen and its dialogs", async ({ page }) => {
+      await page.goto("/");
+      await openAndClose(page, "New deal", "New deal");
+      for (const p of ["Last 6 months", "This year", "Last 12 months"]) await page.getByRole("radio", { name: p }).click();
 
-  for (const [path, button, title, noun] of [
-    ["/deals", "New deal", "New deal", "deals"],
-    ["/contacts", "New contact", "New contact", "contacts"],
-    ["/organizations", "New organization", "New organization", "organizations"],
-  ]) {
-    await page.goto(path);
-    await openAndClose(page, button, title);
-    const first = page.locator("tbody tr").first();
-    await first.getByRole("button", { name: /^Actions for/ }).click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
-    await expect(page.getByRole("dialog", { name: /^Edit/ })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await first.getByRole("button", { name: /^Actions for/ }).click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.getByRole("searchbox", { name: `Search ${noun}` }).fill("no such thing at all");
-    await expect(page.getByText(`No ${noun} match`)).toBeVisible();
-  }
-});
+      await page.goto("/pipeline");
+      await openAndClose(page, "New deal", "New deal");
+      await openAndClose(page, "Add deal in Won", "New deal");
 
-test("every record page and its dialogs", async ({ page, request }) => {
-  const deal = ((await (await request.get(`${API}/deals`)).json()) as { id: number; contact_id: number | null }[]).find((d) => d.contact_id)!;
+      for (const [path, button, title, noun] of [
+        ["/deals", "New deal", "New deal", "deals"],
+        ["/contacts", "New contact", "New contact", "contacts"],
+        ["/organizations", "New organization", "New organization", "organizations"],
+      ]) {
+        await page.goto(path);
+        await openAndClose(page, button, title);
+        const first = page.locator("tbody tr").first();
+        await first.getByRole("button", { name: /^Actions for/ }).click();
+        await page.getByRole("menuitem", { name: "Edit" }).click();
+        await expect(page.getByRole("dialog", { name: /^Edit/ })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await first.getByRole("button", { name: /^Actions for/ }).click();
+        await page.getByRole("menuitem", { name: "Delete" }).click();
+        await expect(page.getByRole("alertdialog")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.getByRole("searchbox", { name: `Search ${noun}` }).fill("no such thing at all");
+        await expect(page.getByText(`No ${noun} match`)).toBeVisible();
+      }
+    });
 
-  await page.goto(`/deals/${deal.id}`);
-  await openAndClose(page, "Edit", "Edit deal");
-  await openAndClose(page, "Delete", /^Delete /, "alertdialog");
-  await openAndClose(page, "Log activity", "Log activity");
-  const edit = page.getByRole("button", { name: /^Edit "/ }).first();
-  if (await edit.count()) {
-    await edit.click();
-    await expect(page.getByRole("dialog", { name: "Edit activity" })).toBeVisible();
-    await page.keyboard.press("Escape");
-  }
+    test("every record page and its dialogs", async ({ page, request }) => {
+      const deal = ((await (await request.get(`${API}/deals`)).json()) as { id: number; contact_id: number | null }[]).find((d) => d.contact_id)!;
 
-  await page.goto(`/contacts/${deal.contact_id}`);
-  await openAndClose(page, "Edit", "Edit contact");
-  await openAndClose(page, "Delete", /^Delete /, "alertdialog");
-  await openAndClose(page, "Log activity", "Log activity");
+      await page.goto(`/deals/${deal.id}`);
+      await openAndClose(page, "Edit", "Edit deal");
+      await openAndClose(page, "Delete", /^Delete /, "alertdialog");
+      await openAndClose(page, "Log activity", "Log activity");
+      const edit = page.getByRole("button", { name: /^Edit "/ }).first();
+      if (await edit.count()) {
+        await edit.click();
+        await expect(page.getByRole("dialog", { name: "Edit activity" })).toBeVisible();
+        await page.keyboard.press("Escape");
+      }
 
-  await page.goto("/organizations/1");
-  await openAndClose(page, "Edit", "Edit organization");
-  await openAndClose(page, "Delete", /^Delete /, "alertdialog");
-  await openAndClose(page, "New contact", "New contact");
-});
+      await page.goto(`/contacts/${deal.contact_id}`);
+      await openAndClose(page, "Edit", "Edit contact");
+      await openAndClose(page, "Delete", /^Delete /, "alertdialog");
+      await openAndClose(page, "Log activity", "Log activity");
 
-test("the not-found pages and the discard question", async ({ page }) => {
-  for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/nowhere"]) {
-    await page.goto(path);
-    await expect(page.locator("main h1")).toBeVisible();
-  }
-  await page.goto("/organizations");
-  await page.getByRole("button", { name: "New organization" }).click();
-  await page.getByRole("dialog").getByLabel("Name").fill("Something");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("alertdialog", { name: "Discard changes?" })).toBeVisible();
-  await page.getByRole("button", { name: "Discard" }).click();
-});
+      await page.goto("/organizations/1");
+      await openAndClose(page, "Edit", "Edit organization");
+      await openAndClose(page, "Delete", /^Delete /, "alertdialog");
+      await openAndClose(page, "New contact", "New contact");
+    });
+
+    test("the not-found pages and the discard question", async ({ page }) => {
+      for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/nowhere"]) {
+        await page.goto(path);
+        await expect(page.locator("main h1")).toBeVisible();
+      }
+      await page.goto("/organizations");
+      await page.getByRole("button", { name: "New organization" }).click();
+      await page.getByRole("dialog").getByLabel("Name").fill("Something");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("alertdialog", { name: "Discard changes?" })).toBeVisible();
+      await page.getByRole("button", { name: "Discard" }).click();
+    });
+  });
+}

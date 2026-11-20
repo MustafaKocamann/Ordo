@@ -337,7 +337,7 @@ function Column({
         </div>
         <p className="mt-1 flex items-baseline gap-2 text-[13px]">
           <span
-            className="num rounded-full bg-white/70 px-1.5 text-xs font-medium text-ink-muted"
+            className="num rounded-full bg-veil/70 px-1.5 text-xs font-medium text-ink-muted"
             data-testid="column-count"
             aria-label={t("{{count}} deals", { count: sum.count })}
           >
@@ -426,7 +426,7 @@ function CardBody({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
   const quiet = open ? quietDays(deal.last_activity_on) : null;
   return (
     <div
-      className={`cursor-grab rounded-xl bg-panel p-3 text-left shadow-[0_1px_2px_rgb(7_59_76/0.06)] ${lifted ? "shadow-[var(--shadow-panel)] ring-2 ring-cerulean-strong/50" : ""}`}
+      className={`cursor-grab rounded-xl bg-panel p-3 text-left shadow-[var(--shadow-card)] ${lifted ? "shadow-[var(--shadow-panel)] ring-2 ring-cerulean-strong/50" : ""}`}
     >
       <p className="text-[14px] leading-snug font-medium">{deal.name}</p>
       <p className="truncate text-[12.5px] text-ink-muted">

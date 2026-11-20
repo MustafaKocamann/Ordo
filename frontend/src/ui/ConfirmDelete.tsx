@@ -43,9 +43,9 @@ export function ConfirmDelete({
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-ink/30" />
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <AlertDialog.Content
-          className="fixed left-1/2 top-[18vh] z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 panel !p-6"
+          className="fixed left-1/2 top-[18vh] z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 panel bg-raised !p-6"
           onCloseAutoFocus={(e) => {
             // After a delete the button that opened it went with the record; the caller moves focus.
             // Otherwise focus goes back to that button.

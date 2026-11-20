@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyLanguage } from "../../i18n";
+import { setTheme } from "../../theme";
+import { COLORS, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month } from "./api";
 import { Funnel, funnelBands, funnelCaption, RevenueChart, StageBar, WonLostChart } from "./charts";
 
@@ -136,5 +138,27 @@ describe("charts in Turkish", () => {
     expect(funnelCaption(funnel[1])).toBe("58 fırsat · %79 ilerledi");
     render(<Funnel stages={funnel} names={NAMES} />);
     expect(screen.getAllByRole("cell", { name: "%78" }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("charts and the mode", () => {
+  afterEach(() => setTheme("light"));
+
+  it("take the current mode's colours, and change with it", () => {
+    const { result } = renderHook(() => useColors());
+    expect(result.current).toEqual(COLORS.light);
+    act(() => setTheme("dark"));
+    expect(result.current).toEqual(COLORS.dark);
+  });
+
+  it("redraw the funnel's labels in the new mode, keeping the stage fills", () => {
+    render(<Funnel stages={funnel} names={NAMES} />);
+    const value = within(screen.getByTestId("funnel")).getByText("$5,120,000");
+    const band = document.querySelector('[data-stage="proposal"] polygon')!;
+    expect(value).toHaveStyle({ fill: COLORS.light.ink });
+    const fill = band.getAttribute("fill");
+    act(() => setTheme("dark"));
+    expect(value).toHaveStyle({ fill: COLORS.dark.ink });
+    expect(band.getAttribute("fill")).toBe(fill);
   });
 });

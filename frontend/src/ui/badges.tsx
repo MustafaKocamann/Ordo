@@ -2,41 +2,49 @@ import { AlertCircle, CalendarClock, Check } from "lucide-react";
 import { useStageName } from "../crm/deals/api";
 import { followUpState, lateLabel, shortDay } from "../format";
 import { t } from "../i18n";
-import { COLOR } from "./tokens";
+import { FIXED } from "./tokens";
 
-/** Stage colours (spec concern 4). Fills with dark text; Qualified uses the strong cerulean behind white text. */
+/**
+ * Stage colours (spec: Decisions). Fills with Midnight text; Qualified uses the deep cerulean behind
+ * white text. Fills that carry text are the same in both modes.
+ */
 export const STAGE_STYLE: Record<
   string,
   { fill: string; text: string; dot: string; chip: string }
 > = {
-  new: { fill: COLOR.seaMist, text: COLOR.ink, dot: "bg-sea-mist", chip: "bg-mist-tint text-ink" },
+  new: {
+    fill: FIXED.seaMist,
+    text: FIXED.midnight,
+    dot: "bg-sea-mist",
+    chip: "bg-mist-tint text-ink",
+  },
   qualified: {
-    fill: COLOR.ceruleanStrong,
-    text: COLOR.panel,
+    fill: FIXED.ceruleanDeep,
+    text: FIXED.white,
     dot: "bg-cerulean",
     chip: "bg-cerulean-tint text-cerulean-strong",
   },
   proposal: {
-    fill: COLOR.marigold,
-    text: COLOR.ink,
+    fill: FIXED.marigold,
+    text: FIXED.midnight,
     dot: "bg-marigold",
     chip: "bg-marigold-tint text-marigold-text",
   },
   negotiation: {
-    fill: COLOR.coral,
-    text: COLOR.ink,
+    fill: FIXED.coral,
+    text: FIXED.midnight,
     dot: "bg-coral",
     chip: "bg-coral-tint text-coral-text",
   },
   won: {
-    fill: COLOR.seaGreen,
-    text: COLOR.ink,
+    fill: FIXED.seaGreen,
+    text: FIXED.midnight,
     dot: "bg-sea-green",
     chip: "bg-sea-tint text-sea-green-text",
   },
   lost: {
-    fill: COLOR.raspberry,
-    text: COLOR.ink,
+    fill: FIXED.raspberry,
+    text: FIXED.midnight,
     dot: "bg-raspberry",
     chip: "bg-raspberry-tint text-raspberry-strong",
   },
@@ -44,12 +52,12 @@ export const STAGE_STYLE: Record<
 
 /** Bar and chart fills, in the brand's stage order. */
 export const STAGE_BAR: Record<string, string> = {
-  new: COLOR.seaMist,
-  qualified: COLOR.cerulean,
-  proposal: COLOR.marigold,
-  negotiation: COLOR.coral,
-  won: COLOR.seaGreen,
-  lost: COLOR.raspberry,
+  new: FIXED.seaMist,
+  qualified: FIXED.cerulean,
+  proposal: FIXED.marigold,
+  negotiation: FIXED.coral,
+  won: FIXED.seaGreen,
+  lost: FIXED.raspberry,
 };
 
 /** A stage's chip, named from its key by the one stage-name hook. */

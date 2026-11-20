@@ -1,4 +1,5 @@
 import "./i18n";
+import "./theme";
 import "@fontsource/instrument-sans/400.css";
 import "@fontsource/instrument-sans/500.css";
 import "@fontsource/instrument-sans/600.css";

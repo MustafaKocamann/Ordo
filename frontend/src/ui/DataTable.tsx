@@ -316,7 +316,7 @@ export function DataTable<T extends { id: number; name: string }>({
                         <DropdownMenu.Content
                           align="end"
                           sideOffset={4}
-                          className="z-30 min-w-36 rounded-[10px] bg-panel p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
+                          className="z-30 min-w-36 rounded-[10px] bg-raised p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
                         >
                           <DropdownMenu.Item
                             className="cursor-pointer rounded-lg px-3 py-2 text-[15px] outline-none data-[highlighted]:bg-cerulean-tint"

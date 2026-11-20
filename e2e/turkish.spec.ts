@@ -25,6 +25,18 @@ test("a Turkish browser opens Ordo in Turkish, and the choice can be changed", a
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 });
 
+test("the Theme switch reads Tema / Açık / Koyu, and turns the page dark without leaving Turkish", async ({ page }) => {
+  await page.goto("/");
+  const switcher = page.getByRole("radiogroup", { name: "Tema" });
+  await expect(switcher.getByRole("radio", { name: "Açık" })).toHaveAttribute("aria-checked", "true");
+  await switcher.getByRole("radio", { name: "Koyu" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+  await expect(page.getByRole("heading", { level: 1, name: "Panel" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("radiogroup", { name: "Tema" }).getByRole("radio", { name: "Koyu" })).toHaveAttribute("aria-checked", "true");
+});
+
 test("a card picked up with the keyboard is announced in Turkish", async ({ page }) => {
   await page.goto("/pipeline");
   const card = page.getByTestId("deal-card").first();

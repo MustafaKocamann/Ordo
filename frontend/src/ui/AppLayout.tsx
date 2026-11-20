@@ -6,8 +6,10 @@ import { Toaster } from "sonner";
 import { api, type Health } from "../api";
 import { setToday } from "../format";
 import { lang, setLanguage, t, type Lang } from "../i18n";
+import { setTheme, useTheme } from "../theme";
 import { Segmented } from "./fields";
 import { ErrorBoundary, Loading, Unreachable } from "./states";
+import type { Mode } from "./tokens";
 
 const SECTIONS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -56,6 +58,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   useFocusHeading();
   const wide = pathname === "/pipeline";
+  const theme = useTheme();
 
   return (
     <div className="grid grid-cols-[232px_minmax(0,1fr)] min-h-screen">
@@ -84,7 +87,7 @@ export function AppLayout() {
                 `flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[15px] font-medium ${
                   isActive
                     ? "bg-panel text-ink shadow-[var(--shadow-panel)] [&_svg]:text-sea-green-text"
-                    : "text-ink-muted hover:bg-white/70 hover:text-ink"
+                    : "text-ink-muted hover:bg-veil/70 hover:text-ink"
                 }`
               }
             >
@@ -94,6 +97,18 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-3">
+          <div className="px-1">
+            <p className="mb-1.5 text-xs font-medium text-ink-muted">{t("Theme")}</p>
+            <Segmented<Mode>
+              label={t("Theme")}
+              options={[
+                { value: "light", label: t("Light") },
+                { value: "dark", label: t("Dark") },
+              ]}
+              value={theme}
+              onChange={setTheme}
+            />
+          </div>
           <div className="px-1">
             <p className="mb-1.5 text-xs font-medium text-ink-muted">{t("Language")}</p>
             <Segmented<Lang>
@@ -126,7 +141,7 @@ export function AppLayout() {
           <Loading />
         )}
       </main>
-      <Toaster position="bottom-right" toastOptions={{ className: "!font-sans" }} />
+      <Toaster theme={theme} position="bottom-right" toastOptions={{ className: "!font-sans" }} />
     </div>
   );
 }
@@ -139,7 +154,7 @@ function SampleNote() {
     command: SEED_COMMAND,
   }).split(SEED_COMMAND);
   return (
-    <p className="rounded-xl bg-white/60 p-3 text-xs text-ink-muted">
+    <p className="rounded-xl bg-veil/60 p-3 text-xs text-ink-muted">
       {before}
       <span className="num">{SEED_COMMAND}</span>
       {after}

@@ -235,7 +235,7 @@ export const Combobox = forwardRef<
         id={listId}
         role="listbox"
         hidden={!open}
-        className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-[10px] bg-panel p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
+        className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-[10px] bg-raised p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
       >
         {items.length === 0 && (
           <li className="px-3 py-2 text-sm text-ink-muted">

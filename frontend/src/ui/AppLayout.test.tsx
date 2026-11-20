@@ -1,11 +1,17 @@
-import { screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DASHBOARD, fakeServer, renderApp } from "../crm/testing";
+import { applyLanguage } from "../i18n";
+import { setTheme } from "../theme";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  applyLanguage("en");
+  setTheme("light");
+  localStorage.clear();
 });
 
 describe("AppLayout", () => {
@@ -49,5 +55,63 @@ describe("AppLayout", () => {
     renderApp("/");
     expect(await screen.findByText("Something went wrong on this page.")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Sections" })).toBeInTheDocument();
+  });
+
+  it("has a Theme switch: one radio group, Light and Dark, with Light chosen at first", async () => {
+    fakeServer();
+    renderApp("/contacts");
+    const theme = await screen.findByRole("radiogroup", { name: "Theme" });
+    const radios = within(theme).getAllByRole("radio");
+    expect(radios.map((r) => r.textContent)).toEqual(["Light", "Dark"]);
+    expect(within(theme).getByRole("radio", { name: "Light" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    // One tab stop for the whole group.
+    expect(radios.filter((r) => r.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it("changes the mode with the arrow keys at once, on the same screen", async () => {
+    fakeServer();
+    renderApp("/contacts");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Contacts" });
+    const theme = screen.getByRole("radiogroup", { name: "Theme" });
+    within(theme).getByRole("radio", { name: "Light" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(within(theme).getByRole("radio", { name: "Dark" })).toHaveFocus();
+    expect(within(theme).getByRole("radio", { name: "Dark" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(heading).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("reads Tema / Açık / Koyu in Turkish", async () => {
+    applyLanguage("tr");
+    fakeServer();
+    renderApp("/contacts");
+    const theme = await screen.findByRole("radiogroup", { name: "Tema" });
+    expect(
+      within(theme)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["Açık", "Koyu"]);
+  });
+
+  it("shows messages in the current mode", async () => {
+    fakeServer();
+    renderApp("/contacts");
+    await screen.findByRole("heading", { level: 1, name: "Contacts" });
+    act(() => {
+      toast("Saved");
+    });
+    await screen.findByText("Saved");
+    const toaster = () => document.querySelector("[data-sonner-toaster]");
+    expect(toaster()).toHaveAttribute("data-sonner-theme", "light");
+    act(() => setTheme("dark"));
+    expect(toaster()).toHaveAttribute("data-sonner-theme", "dark");
   });
 });

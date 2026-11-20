@@ -116,10 +116,10 @@ export function FormDialog<T extends FieldValues>({
     <>
       <Dialog.Root open={open} onOpenChange={(next) => (next ? null : tryClose())}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/30" />
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
           <Dialog.Content
             aria-describedby={undefined}
-            className={`fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-32px)] ${width} -translate-x-1/2 panel !p-0 max-h-[84vh] flex flex-col`}
+            className={`fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-32px)] ${width} -translate-x-1/2 panel bg-raised !p-0 max-h-[84vh] flex flex-col`}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
               const el = opener.current;
@@ -183,9 +183,9 @@ export function FormDialog<T extends FieldValues>({
         }}
       >
         <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-ink/30" />
+          <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-scrim" />
           <AlertDialog.Content
-            className="fixed left-1/2 top-[20vh] z-[70] w-[calc(100vw-32px)] max-w-sm -translate-x-1/2 panel"
+            className="fixed left-1/2 top-[20vh] z-[70] w-[calc(100vw-32px)] max-w-sm -translate-x-1/2 panel bg-raised"
             onCloseAutoFocus={(e) => {
               // After Discard the form is gone; the form dialog itself returns focus to its opener.
               if (discarding.current) e.preventDefault();

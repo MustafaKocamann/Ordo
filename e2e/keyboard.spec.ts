@@ -25,23 +25,27 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
   throw new Error("Couldn't reach the element with Tab");
 }
 
-test("Tab reaches every control on every screen, each with a visible focus ring", async ({ page }) => {
-  const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals")).json())[0];
-  for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1"]) {
-    await page.goto(path);
-    await expect(page.locator("main h1")).toBeVisible();
-    await page.waitForTimeout(300);
-    await page.locator("body").focus();
-    await page.keyboard.press("Tab");
-    expect((await focused(page)).text, `first stop on ${path}`).toBe("Skip to content");
-    for (let i = 0; i < 25; i++) {
+for (const mode of ["light", "dark"]) {
+  test(`Tab reaches every control on every screen, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
+    await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
+    const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals")).json())[0];
+    for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1"]) {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+      await page.waitForTimeout(300);
+      await page.locator("body").focus();
       await page.keyboard.press("Tab");
-      const f = await focused(page);
-      if (f.tag === "BODY") break;
-      expect(f.ring, `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+      expect((await focused(page)).text, `first stop on ${path}`).toBe("Skip to content");
+      for (let i = 0; i < 25; i++) {
+        await page.keyboard.press("Tab");
+        const f = await focused(page);
+        if (f.tag === "BODY") break;
+        expect(f.ring, `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+      }
     }
-  }
-});
+  });
+}
 
 test("the skip link jumps to the content, and a route change moves focus to the heading", async ({ page }) => {
   await page.goto("/");

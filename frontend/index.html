@@ -7,6 +7,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Ordo</title>
+    <script>
+      // Sets the saved mode before the first paint, so a dark page never flashes light.
+      // theme.ts reads the same keys: storage first, then the tab's window.name.
+      (function () {
+        var mode = null;
+        try {
+          mode = localStorage.getItem("ordo.theme");
+        } catch (e) {}
+        if (mode !== "light" && mode !== "dark") {
+          var inTab = /(?:^|;)ordo\.theme=(light|dark)(?:;|$)/.exec(window.name);
+          mode = inTab ? inTab[1] : "light";
+        }
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.style.colorScheme = mode;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
