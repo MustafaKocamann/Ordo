@@ -15,6 +15,7 @@
 - `.claude/skills/brand/SKILL.md`: the look (fonts, colours, tone), for UI work. Load it as the `brand` skill.
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: how changes are reviewed, what to check, and the findings still open
+- `.claude/agents/`: two subagents, both on Sonnet. `reviewer` reviews a branch against `docs/REVIEW.md` and only reads. `ui-check` walks the running app (`npm run dev`) through the Playwright MCP server and saves its screenshots to `.playwright-mcp/`. Use them for a change's review.
 
 Update `docs/STATUS.md` when you finish a piece of work
 
@@ -46,7 +47,7 @@ Rules:
 | `npm run secrets` | gitleaks over every commit and the uncommitted files |
 | `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |
 
-Hooks run some of these for you (see the spec's Testing section): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, and if it fails you're sent back once to fix it; editing `.env` files is blocked.
+Hooks run some of these for you (see the spec's Testing section): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, and if it fails you're sent back once to fix it; editing `.env` files is blocked. The `reviewer` subagent can run only reading commands, and `ui-check` can save screenshots only in `.playwright-mcp/`.
 
 `npm run format` fixes formatting and the safe lint findings. Don't switch a rule off to pass a check: fix the code. If a rule is wrong for one line, disable it on that line with the reason (`-- reason` in ESLint, a comment above a `# noqa` in Python).
 
