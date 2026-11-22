@@ -293,3 +293,19 @@ The `reviewer` and `ui-check` subagents of the second dark-mode review were made
 `.github/workflows/ci.yml` runs `npm run check:quick` (lint and types) instead of `npm run check`, and drops the two steps only the end-to-end suite used: installing Playwright's Chromium and uploading the Playwright report. The gitleaks scan and the rest are unchanged.
 
 Open: `check:quick` runs no tests, so CI no longer runs the backend or frontend unit tests either, only lint, types and the secrets scan. To keep the unit tests on CI, add `npm run test:backend` and `npm run test:frontend` back as steps. Not done yet, since the change asked for `check:quick`.
+
+### Subagents merged into dark-mode (22 Nov 2026)
+
+The `subagents` branch (`132e5a2`, `f585ac7`, `0625a68`) was made from `main` before dark mode, so its copies of the two agent files, `AGENTS.md`, `docs/STATUS.md` and the spec's Testing section conflicted with `dark-mode`'s. Kept: dark mode's `reviewer.md` and `ui-check.md`, which enforce their rules with hooks, and dark mode's wording in `AGENTS.md` and the spec. From `subagents`, added to `ui-check.md`: no clicks on Delete items, since the permission system refuses them, and the delete-question step dropped from the walk. The `subagents` change folder and its section above come across as history.
+
+### Subagents (20 Nov 2026)
+
+Branch `subagents`, see `docs/changes/subagents/`. Two Claude Code subagents in `.claude/agents/`, both on Sonnet:
+
+- `reviewer`: reviews a branch against `docs/REVIEW.md` and reports Critical / Important / Minor findings, a verdict and a review log entry. Tools: Read, Grep, Glob, Bash, with read-only commands only (`git diff`, `git log`, `git show`, `grep`); no Edit or Write.
+- `ui-check`: walks every route in the running app through the Playwright MCP server, in English and Turkish (and both themes where there is a switch), at 1440 and 1280 wide, and reports what breaks the brand skill or the spec. Screenshots go to `.playwright-mcp/` (git-ignored); it cancels dialogs instead of saving and has no Edit or Write.
+
+First run, on `dark-mode` (`f3aee36..d590fcd`), 20 Nov 2026:
+
+- `reviewer` changed no file. Verdict "not ready": D1 (CI red, cause unknown) and D2 (the by-hand pass) still open, and `plan.md` has no Review Focus list; in code, only Minor findings, such as the dark `.input:hover` border.
+- `ui-check` walked every route in both themes and languages: nothing stayed light or unreadable, and only Minor findings (a column title cut at 1280, small funnel labels at 1280, the won/lost tooltip's order, the toast region's English label). Its first screenshot, given a bare file name, landed in the project root, not `.playwright-mcp/`; its prompt now puts the folder in every file name. Clicking a Delete item was refused by the permission system, so it no longer tries.

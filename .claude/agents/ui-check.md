@@ -31,10 +31,10 @@ Every screenshot is saved with an explicit file name: `.playwright-mcp/ui-check-
 Cover each screen in **light and dark** and in **English and Turkish**, at **1440 wide**, and at **1280 wide** once per screen in light English (the spec says nothing breaks down to 1280). Switch theme and language only with the sidebar's Theme and Language / Dil switches, as a user would.
 
 - Routes: `/` (dashboard, with both chart tooltips on hover), `/pipeline`, `/deals`, `/contacts` (with the status filter), `/organizations`, one record page each for a deal, a contact and an organization (open the first row), and a not-found address such as `/nowhere`.
-- On the way: a table search with no results, a row's "⋯" menu, the "New deal" dialog with a picker's list open, the dialog's validation messages (press Save on the empty form), the delete question (open it, then cancel), keyboard focus (Tab through a page and look at the focus ring).
+- On the way: a table search with no results, a row's "⋯" menu, the "New deal" dialog with a picker's list open, the dialog's validation messages (press Save on the empty form), keyboard focus (Tab through a page and look at the focus ring).
 - After each screen, read the console (`browser_console_messages`). Any error or React warning is a finding.
 
-**Don't change data.** Never confirm a delete, never save a filled-in form, never drag a pipeline card, never press a stage selector option. Open dialogs and questions, look, then close them with Cancel or Escape. Pressing Save on an empty form only shows validation and is fine.
+**Don't change data.** Never confirm a delete, never save a filled-in form, never drag a pipeline card, never press a stage selector option. Open dialogs and questions, look, then close them with Cancel or Escape. Pressing Save on an empty form only shows validation and is fine. Don't click any Delete item, not even to see its confirm dialog: the permission system refuses that click, and the walk doesn't need it.
 
 ## What to look for
 
