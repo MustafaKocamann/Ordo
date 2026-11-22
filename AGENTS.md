@@ -3,12 +3,14 @@
 
 ## Read first
 
-1. `docs/spec.md`: Ordo as it is today, from the problem it solves down to how it's built and tested. It is the main source for the product. Read it before anything else.
+1. `docs/spec.md`: a short summary of Ordo as it is today (the problem, what it is, who uses it, its constraints, what's not in it yet and the quality bar), with an index of the area files. It is the main source for the product. Read it before anything else.
 2. The current change's folder, if there is one (see [Changes](#changes)).
+3. The area files in `docs/specs/` that the current change touches, and no others. The index in `docs/spec.md` says what each one holds. With no change in progress, read the ones your task touches.
 
 ## Where to find things
 
-- `docs/spec.md`: the product as it is today
+- `docs/spec.md`: the product as it is today, in summary, with the index of area files
+- `docs/specs/<area>.md`: the detail, one file per area (such as `deals.md`, `pipeline.md`, `interface.md`, `testing.md`), each ending with the decisions that shape it
 - `docs/changes/<branch-name>/`: the current change's intent and plan
 - `docs/TECH_STACK.md`: the stack
 - [docs/CODE_STANDARDS.md](docs/CODE_STANDARDS.md): how to write code here. Read it before changing code.
@@ -28,9 +30,9 @@ Every change has its own branch and its own folder, `docs/changes/<branch-name>/
 
 Rules:
 
-- **Read only the current change's folder**, the one for the branch you're on (`git branch --show-current`). Other folders are history: what they decided is already in `docs/spec.md`. Don't read them unless you're asked to.
-- **No folder for your branch means no change is in progress.** Work from `docs/spec.md` alone. A new change starts with a new branch and a folder with its `intent.md`.
-- **When a change is done, `docs/spec.md` describes the product with the change in it.** Update it in the same branch, so it's never behind the code. Record the work in `docs/STATUS.md`.
+- **Read only the current change's folder**, the one for the branch you're on (`git branch --show-current`). Other folders are history: what they decided is already in the spec. Don't read them unless you're asked to.
+- **No folder for your branch means no change is in progress.** Work from the spec alone: `docs/spec.md` and the area files your task touches. A new change starts with a new branch and a folder with its `intent.md`, which names the area files the change touches.
+- **When a change is done, the spec describes the product with the change in it.** In the same branch, update every area file the change affects, and `docs/spec.md` too if the summary or the index no longer holds, so the spec is never behind the code. New detail goes in the area file it belongs to, and a new decision under that file's Decisions. A new area gets its own file and a row in the index. Record the work in `docs/STATUS.md`.
 - Where the change's intent and the spec disagree while the work is going on, the intent says what the change should do. Once it's done, the spec is the only source.
 - **Deploy stage: after the review fixes and before the merge, follow [docs/IMPROVE.md](docs/IMPROVE.md).**
 
@@ -47,7 +49,7 @@ Rules:
 | `npm run secrets` | gitleaks over every commit and the uncommitted files |
 | `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |
 
-Hooks run some of these for you (see the spec's Testing section): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, and if it fails you're sent back once to fix it; editing `.env` files is blocked. The `reviewer` subagent can run only reading commands, and `ui-check` can save screenshots only in `.playwright-mcp/`.
+Hooks run some of these for you (see `docs/specs/testing.md`): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, and if it fails you're sent back once to fix it; editing `.env` files is blocked. The `reviewer` subagent can run only reading commands, and `ui-check` can save screenshots only in `.playwright-mcp/`.
 
 `npm run format` fixes formatting and the safe lint findings. Don't switch a rule off to pass a check: fix the code. If a rule is wrong for one line, disable it on that line with the reason (`-- reason` in ESLint, a comment above a `# noqa` in Python).
 

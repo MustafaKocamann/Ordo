@@ -2,7 +2,7 @@
 
 This is how a change to Ordo is reviewed before it reaches `main`, what a reviewer checks, and what earlier reviews found and left open.
 
-It works for a human reviewer and for an agent. The rules it checks against come from [spec.md](spec.md), the change's own `intent.md` and `plan.md` in `docs/changes/<branch-name>/`, [TECH_STACK.md](TECH_STACK.md) and the brand skill (`.claude/skills/brand/SKILL.md`). Where this file and those disagree, they win and this file gets fixed.
+It works for a human reviewer and for an agent. The rules it checks against come from the spec ([spec.md](spec.md), the summary, and the area files in [specs/](specs/)), the change's own `intent.md` and `plan.md` in `docs/changes/<branch-name>/`, [TECH_STACK.md](TECH_STACK.md) and the brand skill (`.claude/skills/brand/SKILL.md`). Where this file and those disagree, they win and this file gets fixed.
 
 ## Contents
 
@@ -17,11 +17,11 @@ It works for a human reviewer and for an agent. The rules it checks against come
 
 The author makes sure that:
 
-1. **`npm run check` passes** on the branch: formatting and lint rules, types, secrets, and all three test suites with their coverage (see `AGENTS.md`). **CI passes on the range's last commit too.** CI runs lint, types and the secrets scan, not the tests (see the spec's Testing section), so the test results from the author's machine still count for those. A review never starts on a red run.
+1. **`npm run check` passes** on the branch: formatting and lint rules, types, secrets, and all three test suites with their coverage (see `AGENTS.md`). **CI passes on the range's last commit too.** CI runs lint, types and the secrets scan, not the tests (see [specs/testing.md](specs/testing.md)), so the test results from the author's machine still count for those. A review never starts on a red run.
 2. **Each bug fix comes with a test that failed first.** The commit or the review notes say which test.
 3. **`docs/STATUS.md` is updated** with what was done, the date, and the test counts if they changed.
 4. **The change has its folder**, `docs/changes/<branch-name>/`, with its `intent.md` and a `plan.md` that ends in a Review Focus list.
-5. **`docs/spec.md` describes the product with the change in it**, updated in the same branch.
+5. **The spec describes the product with the change in it**, updated in the same branch: every area file in `docs/specs/` the change affects, and `docs/spec.md` if its summary or index no longer holds.
 6. **The diff holds only this change.** No stray files, no `data/ordo.db`, no `test-results/` or `.playwright-mcp/` output.
 
 ## How a review runs
@@ -29,7 +29,7 @@ The author makes sure that:
 An agent review uses the two subagents in `.claude/agents/`: `reviewer` for the code and documents (it can't run tests, so it names the ones to run), and `ui-check` for the running app in both themes and both languages, with `npm run dev` started first. Their reports are drafts: the author checks each finding, then writes the log entry.
 
 1. **Fix the range.** Review a commit range, such as `git diff 964d970..11903db`, not "the branch". Write the range in the log entry.
-2. **Read the change's folder first.** Its intent, its plan's Review Focus list, and the spec sections the change touches, then the diff. Only the current change's folder: older ones are history.
+2. **Read the change's folder first.** Its intent, its plan's Review Focus list, `docs/spec.md`, and the area files in `docs/specs/` the change touches (the ones the intent names, and any others the diff reaches), then the diff. Only the current change's folder: older ones are history.
 3. **Go through [What to check](#what-to-check)** for the areas the diff touches.
 4. **Check claims, don't trust them.** If the change says a case is handled, find the test that proves it. When in doubt, run `npm test`, or a single suite or e2e file.
 5. **Write each finding:**
@@ -57,17 +57,17 @@ A finding that contradicts a recorded decision (in the spec, a plan or STATUS) i
 
 ## What to check
 
-Check the areas the diff touches. Each point says where its rule comes from.
+Check the areas the diff touches. Each point says where its rule comes from: `spec.md` is the summary, `specs/<area>.md` an area file.
 
 ### Scope
 
-- [ ] The change does what its intent says, and nothing more. Nothing from "Not in Ordo yet" slips in unless the intent brings it in. *(spec: Not in Ordo yet)*
-- [ ] Behaviour the user sees matches the spec's wording, including messages, empty states and error states. *(spec: Data rules, Empty states, Error states)*
+- [ ] The change does what its intent says, and nothing more. Nothing from "Not in Ordo yet" slips in unless the intent brings it in. *(spec.md: Not in Ordo yet)*
+- [ ] Behaviour the user sees matches the spec's wording, including messages, empty states and error states. *(specs/records.md: Data rules; specs/interface.md: Empty states, Error states)*
 
 ### Code organisation
 
 - [ ] The diff follows [CODE_STANDARDS.md](CODE_STANDARDS.md): only the work asked for, no abstraction without a second real use, no commented-out code, few comments, clear names, and tests that check behaviour, not internals.
-- [ ] Code is grouped by business area: `crm/deals.py` and `crm/deals/`, not by technical layer. *(spec: Repo layout)*
+- [ ] Code is grouped by business area: `crm/deals.py` and `crm/deals/`, not by technical layer. *(specs/architecture.md: Repo layout)*
 - [ ] No service, repository or helper layers. A function moves to a shared place (`ui/`, `format.ts`, `api.ts`, or the backend top level) only when a second area needs it.
 - [ ] A new file has a reason: a second user, or the file it came from passed roughly 400 lines.
 - [ ] A popular library is used where one does the job well. No hand-rolled table, chart, drag and drop, dialog or date code. *(TECH_STACK)*
@@ -75,27 +75,27 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Backend
 
-- [ ] Queries use SQLAlchemy Core. No raw SQL. SQLite-only details stay in `db.py`. *(TECH_STACK, spec: Repo layout)*
-- [ ] Every change that writes more than one row runs in one transaction: stage change with its `stage_change` entry, moves with renumbering, deletes with their unlinks. *(spec: Business rules)*
-- [ ] **Money is integer cents everywhere.** No floats, no Python `round()`. Expected revenue goes through `expected_cents()` and nowhere else. *(spec: Money and rounding)*
+- [ ] Queries use SQLAlchemy Core. No raw SQL. SQLite-only details stay in `db.py`. *(TECH_STACK, specs/architecture.md: Repo layout)*
+- [ ] Every change that writes more than one row runs in one transaction: stage change with its `stage_change` entry, moves with renumbering, deletes with their unlinks. *(specs/deals.md: Changing a deal's stage; specs/pipeline.md: Pipeline order; specs/records.md: Deleting)*
+- [ ] **Money is integer cents everywhere.** No floats, no Python `round()`. Expected revenue goes through `expected_cents()` and nowhere else. *(specs/deals.md: Money and rounding)*
 - [ ] Rules that need "today" call the one today function, so `ORDO_TODAY` controls them in tests.
 - [ ] The stage list is defined only in `crm/deals.py`. A backend test fails on another list of stage keys.
-- [ ] Errors use the one error shape. A 500 never carries a stack trace. *(spec: API)*
+- [ ] Errors use the one error shape. A 500 never carries a stack trace. *(specs/architecture.md: API)*
 - [ ] **A new message the user can see** (a validation message or an `ApiError`) is listed in `shared/cases.json` and translated in `tr.json`. The backend message test fails otherwise. Check that it really did catch this one.
-- [ ] Linking rules are checked only when the links change, not on every save. *(spec: Decisions)*
+- [ ] Linking rules are checked only when the links change, not on every save. *(specs/records.md: Decisions)*
 
 ### Frontend
 
-- [ ] Server data goes through TanStack Query. An optimistic change rolls back on failure and shows a toast. *(spec: Pipeline, Error states)*
-- [ ] Forms use React Hook Form with the shared Zod schema, and the rules and messages match the backend's. Save is never disabled. *(spec: Forms)*
-- [ ] **Keyboard:** every new control can be reached and used without a mouse, shows the focus ring, and leaves focus in the right place after an action. No positive `tabindex`. *(spec: Keyboard and focus)*
-- [ ] **Console:** no `console.error`, React warning, uncaught exception or unhandled rejection on any screen. Expected 404, 409 and 422 responses are shown in the UI, not logged. *(spec: Browser console)*
+- [ ] Server data goes through TanStack Query. An optimistic change rolls back on failure and shows a toast. *(specs/pipeline.md: Board; specs/interface.md: Error states)*
+- [ ] Forms use React Hook Form with the shared Zod schema, and the rules and messages match the backend's. Save is never disabled. *(specs/interface.md: Forms)*
+- [ ] **Keyboard:** every new control can be reached and used without a mouse, shows the focus ring, and leaves focus in the right place after an action. No positive `tabindex`. *(specs/interface.md: Keyboard and focus)*
+- [ ] **Console:** no `console.error`, React warning, uncaught exception or unhandled rejection on any screen. Expected 404, 409 and 422 responses are shown in the UI, not logged. *(specs/interface.md: Browser console)*
 - [ ] No raw error text, stack trace or blank screen can reach the user.
 - [ ] Icons without text have labels. Charts keep a hidden summary and table.
 
 ### Languages
 
-- [ ] **Every text the user can see goes through `t()`.** That includes text in `??`, `||`, ternaries, fragments, toasts and fallbacks, not only plain JSX children. The catalog check in `i18n.test.ts` catches most cases but has missed these before. *(spec: Languages)*
+- [ ] **Every text the user can see goes through `t()`.** That includes text in `??`, `||`, ternaries, fragments, toasts and fallbacks, not only plain JSX children. The catalog check in `i18n.test.ts` catches most cases but has missed these before. *(specs/languages.md)*
 - [ ] A sentence is one key with `{{placeholders}}`. It is never built from translated pieces, and no Turkish suffix follows a placeholder.
 - [ ] Text with a number starts with `{{count}}` and has `_one` and `_other` forms in both `en.json` and `tr.json`.
 - [ ] English stays exactly as the spec writes it. It is the key, so changing English text changes the key and drops its translation.
@@ -105,15 +105,15 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Visual design
 
-- [ ] Colours come from the brand tokens in `styles.css`, or from `ui/tokens.ts` where a value is needed. No hex values, `rgb()`, `white`, `black` or `ink/` opacity classes in components; `tokens.test.ts` fails on one. A new token has a dark value, or is a fill that stays the same in both modes. *(spec: Colour tokens)*
-- [ ] Every text pair reaches 4.5:1 contrast and the focus ring 3:1, **in both modes**. A new pair or surface is added to `contrast.test.ts`. Small text on Cerulean or Raspberry uses the `-strong` tones. Text on a fill that stays the same in both modes uses `midnight` or `white`, never `ink` or `panel`, which flip in dark mode. *(spec: Light and dark mode)*
+- [ ] Colours come from the brand tokens in `styles.css`, or from `ui/tokens.ts` where a value is needed. No hex values, `rgb()`, `white`, `black` or `ink/` opacity classes in components; `tokens.test.ts` fails on one. A new token has a dark value, or is a fill that stays the same in both modes. *(specs/visual-design.md: Colour tokens)*
+- [ ] Every text pair reaches 4.5:1 contrast and the focus ring 3:1, **in both modes**. A new pair or surface is added to `contrast.test.ts`. Small text on Cerulean or Raspberry uses the `-strong` tones. Text on a fill that stays the same in both modes uses `midnight` or `white`, never `ink` or `panel`, which flip in dark mode. *(specs/visual-design.md: Light and dark mode)*
 - [ ] A new screen, dialog or message is looked at in dark mode too, and light mode still matches `light-unchanged.spec.ts`. If light mode changes on purpose, the intent says so and both baseline sets are remade: Windows here, Linux in Playwright's Docker image.
 - [ ] Money, counts, percentages and table dates use JetBrains Mono with tabular figures. Instrument Serif is for accents only.
 - [ ] No border on one edge of a panel, and no line across the top of the page. *(brand)*
 
 ### Offline
 
-- [ ] Nothing loads from a CDN or the network at run time: no fonts, scripts or catalogs. *(spec: Constraints, TECH_STACK)*
+- [ ] Nothing loads from a CDN or the network at run time: no fonts, scripts or catalogs. *(spec.md: Constraints, TECH_STACK)*
 
 ### Tests
 
@@ -127,7 +127,9 @@ Check the areas the diff touches. Each point says where its rule comes from.
 
 ### Documentation
 
-- [ ] `docs/spec.md` describes the product with the change in it: new behaviour in its sections, new decisions under Decisions, nothing left that the code no longer does. *(AGENTS.md: Changes)*
+- [ ] The spec describes the product with the change in it. Every area file in `docs/specs/` the change affects is updated: new behaviour in its sections, new decisions under its Decisions, nothing left that the code no longer does. An area file the change should have touched but didn't is a finding. *(AGENTS.md: Changes)*
+- [ ] `docs/spec.md` still holds as a summary: Problem, What Ordo is, Who uses it, Constraints, Not in Ordo yet and the Quality bar match the product, and the index has a row for every file in `docs/specs/`, including a new one.
+- [ ] Each piece of detail lives in one area file, not copied into another or into `spec.md`, and links between the files still lead to the right section.
 - [ ] `docs/STATUS.md` says what changed. TECH_STACK is updated when the stack changed. `README.md` is left as it is.
 
 ## Known traps

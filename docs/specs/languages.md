@@ -1,0 +1,37 @@
+# Languages
+
+Part of the [spec](../spec.md).
+
+Ordo speaks English and Turkish.
+
+- **Choosing:** a Turkish browser opens Ordo in Turkish; any other in English. The **Language / Dil** switch at the bottom of the sidebar changes it, and the page reloads in the new language. The choice is kept in this browser. If the browser blocks storage, the tab keeps it until it's closed. `<html lang>` matches the language, and each option in the switch carries its own `lang`.
+- **Catalogs:** every piece of text the user can see goes through `t()`. The English text is the key to its Turkish translation in `frontend/src/locales/tr.json`; `en.json` holds only English count forms. English stays exactly as written in this spec. The server's messages are English and are translated where they're shown. Stored stage changes are worded from their two stages in the chosen language.
+- **Turkish tone:** plain business Turkish, as in the brand. Short labels, the polite form for instructions ("Bir ad girin"), no exclamation marks.
+- **Whole sentences:** a sentence is one key with `{{placeholders}}`, never built from translated pieces. No Turkish suffix comes straight after a placeholder (not `{{name}}'i`); rephrase instead, for example `Silinsin mi: {{name}}`.
+- **Counts:** text with a number starts with `{{count}}` and has `_one` and `_other` forms in both `en.json` and `tr.json`.
+- **Formats:** money stays in US dollars, written the Turkish way in Turkish: `$12.500`, and `$1,2 Mn` / `$80 B` on chart axes. Dates read `18 Kas 2026`, percentages `%69`. Rounding happens before formatting, as in [Money and rounding](deals.md#money-and-rounding).
+- **Data is shown as typed.** The sample data is in English.
+- **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left.
+
+**Glossary** (the Turkish words used everywhere):
+
+| English | Turkish | English | Turkish |
+| --- | --- | --- | --- |
+| Dashboard | Panel | Pipeline | Satış hattı |
+| Deal / Deals | Fırsat / Fırsatlar | Contact / Contacts | Kişi / Kişiler |
+| Organization / Organizations | Kuruluş / Kuruluşlar | Activity / Timeline | Etkinlik / Zaman çizelgesi |
+| Follow-up | Takip | Log activity | Etkinlik ekle |
+| New / Qualified / Proposal | Yeni / Nitelikli / Teklif | Negotiation / Won / Lost | Pazarlık / Kazanıldı / Kaybedildi |
+| Lead / Customer (contact status) | Aday / Müşteri | Note / Call / Email | Not / Arama / E-posta |
+| Revenue won | Kazanılan gelir | Expected revenue | Beklenen gelir |
+| Win rate | Kazanma oranı | Open pipeline | Açık fırsatlar |
+| Late / Overdue / Due today | Gecikmiş / Gecikti / Bugün | Save / Cancel / Delete / Edit | Kaydet / Vazgeç / Sil / Düzenle |
+| Next step / No next step | Sonraki adım / Sonraki adım yok | 21 days quiet | 21 gündür sessiz |
+| Repeat order | Tekrar sipariş | Discard changes? | Değişiklikler silinsin mi? |
+| Theme | Tema | Light / Dark | Açık / Koyu |
+
+## Decisions
+
+Choices that shape the behaviour in this file, with the reason for each.
+
+- **Languages.** A Turkish browser opens Ordo in Turkish; any other opens it in English. The sample data stays in English, since it's data, not interface. Money stays in US dollars, written the Turkish way in Turkish. English text is the key to its translation, so it changes only on purpose, and every English test checks it.

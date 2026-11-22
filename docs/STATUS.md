@@ -298,6 +298,15 @@ Open: `check:quick` runs no tests, so CI no longer runs the backend or frontend 
 
 The `subagents` branch (`132e5a2`, `f585ac7`, `0625a68`) was made from `main` before dark mode, so its copies of the two agent files, `AGENTS.md`, `docs/STATUS.md` and the spec's Testing section conflicted with `dark-mode`'s. Kept: dark mode's `reviewer.md` and `ui-check.md`, which enforce their rules with hooks, and dark mode's wording in `AGENTS.md` and the spec. From `subagents`, added to `ui-check.md`: no clicks on Delete items, since the permission system refuses them, and the delete-question step dropped from the walk. The `subagents` change folder and its section above come across as history.
 
+### Spec split by area (22 Nov 2026)
+
+Branch `split-spec`, see `docs/changes/split-spec/`. Documents only; no code changed.
+
+- `docs/spec.md` (842 lines) is now a 105-line summary: the problem, what Ordo is, who uses it, constraints, what's not in it yet, the quality bar, and an index of 13 area files in `docs/specs/`: `architecture`, `records`, `organizations`, `contacts`, `deals`, `pipeline`, `activities`, `dashboard`, `interface`, `visual-design`, `languages`, `sample-data` and `testing`. Each decision moved to the area file it shapes.
+- The text moved by line range with a script, which checked that every content line landed in exactly one file. A line-by-line comparison with `main` shows only the new headings, intros, index, repeated table headers and retargeted links.
+- `AGENTS.md`: read `docs/spec.md`, then only the area files the change touches, and update those files in the same change. `docs/REVIEW.md`: the "(spec: …)" pointers name area files, and the Documentation checks cover the area files, the summary's index, and detail kept in one place. The `reviewer` and `ui-check` instructions and `CODE_STANDARDS.md` point at the area files.
+- Open: the `multi-user` branch's plan (Task 12) updates `docs/spec.md`; once this merges, it updates the area files instead.
+
 ### Subagents (20 Nov 2026)
 
 Branch `subagents`, see `docs/changes/subagents/`. Two Claude Code subagents in `.claude/agents/`, both on Sonnet:
