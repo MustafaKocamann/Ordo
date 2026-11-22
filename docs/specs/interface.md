@@ -1,0 +1,135 @@
+# Interface
+
+What every screen shares. Each area's own table columns, record page and form fields are in its file. Part of the [spec](../spec.md).
+
+## Layout and navigation
+
+- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted. At its foot are the **Theme** switch (Light / Dark), the **Language / Dil** switch and a note that the data is sample data, with the reset command.
+- The main area has a page header with the title on the left and the primary action ("New deal" etc.) on the right.
+- It's designed for 1440px wide and works down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
+
+| Route | Screen |
+| --- | --- |
+| `/` | Dashboard |
+| `/pipeline` | Pipeline |
+| `/deals`, `/deals/:id` | Deals table, deal page |
+| `/contacts`, `/contacts/:id` | Contacts table, contact page |
+| `/organizations`, `/organizations/:id` | Organizations table, organization page |
+| `*` | Not found |
+
+## Tables
+
+All three tables share one component built on TanStack Table.
+
+- **Search:** one box that searches every text column, client-side, as you type. It ignores capitals and letter marks, and treats I, İ, ı and i as the same letter, so "istanbul" finds "İstanbul" and "celik" finds "Çelik". Pressing `/` anywhere on the page moves focus to the box, unless focus is already in a field or a dialog is open. A small `/` hint shows in the box while it's empty.
+- **Sorting:** click a heading to sort; click again to reverse. `aria-sort` is set, and an arrow shows the direction. Text sorts in the chosen language's alphabet (in Turkish, Ç after C and Ş after S), with numbers in text by size.
+- **URL state:** search, sort and the contacts status filter live in the URL query, so Back and refresh keep them. Changes to the address apply at once, so the search box and the rows never fall out of step.
+- **Rows:** clicking a row opens the record. Each row also has a "⋯" menu with Edit and Delete.
+- **Formatting:** numbers and money are right-aligned in JetBrains Mono.
+
+## Record pages
+
+Each page has a header panel with the record's fields and its actions, plus panels for its linked records. Links to deleted or empty relations show "No organization" or "No main contact" in muted text.
+
+## Forms
+
+All forms open in a Radix dialog and use React Hook Form with the shared Zod schemas.
+
+
+Pickers search the same way as tables: capitals, letter marks and the Turkish I don't matter.
+
+Behaviour:
+
+- Required fields are marked.
+- Fields are checked on blur and then on every change. Messages show under the field.
+- Save is never disabled, so it can always be reached with Tab. Pressing it, or Enter in a field, while the form is invalid saves nothing. Instead it shows every field's message, says how many fields need fixing above the buttons (read out by screen readers), and moves focus to the first invalid field. While a save is in progress, the button shows "Saving…" and ignores further presses, but keeps its focus.
+- Server errors map onto fields using `error.fields`, with `error.message` above the buttons. Nothing typed is lost.
+- **Unsaved changes:** closing a dirty form asks "Discard changes?" with "Keep editing" and "Discard". This covers Cancel, ×, Esc and clicking outside. A `beforeunload` handler covers refresh and closing the tab with the browser's own dialog (see [Decisions](#decisions)). React Router's `useBlocker` covers leaving the page while a form is dirty.
+- After saving, the dialog closes, a short toast confirms ("Deal saved"), and the affected queries refresh.
+
+## Empty states
+
+Each empty state has an illustration-free icon, one line saying what goes there, and the action that fills it.
+
+| Where | Message | Action |
+| --- | --- | --- |
+| A table with no records | "No deals yet." (etc.) | "New deal" |
+| Search or filter with no matches | "No contacts match "smith"." | "Clear search" |
+| Pipeline column | "No deals in Proposal." | "+ Add deal" |
+| Timeline | "Nothing logged yet." | "Log activity" |
+| Record page panel | "No contacts at this organization yet." | "New contact" |
+| Follow-ups | "No follow-ups due. You're up to date." | none |
+| Dashboard with no deals | Charts show their axes with a short line instead of bars ("No deals closed in this period") | "New deal" |
+
+## Error states
+
+| Situation | What the user sees |
+| --- | --- |
+| Backend can't be reached | A full-width panel: "Ordo can't reach its server. Check that it's running, then try again." with "Try again". Retries also run quietly every few seconds. |
+| A save or delete fails | A toast with the message. An optimistic change is rolled back. |
+| A record that doesn't exist (`/deals/999`, or a deal deleted in another tab) | "This deal doesn't exist. It may have been deleted." with "Back to deals" |
+| An unknown address | "Page not found" with "Go to the dashboard" |
+| An unexpected crash in a screen | An error boundary shows "Something went wrong on this page." with "Reload". The sidebar keeps working. |
+
+No raw error text, stack trace or blank screen is ever shown.
+
+## Keyboard and focus
+
+Every control can be reached and used with the keyboard alone, and the focused control is always plainly visible.
+
+**Focus:**
+
+- **The ring:** every interactive element shows the 2px `cerulean-strong` ring with a 2px offset when focused from the keyboard (`:focus-visible`). In both modes it reaches at least 3:1 contrast against the page, panels, raised surfaces and pipeline columns.
+- **Never hidden:** focus styles are never removed without a replacement. The ring is never clipped by a scrolling container or hidden behind a sticky header.
+- **Hover:** anything that appears on hover, such as row actions, also appears on focus.
+
+**Tab order:**
+
+- The order follows the visual order, top to bottom and left to right. No positive `tabindex` is used.
+- The first stop is a "Skip to content" link, visible when focused.
+- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page.
+- The only place focus is trapped is an open dialog. Nowhere else can it get stuck.
+
+**How each control works:**
+
+| Control | Keys |
+| --- | --- |
+| Links, buttons, sort headings | Tab to reach; Enter (and Space for buttons) to use |
+| Table search | `/` from anywhere on a table page |
+| Table rows | The record's name is a link: Enter opens it. The "⋯" button opens the row menu. |
+| Row menu, selects, comboboxes | Arrow keys to move, Enter to choose, Esc to close, typing to filter (comboboxes) |
+| Segmented controls (status filter, period, activity type, theme, language) | One tab stop as a radio group; arrow keys to change |
+| Checkboxes (follow-up done) | Space |
+| Date fields | Can be typed as well as picked |
+| Dialogs | Focus goes to the first field on open, Tab stays inside, Esc closes (going through the unsaved-changes check), and focus goes back to the button that opened it |
+| Pipeline cards | Tab to a card; Enter opens the deal; Space lifts it; arrow keys move it within and across columns; Space drops it; Esc cancels and puts it back. A live region announces each step ("Moved to Proposal, position 2 of 5"). |
+| Column "+" buttons | Tab and Enter, like any button |
+| Toasts | Don't take focus; any button in them is reachable |
+
+**After an action:**
+
+- After a delete, focus goes to the next row, or to the search box if the table is now empty.
+- After saving, focus goes back to the button that opened the form.
+
+**Other accessibility:**
+
+- Icons without text have labels.
+- Charts aren't tab stops. Their figures are available as visually hidden text (a short summary and a table), so nothing a chart shows is mouse-only.
+
+## Browser console
+
+The browser console stays free of errors on every screen and in every flow. This is checked in the dev build the user actually runs.
+
+- **What counts as an error:**
+  - `console.error` calls, including React's own warnings, such as a missing `key` or an update on an unmounted component.
+  - Uncaught exceptions and unhandled promise rejections.
+  - Failed requests for the app's own files.
+- **Expected API failures:** the frontend handles these (404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 404, 409 or 422 API response the screen handled. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
+- **The one exception:** the "backend can't be reached" state. There, the browser itself reports the failed network requests. Ordo's code still logs nothing.
+- **Warnings:** `console.warn` output is fixed, but doesn't fail a test.
+
+## Decisions
+
+Choices that shape the behaviour in this file, with the reason for each.
+
+- **Refresh and closing the tab use the browser's own dialog.** Browsers only allow their generic "Leave site?" dialog for those. Ordo's own dialog is used everywhere else.

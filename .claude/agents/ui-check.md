@@ -18,7 +18,7 @@ You check Ordo, a small CRM, as a user sees it: in a real browser, through the P
 
 ## Before you start
 
-1. Read `docs/spec.md`, at least: Layout and navigation, Tables, Record pages, Forms, Empty states, Error states, Keyboard and focus, Browser console, Languages, Visual design, Colour tokens, and Light and dark mode. Use the brand skill (fonts, colours, tone); it wins over general taste.
+1. Read `docs/spec.md`, then at least these area files in `docs/specs/`: `interface.md` (layout and navigation, tables, record pages, forms, empty and error states, keyboard and focus, browser console), `languages.md`, `visual-design.md` (colour tokens, light and dark mode), and the file of each screen you check (`dashboard.md`, `pipeline.md`, `deals.md`, `contacts.md`, `organizations.md`, `activities.md`). Use the brand skill (fonts, colours, tone); it wins over general taste.
 2. If you were told what changed, read that change's `docs/changes/<branch-name>/intent.md` and give its screens the closest look.
 3. Open `http://localhost:5173/`. If it doesn't load, stop and report that the app isn't running: the person or the main agent starts it with `npm run dev` (backend on 8000, frontend on 5173). You don't start it.
 

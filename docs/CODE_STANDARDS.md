@@ -1,6 +1,6 @@
 # Kod standartları
 
-Ordo'da kod yazan herkes, insan ya da agent, bu kurallara uyar. Ürünün kuralları `docs/spec.md`'de, kodun nasıl düzenlendiği spec'in "How the code is organised" bölümünde, inceleme listesi `docs/REVIEW.md`'dedir. Burası kodun nasıl yazılacağını anlatır.
+Ordo'da kod yazan herkes, insan ya da agent, bu kurallara uyar. Ürünün kuralları `docs/spec.md`'de ve `docs/specs/` altındaki alan dosyalarında, kodun nasıl düzenlendiği `docs/specs/architecture.md` dosyasının "How the code is organised" bölümünde, inceleme listesi `docs/REVIEW.md`'dedir. Burası kodun nasıl yazılacağını anlatır.
 
 ## İlkeler
 
