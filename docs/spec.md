@@ -774,7 +774,7 @@ The sample data has no orphaned activities. They only appear after deletes.
 
 `npm run check:quick` runs only the first two steps, lint and types.
 
-On GitHub, every push to any branch runs the `check` job in `.github/workflows/ci.yml` on Ubuntu. It first installs gitleaks and scans the whole repo, so a leaked secret fails the run before anything else. Then it installs Node, uv and Playwright's Chromium and runs `npm run check`. If that fails, it uploads the Playwright report and traces. It needs no secrets.
+On GitHub, every push to any branch runs the `check` job in `.github/workflows/ci.yml` on Ubuntu. It first installs gitleaks and scans the whole repo, so a leaked secret fails the run before anything else. Then it installs Node and uv and runs `npm run check:quick`: lint and types. CI runs no tests, so the unit tests and the end-to-end suite run only on the developer's machine. It needs no secrets.
 
 Three hooks run these checks without being asked:
 
@@ -812,7 +812,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
    - The colour tokens match `styles.css` in both modes, and no component, and no rule in `styles.css` outside its token blocks, writes a colour of its own.
    - Every text pair in the token table reaches 4.5:1 in both modes, and the focus ring 3:1.
-3. **End to end (Playwright with installed Chrome; on CI, Playwright's own Chromium and an HTML report).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](#quality-bar):
+3. **End to end (Playwright with installed Chrome; not run on CI).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](#quality-bar):
    - Start and land on the dashboard.
    - Create, search, sort, edit and delete in each table, then refresh.
    - Confirm deletes, including their wording and the unlinks.
@@ -828,7 +828,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
    - Every screen in a Turkish browser, with no English left, Turkish formats, and a server error shown in Turkish.
    - **Theme:** the switch turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, also with storage blocked (from the tab's `window.name`), before the app's own script runs, and switching back brings light mode back.
-   - **Light mode unchanged:** every screen in light mode matches the screenshots saved before dark mode was built, apart from the Theme switch. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally, Linux Chromium on CI; the Linux set was made in Playwright's Docker image).
+   - **Light mode unchanged:** every screen in light mode matches the screenshots saved before dark mode was built, apart from the Theme switch. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally; the Linux Chromium set was made in Playwright's Docker image, and nothing on CI compares it).
    - Next steps and quiet deals on cards and the deal page, the main contact's links, repeat order, and `/` to search. No card makes its column scroll sideways.
    - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
    - **Keyboard only:** without the mouse, a test does each of these:
