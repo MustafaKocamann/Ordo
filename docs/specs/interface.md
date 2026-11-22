@@ -4,8 +4,9 @@ What every screen shares. Each area's own table columns, record page and form fi
 
 ## Layout and navigation
 
-- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted. At its foot are the **Theme** switch (Light / Dark), the **Language / Dil** switch and a note that the data is sample data, with the reset command.
-- The main area has a page header with the title on the left and the primary action ("New deal" etc.) on the right.
+- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted. At its foot is the **Language / Dil** switch.
+- The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and the [user menu](accounts.md#user-menu) on the right. It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
+- Below it, a page header with the title on the left and the primary action ("New deal" etc.) on the right.
 - It's designed for 1440px wide and works down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
 
 | Route | Screen |
@@ -16,6 +17,8 @@ What every screen shares. Each area's own table columns, record page and form fi
 | `/contacts`, `/contacts/:id` | Contacts table, contact page |
 | `/organizations`, `/organizations/:id` | Organizations table, organization page |
 | `*` | Not found |
+
+Every route needs a signed-in person. Signed out, each one shows the [sign-in screen](accounts.md#sign-in-screen) at the same address, the not-found route included, and after signing in that address opens.
 
 ## Tables
 
@@ -60,6 +63,7 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | Record page panel | "No contacts at this organization yet." | "New contact" |
 | Follow-ups | "No follow-ups due. You're up to date." | none |
 | Dashboard with no deals | Charts show their axes with a short line instead of bars ("No deals closed in this period") | "New deal" |
+| Top-bar search with no hits | "No matches for "smith"." | none |
 
 ## Error states
 
@@ -70,6 +74,9 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | A record that doesn't exist (`/deals/999`, or a deal deleted in another tab) | "This deal doesn't exist. It may have been deleted." with "Back to deals" |
 | An unknown address | "Page not found" with "Go to the dashboard" |
 | An unexpected crash in a screen | An error boundary shows "Something went wrong on this page." with "Reload". The sidebar keeps working. |
+| The session ended (a 401 from the API) | The sign-in screen at the same address, with nothing from the session left on screen (see [Signing in](accounts.md#signing-in)). |
+| Wrong email or password | "Wrong email or password." above the Sign in button. |
+| Supabase can't be reached while signing in | "Ordo can't reach the sign-in service. Check your connection and try again." above the Sign in button. |
 
 No raw error text, stack trace or blank screen is ever shown.
 
@@ -87,7 +94,8 @@ Every control can be reached and used with the keyboard alone, and the focused c
 
 - The order follows the visual order, top to bottom and left to right. No positive `tabindex` is used.
 - The first stop is a "Skip to content" link, visible when focused.
-- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page.
+- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page. So does signing in.
+- After the skip link and the sidebar come the top bar's search box and user menu, then the page.
 - The only place focus is trapped is an open dialog. Nowhere else can it get stuck.
 
 **How each control works:**
@@ -96,9 +104,11 @@ Every control can be reached and used with the keyboard alone, and the focused c
 | --- | --- |
 | Links, buttons, sort headings | Tab to reach; Enter (and Space for buttons) to use |
 | Table search | `/` from anywhere on a table page |
+| Top-bar search | Ctrl+K (⌘K on a Mac) from anywhere, unless a dialog is open. Arrow keys move through the results across their groups, Enter opens the highlighted record and clears the box, Esc closes the results, and a second Esc clears the box. |
+| User menu | Enter or Space on the initials opens it, arrow keys move, Enter or Space chooses (a theme keeps it open), Esc closes it, and focus goes back to the initials |
 | Table rows | The record's name is a link: Enter opens it. The "⋯" button opens the row menu. |
 | Row menu, selects, comboboxes | Arrow keys to move, Enter to choose, Esc to close, typing to filter (comboboxes) |
-| Segmented controls (status filter, period, activity type, theme, language) | One tab stop as a radio group; arrow keys to change |
+| Segmented controls (status filter, period, activity type, language) | One tab stop as a radio group; arrow keys to change |
 | Checkboxes (follow-up done) | Space |
 | Date fields | Can be typed as well as picked |
 | Dialogs | Focus goes to the first field on open, Tab stays inside, Esc closes (going through the unsaved-changes check), and focus goes back to the button that opened it |
@@ -124,7 +134,7 @@ The browser console stays free of errors on every screen and in every flow. This
   - `console.error` calls, including React's own warnings, such as a missing `key` or an update on an unmounted component.
   - Uncaught exceptions and unhandled promise rejections.
   - Failed requests for the app's own files.
-- **Expected API failures:** the frontend handles these (404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 404, 409 or 422 API response the screen handled. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
+- **Expected API failures:** the frontend handles these (401 for an ended session or a wrong password, 404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 401, 404, 409 or 422 API response the screen handled. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
 - **The one exception:** the "backend can't be reached" state. There, the browser itself reports the failed network requests. Ordo's code still logs nothing.
 - **Warnings:** `console.warn` output is fixed, but doesn't fail a test.
 
@@ -132,4 +142,6 @@ The browser console stays free of errors on every screen and in every flow. This
 
 Choices that shape the behaviour in this file, with the reason for each.
 
+- **The sample-data note left the sidebar.** The data is shared and real now, and the reset command replaces it for everyone, so the sidebar no longer invites anyone to run it. The command is in [Running it](architecture.md#running-it).
+- **Two search shortcuts.** `/` stays the table's own search, as before. The top-bar search takes Ctrl+K (⌘K on a Mac), which works anywhere and doesn't clash with typing a `/` in a field.
 - **Refresh and closing the tab use the browser's own dialog.** Browsers only allow their generic "Leave site?" dialog for those. Ordo's own dialog is used everywhere else.

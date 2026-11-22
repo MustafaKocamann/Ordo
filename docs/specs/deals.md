@@ -10,7 +10,7 @@ The potential sales. Part of the [spec](../spec.md); the rules all records share
 | organization_id | INTEGER NULL → organizations, ON DELETE SET NULL | required whenever it's set or changed through the API (see [Decisions](records.md#decisions)) |
 | contact_id | INTEGER NULL → contacts, ON DELETE SET NULL | main contact, optional |
 | stage | TEXT NOT NULL | `new`, `qualified`, `proposal`, `negotiation`, `won`, `lost` |
-| value_cents | INTEGER NOT NULL | 0 to $100 billion in cents |
+| value_cents | BIGINT NOT NULL | 0 to $100 billion in cents (see [architecture.md](architecture.md#decisions)) |
 | probability | INTEGER NOT NULL | 0 to 100 |
 | close_date | TEXT NOT NULL | `YYYY-MM-DD` |
 | position | INTEGER NOT NULL | place within its stage column, 0 = top |
@@ -34,7 +34,7 @@ This applies to every way a deal can change stage: dragging, the stage selector 
 
 1. If the stage changed and the probability wasn't changed in the same save, the probability becomes the new stage's default. A probability set by hand is otherwise kept. On the server, "wasn't changed" means the submitted probability equals the stored one. In the form, changing the stage fills in the new default straight away, unless the user has already typed a probability in this form.
 2. If the new stage is Won or Lost and the close date wasn't changed in the same save, the close date becomes today. The form shows this as it happens.
-3. A `stage_change` activity is written in the same transaction, with the deal's ID, `from_stage`, `to_stage` and `happened_at` = now. It is linked to the deal only.
+3. A `stage_change` activity is written in the same transaction, with the deal's ID, `from_stage`, `to_stage`, `happened_at` = now, and the person who changed the stage as its author. It is linked to the deal only.
 4. The deal goes to the top of its new column, unless the move gave it an exact place.
 
 ## Money and rounding
@@ -67,8 +67,8 @@ Both show on pipeline cards and the deal page, for open deals only.
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/stages` | Stages, order, default probabilities, open/closed |
-| `GET, POST /api/deals` | List / create. Each deal carries its organization and contact names, `is_late`, `expected_cents`, `next_follow_up` and `last_activity_on` |
-| `GET, PUT, DELETE /api/deals/{id}` | Read / update / delete |
+| `GET, POST /api/deals` | List / create. Each deal carries its organization and contact names, `is_late`, `expected_cents`, `next_follow_up`, `last_activity_on` and `created_by_name` |
+| `GET, PUT, DELETE /api/deals/{id}` | Read (with `created_by_name`) / update / delete |
 | `GET /api/deals/{id}/delete-impact` | |
 
 ## Table
@@ -79,7 +79,7 @@ Both show on pipeline cards and the deal page, for open deals only.
 
 ## Record page
 
-- **Deal:** stage badge, value, probability, expected value (value × probability), close date with Late badge, organization link, and main contact link with their email and phone as `mailto:` and `tel:` links. For an open deal, its next step, and the quiet badge when it applies (see [Next steps and quiet deals](#next-steps-and-quiet-deals)). A stage selector that applies the stage-change rules, and the timeline. The actions are Repeat order, Edit and Delete.
+- **Deal:** under its name, who added it (see [Who added each record](accounts.md#who-added-each-record)). Then stage badge, value, probability, expected value (value × probability), close date with Late badge, organization link, and main contact link with their email and phone as `mailto:` and `tel:` links. For an open deal, its next step, and the quiet badge when it applies (see [Next steps and quiet deals](#next-steps-and-quiet-deals)). A stage selector that applies the stage-change rules, and the timeline. The actions are Repeat order, Edit and Delete.
   - **Repeat order** opens the deal form for a new deal with the same name, organization, main contact and value, at New with its usual probability, closing 30 days from today. Saving opens the new deal. Wholesale customers reorder the same things, so this saves typing the deal again.
 
 ## Form

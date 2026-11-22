@@ -60,7 +60,7 @@ The contrast figures are approximate. In both modes every text pair reaches 4.5:
 ## Shapes and surfaces
 
 - **Panels:** 16px radius, no outline, separated from the page by colour and, in light mode, a very soft shadow (`0 1px 2px rgb(7 59 76 / 0.04), 0 8px 24px rgb(7 59 76 / 0.06)`). In dark mode they have no shadow and stand apart by colour alone.
-- **Controls:** 10px radius. Badges and chips are pill-shaped.
+- **Controls:** 10px radius. Badges and chips are pill-shaped, and the initials button is round.
 - **Borders to avoid (brand):** no border on one edge of a panel, and no line across the top of the page. Late deals stand out with a badge and coloured date, not a stripe.
 - **Gradients:** at most one subtle fill, under the revenue line.
 - **Spacing:** a 4px scale. Tables have comfortable 48px rows.
@@ -75,12 +75,12 @@ The contrast figures are approximate. In both modes every text pair reaches 4.5:
 
 ## Light and dark mode
 
-- **Choosing:** Ordo opens in light mode. The **Theme** switch at the foot of the sidebar, next to **Language / Dil**, has two options, **Light** and **Dark**. Picking one changes the mode at once on the screen in use, with no reload. The choice is kept in this browser. If the browser blocks storage, the tab keeps it until it's closed. The device's own dark setting is not followed.
-- **No flash:** after a refresh or a restart, Ordo opens straight in the saved mode, without showing light mode first.
+- **Choosing:** a browser that hasn't chosen opens Ordo in light mode. The **Theme** choice in the [user menu](accounts.md#user-menu) has three options: **Light**, **Dark** and **System**. Picking one changes the mode at once on the screen in use, with no reload. **System** follows the device's own light or dark setting, and changes with it while Ordo is open. The choice is kept in this browser, not on the account. If the browser blocks storage, the tab keeps it until it's closed.
+- **No flash:** after a refresh or a restart, Ordo opens straight in the saved mode, with System worked out from the device's setting before the first paint, without showing light mode first. The sign-in screen follows it too.
 - **Everything follows:** every section, dialog, menu, toast, empty and error state, chart and chart tooltip, and the not-found and error pages. `<html>` carries the mode and the matching `color-scheme`, so the browser's own parts follow too: date pickers, scrollbars and autofill.
 - **Charts** take their colours from `tokens.ts` for the current mode and redraw when it changes. Gridlines use `grid`, axis text `ink-muted`, and the series keep their brand colours. The revenue tooltip uses `tooltip` / `tooltip-ink`; the won-and-lost tooltip sits on `raised`, and in dark mode its rows are in `ink`, since Raspberry text on `raised` would be too faint.
 - **Toasts** follow the mode, and in dark mode sit on `raised` with `ink` text.
-- **Light mode is unchanged:** apart from the Theme switch, light mode looks exactly as it did before dark mode existed.
+- **Light mode** looks as it did before dark mode existed, apart from what sign-in brought: the top bar with the search box and the user menu, and a sidebar foot with only the language switch. The end-to-end light-mode screenshots are taken from that.
 
 ## Decisions
 
@@ -88,4 +88,5 @@ Choices that shape the behaviour in this file, with the reason for each.
 
 - **Stage colours.** The brand gives five colours, but there are six stages. Raspberry means "highlight or alert", and white text on Cerulean (≈4.0:1) or Raspberry (≈3.6:1) fails WCAG AA for normal text. So New gets Sea Mist, the brand's own neutral, and the others get Cerulean (Qualified), Marigold (Proposal), Coral (Negotiation), Sea Green (Won) and Raspberry (Lost). The Late marker also uses Raspberry, which never collides with Lost because only open deals can be late. Small text on these fills uses the darker tones in [Colour tokens](#colour-tokens).
 - **Dark mode colours.** The brand gives dark mode its page (`#04232E`), black panels and Sea Mist ink, and says to lighten the bright colours for small text on dark. The lighter text tones and the dark tints are Ordo's own, each checked at 4.5:1. Two choices go beyond the brand, for readability. Dialogs, menus and toasts sit on a lighter `raised` surface, because a black dialog over the dimmed dark page barely stands out (≈1.1:1). And panels have no shadow in dark mode, since a shadow can't show on black. Fills that carry text keep their light-mode colour and text in both modes, so the stage colours read the same.
-- **Dark mode is chosen, never followed.** Light is the default, and Ordo ignores the device's own dark setting. The user picks the mode with the Theme switch.
+- **System follows the device, and Light stays the default.** People who keep their whole screen dark in the evening can have Ordo follow it, by choosing System. A browser that hasn't chosen still opens in light, so the first look is the same for everyone.
+- **The theme is kept per browser, not per account.** The same person may want dark on a laptop and light on an office screen, and keeping it in the browser lets it apply before the first paint, before anyone has signed in.

@@ -6,7 +6,7 @@ Part of the [spec](../spec.md).
 
 1. **Lint and format** (`npm run lint`): Prettier and ESLint on `frontend/` (the recommended TypeScript, React Hooks and jsx-a11y rules), `ruff format --check` and `ruff check` on `backend/` (ruff's default rules). In both, no function may have a cyclomatic complexity above 15 (ESLint `complexity`, ruff C901). `npm run format` fixes what it can.
 2. **Types** (`npm run typecheck`): `tsc` for the frontend, `ty` for the backend.
-3. **Secrets** (`npm run secrets`): gitleaks over every commit, then over the working tree, skipping installed packages, build and test output, and `data/` (`.gitleaks.toml`). Besides gitleaks' default rules, `.gitleaks.toml` catches anything that starts like an OpenAI key (`sk-proj-`, `sk-svcacct-`, `sk-admin-` and 20 more characters), even when the rest isn't in OpenAI's exact format.
+3. **Secrets** (`npm run secrets`): gitleaks over every commit, then over the working tree, skipping installed packages, build and test output, `data/`, and the git-ignored `.env` and `.env.local`, which hold the Supabase settings on a developer's computer (`.gitleaks.toml`). A `.env` that reached a commit still fails the scan of the history, and templates such as `.env.example` are still scanned. Besides gitleaks' default rules, `.gitleaks.toml` catches anything that starts like an OpenAI key (`sk-proj-`, `sk-svcacct-`, `sk-admin-` and 20 more characters), even when the rest isn't in OpenAI's exact format.
 4. **Tests** (`npm test`), below.
 
 `npm run check:quick` runs only the first two steps, lint and types.
@@ -22,11 +22,13 @@ Three hooks run these checks without being asked:
 Two subagents in `.claude/agents/`, both on Sonnet, do a change's review. Each carries its own PreToolUse hook, which applies only while it runs:
 
 - **`reviewer`** reviews a commit range against `docs/REVIEW.md` and reports findings by severity, a verdict and a draft log entry. It has the read, search and shell tools, and `.claude/hooks/reviewer-read-only.mjs` lets through only reading commands: `git diff`, `log`, `show`, `status`, `branch` (listing), `rev-parse`, `merge-base`, `blame`, `ls-files`, `shortlog`, `grep`, `cat-file`, and `grep`, `rg`, `ls`, `wc`, `head`, `tail`, `cat`, joined only with `|`. Chaining, redirects, command substitution and flags that write (`--output`, `--ext-diff`, `rg --pre`) are refused.
-- **`ui-check`** opens every screen of the running app (`npm run dev`) in both themes, both languages and at 1440 and 1280 wide through the Playwright MCP server, checks it against the brand skill and this spec, and reports what's wrong. It has no edit or shell tools, and leaves data alone: it never saves, deletes or drags. `.claude/hooks/ui-check-screenshots.mjs` makes every screenshot a file named `.playwright-mcp/ui-check-…` (Playwright MCP resolves a named file against the project root), and git ignores `.playwright-mcp/`.
+- **`ui-check`** signs in as `ayse@ordo.local` / `ordo-local` and opens every screen of the running app in local mode (`npm run dev:local`, never Supabase), the sign-in screen, the search results and the user menu included. It goes through both themes, chosen from the user menu, both languages and at 1440 and 1280 wide through the Playwright MCP server, checks it against the brand skill and this spec, and reports what's wrong. It has no edit or shell tools, and leaves data alone: it never saves, deletes or drags. `.claude/hooks/ui-check-screenshots.mjs` makes every screenshot a file named `.playwright-mcp/ui-check-…` (Playwright MCP resolves a named file against the project root), and git ignores `.playwright-mcp/`.
 
 A rule is switched off only where it is wrong for this code, with a comment that says why: `react-hooks/incompatible-library` (Ordo doesn't use the React Compiler), the combobox option's click (the input handles its keys), and `ValueError` in Pydantic validators (a `TypeError` would become a 500).
 
-`npm test` runs the following in order and fails if any of them fails. The tests use their own database (`ORDO_DB_PATH` pointing at a temp file) and a fixed `ORDO_TODAY`, so they never touch real data and give the same results on any day. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
+`npm test` runs the following in order and fails if any of them fails. The tests run in test mode, which always means their own SQLite database (`ORDO_DB_PATH` pointing at a temp file) and the local sign-in, whatever `.env` holds, and a fixed `ORDO_TODAY`. So they never touch real data or Supabase, need no internet once the packages are installed, and give the same results on any day. The end-to-end run also removes `DATABASE_URL` and the Supabase settings from its servers' environment.
+
+**Every unit test takes under a second** on the developer's computer during a full run, because CI runs on a much slower machine. Vitest's test timeout is 1,000 ms, and a pytest hook fails the run if any test's setup, call and teardown add up to a second or more, naming the slow ones. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
 1. **Backend (pytest).** At least 80% of `backend/ordo` must be covered, or the run fails.
    - Every data rule in both directions, from `shared/cases.json`.
@@ -38,6 +40,13 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The error shapes, and that every message the API can send is listed.
    - The stage list is written only in `deals.py`.
    - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations.
+   - Settings: test mode ignores the Supabase settings, local mode refuses to start on Render, and a missing `DATABASE_URL` says so.
+   - The migrations end with exactly the schema in `metadata`, with `deals.value_cents` as BIGINT.
+   - The reset on Postgres changes nothing without the host typed, and the first start keeps the `users` rows.
+   - Every `/api` route but health and local sign-in refuses a request with no token. Supabase tokens pass only when they're right in every way, and fail when expired, for another audience or issuer, with the `anon` role, unsigned, signed with the publishable key, or signed by another key.
+   - Who added and last changed each record, including stage changes and the unlinks of a delete. A user named in a request body is ignored.
+   - Search: the folding cases from `shared/cases.json`, each kind found by part of a name, names that start with the query first, and the limit.
+   - The built frontend: a deep link serves the app, its files load, and an unknown `/api/...` path still gets the JSON 404.
 2. **Frontend (Vitest).** At least 80% of `frontend/src` (lines, statements, functions and branches, not counting `main.tsx`) must be covered, or the run fails.
    - Every screen, rendered with the real routes against a fake backend: what it shows, its empty and error states, its forms, deletes and filters, and the pipeline's keyboard pick-up and cancel. Dragging a card to another column is measured only in a real browser, so it stays an end-to-end test.
    - The Zod schemas match the rules and messages, from `shared/cases.json`.
@@ -49,7 +58,12 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
    - The colour tokens match `styles.css` in both modes, and no component, and no rule in `styles.css` outside its token blocks, writes a colour of its own.
    - Every text pair in the token table reaches 4.5:1 in both modes, and the focus ring 3:1.
-3. **End to end (Playwright with installed Chrome; not run on CI).** The test run starts the app itself on a fresh seeded database. There is at least one test for each item in the [Quality bar](../spec.md#quality-bar):
+   - Signed out, every address shows the sign-in screen and asks the server for nothing but `/health`. Signing in keeps the address. A wrong password, an empty form, a 401 on a save, and signing in as someone else after signing out, with nothing of the first person's left on screen.
+   - Names and initials, in both languages.
+   - The user menu: what it shows, the theme's three options with System following a stubbed device setting, sign out, and its keys.
+   - The search box: each kind found and opened, no matches, Ctrl+K, Esc, and the query sent as typed.
+   - Who added a record, on each record page, timeline and recent activity, in both languages.
+3. **End to end (Playwright with installed Chrome; not run on CI).** The test run starts the app itself on a fresh seeded database, in local mode. A setup step signs in through the screen as `ayse@ordo.local` and saves the session, so every other test starts signed in. There is at least one test for each item in the [Quality bar](../spec.md#quality-bar):
    - Start and land on the dashboard.
    - Create, search, sort, edit and delete in each table, then refresh.
    - Confirm deletes, including their wording and the unlinks.
@@ -64,10 +78,12 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Form errors appear, pressing Save on an invalid form saves nothing and moves focus to the first invalid field, and unsaved changes are guarded.
    - Each empty and error state is shown, with the backend stopped for the "can't reach" one.
    - Every screen in a Turkish browser, with no English left, Turkish formats, and a server error shown in Turkish.
-   - **Theme:** the switch turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, also with storage blocked (from the tab's `window.name`), before the app's own script runs, and switching back brings light mode back.
-   - **Light mode unchanged:** every screen in light mode matches the screenshots saved before dark mode was built, apart from the Theme switch. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally; the Linux Chromium set was made in Playwright's Docker image, and nothing on CI compares it).
+   - **Sign-in:** signed out, `/`, `/pipeline`, `/deals/1` and `/nowhere` show the sign-in screen, and the API answers 401. A wrong password says so. Signing in on `/deals/1` lands on that deal. Signing out from the menu shows the sign-in screen, and Back shows no data. Sam adds an organization and its page says "Added by sam@ordo.local on …". Ayşe logs an activity and the timeline shows "Ayşe Demir".
+   - **Search:** an organization, a contact and a deal found by part of the name, "celik" finding a new "Çelik Yapı", and each opened, all with the keyboard alone from Ctrl+K.
+   - **Theme:** the menu's choice turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, also with storage blocked (from the tab's `window.name`), before the app's own script runs, and switching back brings light mode back. With the device's setting emulated dark and System chosen, the page is dark, and it turns light when the emulation does, without a reload. The choice survives a reload.
+   - **Light mode unchanged:** every screen in light mode, and the sign-in screen, matches the screenshots taken when sign-in was added: the top bar, the user menu, and the sidebar foot with only the language switch. Before that, the baselines were the screens from before dark mode. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally; the Linux Chromium set was made in Playwright's Docker image, and nothing on CI compares it).
    - Next steps and quiet deals on cards and the deal page, the main contact's links, repeat order, and `/` to search. No card makes its column scroll sideways.
-   - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, to cover screens no other test reaches.
+   - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, the user menu and the search results, to cover screens no other test reaches.
    - **Keyboard only:** without the mouse, a test does each of these:
      - Tabs through every screen and checks that each focused element shows the focus ring, by checking its computed outline.
      - Creates a deal through its form.

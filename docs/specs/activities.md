@@ -32,7 +32,7 @@ Follow-ups further out show only in their timelines. "Done" can be ticked on the
 ## Timeline
 
 - **Order:** newest first.
-- **Each entry:** an icon for its kind, the description, when it happened (relative, like "3 days ago", with the exact date on hover), and the other linked record if there is one. For example, a deal timeline shows the contact.
+- **Each entry:** an icon for its kind, the description, when it happened (relative, like "3 days ago", with the exact date on hover), who added it (their name, their email, or "Sample data"; see [Who added each record](accounts.md#who-added-each-record)), and the other linked record if there is one. For example, a deal timeline shows the contact. A stage change shows who moved the deal.
 - **Follow-ups:** the date shows as a chip coloured by state (overdue, due today, upcoming, done), with a checkbox to mark it done.
 - **Stage changes:** shown in a quieter style, with no edit or delete, and worded from their two stages in the chosen language.
 - **Logging:** a "Log activity" button opens the activity form.
@@ -41,7 +41,7 @@ Follow-ups further out show only in their timelines. "Done" can be ticked on the
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/activities?contact_id=&deal_id=` | A timeline, newest first (by `happened_at`, then `id`) |
+| `GET /api/activities?contact_id=&deal_id=` | A timeline, newest first (by `happened_at`, then `id`). Each entry carries `created_by_name`. |
 | `POST /api/activities` | Log an activity |
 | `PUT, DELETE /api/activities/{id}` | Edit / delete (not for `stage_change`) |
 | `PATCH /api/activities/{id}/follow-up` | `{done: bool}` |

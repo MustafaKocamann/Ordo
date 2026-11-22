@@ -18,7 +18,7 @@ A small wholesale and manufacturing business keeps track of its trade customers 
 
 ## What Ordo is
 
-Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, who share it on the web: everyone signs in and works on the same data. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
 
 ### Five sections
 
@@ -30,6 +30,8 @@ Ordo is a business management system: a sales CRM that will grow into a full Bus
 
 Every table has a search box, columns sorted by clicking their headings, a way to add a new record, and edit and delete on each row. Each record opens on its own page with the records linked to it. Contacts and deals have a timeline of everything that happened with them, where activities are logged.
 
+Above every screen, a search box finds any organization, contact or deal by part of its name, and a menu under the person's initials holds the theme (light, dark or the device's setting) and signing out. See [search.md](specs/search.md) and [accounts.md](specs/accounts.md).
+
 ### Four kinds of record
 
 - **Organization:** a company we do business with. Name, website, industry and notes. It has many contacts and many deals.
@@ -37,30 +39,36 @@ Every table has a search box, columns sorted by clicking their headings, a way t
 - **Deal:** a potential sale. Name, its organization and main contact, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. A new deal must have an organization; the main contact is optional. Either can become empty later if the linked record is deleted.
 - **Activity:** something that happened, or needs to happen, with a contact or a deal. A note, call or email, linked to a contact, a deal or both, with a description, when it happened, and optionally a follow-up date and whether it's done. Ordo also writes an activity by itself each time a deal changes stage.
 
+Each record and activity keeps who added it and who last changed it, and shows who added it: their name, or their email if they have none.
+
 The exact fields and rules are in each record's file in [specs/](specs/), and the rules they share in [records.md](specs/records.md).
 
 ## Who uses it
 
-- One salesperson at a small wholesale and manufacturing business, using Ordo on their own computer every day. The rest of the sales team joins later.
+- The sales team of a small wholesale and manufacturing business, a handful of people, each using Ordo every day in a browser on a laptop or desktop. They share one set of data.
 - Volume is hundreds of records per table over a year (about 100 to 1,000). Tables load all their data at once and stay fast, with no server-side paging.
-- No other systems are involved.
+- Two outside services are involved: Supabase holds the data and the accounts, and Render runs the app. No other systems are.
 
 ## Constraints
 
 - The technology in [TECH_STACK.md](TECH_STACK.md).
-- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
-- Every change is kept: it's still there after a browser refresh, and every time the app starts.
-- One documented command resets the data to the sample data, to start again from scratch.
+- The team uses Ordo on the web, at its onrender.com address, on Render's free plan. It needs an internet connection, for Supabase.
+- A developer starts it with one documented command that works on Mac, Linux and Windows: `npm run dev` against the shared Supabase database, or `npm run dev:local` on a local SQLite file, which needs no internet once the packages are installed.
+- The tests never touch Supabase and run without an internet connection. CI needs no secrets.
+- Every change is kept: it's still there after a browser refresh, every time the app starts, and for everyone on the team.
+- One documented command resets the shared data to the sample data, for everyone, and only after the person running it types a confirmation.
 - Quality comes before speed.
-- Light mode by default, with a dark mode the user can choose, for a laptop or desktop screen.
+- Light mode by default, with dark mode or the device's own setting for each person to choose, for a laptop or desktop screen.
 
 ## Not in Ordo yet
 
 These are left out on purpose. A change that adds one starts with its own intent.
 
-- Sign-in, user accounts, several people sharing the same data, or a record of who did what.
-- Making Ordo available beyond the computer it runs on.
-- Following the device's own dark mode setting, or a layout for phones.
+- Roles and permissions: everyone who can sign in can do everything.
+- Signing in with Google, with a magic link, or resetting a forgotten password. A sign-up page.
+- A history of every change to a record, or showing who last changed it.
+- Seeing a teammate's change the moment it's saved, or a warning when two people edit the same record.
+- A layout for phones.
 - AI features.
 - Email, calendar or phone integrations. Plain `mailto:` and `tel:` links are fine; they hand off to the computer's own apps.
 - Currencies other than US dollars.
@@ -73,8 +81,8 @@ These are left out on purpose. A change that adds one starts with its own intent
 
 Ordo meets each of these, and every change keeps them true. The test that matters most is the first look: someone seeing Ordo for the first time, on the dashboard and the pipeline, should be impressed. Where a trade-off is needed, polish on those two screens comes first, without breaking anything below.
 
-1. Someone non-technical can start Ordo with the one documented command, open it in a browser and land on the dashboard, with sample data on every screen.
-2. Organizations, contacts and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first, says what will happen to linked records, and keeps them unlinked as in [Deleting](specs/records.md#deleting). The reset command brings back the sample data.
+1. Someone on the team opens Ordo's web address, signs in with the email and password they were given, and lands on the dashboard, with sample data on every screen the first time. A developer starts it with the one documented command and gets the same.
+2. Organizations, contacts and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh, after a restart, and for a teammate. Deleting asks first, says what will happen to linked records, and keeps them unlinked as in [Deleting](specs/records.md#deleting). The reset command brings back the sample data once its confirmation is typed, and changes nothing without it.
 3. Contacts can be filtered by status, and each record's page shows the records it's linked to.
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
 5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. An activity linked to both a contact and a deal appears in both timelines. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
@@ -82,7 +90,9 @@ Ordo meets each of these, and every change keeps them true. The test that matter
 7. Every data rule is enforced by both the forms and the backend: an invalid form can't be saved and says what's wrong next to each field, and invalid data sent straight to the API is refused. Leaving a form with unsaved changes asks first. Every empty state and error state appears when it should, and none of them is a blank or broken screen.
 8. Every screen is sharp, modern and professional, and follows the brand, in light and in dark mode. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
 9. Someone uses it end to end in a real browser, the way a salesperson would: every section and every action, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough. A change that alters what the user sees gets the same check on what it changed, recorded in `docs/STATUS.md` with the date and anything found.
-10. The **Theme** switch on every page changes Ordo between light and dark at once, across every section, dialog, chart and message, and the choice is still there after a refresh and after a restart. Light mode looks exactly as it did before dark mode existed, apart from the switch.
+10. The **Theme** choice in the user menu changes Ordo between light and dark at once, across every section, dialog, chart and message, and the choice is still there after a refresh and after a restart. **System** follows the device's setting, and changes with it while Ordo is open.
+11. Signed out, every address shows the sign-in screen and every API route refuses. Signed in, everything works as before. Every record and activity shows who added it, by their name, or their email if they have none.
+12. The search in the top bar finds an organization, a contact and a deal by part of its name, ignoring capitals, letter marks and the Turkish I, and opens the one chosen, with the mouse or the keyboard alone.
 
 ## Index
 
@@ -90,8 +100,10 @@ Each area file holds the detail for one part of Ordo, and ends with the decision
 
 | File | What it holds |
 | --- | --- |
-| [architecture.md](specs/architecture.md) | Repo layout and how the code is organised, libraries, running it, data storage, and the API's conventions and errors |
-| [records.md](specs/records.md) | What the four kinds of record share: the data model's common columns and indexes, linking and consistency, deleting, and the data rules with their messages |
+| [architecture.md](specs/architecture.md) | Repo layout and how the code is organised, libraries, running it, deploying to Render, data storage on Supabase or SQLite, and the API's conventions and errors |
+| [accounts.md](specs/accounts.md) | Signing in, the sign-in screen, people and their names, who added each record, the user menu, and local mode |
+| [records.md](specs/records.md) | What the four kinds of record share: the data model's common columns and indexes, linking and consistency, deleting, the data rules with their messages, and several people changing the same data |
+| [search.md](specs/search.md) | The top-bar search: matching, its endpoint and the search box |
 | [organizations.md](specs/organizations.md) | Organizations: their table, endpoints, list, page and form |
 | [contacts.md](specs/contacts.md) | Contacts: their table, endpoints, list with the status filter, page and form |
 | [deals.md](specs/deals.md) | Deals: their table, stages, changing a deal's stage, money and rounding, late deals, next steps and quiet deals, endpoints, list, page, repeat order and form |

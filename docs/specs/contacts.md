@@ -19,7 +19,7 @@ The people we deal with. Part of the [spec](../spec.md); the rules all records s
 | Method and path | Purpose |
 | --- | --- |
 | `GET, POST /api/contacts` | List (with organization name) / create |
-| `GET, PUT, DELETE /api/contacts/{id}` | Read (with organization and deals) / update / delete |
+| `GET, PUT, DELETE /api/contacts/{id}` | Read (with organization and deals, and `created_by_name`) / update / delete |
 | `GET /api/contacts/{id}/delete-impact` | |
 
 ## Table
@@ -32,7 +32,7 @@ The contacts status filter is a segmented control: All, Lead, Qualified and Cust
 
 ## Record page
 
-- **Contact:** details, with the email as a `mailto:` link and the phone as a `tel:` link; the organization link; their deals as main contact; and the timeline. Edit and Delete.
+- **Contact:** under their name, who added them (see [Who added each record](accounts.md#who-added-each-record)). Then details, with the email as a `mailto:` link and the phone as a `tel:` link; the organization link; their deals as main contact; and the timeline. Edit and Delete.
 
 ## Form
 

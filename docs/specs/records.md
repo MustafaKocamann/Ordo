@@ -4,7 +4,7 @@ What organizations, contacts, deals and activities share. Each one's own columns
 
 ## Data model
 
-All tables have `id INTEGER PRIMARY KEY` and also `created_at` and `updated_at` (local ISO datetime, set by the backend). Text is trimmed before saving, and empty optional text is stored as `NULL`.
+All four tables have `id INTEGER PRIMARY KEY`, `created_at` and `updated_at` (local ISO datetime, set by the backend), and `created_by` and `updated_by` (`TEXT NULL → users, ON DELETE SET NULL`, the people who added it and last changed it; see [Who added each record](accounts.md#who-added-each-record)). Records from the sample data have neither. Text is trimmed before saving, and empty optional text is stored as `NULL`.
 
 Indexes: `contacts.organization_id`, `deals.organization_id`, `deals.contact_id`, `deals(stage, position)`, `activities.contact_id`, `activities.deal_id`, `activities.happened_at`, `activities.follow_up_date`.
 
@@ -62,8 +62,20 @@ Required fields: organization name; contact name and status (lead by default); d
 
 Uniqueness can only be fully checked on the server. The form shows the server's message next to the field without losing anything typed.
 
+## Several people, one set of data
+
+Everyone on the team works on the same records.
+
+- **Seeing others' changes:** a screen shows a teammate's change the next time it loads its data: on opening the screen, after a save of your own, or on coming back to Ordo's tab from another tab or app. An open screen doesn't change while you're looking at it.
+- **Two people editing the same record:** the later save wins, without a warning. A save sends the whole form, so it also puts back any field the other person changed in the meantime.
+- **A record someone else deleted:** its page shows the not-found state (see [Error states](interface.md#error-states)). Saving an edit to it, or moving its card, fails with a toast, and the card goes back.
+- **Two people moving cards at once:** each move is placed from the order the server holds at that moment, and the columns are renumbered in one write, so both moves land and no position is lost.
+
 ## Decisions
 
 Choices that shape the behaviour in this file, with the reason for each.
+
+- **The later save wins.** Warning about a conflicting edit needs a version on every record and a screen to settle the difference. A team of a handful of people rarely edits the same record in the same minute, so that's for later (see [Not in Ordo yet](../spec.md#not-in-ordo-yet)).
+- **Data loads again when you come back to the tab.** With one person, nothing could change while the tab was in the background. With a team, a screen left open over lunch would show the morning's pipeline. Loading again on return is cheap at this volume, and nothing typed in an open form is replaced.
 
 - **Same-organization rules are checked only when a link changes.** A deal's main contact, and the contact on an activity linked to both, must be at the deal's organization. A contact can later move, and an organization can be deleted, so checking on every save could make fixing a deal's value fail because of a contact who moved months ago. The rule is checked only when the organization or contact on that record changes. A deal left with no organization must get one the next time it's edited.

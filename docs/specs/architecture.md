@@ -6,40 +6,46 @@ How Ordo is built and run. Part of the [spec](../spec.md).
 
 ```
 package.json          npm workspaces root ("frontend"), all commands
-scripts/dev.mjs       one-command start: installs packages on a fresh clone, then starts both
+scripts/dev.mjs       one-command start: installs packages on a fresh clone, loads .env (or --local), then starts both
 pyproject.toml        Python project "ordo"
 uv.lock
-shared/cases.json     validation, rounding and formatting cases that both test suites check
+Dockerfile            builds the frontend, then the image Render runs
+render.yaml           the Render web service, without the Supabase settings
+shared/cases.json     validation, rounding, formatting and folding cases that both test suites check
 backend/
   ordo/
-    main.py           app factory: routers, error handler, first-start check
-    settings.py       settings from env (DB path, "today", test guard)
+    main.py           app factory: routers, error handler, first start, the built frontend
+    settings.py       settings from env (database URL, Supabase, local mode, "today", test guard)
     errors.py         ApiError and the error shape
-    db.py             engine, SQLite setup, metadata, first start, reset
+    db.py             engine for Postgres or SQLite, metadata, write lock, migrations, first start, reset
+    auth.py           checking tokens, the users table, who added what, local sign-in
     seed.py           sample data and the reset command
+    migrations/       Alembic: env.py and versions/
     crm/              the sales CRM, Ordo's first business area
       tables.py       every CRM table (SQLAlchemy Core)
-      organizations.py, contacts.py, deals.py, activities.py, dashboard.py
+      organizations.py, contacts.py, deals.py, activities.py, dashboard.py, search.py
                       each holds that area's models, rules, queries and routes
   tests/              pytest, one file per module
 frontend/
   src/
     main.tsx          entry: fonts, styles, providers
     routes.tsx        every screen under the layout; the tests render it in memory
-    api.ts            fetch wrapper and ApiError
+    api.ts            fetch wrapper with the sign-in token, and ApiError
+    auth.ts           the session: Supabase or local sign-in, the account, initials
     format.ts         money, date and text formatting, search folding and sorting
     i18n.ts           the interface language and t()
-    theme.ts          light or dark mode: read, save, put on <html>; index.html sets it before the first paint
+    theme.ts          light, dark or system: read, save, follow the device, put on <html>; index.html sets it before the first paint
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
-    ui/               pieces two or more areas use: layout, table, form dialog, fields, badges, states, tokens
-    crm/              organizations/, contacts/, deals/, activities/, pipeline/, dashboard/
+    ui/               pieces two or more areas use: layout, sign-in gate and screen, user menu, added-by line, table, form dialog, fields, badges, states, tokens
+    crm/              organizations/, contacts/, deals/, activities/, pipeline/, dashboard/, search/
                       each holds its pages, its form and an api.ts (types, queries, Zod schema)
       testing.tsx     test helpers: a filled query cache, or the whole app on a fake backend
 e2e/                  Playwright tests
 design/               the dashboard design drafts
 docs/                 this spec (spec.md and specs/), TECH_STACK, STATUS, REVIEW, and changes/<branch>/
-data/                 ordo.db and its backups (git-ignored)
+data/                 ordo-local.db for local mode and its backups, and the old ordo.db, left untouched (git-ignored)
+.env                  DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (git-ignored)
 ```
 
 `README.md` is the course's guide and stays as it is.
@@ -52,7 +58,7 @@ data/                 ordo.db and its backups (git-ignored)
 - **Code that belongs to no area stays at the top level:** `settings`, `db` and `errors` on the backend; `api`, `format`, `i18n` and `ui` on the frontend.
 - **Growth:**
   - A new business area, such as inventory or invoicing for the ERP, is a new folder next to `crm/` on both sides. It brings its own tables, routes and screens, plus a sidebar entry. Nothing in `crm/` has to move.
-  - Moving to Supabase later changes `db.py` and `settings.py`. The queries are SQLAlchemy Core, so they carry over to Postgres. SQLite-only details (PRAGMAs, `BEGIN IMMEDIATE`) are kept in `db.py`.
+  - The same queries run on Postgres and SQLite, because they're SQLAlchemy Core. What differs between the two (PRAGMAs and `BEGIN IMMEDIATE` on SQLite; the write lock, sequences and migrations on Postgres) is kept in `db.py`.
 
 ## Libraries
 
@@ -74,7 +80,12 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 | Dates | date-fns |
 | Interface languages | i18next |
 | Fonts, bundled | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` |
+| Sign-in and session in the browser | `@supabase/supabase-js` |
 | Backend | Python 3.13 with FastAPI, uvicorn, Pydantic, SQLAlchemy Core, `email-validator` |
+| Postgres driver | `psycopg` 3 |
+| Migrations | Alembic |
+| Checking sign-in tokens | PyJWT, with its crypto extra |
+| Deploying | Docker, Render |
 | Running both in dev | concurrently |
 | Tests | Vitest + Testing Library, pytest + FastAPI TestClient, `@playwright/test` |
 
@@ -82,38 +93,59 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Installs packages on a fresh clone. Starts the backend on port 8000 and the frontend on port 5173, and opens the browser at the dashboard. |
-| `npm run seed` | Backs up the database, then resets it to the sample data. Works whether the app is running or not; a refresh shows the reset data. |
+| `npm run dev` | Installs packages on a fresh clone. Loads `.env`, starts the backend on port 8000 against the shared Supabase database and the frontend on port 5173, and opens the browser at the sign-in screen. |
+| `npm run dev:local` | The same, in [local mode](accounts.md#local-mode): SQLite at `data/ordo-local.db` and the local accounts. It ignores the Supabase settings and needs no internet once the packages are installed. |
+| `npm run seed` | Resets the shared Supabase database to the sample data, for everyone, after the person types the database's host name. Keeps no file backup. Works whether the app is running or not; a refresh shows the reset data. |
+| `npm run seed:local` | Backs up `data/ordo-local.db`, then resets it to the sample data, without asking. |
 | `npm test` | Runs the backend, frontend and end-to-end tests, in that order. Fails if any test fails. |
 
-- `scripts/dev.mjs` uses only Node's built-ins. It runs `npm install` if `node_modules` is missing. It then starts `uv run uvicorn ordo.main:app --port 8000` and `vite --open` with `concurrently`. `uv run` installs the Python packages itself.
+- `scripts/dev.mjs` uses only Node's built-ins. It runs `npm install` if `node_modules` is missing. Without `--local`, it loads `.env` if there is one, and stops with "Ordo: set DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in .env, or run npm run dev:local." if a setting is missing. With `--local`, it starts both with `ORDO_LOCAL=1` and without the Supabase settings. It then starts `uv run uvicorn ordo.main:app --port 8000` and `vite --open` with `concurrently`. `uv run` installs the Python packages itself.
 - In dev, Vite proxies `/api` to the backend, so the browser only talks to one address.
 - If a port is taken, startup stops with a message naming the port. Uvicorn does this itself, and Vite does too with `strictPort`.
 
+## Deploying
+
+- Ordo runs on Render's free plan as one web service, described in `render.yaml`: `runtime: docker`, `plan: free`, health check on `/api/health`. It answers at its onrender.com address.
+- The `Dockerfile` has two stages. The first, on `node:24-slim`, builds the frontend. The second, on `python:3.13-slim` with `tzdata` and a pinned `uv`, installs the backend's packages without the dev ones, copies the backend and the built frontend, and runs uvicorn on `$PORT`.
+- FastAPI serves the built frontend and the API from the same address. Files under `/assets` are served as they are. Any other GET outside `/api/` returns `index.html`, so reloading `/deals/12` opens that deal. An unknown `/api/...` path still gets the JSON 404.
+- `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are entered in Render's dashboard, never written in `render.yaml` (`sync: false`). `DATABASE_URL` is the Supabase **session pooler** address, because the direct database host is IPv6 only and Render reaches it over IPv4.
+- `TZ` is `Europe/Istanbul`, so the server's "today" is the team's.
+- Each time the service starts, it runs the migrations, then the first start if the database is new (see [Data storage](#data-storage)).
+- On the free plan the service sleeps after about 15 minutes with no requests, and the first request after that waits about a minute while it wakes. A Supabase project on the free plan pauses after a week with no activity, and has to be resumed in Supabase's dashboard.
+- `docker run --env-file .env -e PORT=8000 -p 8000:8000 ordo` runs the same image on a developer's computer, the way Render runs it.
+
 ## Data storage
 
-- SQLite file at `data/ordo.db`. The path can be changed with `ORDO_DB_PATH`; the tests use this.
-- Every connection sets `PRAGMA foreign_keys = ON`. `journal_mode = WAL` is also set, so reseeding and reading at the same time don't block each other.
+- **Where the data lives** comes from the settings:
+  - `npm run dev` and Render use Postgres on Supabase, at `DATABASE_URL` (`postgres://` and `postgresql://` are both accepted). Both use the same database, so a change made in development is a change for the team.
+  - Local mode (`ORDO_LOCAL=1`, or `ORDO_ENV=test`) uses SQLite, at `data/ordo-local.db` unless `ORDO_DB_PATH` says otherwise; the tests use this. Local mode ignores `DATABASE_URL` and the Supabase settings, and refuses to start when `RENDER` is set.
+  - Outside local mode, a missing `DATABASE_URL` stops the backend with "DATABASE_URL isn't set. Put it in .env, or run npm run dev:local."
+  - The old `data/ordo.db` is left as it was. Its data doesn't move anywhere.
+- **SQLite:** every connection sets `PRAGMA foreign_keys = ON` and `journal_mode = WAL`, and every write starts with `BEGIN IMMEDIATE`, so writes take turns.
+- **Postgres:** a pool of 5 connections plus 5 more when busy, each checked before use. Every write first takes one transaction-level advisory lock, so writes take turns there too.
+- **Schema.** On Postgres, Alembic migrations (`backend/ordo/migrations/`) run each time the backend starts, so a shared database that already holds data gets new columns without losing any. On SQLite, `metadata.create_all` makes the schema. A test checks that the migrations end with exactly the schema in `metadata`.
 - **First start.** A first start counts as done only when an `ordo_meta` row saying so has been written.
-  - The schema, the sample data and that row are written in one transaction, so an interrupted first start leaves nothing behind.
-  - On every start, the backend checks for that row. If it's missing, the first start never finished: the backend removes any half-made Ordo tables and runs the first start again.
-  - If the row is there, the data is left alone, even when every table is empty because the user deleted everything. The empty states then show.
-- **Reset.** `npm run seed` first copies the current database to `data/backups/ordo-YYYYMMDD-HHMMSS.db`, keeping the last five copies. It then replaces all data in one transaction, so an interrupted reset leaves the previous data as it was.
-- **Test guard.** Test runs set `ORDO_ENV=test`. With that set, the backend refuses to start or reset unless `ORDO_DB_PATH` points into the system temp folder at a file named `ordo-test-*.db`. Tests can never open `data/ordo.db`.
-- There are no migrations yet (`metadata.create_all`). A migration tool comes with the move to Supabase.
-- "Today" is the local date of the machine. `ORDO_TODAY=YYYY-MM-DD` overrides it for tests. Every rule that mentions today goes through one function, and the frontend uses the server's today.
+  - The sample data and that row are written in one transaction, after the schema is in place, so an interrupted first start leaves no rows behind.
+  - On every start, the backend checks for that row. If it's missing, the first start never finished: the backend deletes any rows it left and runs the first start again.
+  - If the row is there, the data is left alone, even when every table is empty because the team deleted everything. The empty states then show.
+  - On Postgres, the id counters are then moved past the largest id, so the next record added gets a free id.
+- **Reset.** It replaces all records in one transaction, so an interrupted reset leaves the previous data as it was. People's rows in `users` are kept.
+  - On Supabase, `npm run seed` first asks: "This replaces all data in {host} with the sample data, for everyone. Type the host name to go on: ". A wrong answer, an empty one or no answer prints "Nothing was changed." and changes nothing. It keeps no file backup.
+  - In local mode, `npm run seed:local` first copies the database to `data/backups/ordo-local-YYYYMMDD-HHMMSS.db`, keeping the last five copies, and doesn't ask.
+- **Test guard.** Test runs set `ORDO_ENV=test`. With that set, the backend uses SQLite and the local sign-in whatever the other settings say, and refuses to start or reset unless `ORDO_DB_PATH` points into the system temp folder at a file named `ordo-test-*.db`. Tests can never open a file in `data/` or reach Supabase.
+- "Today" is the date where the server runs: on Render, the `TZ` zone. `ORDO_TODAY=YYYY-MM-DD` overrides it for tests. Every rule that mentions today goes through one function, and the frontend uses the server's today.
 
 ## API
 
-JSON under `/api`. Lists return everything, because the volume is at most about 1,000 rows. List rows include the names of linked records, so tables need one request.
+JSON under `/api`. Every route needs a signed-in user except `GET /api/health` and, in local mode, `POST /api/local/sign-in` (see [Signing in](accounts.md#signing-in)). Lists return everything, because the volume is at most about 1,000 rows. List rows include the names of linked records, so tables need one request.
 
 Each area's endpoints are listed in its own file. These belong to no area:
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/health` | Lets the frontend tell "backend down" from other errors, and gives the server's today |
+| `GET /api/health` | Lets the frontend tell "backend down" from other errors, and gives the server's today and how to sign in: `auth` is `{"mode": "local"}`, or `{"mode": "supabase", "url": …, "key": …}` with the publishable key. Open without signing in. |
 
-Money goes over the wire as integer cents (`value_cents`, `expected_cents`), already rounded as in [Money and rounding](deals.md#money-and-rounding). Dates are `YYYY-MM-DD`, and datetimes are local ISO without a zone. Lists the server sorts by name come in SQLite's order; the screen sorts them again in the chosen language's alphabet.
+Money goes over the wire as integer cents (`value_cents`, `expected_cents`), already rounded as in [Money and rounding](deals.md#money-and-rounding). Dates are `YYYY-MM-DD`, and datetimes are local ISO without a zone. Lists the server sorts by name come in the database's order; the screen sorts them again in the chosen language's alphabet.
 
 **Errors** always have the same shape. FastAPI's default 422 body is replaced by a handler:
 
@@ -125,6 +157,8 @@ Money goes over the wire as integer cents (`value_cents`, `expected_cents`), alr
 | --- | --- | --- |
 | 422 | `validation_error` | a data rule fails |
 | 409 | `conflict` | a uniqueness rule fails (also fills `fields`) |
+| 401 | `unauthorized` | no token, or one that doesn't pass: "Sign in to continue." |
+| 401 | `wrong_password` | local sign-in with a wrong pair: "Wrong email or password." |
 | 404 | `not_found` | the record doesn't exist |
 | 403 | `read_only` | editing or deleting a `stage_change` |
 | 500 | `server_error` | anything else; the message never includes a stack trace |
@@ -135,4 +169,11 @@ Every message the API can send is listed in `shared/cases.json` and translated i
 
 Choices that shape the behaviour in this file, with the reason for each.
 
-- **Node and uv are installed once.** One command can only start Ordo if Node 24+ and uv are already there, and the very first run needs internet to install packages. After that it runs offline. Fonts are bundled with `@fontsource` packages, because they can't come from Google Fonts at run time. `npm run dev` installs missing packages by itself on the first run (see [Running it](#running-it)).
+- **Node and uv are installed once.** One command can only start Ordo if Node 24+ and uv are already there, and the very first run needs internet to install packages. After that, `npm run dev:local` runs offline; `npm run dev` needs the internet for Supabase.
+- **The database comes from the settings.** The team needs one shared database, so `npm run dev` and Render use Supabase. The tests need their own throwaway database and must never reach Supabase or need a secret, so test mode always means SQLite in the temp folder, whatever `.env` says. Local mode uses the same path for a developer working without the settings.
+- **Migrations with Alembic.** The shared database holds the team's data, so it can't be rebuilt from `create_all` when a column changes. SQLite in the tests and local mode is made fresh each time, so it keeps `create_all`, and a test keeps the two equal.
+- **`value_cents` is a 64-bit integer.** `INTEGER` is 32-bit on Postgres, which stops at $21,474,836.47, and values go up to $100 billion. Sums are cast back to it, since Postgres sums 64-bit integers as `numeric`.
+- **Writes take turns on Postgres too.** SQLite's `BEGIN IMMEDIATE` makes writes wait for each other, which the renumbering of pipeline columns relies on. Postgres takes no such lock, so every write takes one advisory lock first. At a small team's pace the wait is too short to notice.
+- **One web service.** FastAPI serves the built frontend as well as the API, so there's one address, no cross-origin setup, and one free Render service.
+- **`TZ` is Europe/Istanbul.** Render's servers run in UTC, which would make "today" (late deals, overdue follow-ups, the dashboard's months) turn over three hours late for the team.
+- **The reset asks for the host and keeps no backup on Supabase.** It replaces everyone's data, so it asks for something that can't be typed by habit: the database's host name. A file backup of a shared database on one developer's computer would be a copy of the team's data in the wrong place. Fonts are bundled with `@fontsource` packages, because they can't come from Google Fonts at run time. `npm run dev` installs missing packages by itself on the first run (see [Running it](#running-it)).

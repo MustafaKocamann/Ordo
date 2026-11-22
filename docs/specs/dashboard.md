@@ -34,7 +34,7 @@ The period selector (Last 12 months, Last 6 months, This year) is a segmented co
 **Lists:**
 
 - **Follow-ups:** overdue first, then due today, then upcoming, as defined in [Follow-ups](activities.md#follow-ups). Each shows the description, the linked contact or deal (or the "Deleted…" label), the date chip and a Done checkbox.
-- **Recent activity:** the last 10 entries by `happened_at`, including stage changes, each linking to its record.
+- **Recent activity:** the last 10 entries by `happened_at`, including stage changes, each linking to its record and showing who added it after its time (see [Who added each record](accounts.md#who-added-each-record)). They come from the whole team.
 
 **Layout** (draft A, Ledger, in `design/dashboard/draft-a-ledger.html`):
 

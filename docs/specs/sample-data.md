@@ -2,7 +2,7 @@
 
 Part of the [spec](../spec.md).
 
-`backend/ordo/seed.py` builds it in code, so every screen looks alive the first time Ordo starts. Content is fixed, using a fixed random seed. All dates are relative to "today", so the data always looks current. `npm run seed` rebuilds every table in one transaction.
+`backend/ordo/seed.py` builds it in code, so every screen looks alive the first time Ordo starts. On Supabase, that's the first start of the shared database, so the whole team starts from the same sample data, and their own records sit beside it. Sample records have no author: they show "Added with the sample data" (see [Who added each record](accounts.md#who-added-each-record)). Content is fixed, using a fixed random seed. All dates are relative to "today", so the data always looks current. `npm run seed`, after its confirmation, and `npm run seed:local` replace every record in one transaction (see [Data storage](architecture.md#data-storage)).
 
 | Kind | Amount | Shape |
 | --- | --- | --- |
