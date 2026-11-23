@@ -1,0 +1,10 @@
+# The working-tree scan (`gitleaks dir` in `npm run secrets`): every rule and allowlist in
+# .gitleaks.toml, and it skips the git-ignored .env and .env.local, which hold the Supabase
+# settings on a developer's computer. The history scans don't read this file, so a .env that
+# reached a commit still fails them. Templates such as .env.example are still scanned.
+[extend]
+path = ".gitleaks.toml"
+
+[allowlist]
+description = "The local settings files, which git ignores"
+paths = ['''(^|[\\/])\.env(\.local)?$''']
