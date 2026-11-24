@@ -1,14 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { Building2, BriefcaseBusiness, Kanban, LayoutDashboard, Users } from "lucide-react";
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { Toaster } from "sonner";
-import { api, type Health } from "../api";
-import { setToday } from "../format";
 import { lang, setLanguage, t, type Lang } from "../i18n";
 import { setTheme, useTheme } from "../theme";
 import { Segmented } from "./fields";
-import { ErrorBoundary, Loading, Unreachable } from "./states";
+import { ErrorBoundary, Loading } from "./states";
 import type { Mode } from "./tokens";
 
 const SECTIONS = [
@@ -18,20 +15,6 @@ const SECTIONS = [
   { to: "/contacts", label: "Contacts", icon: Users },
   { to: "/organizations", label: "Organizations", icon: Building2 },
 ];
-
-export function useHealth() {
-  return useQuery({
-    queryKey: ["health"],
-    queryFn: async () => {
-      const h = await api.get<Health>("/health");
-      setToday(h.today);
-      return h;
-    },
-    retry: false,
-    refetchInterval: (q) => (q.state.status === "error" ? 4000 : false),
-    staleTime: 60_000,
-  });
-}
 
 /** After a route change, focus moves to the new page's heading. */
 function useFocusHeading() {
@@ -54,7 +37,6 @@ function useFocusHeading() {
 }
 
 export function AppLayout() {
-  const health = useHealth();
   const { pathname } = useLocation();
   useFocusHeading();
   const wide = pathname === "/pipeline";
@@ -121,44 +103,28 @@ export function AppLayout() {
               onChange={(next) => next !== lang && setLanguage(next)}
             />
           </div>
-          <SampleNote />
         </div>
       </aside>
       <main
         id="main"
         tabIndex={-1}
-        className={`min-w-0 pt-7 pr-8 pb-10 pl-2 focus:outline-none ${wide ? "h-screen flex flex-col" : ""}`}
+        className={`min-w-0 pr-8 pb-10 pl-2 focus:outline-none ${wide ? "h-screen flex flex-col" : ""}`}
       >
-        {health.isError ? (
-          <Unreachable />
-        ) : health.data ? (
-          <ErrorBoundary key={pathname}>
-            <Suspense fallback={<Loading />}>
-              <Outlet />
-            </Suspense>
-          </ErrorBoundary>
-        ) : (
-          <Loading />
-        )}
+        <div
+          data-testid="top-bar"
+          className="flex h-16 shrink-0 items-center justify-between gap-4"
+        >
+          <div data-testid="top-bar-left" className="min-w-0 flex-1" />
+          <div data-testid="top-bar-right" className="flex shrink-0 items-center" />
+        </div>
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <Toaster theme={theme} position="bottom-right" toastOptions={{ className: "!font-sans" }} />
     </div>
-  );
-}
-
-const SEED_COMMAND = "npm run seed";
-
-/** The sample-data note, with the command kept in the code font in either language. */
-function SampleNote() {
-  const [before, after] = t("Sample data. Reset it any time with {{command}}.", {
-    command: SEED_COMMAND,
-  }).split(SEED_COMMAND);
-  return (
-    <p className="rounded-xl bg-veil/60 p-3 text-xs text-ink-muted">
-      {before}
-      <span className="num">{SEED_COMMAND}</span>
-      {after}
-    </p>
   );
 }
 
