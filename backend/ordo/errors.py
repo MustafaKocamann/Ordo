@@ -36,6 +36,14 @@ def read_only() -> ApiError:
     return ApiError(403, "read_only", "Stage changes are recorded by Ordo and can't be changed.")
 
 
+def unauthorized() -> ApiError:
+    return ApiError(401, "unauthorized", "Sign in to continue.")
+
+
+def wrong_password() -> ApiError:
+    return ApiError(401, "wrong_password", "Wrong email or password.")
+
+
 # Input cleaning every area uses: text is trimmed, and blank optional text becomes None.
 
 

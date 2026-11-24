@@ -109,6 +109,15 @@ def test_server_messages_match_shared_cases():
     assert contacts.EMAIL_TAKEN in CASES["server_messages"]
 
 
+def test_the_two_401_messages_are_in_shared_cases():
+    assert (errors.unauthorized().status, errors.unauthorized().code) == (401, "unauthorized")
+    assert (errors.wrong_password().status, errors.wrong_password().code) == (401, "wrong_password")
+    assert errors.unauthorized().message == "Sign in to continue."
+    assert errors.wrong_password().message == "Wrong email or password."
+    assert errors.unauthorized().message in CASES["server_messages"]
+    assert errors.wrong_password().message in CASES["server_messages"]
+
+
 def _messages_in(path: Path) -> set[str]:
     """Messages given to ValueError, required(), conflict(), the field messages in invalid({...}), and
     the messages given to ApiError() or _body(); literals and the constants they name."""

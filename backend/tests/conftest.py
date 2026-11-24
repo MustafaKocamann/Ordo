@@ -17,9 +17,9 @@ os.environ["ORDO_TODAY"] = TODAY
 
 from ordo import settings
 
-if os.path.normcase(str(TEST_DB.resolve())) == os.path.normcase(str(settings.REAL_DB.resolve())):
+if TEST_DB.resolve().is_relative_to(settings.DATA_DIR.resolve()):
     pytest.exit(
-        "The test database resolves to data/ordo.db. Stopping before anything is touched.",
+        "The test database resolves to a file in data/. Stopping before anything is touched.",
         returncode=2,
     )
 settings.db_path()  # raises UnsafeDatabase if the guard refuses it
@@ -33,30 +33,56 @@ def pytest_sessionfinish(session, exitstatus):
         Path(str(TEST_DB) + suffix).unlink(missing_ok=True)
 
 
-@pytest.fixture
-def client():
-    """A client on a freshly seeded database."""
+def _signed_in_client(build):
+    """A client on a database rebuilt with build, signed in as Ayşe."""
     from fastapi.testclient import TestClient
 
-    from ordo import db, seed
+    from ordo import auth, db
     from ordo.main import app
 
-    db.rebuild(db.engine(), seed.build)
+    db.rebuild(db.engine(), build)
+    auth.forget_users()
     with TestClient(app) as c:
+        as_user_id(c, auth.AYSE.id)
         yield c
+
+
+def as_user_id(c, user_id: str):
+    """Send one local account's token on every later request from this client."""
+    from ordo import auth
+
+    account = next(a for a in auth.LOCAL_ACCOUNTS if a.id == user_id)
+    c.headers["Authorization"] = f"Bearer {auth.local_token(account)}"
+    return c
+
+
+@pytest.fixture
+def client():
+    """A client on a freshly seeded database, signed in as Ayşe."""
+    from ordo import seed
+
+    yield from _signed_in_client(seed.build)
 
 
 @pytest.fixture
 def empty_client():
-    """A client on an initialized database with no records."""
+    """A client on an initialized database with no records, signed in as Ayşe."""
+    yield from _signed_in_client(lambda conn: None)
+
+
+@pytest.fixture
+def anon_client(client):
+    """A second client on client's app and seeded database, sending no token."""
     from fastapi.testclient import TestClient
 
-    from ordo import db
-    from ordo.main import app
-
-    db.rebuild(db.engine(), lambda conn: None)
-    with TestClient(app) as c:
+    with TestClient(client.app) as c:
         yield c
+
+
+@pytest.fixture
+def as_user():
+    """as_user(client, user_id) switches the client to another local account, such as auth.SAM.id."""
+    return as_user_id
 
 
 CASES = json.loads((settings.ROOT / "shared" / "cases.json").read_text(encoding="utf-8"))
