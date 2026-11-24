@@ -318,3 +318,33 @@ First run, on `dark-mode` (`f3aee36..d590fcd`), 20 Nov 2026:
 
 - `reviewer` changed no file. Verdict "not ready": D1 (CI red, cause unknown) and D2 (the by-hand pass) still open, and `plan.md` has no Review Focus list; in code, only Minor findings, such as the dark `.input:hover` border.
 - `ui-check` walked every route in both themes and languages: nothing stayed light or unreadable, and only Minor findings (a column title cut at 1280, small funnel labels at 1280, the won/lost tooltip's order, the toast region's English label). Its first screenshot, given a bare file name, landed in the project root, not `.playwright-mcp/`; its prompt now puts the folder in every file name. Clicking a Delete item was refused by the permission system, so it no longer tries.
+
+### Multi-user, in progress (24 Nov 2026)
+
+Branch `multi-user`, see `docs/changes/multi-user/`. Built by an agent team, one agent per part of `plan.md`, in one shared working tree. Stopped by request partway through phase 1. Nothing of it is committed yet; every change is in the working tree. The team's ledger, with every ruling, report and review, is `.superpowers/sdd/plan-multi-user/progress.md`.
+
+Phase 1, done and reviewed (each part's report and review are next to the ledger):
+
+- **Database:** Postgres through `DATABASE_URL`, Alembic, `users`, `created_by`/`updated_by`, `value_cents` as BigInteger, the advisory lock, the reset that asks for the host. Review fixes: row level security on every table and the `anon`/`authenticated` rights revoked (only where those roles exist), so Supabase's Data API can't read the data with the public key; `supabase()` refuses in test mode; faster backup and seed tests. 64 tests.
+- **Sign-in backend:** `auth.py` (local and Supabase tokens, `current_user`, `created`/`changed`), the two 401 errors. Review fixes in: no key cache without expiry, a no-network guard that works.
+- **Backend app and deploy:** `main.py` (health with the sign-in mode, CRM behind sign-in, app served with deep links, JSON 404 for unknown `/api` paths), `dev.mjs --local`, `Dockerfile`, `.dockerignore`, `render.yaml`. Review fix: FastAPI's `/docs`, `/redoc` and `/openapi.json` are off. 58 tests. The image hasn't been built.
+- **Who added it, backend:** every write stamps the person; `created_by_name` on reads. 18 tests.
+- **Catalogs, phase 1:** the sign-in and "Added by" text in `tr.json`, the two 401 messages in `shared/cases.json`.
+- **App shell, phase 1:** the top bar with its two slots, no sample-data note. Approved with 5 Minor findings, to fold into its phase 2 work.
+
+Phase 1, not finished (their agents were stopped; each has a brief in the ledger's Session 4):
+
+- **Test speed:** every frontend file passes alone, but the whole suite went over the 1 s limit in 44 of 289 tests under parallel load, and a timed-out test leaves the next ones in its file with an empty page. Its warm-up in `frontend/src/test-setup.ts` loads the app before each file, which breaks `auth.test.ts`'s mock of `@supabase/supabase-js` (4 tests). Ruling R18: the setup file may not load app modules or anything a test mocks. Not reported or reviewed.
+- **Sign-in frontend:** built (`auth.ts`, `AuthGate`, `SignInPage`, `api.ts`, `testing.tsx`); its slowest test is down to 598 ms. Waiting on Test speed's R18 change. Not reported or reviewed. `npm run check:quick` (lint and types) passes on the tree as it was stopped.
+- **Who added it, frontend:** most of it built; profiling lines removed. Not reported or reviewed; check `contacts.test.tsx` ("Found multiple links 'Alpha order'").
+- **End to end, phase 1:** not started (`auth.setup.ts`, `sign-in.spec.ts`, `team.spec.ts`, fixing the specs the gate breaks, new Windows baselines; `e2e/start.spec.ts:90` must use `make_engine(db.settings.database_url())`).
+- **Phase 1 gate:** `npm run check` with no unit test at 1 s or more, then again with fake settings in the shell. Then one commit per part.
+
+Still to do after phase 1: phase 2 (Search backend, Search box, App shell and Catalogs phase 2, End to end), phase 3 (Theme and user menu, App shell and Catalogs phase 3, End to end with the Linux baselines), and Docs. Docs also records: the row level security decision in `docs/specs/architecture.md`; the `.gitleaks-dir.toml` note (the plan now names it); the extra `created_by`/`updated_by` ids in responses.
+
+By hand, on your side:
+
+- On Supabase: turn off sign-ups, use an asymmetric signing key, add the people, put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused.
+- Install Docker, then build and run the image (plan, phase 1 step 7).
+- On Render: pick the region nearest the Supabase project when creating the service; it can't be changed later.
+- To decide: the reset asks for the database host, but the session pooler's host is shared per region and doesn't name the project. The spec could ask for the project ref instead.

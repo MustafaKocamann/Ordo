@@ -43,14 +43,14 @@ Every unit test has to run in under a second. Today 50 frontend tests in 14 file
 
 ### Backend app and deploy (phase 1)
 
-- Modify: `backend/ordo/main.py`, `scripts/dev.mjs`, `package.json` (root), `.gitleaks.toml`
+- Modify: `backend/ordo/main.py`, `scripts/dev.mjs`, `package.json` (root)
 - Create: `backend/tests/test_main.py`, `Dockerfile`, `.dockerignore`, `render.yaml`
 - **Gives:**
   - In `main.py`: `GET /api/health` with `auth` from `health_auth()`; the CRM router included with `dependencies=[Depends(current_user)]`, so the Search part can add its router in `crm/__init__.py` and still be behind sign-in; `auth.router`; and `create_app(frontend=DIST)`, which serves `/assets` and returns `index.html` for any other GET outside `/api/`, while an unknown `/api/...` path keeps the JSON 404. The first start stays in `lifespan`, after `upgrade()`.
   - In `scripts/dev.mjs`: loads `.env` with `process.loadEnvFile()` and stops with the spec's message if a setting is missing; `--local` starts both with `ORDO_LOCAL=1` and without `DATABASE_URL` or `SUPABASE_*`.
   - In the root `package.json`: `dev:local`, `seed` (`uv run --env-file .env python -m ordo.seed`) and `seed:local`.
   - `Dockerfile` and `render.yaml` as in [Deploying](../../specs/architecture.md#deploying), with `TZ=Europe/Istanbul` and the three settings as `sync: false`.
-  - In `.gitleaks.toml`: the working-tree scan skips `.env` and `.env.local`. The history scan still covers them, and `.env.example` is still scanned.
+  - Already in `.gitleaks-dir.toml` (commit c58ba82), so no change here: the working-tree scan skips `.env` and `.env.local`. The history scan still covers them, and `.env.example` is still scanned.
 
 ### Who added it, backend (phase 1)
 
