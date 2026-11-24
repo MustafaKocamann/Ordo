@@ -1,0 +1,20 @@
+# Ordo on Render: one web service on the free plan, built from the Dockerfile
+# (docs/specs/architecture.md, Deploying).
+services:
+  - type: web
+    name: ordo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      # Render's servers run in UTC; the team's "today" is Istanbul's.
+      - key: TZ
+        value: Europe/Istanbul
+      # Entered in Render's dashboard, never written here. DATABASE_URL is Supabase's session
+      # pooler address: the direct database host is IPv6 only, and Render reaches it over IPv4.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

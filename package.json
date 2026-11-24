@@ -7,7 +7,9 @@
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "seed": "uv run python -m ordo.seed",
+    "dev:local": "node scripts/dev.mjs --local",
+    "seed": "uv run --env-file .env python -m ordo.seed",
+    "seed:local": "uv run python -m ordo.seed --local",
     "check": "npm run lint && npm run typecheck && npm run secrets && npm test",
     "check:quick": "npm run lint && npm run typecheck",
     "lint": "npm run lint --workspace frontend && uv run ruff format --check backend && uv run ruff check backend",

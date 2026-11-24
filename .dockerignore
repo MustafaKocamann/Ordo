@@ -1,0 +1,18 @@
+# Only what the image is built from goes into the build context: everything else is left out,
+# so .env, data/, the git history and local output never reach the image.
+*
+!package.json
+!package-lock.json
+!shared
+!frontend
+!pyproject.toml
+!uv.lock
+!.python-version
+!backend/ordo
+
+# Inside the folders let in above: installed packages, local builds, caches and settings files.
+**/node_modules
+frontend/dist
+**/__pycache__
+**/.env
+**/.env.*

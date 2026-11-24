@@ -1,5 +1,6 @@
-// One command to start Ordo: installs packages on a fresh clone, then runs the backend
-// on port 8000 and the frontend on port 5173, and opens the browser.
+// One command to start Ordo: installs packages on a fresh clone, loads .env (or, with --local,
+// leaves the Supabase settings out), then runs the backend on port 8000 and the frontend on
+// port 5173, and opens the browser.
 // If a port is taken, uvicorn and Vite (strictPort) stop with a message naming it.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -7,11 +8,32 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const local = process.argv.includes("--local");
+const REQUIRED_SETTINGS = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
 
 if (!existsSync(join(root, "node_modules"))) {
   console.log("Ordo: installing packages (first run only, needs internet)...");
   const install = spawnSync("npm", ["install"], { cwd: root, stdio: "inherit", shell: true });
   if (install.status !== 0) process.exit(install.status ?? 1);
+}
+
+if (local) {
+  // Local mode: SQLite in data/ and the local accounts, never the shared database. Every
+  // SUPABASE_* setting goes, not just today's two; names are matched in any case, as on Windows.
+  process.env.ORDO_LOCAL = "1";
+  for (const name of Object.keys(process.env)) {
+    const upper = name.toUpperCase();
+    if (upper === "DATABASE_URL" || upper.startsWith("SUPABASE_")) delete process.env[name];
+  }
+} else {
+  const envFile = join(root, ".env");
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  if (REQUIRED_SETTINGS.some((name) => !process.env[name]?.trim())) {
+    console.error(
+      "Ordo: set DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in .env, or run npm run dev:local.",
+    );
+    process.exit(1);
+  }
 }
 
 const { default: concurrently } = await import("concurrently");
