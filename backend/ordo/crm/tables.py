@@ -1,14 +1,17 @@
 """Every CRM table, in one place."""
 
-from sqlalchemy import Column, ForeignKey, Index, Integer, String, Table, Text
+from sqlalchemy import BigInteger, Column, ForeignKey, Index, Integer, String, Table, Text
 
 from ordo.db import metadata
 
 
 def _stamps():
+    """When each record was added and last changed, and by whom (None for the sample data)."""
     return [
         Column("created_at", String, nullable=False),
         Column("updated_at", String, nullable=False),
+        Column("created_by", String, ForeignKey("users.id", ondelete="SET NULL")),
+        Column("updated_by", String, ForeignKey("users.id", ondelete="SET NULL")),
     ]
 
 
@@ -50,7 +53,8 @@ deals = Table(
     ),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), index=True),
     Column("stage", String, nullable=False),
-    Column("value_cents", Integer, nullable=False),
+    # 64-bit: Postgres's INTEGER stops at $21,474,836.47, and a deal can be $100 billion.
+    Column("value_cents", BigInteger, nullable=False),
     Column("probability", Integer, nullable=False),
     Column("close_date", String, nullable=False),
     Column("position", Integer, nullable=False),

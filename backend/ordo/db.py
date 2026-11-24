@@ -1,6 +1,6 @@
-"""The database: engine, SQLite setup, first start and reset.
+"""The database: engine for Postgres or SQLite, write lock, migrations, first start and reset.
 
-SQLite-only details live here, so a later move to Postgres changes this file and settings.py.
+What differs between Postgres and SQLite is kept in this file.
 """
 
 import sqlite3
@@ -18,8 +18,10 @@ from sqlalchemy import (
     Table,
     create_engine,
     event,
+    false,
+    func,
     insert,
-    inspect,
+    make_url,
     select,
 )
 
@@ -34,16 +36,35 @@ ordo_meta = Table(
     Column("value", String, nullable=False),
 )
 
+# The people who have signed in, so records can name who added them. Kept by a reset.
+users = Table(
+    "users",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("email", String, nullable=False),
+    Column("name", String),
+    Column("created_at", String, nullable=False),
+    Column("updated_at", String, nullable=False),
+)
+
 Build = Callable[[Connection], None]
 KEEP_BACKUPS = 5
+MIGRATIONS = Path(__file__).parent / "migrations"
+# Any fixed number will do: every write in Ordo takes this one advisory lock on Postgres.
+WRITE_LOCK = 4_242_001
 
 _engine: Engine | None = None
 
 
-def make_engine(path: Path) -> Engine:
+class NotConfirmed(Exception):
+    """Raised when a reset of the shared database isn't confirmed with its host name."""
+
+
+def _sqlite_engine(url: str) -> Engine:
+    path = Path(str(make_url(url).database))
     settings.check_db_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    eng = create_engine(f"sqlite:///{path}")
+    eng = create_engine(url)
 
     @event.listens_for(eng, "connect")
     def _connect(dbapi_conn, _record):
@@ -68,10 +89,23 @@ def make_engine(path: Path) -> Engine:
     return eng
 
 
+def make_engine(url: str) -> Engine:
+    """An engine for a sqlite:/// or postgresql+psycopg:// URL. Tests get SQLite only."""
+    if make_url(url).get_backend_name() == "sqlite":
+        return _sqlite_engine(url)
+    if settings.is_local():
+        raise settings.UnsafeDatabase("Local mode and the tests use SQLite only, never Postgres")
+    return create_engine(url, pool_size=5, max_overflow=5, pool_pre_ping=True)
+
+
+def is_postgres(bind: Engine | Connection) -> bool:
+    return bind.dialect.name == "postgresql"
+
+
 def engine() -> Engine:
     global _engine
     if _engine is None:
-        _engine = make_engine(settings.db_path())
+        _engine = make_engine(settings.database_url())
     return _engine
 
 
@@ -83,36 +117,84 @@ def dispose() -> None:
 
 
 @contextmanager
-def write() -> Generator[Connection]:
-    """A write transaction that takes the write lock at the start (BEGIN IMMEDIATE)."""
-    with engine().connect().execution_options(immediate=True) as conn, conn.begin():
+def _transaction(eng: Engine) -> Generator[Connection]:
+    """A transaction that takes the write lock first, so writes take turns on both databases."""
+    # On SQLite, "immediate" makes it BEGIN IMMEDIATE (see _sqlite_engine).
+    with eng.connect().execution_options(immediate=True) as conn, conn.begin():
+        if is_postgres(conn):
+            conn.execute(select(func.pg_advisory_xact_lock(WRITE_LOCK)))
         yield conn
 
 
-def _write_all(conn: Connection, build: Build) -> None:
-    metadata.drop_all(conn)
-    metadata.create_all(conn)
-    build(conn)
-    conn.execute(insert(ordo_meta).values(key="initialized_at", value=settings.now().isoformat()))
+@contextmanager
+def write() -> Generator[Connection]:
+    """A write transaction that holds the write lock from its start."""
+    with _transaction(engine()) as conn:
+        yield conn
+
+
+def migrate(conn: Connection) -> None:
+    """Run the Alembic migrations up to the latest, inside the connection's transaction."""
+    # Imported here: only Postgres needs Alembic, and importing it slows every start on SQLite.
+    from alembic import command
+    from alembic.config import Config
+
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    config.attributes["connection"] = conn
+    command.upgrade(config, "head")
+
+
+def upgrade(eng: Engine | None = None) -> None:
+    """Bring the schema up to date: Alembic on Postgres, create_all on SQLite."""
+    # Imported here because tables.py imports this module; it puts the CRM tables on metadata.
+    from ordo.crm import tables  # noqa: F401
+
+    with _transaction(eng or engine()) as conn:
+        if is_postgres(conn):
+            migrate(conn)
+        else:
+            metadata.create_all(conn)
 
 
 def is_initialized(conn: Connection) -> bool:
-    if not inspect(conn).has_table("ordo_meta"):
-        return False
-    return (
-        conn.execute(select(ordo_meta.c.value).where(ordo_meta.c.key == "initialized_at")).first()
-        is not None
-    )
+    marker = select(ordo_meta.c.value).where(ordo_meta.c.key == "initialized_at")
+    return conn.execute(marker).first() is not None
+
+
+def _move_id_counters(conn: Connection) -> None:
+    """On Postgres, move each id sequence so the next id is one past the largest.
+
+    The seed writes its own ids, which the sequences don't see, so they'd still start at 1.
+    """
+    if not is_postgres(conn):
+        return
+    for table in metadata.sorted_tables:
+        column = table.autoincrement_column
+        if column is None:
+            continue
+        sequence = func.pg_get_serial_sequence(table.name, column.name)
+        conn.execute(select(func.setval(sequence, func.coalesce(func.max(column), 0) + 1, false())))
+
+
+def _write_all(conn: Connection, build: Build) -> None:
+    """Delete every row except people's, write what build gives, and mark the start as done."""
+    for table in reversed(metadata.sorted_tables):
+        if table is not users:
+            conn.execute(table.delete())
+    build(conn)
+    _move_id_counters(conn)
+    conn.execute(insert(ordo_meta).values(key="initialized_at", value=settings.now().isoformat()))
 
 
 def ensure_initialized(eng: Engine, build: Build) -> bool:
     """Run the first start if it never finished. Returns True if it ran.
 
-    Schema, sample data and the ordo_meta row go in one transaction, so a first start that
-    stops partway leaves nothing behind and the next start does it again in full. A marked
-    database is left alone, even when every table is empty.
+    The schema must be in place (see upgrade). The sample data and the ordo_meta row go in one
+    transaction, so a first start that stops partway leaves nothing behind and the next start does
+    it again in full. A marked database is left alone, even when every table is empty.
     """
-    with eng.connect().execution_options(immediate=True) as conn, conn.begin():
+    with _transaction(eng) as conn:
         if is_initialized(conn):
             return False
         _write_all(conn, build)
@@ -120,22 +202,23 @@ def ensure_initialized(eng: Engine, build: Build) -> bool:
 
 
 def rebuild(eng: Engine, build: Build) -> None:
-    """Replace every table and all data in one transaction."""
-    with eng.connect().execution_options(immediate=True) as conn, conn.begin():
+    """Bring the schema up to date, then replace all records in one transaction."""
+    upgrade(eng)
+    with _transaction(eng) as conn:
         _write_all(conn, build)
 
 
 def backup(path: Path) -> Path | None:
-    """Copy the database to data/backups/ordo-YYYYMMDD-HHMMSS.db and keep the last five."""
+    """Copy the file to backups/<name>-YYYYMMDD-HHMMSS.db next to it, and keep the last five."""
     if not path.exists():
         return None
     folder = path.parent / "backups"
     folder.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    target = folder / f"ordo-{stamp}.db"
+    target = folder / f"{path.stem}-{stamp}.db"
     n = 1
     while target.exists():
-        target = folder / f"ordo-{stamp}-{n}.db"
+        target = folder / f"{path.stem}-{stamp}-{n}.db"
         n += 1
     src = sqlite3.connect(path)
     dst = sqlite3.connect(target)
@@ -144,14 +227,27 @@ def backup(path: Path) -> Path | None:
     finally:
         dst.close()
         src.close()
-    for old in sorted(folder.glob("ordo-*.db"), key=lambda p: p.stat().st_mtime)[:-KEEP_BACKUPS]:
+    # Only this file's copies: <stem>-YYYYMMDD-HHMMSS.db, or with -n after it. A looser
+    # <stem>-*.db would also prune ordo-local-*.db when the stem is "ordo".
+    mine = f"{path.stem}-{'[0-9]' * 8}-{'[0-9]' * 6}*.db"
+    copies = sorted(folder.glob(mine), key=lambda p: p.stat().st_mtime)
+    for old in copies[:-KEEP_BACKUPS]:
         old.unlink()
     return target
 
 
-def reset(build: Build) -> Path | None:
-    """Back up, then replace all data with what build writes."""
-    path = settings.db_path()
-    copy = backup(path)
-    rebuild(engine(), build)
+def reset(build: Build, confirm: Callable[[str], bool]) -> Path | None:
+    """Replace all data with what build writes. Returns the backup, if one was made.
+
+    On Postgres, the shared database, it first asks confirm() with the database's host and keeps
+    no backup; NotConfirmed means nothing was changed. On SQLite it backs the file up first.
+    """
+    eng = engine()
+    if is_postgres(eng):
+        if not confirm(eng.url.host or ""):
+            raise NotConfirmed
+        rebuild(eng, build)
+        return None
+    copy = backup(Path(str(eng.url.database)))
+    rebuild(eng, build)
     return copy

@@ -9,6 +9,9 @@ dependencies = [
     "pydantic>=2.9",
     "sqlalchemy>=2.0.36",
     "email-validator>=2.2",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+    "pyjwt[crypto]>=2.10",
 ]
 
 [dependency-groups]
@@ -46,6 +49,8 @@ max-complexity = 15
 
 [tool.ty.environment]
 python-version = "3.13"
+# backend/conftest.py would otherwise shadow backend/tests/conftest.py for `from conftest import`.
+extra-paths = ["backend/tests"]
 
 [tool.coverage.run]
 source = ["backend/ordo"]

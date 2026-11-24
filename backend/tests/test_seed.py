@@ -1,11 +1,15 @@
+import shutil
 import tempfile
 import uuid
 from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
 
+# Loaded at collection: Alembic takes most of a second to import here, which would otherwise
+# count against the first test that takes the Postgres path.
+import alembic.command  # noqa: F401
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, insert, select
 
 from ordo import db, seed
 from ordo.crm.deals import OPEN_STAGES, STAGE_KEYS
@@ -25,7 +29,7 @@ def dump(e):
 @pytest.fixture(scope="module")
 def data():
     path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
-    e = db.make_engine(path)
+    e = db.make_engine(f"sqlite:///{path}")
     db.rebuild(e, seed.build)
     yield dump(e), e
     e.dispose()
@@ -120,7 +124,7 @@ def test_closed_deals_spread_over_the_last_twelve_months(data):
 def test_same_today_gives_the_same_data(data):
     d, _ = data
     path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
-    e = db.make_engine(path)
+    e = db.make_engine(f"sqlite:///{path}")
     try:
         db.rebuild(e, seed.build)
         again = dump(e)
@@ -129,3 +133,120 @@ def test_same_today_gives_the_same_data(data):
         for s in ("", "-wal", "-shm"):
             Path(str(path) + s).unlink(missing_ok=True)
     assert again == d
+
+
+HOST = "db.abcd.supabase.co"
+QUESTION = (
+    f"This replaces all data in {HOST} with the sample data, for everyone. "
+    "Type the host name to go on: "
+)
+
+
+@pytest.fixture(scope="module")
+def template():
+    """A database holding one organization of the team's, built once through the migrations (as on
+    Postgres) and copied for each test, which is much quicker than building it each time."""
+    path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
+    e = db.make_engine(f"sqlite:///{path}")
+    with e.connect() as conn, conn.begin():
+        db.migrate(conn)
+    db.ensure_initialized(e, keep_one_org)
+    e.dispose()
+    yield path
+    for s in ("", "-wal", "-shm"):
+        Path(str(path) + s).unlink(missing_ok=True)
+
+
+@pytest.fixture
+def own_db(template, monkeypatch):
+    """db.engine() on a database in its own temp folder, holding one organization of the team's."""
+    folder = Path(tempfile.gettempdir()) / f"ordo-test-dir-{uuid.uuid4().hex[:8]}"
+    folder.mkdir()
+    path = folder / "ordo-test-seed.db"
+    shutil.copyfile(template, path)
+    db.dispose()
+    monkeypatch.setenv("ORDO_DB_PATH", str(path))
+    monkeypatch.setenv("ORDO_LOCAL", "")
+    yield path
+    db.dispose()
+    for f in sorted(folder.rglob("*"), reverse=True):
+        f.unlink() if f.is_file() else f.rmdir()
+    folder.rmdir()
+
+
+def keep_one_org(conn):
+    stamp = "2026-11-18T09:00:00"
+    conn.execute(
+        insert(organizations).values(
+            name="The team's own", name_key="the team's own", created_at=stamp, updated_at=stamp
+        )
+    )
+
+
+def org_names():
+    with db.engine().connect() as c:
+        return list(c.execute(select(organizations.c.name).order_by(organizations.c.id)).scalars())
+
+
+@pytest.fixture
+def on_postgres(own_db, monkeypatch):
+    """The reset's Postgres path, on SQLite: is_postgres stubbed, the host in the engine's URL,
+    and Postgres's advisory lock and sequence functions as no-ops."""
+    e = db.engine()
+
+    @event.listens_for(e, "connect")
+    def _postgres_functions(dbapi_conn, _record):
+        dbapi_conn.create_function("pg_advisory_xact_lock", 1, lambda key: None)
+        dbapi_conn.create_function("pg_get_serial_sequence", 2, lambda t, c: f"{t}_{c}_seq")
+        dbapi_conn.create_function("setval", 3, lambda seq, value, called: value)
+
+    monkeypatch.setattr(db, "is_postgres", lambda bind: True)
+    monkeypatch.setattr(e, "url", e.url.set(drivername="postgresql+psycopg", host=HOST))
+    return own_db
+
+
+def answer(reply):
+    asked = []
+
+    def ask(question):
+        asked.append(question)
+        if isinstance(reply, BaseException):
+            raise reply
+        return reply
+
+    return ask, asked
+
+
+@pytest.mark.parametrize(
+    "reply", ["db.other.supabase.co", "", "yes", EOFError(), KeyboardInterrupt()]
+)
+def test_on_supabase_anything_but_the_host_changes_nothing(on_postgres, capsys, reply):
+    ask, asked = answer(reply)
+    assert seed.main([], ask=ask) == 1
+    assert asked == [QUESTION]
+    assert "Nothing was changed." in capsys.readouterr().out
+    assert org_names() == ["The team's own"]
+
+
+def test_on_supabase_typing_the_host_resets_without_a_backup(on_postgres, capsys):
+    ask, asked = answer(f"  {HOST}  ")
+    assert seed.main([], ask=ask) == 0
+    assert asked == [QUESTION]
+    assert "sample data restored" in capsys.readouterr().out
+    assert len(org_names()) == 20
+    assert not (on_postgres.parent / "backups").exists()
+
+
+def test_local_backs_up_and_resets_without_asking(own_db, monkeypatch, capsys):
+    monkeypatch.setenv("ORDO_ENV", "")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    def ask(question):
+        raise AssertionError(f"--local must not ask: {question}")
+
+    assert seed.main(["--local"], ask=ask) == 0
+    out = capsys.readouterr().out
+    assert len(org_names()) == 20
+    backups = list((own_db.parent / "backups").glob("ordo-test-seed-*.db"))
+    assert len(backups) == 1
+    assert str(backups[0]) in out

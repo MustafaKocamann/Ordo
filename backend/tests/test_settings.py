@@ -4,15 +4,26 @@ from pathlib import Path
 
 import pytest
 
-from ordo import settings
-from ordo.settings import UnsafeDatabase, check_db_path
+from ordo import db, settings
+from ordo.settings import LocalModeOnRender, MissingSetting, UnsafeDatabase, check_db_path
 
 TEMP = Path(tempfile.gettempdir())
+FAKE_DATABASE_URL = "postgresql://u:p@203.0.113.1:5432/x"
 
 
-def test_guard_refuses_real_database():
+@pytest.fixture
+def outside_local_mode(monkeypatch):
+    """The settings as `npm run dev` and Render see them: neither test mode nor local mode."""
+    monkeypatch.setenv("ORDO_ENV", "")
+    monkeypatch.delenv("ORDO_LOCAL", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+
+
+def test_guard_refuses_the_files_in_data():
     with pytest.raises(UnsafeDatabase):
-        check_db_path(settings.REAL_DB, env="test")
+        check_db_path(settings.DATA_DIR / "ordo.db", env="test")
+    with pytest.raises(UnsafeDatabase):
+        check_db_path(settings.LOCAL_DB, env="test")
 
 
 def test_guard_refuses_path_outside_temp():
@@ -39,7 +50,7 @@ def test_guard_allows_test_database_in_temp():
 
 
 def test_without_test_env_the_normal_path_works():
-    assert check_db_path(settings.REAL_DB, env="") == settings.REAL_DB
+    assert check_db_path(settings.LOCAL_DB, env="") == settings.LOCAL_DB
 
 
 def test_test_env_without_path_is_refused(monkeypatch):
@@ -49,13 +60,120 @@ def test_test_env_without_path_is_refused(monkeypatch):
 
 
 def test_guard_runs_before_the_engine_opens_anything(monkeypatch):
-    from ordo import db
-
-    monkeypatch.setenv("ORDO_DB_PATH", str(settings.REAL_DB))
-    before = settings.REAL_DB.exists() and settings.REAL_DB.stat().st_mtime
+    monkeypatch.setenv("ORDO_DB_PATH", str(settings.LOCAL_DB))
+    before = settings.LOCAL_DB.exists() and settings.LOCAL_DB.stat().st_mtime
     with pytest.raises(UnsafeDatabase):
-        db.make_engine(settings.db_path())
-    assert (settings.REAL_DB.exists() and settings.REAL_DB.stat().st_mtime) == before
+        settings.database_url()
+    with pytest.raises(UnsafeDatabase):
+        db.make_engine(f"sqlite:///{settings.LOCAL_DB}")
+    assert (settings.LOCAL_DB.exists() and settings.LOCAL_DB.stat().st_mtime) == before
+
+
+def test_test_mode_ignores_supabase_settings(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", FAKE_DATABASE_URL)
+    monkeypatch.setenv("SUPABASE_URL", "https://203.0.113.1")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "x")
+    monkeypatch.delenv("ORDO_LOCAL", raising=False)
+    assert settings.is_local() is True
+    url = settings.database_url()
+    assert url.startswith("sqlite:///")
+    assert url == f"sqlite:///{settings.db_path()}"
+    assert "203.0.113.1" not in url
+    with pytest.raises(UnsafeDatabase):
+        settings.supabase()
+
+
+def test_local_mode_refuses_supabase(monkeypatch, outside_local_mode):
+    monkeypatch.setenv("ORDO_LOCAL", "1")
+    monkeypatch.setenv("SUPABASE_URL", "https://203.0.113.1")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "x")
+    with pytest.raises(UnsafeDatabase):
+        settings.supabase()
+
+
+def test_local_mode_uses_the_local_file_and_ignores_database_url(monkeypatch, outside_local_mode):
+    monkeypatch.setenv("ORDO_LOCAL", "1")
+    monkeypatch.setenv("DATABASE_URL", FAKE_DATABASE_URL)
+    monkeypatch.delenv("ORDO_DB_PATH")
+    assert settings.is_local() is True
+    assert settings.database_url() == f"sqlite:///{settings.LOCAL_DB}"
+
+
+@pytest.mark.parametrize(("env", "local"), [("test", ""), ("", "1")])
+def test_local_mode_refuses_to_start_on_render(monkeypatch, env, local):
+    monkeypatch.setenv("ORDO_ENV", env)
+    monkeypatch.setenv("ORDO_LOCAL", local)
+    monkeypatch.setenv("RENDER", "true")
+    with pytest.raises(LocalModeOnRender):
+        settings.is_local()
+    with pytest.raises(LocalModeOnRender):
+        settings.database_url()
+
+
+def test_outside_local_mode_is_not_local(outside_local_mode):
+    assert settings.is_local() is False
+
+
+def test_render_without_local_mode_is_fine(monkeypatch, outside_local_mode):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("DATABASE_URL", FAKE_DATABASE_URL)
+    assert settings.is_local() is False
+    assert settings.database_url() == "postgresql+psycopg://u:p@203.0.113.1:5432/x"
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_a_missing_database_url_says_so(monkeypatch, outside_local_mode, value):
+    if value is None:
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+    else:
+        monkeypatch.setenv("DATABASE_URL", value)
+    with pytest.raises(MissingSetting) as caught:
+        settings.database_url()
+    assert str(caught.value) == "DATABASE_URL isn't set. Put it in .env, or run npm run dev:local."
+
+
+@pytest.mark.parametrize(
+    ("given", "used"),
+    [
+        ("postgres://u:p@h.example:5432/db", "postgresql+psycopg://u:p@h.example:5432/db"),
+        ("postgresql://u:p@h.example:5432/db", "postgresql+psycopg://u:p@h.example:5432/db"),
+        (
+            "postgresql+psycopg://u:p@h.example:5432/db",
+            "postgresql+psycopg://u:p@h.example:5432/db",
+        ),
+        (" postgres://u:p@h.example/db\n", "postgresql+psycopg://u:p@h.example/db"),
+    ],
+)
+def test_postgres_urls_use_psycopg(monkeypatch, outside_local_mode, given, used):
+    monkeypatch.setenv("DATABASE_URL", given)
+    assert settings.database_url() == used
+
+
+def test_supabase_gives_the_url_without_a_trailing_slash_and_the_key(
+    monkeypatch, outside_local_mode
+):
+    monkeypatch.setenv("SUPABASE_URL", "https://abcd.supabase.co/")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", " sb_publishable_x ")
+    assert settings.supabase() == ("https://abcd.supabase.co", "sb_publishable_x")
+
+
+@pytest.mark.parametrize(
+    ("missing", "message"),
+    [
+        ("SUPABASE_URL", "SUPABASE_URL isn't set. Put it in .env, or run npm run dev:local."),
+        (
+            "SUPABASE_PUBLISHABLE_KEY",
+            "SUPABASE_PUBLISHABLE_KEY isn't set. Put it in .env, or run npm run dev:local.",
+        ),
+    ],
+)
+def test_supabase_needs_both_settings(monkeypatch, outside_local_mode, missing, message):
+    monkeypatch.setenv("SUPABASE_URL", "https://abcd.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_x")
+    monkeypatch.setenv(missing, " ")
+    with pytest.raises(MissingSetting) as caught:
+        settings.supabase()
+    assert str(caught.value) == message
 
 
 def test_today_comes_from_ordo_today(monkeypatch):

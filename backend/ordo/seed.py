@@ -1,11 +1,16 @@
 """Sample data: a wholesaler's trade customers, built in code with a fixed random seed.
 
 All dates are relative to today(), so the data always looks current. The same "today"
-always gives the same data. `python -m ordo.seed` backs up the database, then replaces
-everything with this data.
+always gives the same data. `python -m ordo.seed` replaces everything with this data: on
+Supabase after the host name is typed, with no backup; with `--local`, on the local SQLite file,
+after backing it up and without asking.
 """
 
+import argparse
+import os
 import random
+import sys
+from collections.abc import Callable
 from datetime import date, timedelta
 from itertools import pairwise
 
@@ -457,12 +462,40 @@ def build(conn: Connection) -> None:
     conn.execute(insert(activities), all_rows)
 
 
-def main() -> None:
-    copy = db.reset(build)
+QUESTION = (
+    "This replaces all data in {host} with the sample data, for everyone. "
+    "Type the host name to go on: "
+)
+
+
+def _host_typed(ask: Callable[[str], str]) -> Callable[[str], bool]:
+    """The reset's confirmation: true only when the answer is the host itself."""
+
+    def confirm(host: str) -> bool:
+        try:
+            answer = ask(QUESTION.format(host=host)).strip()
+        except (EOFError, KeyboardInterrupt):
+            return False
+        return bool(answer) and answer.lower() == host.lower()
+
+    return confirm
+
+
+def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> int:
+    parser = argparse.ArgumentParser(prog="python -m ordo.seed", description=__doc__)
+    parser.add_argument("--local", action="store_true", help="reset data/ordo-local.db instead")
+    if parser.parse_args(argv).local:
+        os.environ["ORDO_LOCAL"] = "1"
+    try:
+        copy = db.reset(build, _host_typed(ask))
+    except db.NotConfirmed:
+        print("Nothing was changed.")
+        return 1
     print("Ordo: sample data restored.")
     if copy:
         print(f"Ordo: the previous data was backed up to {copy}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

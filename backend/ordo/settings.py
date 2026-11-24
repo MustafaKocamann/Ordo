@@ -1,4 +1,4 @@
-"""Settings from the environment: where the database is, what "today" is, and the test guard."""
+"""Settings from the environment: the database, Supabase, local mode, "today", and the test guard."""
 
 import os
 import tempfile
@@ -7,26 +7,40 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-REAL_DB = ROOT / "data" / "ordo.db"
+DATA_DIR = ROOT / "data"
+LOCAL_DB = DATA_DIR / "ordo-local.db"
+
+POSTGRES_PREFIXES = ("postgres://", "postgresql://")
 
 
 class UnsafeDatabase(RuntimeError):
     """Raised when a test run points at a database it must not touch."""
 
 
+class MissingSetting(RuntimeError):
+    """Raised when a setting Ordo needs outside local mode isn't there."""
+
+
+class LocalModeOnRender(RuntimeError):
+    """Raised when local mode is asked for on Render, where it would accept the local password."""
+
+
 def _norm(path: Path) -> str:
     return os.path.normcase(str(path.resolve()))
 
 
+def _is_test(env: str | None = None) -> bool:
+    return (os.environ.get("ORDO_ENV", "") if env is None else env) == "test"
+
+
 def check_db_path(path: Path, env: str | None = None) -> Path:
     """With ORDO_ENV=test, allow only ordo-test-*.db inside the system temp folder."""
-    env = os.environ.get("ORDO_ENV", "") if env is None else env
-    if env != "test":
+    if not _is_test(env):
         return path
     temp = _norm(Path(tempfile.gettempdir()))
     full = _norm(path)
-    if full == _norm(REAL_DB):
-        raise UnsafeDatabase(f"Tests must never open the real database: {path}")
+    if full.startswith(_norm(DATA_DIR) + os.sep):
+        raise UnsafeDatabase(f"Tests must never open a file in data/: {path}")
     if not full.startswith(temp + os.sep):
         raise UnsafeDatabase(f"Test databases must be in the temp folder ({temp}), not {path}")
     if not fnmatch(path.name.lower(), "ordo-test-*.db"):
@@ -34,12 +48,50 @@ def check_db_path(path: Path, env: str | None = None) -> Path:
     return path
 
 
+def is_local() -> bool:
+    """True in test mode (ORDO_ENV=test) and local mode (ORDO_LOCAL=1): SQLite and local sign-in."""
+    local = _is_test() or os.environ.get("ORDO_LOCAL") == "1"
+    if local and os.environ.get("RENDER"):
+        raise LocalModeOnRender(
+            "Local mode can't run on Render. Unset ORDO_LOCAL and ORDO_ENV there."
+        )
+    return local
+
+
 def db_path() -> Path:
+    """The SQLite file local mode uses: ORDO_DB_PATH, or data/ordo-local.db."""
     raw = os.environ.get("ORDO_DB_PATH")
-    path = Path(raw) if raw else REAL_DB
-    if os.environ.get("ORDO_ENV") == "test" and not raw:
+    if _is_test() and not raw:
         raise UnsafeDatabase("ORDO_ENV=test needs ORDO_DB_PATH set to a test database")
-    return check_db_path(path)
+    return check_db_path(Path(raw) if raw else LOCAL_DB)
+
+
+def _required(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise MissingSetting(f"{name} isn't set. Put it in .env, or run npm run dev:local.")
+    return value
+
+
+def database_url() -> str:
+    """SQLite in local mode, whatever DATABASE_URL says; otherwise DATABASE_URL, for psycopg."""
+    if is_local():
+        return f"sqlite:///{db_path()}"
+    url = _required("DATABASE_URL")
+    for prefix in POSTGRES_PREFIXES:
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
+def supabase() -> tuple[str, str]:
+    """The Supabase project's URL, without a trailing slash, and its publishable key.
+
+    Refused in local mode and the tests, which sign in locally and must never reach Supabase.
+    """
+    if is_local():
+        raise UnsafeDatabase("Local mode and the tests sign in locally, never through Supabase")
+    return _required("SUPABASE_URL").rstrip("/"), _required("SUPABASE_PUBLISHABLE_KEY")
 
 
 def today() -> date:
