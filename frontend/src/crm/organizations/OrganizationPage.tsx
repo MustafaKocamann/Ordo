@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
 import { dateLabel, money } from "../../format";
+import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
 import { LateBadge, StageBadge, StatusBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
@@ -48,9 +49,12 @@ export function OrganizationPage() {
       <PageHeader
         title={o.name}
         sub={
-          <Link to="/organizations" className="link">
-            {t("Organizations")}
-          </Link>
+          <>
+            <Link to="/organizations" className="link">
+              {t("Organizations")}
+            </Link>
+            <AddedBy name={o.created_by_name} at={o.created_at} />
+          </>
         }
         actions={
           <>

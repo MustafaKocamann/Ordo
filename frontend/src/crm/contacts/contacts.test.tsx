@@ -1,10 +1,28 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { stopAuth } from "../../auth";
 import { confirmDelete, fakeServer, renderApp, rowAction, status } from "../testing";
 
 const IMPACT = { deals: 1, activities: 2, activities_on_deals: 1, activities_dashboard_only: 0 };
 
+// The first whole-app render in a file pays for loading every screen and the first navigation, about
+// 0.8 s that none of the tests is about. It's paid here, outside the 1 s a test gets.
+beforeAll(async () => {
+  fakeServer();
+  renderApp("/contacts");
+  await screen.findByRole("link", { name: "Ann Alpha" });
+  cleanup();
+  stopAuth();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+let user: ReturnType<typeof userEvent.setup>;
+
+beforeEach(() => {
+  user = userEvent.setup({ delay: null });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ContactsPage", () => {
@@ -37,11 +55,11 @@ describe("ContactsPage", () => {
     expect(await screen.findByRole("link", { name: "Ann Alpha" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cara Customer" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("radio", { name: /Customer/ }));
+    await user.click(screen.getByRole("radio", { name: /Customer/ }));
     expect(router.state.location.search).toBe("?status=customer");
     expect(screen.queryByRole("link", { name: "Ann Alpha" })).toBeNull();
 
-    await userEvent.click(screen.getByRole("radio", { name: /All/ }));
+    await user.click(screen.getByRole("radio", { name: /All/ }));
     expect(router.state.location.search).toBe("");
     expect(screen.getByRole("link", { name: "Ann Alpha" })).toBeInTheDocument();
   });
@@ -49,11 +67,11 @@ describe("ContactsPage", () => {
   it("adds a contact through the form", async () => {
     const requests = fakeServer({ "POST /contacts": { id: 40, name: "New Person" } });
     renderApp("/contacts");
-    await userEvent.click(await screen.findByRole("button", { name: "New contact" }));
+    await user.click(await screen.findByRole("button", { name: "New contact" }));
     const dialog = await screen.findByRole("dialog", { name: "New contact" });
-    await userEvent.type(within(dialog).getByLabelText(/Name/), "New Person");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "new@person.test");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.type(within(dialog).getByLabelText(/Name/), "New Person");
+    await user.type(within(dialog).getByLabelText("Email"), "new@person.test");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await vi.waitFor(() =>
       expect(requests.find((r) => r.method === "POST")?.body).toMatchObject({
         name: "New Person",
@@ -68,8 +86,8 @@ describe("ContactsPage", () => {
     await rowAction("Lone Wolf", "Edit");
     const dialog = await screen.findByRole("dialog", { name: "Edit contact" });
     expect(within(dialog).getByLabelText(/Name/)).toHaveValue("Lone Wolf");
-    await userEvent.type(within(dialog).getByLabelText("Job title"), "Owner");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.type(within(dialog).getByLabelText("Job title"), "Owner");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await vi.waitFor(() =>
       expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({ job_title: "Owner" }),
     );
@@ -107,6 +125,8 @@ describe("ContactPage", () => {
         status: "lead",
         organization_id: 1,
         organization_name: "Alpha Supply",
+        created_at: "2026-11-03T11:00:00",
+        created_by_name: "Ayşe Demir",
         deals: [
           {
             id: 101,
@@ -133,7 +153,13 @@ describe("ContactPage", () => {
       "href",
       "/organizations/1",
     );
-    expect(screen.getByRole("link", { name: "Alpha order" })).toHaveAttribute("href", "/deals/101");
+    // The timeline below links to the deal too, so the deals section is looked at on its own.
+    const deals = screen.getByRole("region", { name: "Deals as main contact" });
+    expect(within(deals).getByRole("link", { name: "Alpha order" })).toHaveAttribute(
+      "href",
+      "/deals/101",
+    );
+    expect(screen.getByText("Added by Ayşe Demir on 3 Nov 2026")).toBeInTheDocument();
   });
 
   it("says what's missing on a bare contact", async () => {
@@ -147,11 +173,14 @@ describe("ContactPage", () => {
         status: "lead",
         organization_id: null,
         organization_name: null,
+        created_at: "2026-11-03T11:00:00",
+        created_by_name: null,
         deals: [],
       },
     });
     renderApp("/contacts/31");
     expect(await screen.findByText("No email")).toBeInTheDocument();
+    expect(screen.getByText("Added with the sample data on 3 Nov 2026")).toBeInTheDocument();
     expect(screen.getByText("No phone")).toBeInTheDocument();
     expect(screen.getByText("No job title")).toBeInTheDocument();
     expect(screen.getByText("No organization")).toBeInTheDocument();
@@ -161,14 +190,14 @@ describe("ContactPage", () => {
   it("opens the edit form", async () => {
     fakeServer();
     renderApp("/contacts/11");
-    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("dialog", { name: "Edit contact" })).toBeInTheDocument();
   });
 
   it("deletes the contact and goes back to the list", async () => {
     const requests = fakeServer({ "GET /contacts/11/delete-impact": IMPACT });
     const router = renderApp("/contacts/11");
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
     await confirmDelete();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/contacts"));
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/contacts/11")).toBe(true);

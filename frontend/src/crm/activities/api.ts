@@ -30,7 +30,12 @@ export type Activity = {
   to_stage: string | null;
   follow_up_date: string | null;
   follow_up_done: boolean;
+  created_at: string;
+  created_by_name: string | null;
 };
+
+/** Who added an activity: their name, or "Sample data" for the sample data's. */
+export const addedBy = (a: Activity) => a.created_by_name ?? t("Sample data");
 
 export const NOT_FUTURE =
   "This can't be in the future. Use a follow-up date for things still to do";

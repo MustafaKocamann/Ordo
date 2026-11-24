@@ -15,7 +15,7 @@ import { t } from "../../i18n";
 import { PageHeader } from "../../ui/AppLayout";
 import { Segmented } from "../../ui/fields";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
-import { activityText, type Activity } from "../activities/api";
+import { activityText, addedBy, type Activity } from "../activities/api";
 import { DoneBox, stageIcon } from "../activities/Timeline";
 import { useStageMap, useStageName } from "../deals/api";
 import { DealForm } from "../deals/DealForm";
@@ -419,9 +419,12 @@ function RecentItem({ activity: a }: { activity: Activity }) {
           )}
         </p>
       </div>
-      <time className="text-xs whitespace-nowrap text-ink-muted" dateTime={a.happened_at}>
-        {ago(a.happened_at)}
-      </time>
+      <div className="text-right text-xs text-ink-muted">
+        <time className="whitespace-nowrap" dateTime={a.happened_at}>
+          {ago(a.happened_at)}
+        </time>
+        <p className="mt-0.5 max-w-40 truncate">{addedBy(a)}</p>
+      </div>
     </li>
   );
 }

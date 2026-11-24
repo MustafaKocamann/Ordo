@@ -20,6 +20,8 @@ export type Organization = {
   website: string | null;
   industry: string | null;
   notes: string | null;
+  created_at: string;
+  created_by_name: string | null;
   contacts: { id: number; name: string; job_title: string | null; status: string }[];
   deals: {
     id: number;

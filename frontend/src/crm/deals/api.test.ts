@@ -102,6 +102,8 @@ describe("repeat order (salesperson idea 5)", () => {
     expected_cents: 125050,
     next_follow_up: null,
     last_activity_on: "2026-10-02",
+    created_at: "2026-09-01T09:00:00",
+    created_by_name: "Ayşe Demir",
   };
 
   it("starts a new deal with the same customer and value, at New, closing in 30 days", () => {

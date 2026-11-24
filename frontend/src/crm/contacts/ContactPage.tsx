@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
 import { dateLabel, money } from "../../format";
+import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
 import { LateBadge, StageBadge, StatusBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
@@ -41,9 +42,12 @@ export function ContactPage() {
       <PageHeader
         title={c.name}
         sub={
-          <Link to="/contacts" className="link">
-            {t("Contacts")}
-          </Link>
+          <>
+            <Link to="/contacts" className="link">
+              {t("Contacts")}
+            </Link>
+            <AddedBy name={c.created_by_name} at={c.created_at} />
+          </>
         }
         actions={
           <>

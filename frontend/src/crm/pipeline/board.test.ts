@@ -30,6 +30,8 @@ function deal(
     expected_cents: Math.floor((value_cents * probability + 50) / 100),
     next_follow_up: null,
     last_activity_on: "2026-11-18",
+    created_at: "2026-11-18T09:00:00",
+    created_by_name: null,
   };
 }
 

@@ -1,10 +1,28 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { stopAuth } from "../../auth";
 import { confirmDelete, fakeServer, REPLIES, renderApp, rowAction, status } from "../testing";
 
 const ALPHA = REPLIES["GET /organizations/1"] as Record<string, unknown>;
 
+// The first whole-app render in a file pays for loading every screen and the first navigation, about
+// 0.8 s that none of the tests is about. It's paid here, outside the 1 s a test gets.
+beforeAll(async () => {
+  fakeServer();
+  renderApp("/organizations");
+  await screen.findByRole("link", { name: "Alpha Supply" });
+  cleanup();
+  stopAuth();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+let user: ReturnType<typeof userEvent.setup>;
+
+beforeEach(() => {
+  user = userEvent.setup({ delay: null });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("OrganizationsPage", () => {
@@ -21,12 +39,12 @@ describe("OrganizationsPage", () => {
   it("adds an organization through the form", async () => {
     const requests = fakeServer({ "POST /organizations": { id: 3 } });
     renderApp("/organizations");
-    await userEvent.click(await screen.findByRole("button", { name: "New organization" }));
+    await user.click(await screen.findByRole("button", { name: "New organization" }));
     const dialog = await screen.findByRole("dialog", { name: "New organization" });
-    await userEvent.type(within(dialog).getByLabelText(/Name/), "Gamma Goods");
-    await userEvent.type(within(dialog).getByLabelText("Website"), "gamma.com");
-    await userEvent.type(within(dialog).getByLabelText("Notes"), "Met at the fair");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.type(within(dialog).getByLabelText(/Name/), "Gamma Goods");
+    await user.type(within(dialog).getByLabelText("Website"), "gamma.com");
+    await user.type(within(dialog).getByLabelText("Notes"), "Met at the fair");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await vi.waitFor(() =>
       expect(requests.find((r) => r.method === "POST")?.body).toMatchObject({
         name: "Gamma Goods",
@@ -42,7 +60,7 @@ describe("OrganizationsPage", () => {
     await rowAction("Alpha Supply", "Edit");
     const dialog = await screen.findByRole("dialog", { name: "Edit organization" });
     expect(within(dialog).getByLabelText("Notes")).toHaveValue("Pays on time");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
   });
 
@@ -108,14 +126,22 @@ describe("OrganizationPage", () => {
     expect(screen.getByText("Pays on time")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ann Alpha" })).toHaveAttribute("href", "/contacts/11");
     expect(screen.getByRole("link", { name: "Alpha order" })).toHaveAttribute("href", "/deals/101");
+    expect(screen.getByText("Added by Ayşe Demir on 2 Nov 2026")).toBeInTheDocument();
   });
 
   it("says what's missing on a bare organization", async () => {
     fakeServer({
-      "GET /organizations/1": { ...ALPHA, notes: null, contacts: [], deals: [] },
+      "GET /organizations/1": {
+        ...ALPHA,
+        notes: null,
+        contacts: [],
+        deals: [],
+        created_by_name: null,
+      },
     });
     renderApp("/organizations/1");
     expect(await screen.findByText("No website")).toBeInTheDocument();
+    expect(screen.getByText("Added with the sample data on 2 Nov 2026")).toBeInTheDocument();
     expect(screen.getByText("No industry")).toBeInTheDocument();
     expect(screen.getByText("No notes")).toBeInTheDocument();
     expect(screen.getByText("No contacts at this organization yet.")).toBeInTheDocument();
@@ -125,7 +151,7 @@ describe("OrganizationPage", () => {
   it("adds a contact already linked to the organization", async () => {
     fakeServer();
     renderApp("/organizations/1");
-    await userEvent.click(await screen.findByRole("button", { name: "New contact" }));
+    await user.click(await screen.findByRole("button", { name: "New contact" }));
     const dialog = await screen.findByRole("dialog", { name: "New contact" });
     expect(within(dialog).getByRole("combobox", { name: "Organization" })).toHaveValue(
       "Alpha Supply",
@@ -135,7 +161,7 @@ describe("OrganizationPage", () => {
   it("opens the edit form", async () => {
     fakeServer();
     renderApp("/organizations/1");
-    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("dialog", { name: "Edit organization" })).toBeInTheDocument();
   });
 
@@ -144,7 +170,7 @@ describe("OrganizationPage", () => {
       "GET /organizations/1/delete-impact": { contacts: 0, deals: 0 },
     });
     const router = renderApp("/organizations/1");
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
     await confirmDelete();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/organizations"));
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/organizations/1")).toBe(true);

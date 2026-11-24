@@ -10,6 +10,8 @@ const org = (names: string[]): Organization => ({
   website: null,
   industry: null,
   notes: null,
+  created_at: "2026-11-02T10:00:00",
+  created_by_name: null,
   contacts: names.map((name, i) => ({ id: i + 1, name, job_title: null, status: "lead" })),
   deals: [],
 });

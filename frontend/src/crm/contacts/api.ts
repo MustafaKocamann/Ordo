@@ -18,6 +18,8 @@ export type ContactRow = {
 };
 
 export type Contact = ContactRow & {
+  created_at: string;
+  created_by_name: string | null;
   deals: {
     id: number;
     name: string;

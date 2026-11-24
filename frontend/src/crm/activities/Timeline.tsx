@@ -20,7 +20,7 @@ import { FollowUpChip } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
 import { useStageName } from "../deals/api";
-import { activityText, useFollowUpDone, useTimeline, type Activity } from "./api";
+import { activityText, addedBy, useFollowUpDone, useTimeline, type Activity } from "./api";
 import { ActivityForm } from "./ActivityForm";
 
 export const KIND_ICON = { note: FileText, call: Phone, email: Mail, stage_change: ArrowRight };
@@ -154,6 +154,8 @@ export function Timeline({
                     >
                       {ago(a.happened_at)}
                     </time>
+                    <span aria-hidden="true">·</span>
+                    <span>{addedBy(a)}</span>
                     {other && <span aria-hidden="true">·</span>}
                     {other}
                   </p>

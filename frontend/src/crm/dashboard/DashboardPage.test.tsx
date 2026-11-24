@@ -1,8 +1,26 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { stopAuth } from "../../auth";
 import { DASHBOARD, fakeServer, renderApp, status } from "../testing";
 
+// The first whole-app render in a file pays for loading every screen and the first navigation, about
+// 0.8 s that none of the tests is about. It's paid here, outside the 1 s a test gets.
+beforeAll(async () => {
+  fakeServer();
+  renderApp("/");
+  await screen.findByTestId("revenue-won");
+  cleanup();
+  stopAuth();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+let user: ReturnType<typeof userEvent.setup>;
+
+beforeEach(() => {
+  user = userEvent.setup({ delay: null });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("DashboardPage", () => {
@@ -21,18 +39,32 @@ describe("DashboardPage", () => {
     expect(within(followUps).getByRole("heading", { name: /Upcoming/ })).toBeInTheDocument();
     const recent = screen.getByRole("region", { name: "Recent activity" });
     expect(within(recent).getByText("Deleted deal")).toBeInTheDocument();
+    expect(within(recent).getAllByText("Ayşe Demir")).toHaveLength(3);
+  });
+
+  it("shows who logged each recent activity, or that it is sample data", async () => {
+    fakeServer({
+      "GET /dashboard": {
+        ...DASHBOARD,
+        recent: [DASHBOARD.recent[0], { ...DASHBOARD.recent[0], id: 7, created_by_name: null }],
+      },
+    });
+    renderApp("/");
+    const rows = await screen.findAllByTestId("recent-item");
+    expect(within(rows[0]).getByText("Ayşe Demir")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Sample data")).toBeInTheDocument();
   });
 
   it("asks for the chosen period and keeps it in the address", async () => {
     const requests = fakeServer();
     const router = renderApp("/");
     await screen.findByTestId("revenue-won");
-    await userEvent.click(screen.getByRole("radio", { name: "Last 6 months" }));
+    await user.click(screen.getByRole("radio", { name: "Last 6 months" }));
     await vi.waitFor(() =>
       expect(requests.map((r) => r.path)).toContain("/dashboard?period=last_6_months"),
     );
     expect(router.state.location.search).toBe("?period=last_6_months");
-    await userEvent.click(screen.getByRole("radio", { name: "Last 12 months" }));
+    await user.click(screen.getByRole("radio", { name: "Last 12 months" }));
     await vi.waitFor(() => expect(router.state.location.search).toBe(""));
   });
 
@@ -64,7 +96,7 @@ describe("DashboardPage", () => {
     fakeServer();
     renderApp("/");
     await screen.findByTestId("revenue-won");
-    await userEvent.click(screen.getByRole("button", { name: "New deal" }));
+    await user.click(screen.getByRole("button", { name: "New deal" }));
     expect(await screen.findByRole("dialog", { name: "New deal" })).toBeInTheDocument();
   });
 

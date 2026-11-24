@@ -49,6 +49,8 @@ export type Deal = {
   next_follow_up: string | null;
   /** The day of the latest activity, or the day the deal was made. */
   last_activity_on: string;
+  created_at: string;
+  created_by_name: string | null;
 };
 
 /** An open deal with no activity for this many days is flagged as quiet. */

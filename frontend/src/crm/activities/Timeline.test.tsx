@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyLanguage } from "../../i18n";
 import { renderWithData } from "../testing";
@@ -22,6 +22,8 @@ const base: Activity = {
   to_stage: null,
   follow_up_date: null,
   follow_up_done: false,
+  created_at: "2026-11-15T09:05:00",
+  created_by_name: "Ayşe Demir",
 };
 const moved: Activity = {
   ...base,
@@ -36,6 +38,7 @@ const followUp: Activity = {
   id: 3,
   description: "Call back about pricing",
   follow_up_date: "2026-11-20",
+  created_by_name: null,
 };
 
 function show() {
@@ -53,6 +56,14 @@ describe("Timeline", () => {
   it("shows a stage change as recorded, in English", () => {
     show();
     expect(screen.getByText("Moved from New to Qualified")).toBeInTheDocument();
+  });
+
+  it("shows who added each entry, or that it is sample data", () => {
+    show();
+    const [stageChange, note] = screen.getAllByRole("listitem");
+    expect(within(stageChange).getByText("Ayşe Demir")).toBeInTheDocument();
+    expect(within(note).getByText("Sample data")).toBeInTheDocument();
+    expect(within(note).queryByText("Ayşe Demir")).toBeNull();
   });
 
   it("shows a stage change in Turkish from its stages, not the stored English", () => {

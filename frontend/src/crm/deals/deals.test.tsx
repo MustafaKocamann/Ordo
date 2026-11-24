@@ -1,11 +1,29 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { stopAuth } from "../../auth";
 import { confirmDelete, DEALS, fakeServer, renderApp, rowAction, status } from "../testing";
 
 const IMPACT = { activities: 2, activities_on_contacts: 1, activities_dashboard_only: 0 };
 const ALPHA_DEAL = { ...DEALS[0], contact_name: "Ann Alpha" };
 
+// The first whole-app render in a file pays for loading every screen and the first navigation, about
+// 0.8 s that none of the tests is about. It's paid here, outside the 1 s a test gets.
+beforeAll(async () => {
+  fakeServer();
+  renderApp("/deals");
+  await screen.findByRole("link", { name: "Alpha order" });
+  cleanup();
+  stopAuth();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+let user: ReturnType<typeof userEvent.setup>;
+
+beforeEach(() => {
+  user = userEvent.setup({ delay: null });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("DealsPage", () => {
@@ -71,17 +89,23 @@ describe("DealPage", () => {
       await screen.findByRole("heading", { level: 1, name: "Alpha order" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("deal-expected")).toHaveTextContent("100");
-    expect(screen.getByRole("link", { name: "Alpha Supply" })).toHaveAttribute(
+    // The timeline links to the contact too, so the details are looked at on their own.
+    const details = screen.getByRole("region", { name: "Details" });
+    expect(within(details).getByRole("link", { name: "Alpha Supply" })).toHaveAttribute(
       "href",
       "/organizations/1",
     );
-    expect(screen.getByRole("link", { name: "Ann Alpha" })).toHaveAttribute("href", "/contacts/11");
+    expect(within(details).getByRole("link", { name: "Ann Alpha" })).toHaveAttribute(
+      "href",
+      "/contacts/11",
+    );
     expect(await screen.findByRole("link", { name: "ann@alpha.test" })).toHaveAttribute(
       "href",
       "mailto:ann@alpha.test",
     );
     expect(screen.getByRole("link", { name: "+90 555" })).toHaveAttribute("href", "tel:+90 555");
     expect(screen.getByTestId("deal-next-step")).toHaveTextContent(/quiet/i);
+    expect(screen.getByText("Added by Ayşe Demir on 1 Nov 2026")).toBeInTheDocument();
   });
 
   it("leaves out the next step on a closed deal and says what's missing", async () => {
@@ -93,10 +117,12 @@ describe("DealPage", () => {
         organization_name: null,
         contact_id: null,
         is_late: true,
+        created_by_name: null,
       },
     });
     renderApp("/deals/101");
     expect(await screen.findByText("No organization")).toBeInTheDocument();
+    expect(screen.getByText("Added with the sample data on 1 Nov 2026")).toBeInTheDocument();
     expect(screen.getByText("No main contact")).toBeInTheDocument();
     expect(screen.queryByTestId("deal-next-step")).toBeNull();
   });
@@ -104,7 +130,7 @@ describe("DealPage", () => {
   it("moves the deal to the top of another stage", async () => {
     const requests = fakeServer({ "POST /deals/101/move": { deal: ALPHA_DEAL, columns: {} } });
     renderApp("/deals/101");
-    await userEvent.selectOptions(await screen.findByLabelText("Move to stage"), "qualified");
+    await user.selectOptions(await screen.findByLabelText("Move to stage"), "qualified");
     expect(await screen.findByText("Moved to Qualified")).toBeInTheDocument();
     expect(requests.find((r) => r.method === "POST")?.body).toEqual({
       stage: "qualified",
@@ -119,24 +145,24 @@ describe("DealPage", () => {
       }),
     });
     renderApp("/deals/101");
-    await userEvent.selectOptions(await screen.findByLabelText("Move to stage"), "qualified");
+    await user.selectOptions(await screen.findByLabelText("Move to stage"), "qualified");
     expect(await screen.findByText("Couldn't move the deal.")).toBeInTheDocument();
   });
 
   it("opens the edit form and the repeat-order form", async () => {
     fakeServer();
     renderApp("/deals/101");
-    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("dialog", { name: "Edit deal" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await userEvent.click(screen.getByRole("button", { name: "Repeat order" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Repeat order" }));
     expect(await screen.findByRole("dialog", { name: "New deal" })).toBeInTheDocument();
   });
 
   it("deletes the deal and goes back to the list", async () => {
     const requests = fakeServer({ "GET /deals/101/delete-impact": IMPACT });
     const router = renderApp("/deals/101");
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
     await confirmDelete();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/deals"));
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/deals/101")).toBe(true);

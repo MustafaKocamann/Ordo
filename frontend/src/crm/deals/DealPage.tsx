@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
 import { dateLabel, money, percent } from "../../format";
+import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
 import { LateBadge, NextStep, QuietBadge, StageBadge } from "../../ui/badges";
 import { useContacts } from "../contacts/api";
@@ -70,9 +71,12 @@ export function DealPage() {
       <PageHeader
         title={d.name}
         sub={
-          <Link to="/deals" className="link">
-            {t("Deals")}
-          </Link>
+          <>
+            <Link to="/deals" className="link">
+              {t("Deals")}
+            </Link>
+            <AddedBy name={d.created_by_name} at={d.created_at} />
+          </>
         }
         actions={
           <>
