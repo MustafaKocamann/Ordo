@@ -321,7 +321,7 @@ First run, on `dark-mode` (`f3aee36..d590fcd`), 20 Nov 2026:
 
 ### Multi-user, in progress (24 Nov 2026)
 
-Branch `multi-user`, see `docs/changes/multi-user/`. Built by an agent team, one agent per part of `plan.md`, in one shared working tree. Stopped by request partway through phase 1. Nothing of it is committed yet; every change is in the working tree. The team's ledger, with every ruling, report and review, is `.superpowers/sdd/plan-multi-user/progress.md`.
+Branch `multi-user`, see `docs/changes/multi-user/`. Built by an agent team, one agent per part of `plan.md`, in one shared working tree. Stopped by request partway through phase 1. Committed on 24 Nov 2026, one commit per part (`e5162ad..e93ca42`), the unfinished parts marked "(unfinished)" in their titles. Not pushed, so CI hasn't run on it. The team's ledger, with every ruling, report and review, is `.superpowers/sdd/plan-multi-user/progress.md`.
 
 Phase 1, done and reviewed (each part's report and review are next to the ledger):
 
