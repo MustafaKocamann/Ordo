@@ -5,10 +5,11 @@ from datetime import date, datetime
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import Connection, insert, or_, select, update
+from sqlalchemy import Connection, func, insert, or_, select, update
 from sqlalchemy.orm import aliased
 
 from ordo import db, errors, settings
+from ordo.auth import CurrentUser, User, changed, created
 from ordo.crm.tables import activities, contacts, deals, organizations
 from ordo.errors import Text, required
 
@@ -86,16 +87,31 @@ class FollowUpIn(BaseModel):
     done: bool
 
 
+def author_name(table):
+    """Who added a record, as a column: their name, else their email, else null (sample data)."""
+    author = (
+        select(func.coalesce(db.users.c.name, db.users.c.email))
+        .where(db.users.c.id == table.c.created_by)
+        .scalar_subquery()
+    )
+    return author.label("created_by_name")
+
+
 def record_stage_change(
-    conn: Connection, deal_id: int, from_stage: str, to_stage: str, description: str
+    conn: Connection,
+    user: User,
+    deal_id: int,
+    from_stage: str,
+    to_stage: str,
+    description: str,
 ) -> None:
     """Written by deals.py in the same transaction as the stage change. Linked to the deal only."""
-    now = settings.now().isoformat()
+    now = settings.now()
     conn.execute(
         insert(activities).values(
             kind="stage_change",
             description=description,
-            happened_at=now,
+            happened_at=now.isoformat(),
             deal_id=deal_id,
             contact_id=None,
             from_stage=from_stage,
@@ -104,8 +120,7 @@ def record_stage_change(
             deal_deleted=0,
             follow_up_date=None,
             follow_up_done=0,
-            created_at=now,
-            updated_at=now,
+            **created(user, now),
         )
     )
 
@@ -116,6 +131,7 @@ def activity_select():
     contact_org = aliased(organizations)
     return select(
         activities,
+        author_name(activities),
         contacts.c.name.label("contact_name"),
         deals.c.name.label("deal_name"),
         deals.c.value_cents.label("deal_value_cents"),
@@ -202,8 +218,7 @@ def timeline(contact_id: int | None = None, deal_id: int | None = None):
 
 
 @router.post("", status_code=201)
-def create_activity(body: ActivityIn):
-    now = settings.now().isoformat()
+def create_activity(body: ActivityIn, user: CurrentUser):
     with db.write() as conn:
         _check_links(conn, body, None)
         new_id = conn.execute(
@@ -214,8 +229,7 @@ def create_activity(body: ActivityIn):
                 deal_deleted=0,
                 from_stage=None,
                 to_stage=None,
-                created_at=now,
-                updated_at=now,
+                **created(user, settings.now()),
             )
             .returning(activities.c.id)
         ).scalar_one()
@@ -223,7 +237,7 @@ def create_activity(body: ActivityIn):
 
 
 @router.put("/{activity_id}")
-def update_activity(activity_id: int, body: ActivityIn):
+def update_activity(activity_id: int, body: ActivityIn, user: CurrentUser):
     with db.write() as conn:
         old = _editable(conn, activity_id)
         _check_links(conn, body, old)
@@ -236,13 +250,13 @@ def update_activity(activity_id: int, body: ActivityIn):
         conn.execute(
             update(activities)
             .where(activities.c.id == activity_id)
-            .values(**values, updated_at=settings.now().isoformat())
+            .values(**values, **changed(user, settings.now()))
         )
         return _get(conn, activity_id)
 
 
 @router.patch("/{activity_id}/follow-up")
-def set_follow_up_done(activity_id: int, body: FollowUpIn):
+def set_follow_up_done(activity_id: int, body: FollowUpIn, user: CurrentUser):
     with db.write() as conn:
         old = _editable(conn, activity_id)
         if body.done and not old["follow_up_date"]:
@@ -250,7 +264,7 @@ def set_follow_up_done(activity_id: int, body: FollowUpIn):
         conn.execute(
             update(activities)
             .where(activities.c.id == activity_id)
-            .values(follow_up_done=int(body.done), updated_at=settings.now().isoformat())
+            .values(follow_up_done=int(body.done), **changed(user, settings.now()))
         )
         return _get(conn, activity_id)
 

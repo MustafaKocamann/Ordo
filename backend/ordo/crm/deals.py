@@ -10,7 +10,8 @@ from sqlalchemy import Connection, func, insert, select, update
 from sqlalchemy.orm import aliased
 
 from ordo import db, errors, settings
-from ordo.crm.activities import record_stage_change
+from ordo.auth import CurrentUser, User, changed, created
+from ordo.crm.activities import author_name, record_stage_change
 from ordo.crm.tables import activities, contacts, deals, organizations
 from ordo.errors import Text, required, validated
 
@@ -158,6 +159,7 @@ def _select():
     last_activity = select(func.max(activities.c.happened_at)).where(of_deal).scalar_subquery()
     return select(
         deals,
+        author_name(deals),
         organizations.c.name.label("organization_name"),
         main.c.name.label("contact_name"),
         next_follow_up.label("next_follow_up"),
@@ -225,9 +227,12 @@ def _check_links(conn: Connection, body: DealIn, old: dict | None) -> None:
         raise errors.invalid({"contact_id": NOT_AT_ORG})
 
 
-def _change_stage(conn: Connection, deal_id: int, old_stage: str, new_stage: str) -> None:
+def _change_stage(
+    conn: Connection, user: User, deal_id: int, old_stage: str, new_stage: str
+) -> None:
     record_stage_change(
         conn,
+        user,
         deal_id,
         old_stage,
         new_stage,
@@ -248,15 +253,14 @@ def list_deals():
 
 
 @router.post("/deals", status_code=201)
-def create_deal(body: DealIn):
+def create_deal(body: DealIn, user: CurrentUser):
     """A new deal goes to the top of its stage's column."""
-    now = settings.now().isoformat()
     with db.write() as conn:
         _check_links(conn, body, None)
         column = _column(conn, validated(body.stage))
         new_id = conn.execute(
             insert(deals)
-            .values(**body.model_dump(), position=0, created_at=now, updated_at=now)
+            .values(**body.model_dump(), position=0, **created(user, settings.now()))
             .returning(deals.c.id)
         ).scalar_one()
         _renumber(conn, [new_id, *column])
@@ -270,7 +274,7 @@ def read_deal(deal_id: int):
 
 
 @router.put("/deals/{deal_id}")
-def update_deal(deal_id: int, body: DealIn):
+def update_deal(deal_id: int, body: DealIn, user: CurrentUser):
     stage = validated(body.stage)
     with db.write() as conn:
         old = _get(conn, deal_id)
@@ -284,29 +288,29 @@ def update_deal(deal_id: int, body: DealIn):
                 values["close_date"] = settings.today().isoformat()
             _renumber(conn, _column(conn, old["stage"], without=deal_id))
             _renumber(conn, [deal_id, *_column(conn, stage, without=deal_id)])
-            _change_stage(conn, deal_id, old["stage"], stage)
+            _change_stage(conn, user, deal_id, old["stage"], stage)
         conn.execute(
             update(deals)
             .where(deals.c.id == deal_id)
-            .values(**values, updated_at=settings.now().isoformat())
+            .values(**values, **changed(user, settings.now()))
         )
         return _get(conn, deal_id)
 
 
 @router.post("/deals/{deal_id}/move")
-def move_deal(deal_id: int, body: MoveIn):
+def move_deal(deal_id: int, body: MoveIn, user: CurrentUser):
     """Put the deal at that index in that column, renumbering both columns."""
     with db.write() as conn:
         old = _get(conn, deal_id)
         target = _column(conn, body.stage, without=deal_id)
         index = max(0, min(body.index, len(target)))
         target.insert(index, deal_id)
-        values: dict = {"stage": body.stage, "updated_at": settings.now().isoformat()}
+        values: dict = {"stage": body.stage, **changed(user, settings.now())}
         if body.stage != old["stage"]:
             values["probability"] = DEFAULT_PROBABILITY[body.stage]
             if body.stage in ("won", "lost"):
                 values["close_date"] = settings.today().isoformat()
-            _change_stage(conn, deal_id, old["stage"], body.stage)
+            _change_stage(conn, user, deal_id, old["stage"], body.stage)
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
         _renumber(conn, target)
         columns = {body.stage: target}
@@ -334,15 +338,15 @@ def deal_delete_impact(deal_id: int):
 
 
 @router.delete("/deals/{deal_id}", status_code=204)
-def delete_deal(deal_id: int):
+def delete_deal(deal_id: int, user: CurrentUser):
     """Its activities, including stage changes, stay, marked deal_deleted."""
     with db.write() as conn:
         old = _get(conn, deal_id)
-        now = settings.now().isoformat()
+        unlinked = changed(user, settings.now())
         conn.execute(
             update(activities)
             .where(activities.c.deal_id == deal_id)
-            .values(deal_id=None, deal_deleted=1, updated_at=now)
+            .values(deal_id=None, deal_deleted=1, **unlinked)
         )
         conn.execute(deals.delete().where(deals.c.id == deal_id))
         _renumber(conn, _column(conn, old["stage"]))

@@ -4,9 +4,11 @@ import re
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import Connection, func, insert, select, update
+from sqlalchemy import BigInteger, Connection, cast, func, insert, select, update
 
 from ordo import db, errors, settings
+from ordo.auth import CurrentUser, changed, created
+from ordo.crm.activities import author_name
 from ordo.crm.deals import OPEN_STAGES, is_late
 from ordo.crm.tables import contacts, deals, organizations
 from ordo.errors import Text, required, validated
@@ -58,7 +60,9 @@ def _check_name(conn: Connection, name: str, own_id: int | None = None) -> None:
 
 
 def _get(conn: Connection, org_id: int) -> dict:
-    row = conn.execute(select(organizations).where(organizations.c.id == org_id)).first()
+    row = conn.execute(
+        select(organizations, author_name(organizations)).where(organizations.c.id == org_id)
+    ).first()
     if row is None:
         raise errors.not_found("organization")
     out = dict(row._mapping)
@@ -75,8 +79,11 @@ def list_organizations():
     )
     is_open = (deals.c.organization_id == organizations.c.id) & deals.c.stage.in_(OPEN_STAGES)
     open_count = select(func.count()).where(is_open).scalar_subquery()
+    # Postgres sums a 64-bit integer as numeric; cast it back so it reaches the browser as a number.
     open_value = (
-        select(func.coalesce(func.sum(deals.c.value_cents), 0)).where(is_open).scalar_subquery()
+        select(func.coalesce(cast(func.sum(deals.c.value_cents), BigInteger), 0))
+        .where(is_open)
+        .scalar_subquery()
     )
     q = select(
         organizations.c.id,
@@ -92,14 +99,13 @@ def list_organizations():
 
 
 @router.post("", status_code=201)
-def create_organization(body: OrganizationIn):
-    now = settings.now().isoformat()
+def create_organization(body: OrganizationIn, user: CurrentUser):
     name = validated(body.name)
     with db.write() as conn:
         _check_name(conn, name)
         new_id = conn.execute(
             insert(organizations)
-            .values(**body.model_dump(), name_key=name_key(name), created_at=now, updated_at=now)
+            .values(**body.model_dump(), name_key=name_key(name), **created(user, settings.now()))
             .returning(organizations.c.id)
         ).scalar_one()
         return _get(conn, new_id)
@@ -139,7 +145,7 @@ def read_organization(org_id: int):
 
 
 @router.put("/{org_id}")
-def update_organization(org_id: int, body: OrganizationIn):
+def update_organization(org_id: int, body: OrganizationIn, user: CurrentUser):
     name = validated(body.name)
     with db.write() as conn:
         _get(conn, org_id)
@@ -150,7 +156,7 @@ def update_organization(org_id: int, body: OrganizationIn):
             .values(
                 **body.model_dump(),
                 name_key=name_key(name),
-                updated_at=settings.now().isoformat(),
+                **changed(user, settings.now()),
             )
         )
         return _get(conn, org_id)
@@ -170,20 +176,20 @@ def organization_delete_impact(org_id: int):
 
 
 @router.delete("/{org_id}", status_code=204)
-def delete_organization(org_id: int):
+def delete_organization(org_id: int, user: CurrentUser):
     """Its contacts and deals stay, with no organization."""
     with db.write() as conn:
         _get(conn, org_id)
-        now = settings.now().isoformat()
+        unlinked = changed(user, settings.now())
         conn.execute(
             update(contacts)
             .where(contacts.c.organization_id == org_id)
-            .values(organization_id=None, updated_at=now)
+            .values(organization_id=None, **unlinked)
         )
         conn.execute(
             update(deals)
             .where(deals.c.organization_id == org_id)
-            .values(organization_id=None, updated_at=now)
+            .values(organization_id=None, **unlinked)
         )
         conn.execute(organizations.delete().where(organizations.c.id == org_id))
     return Response(status_code=204)

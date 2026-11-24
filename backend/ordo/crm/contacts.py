@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import Connection, func, insert, select, update
 
 from ordo import db, errors, settings
+from ordo.auth import CurrentUser, changed, created
+from ordo.crm.activities import author_name
 from ordo.crm.deals import is_late
 from ordo.crm.tables import activities, contacts, deals, organizations
 from ordo.errors import Text, required
@@ -86,7 +88,7 @@ def _values(body: ContactIn) -> dict:
 
 def _get(conn: Connection, contact_id: int) -> dict:
     row = conn.execute(
-        select(contacts, organizations.c.name.label("organization_name"))
+        select(contacts, author_name(contacts), organizations.c.name.label("organization_name"))
         .select_from(
             contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
         )
@@ -122,13 +124,12 @@ def list_contacts():
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactIn):
-    now = settings.now().isoformat()
+def create_contact(body: ContactIn, user: CurrentUser):
     with db.write() as conn:
         _check(conn, body)
         new_id = conn.execute(
             insert(contacts)
-            .values(**_values(body), created_at=now, updated_at=now)
+            .values(**_values(body), **created(user, settings.now()))
             .returning(contacts.c.id)
         ).scalar_one()
         return _get(conn, new_id)
@@ -148,14 +149,14 @@ def read_contact(contact_id: int):
 
 
 @router.put("/{contact_id}")
-def update_contact(contact_id: int, body: ContactIn):
+def update_contact(contact_id: int, body: ContactIn, user: CurrentUser):
     with db.write() as conn:
         _get(conn, contact_id)
         _check(conn, body, own_id=contact_id)
         conn.execute(
             update(contacts)
             .where(contacts.c.id == contact_id)
-            .values(**_values(body), updated_at=settings.now().isoformat())
+            .values(**_values(body), **changed(user, settings.now()))
         )
         return _get(conn, contact_id)
 
@@ -181,20 +182,20 @@ def contact_delete_impact(contact_id: int):
 
 
 @router.delete("/{contact_id}", status_code=204)
-def delete_contact(contact_id: int):
+def delete_contact(contact_id: int, user: CurrentUser):
     """Deals keep going with no main contact; activities stay, marked contact_deleted."""
     with db.write() as conn:
         _get(conn, contact_id)
-        now = settings.now().isoformat()
+        unlinked = changed(user, settings.now())
         conn.execute(
             update(deals)
             .where(deals.c.contact_id == contact_id)
-            .values(contact_id=None, updated_at=now)
+            .values(contact_id=None, **unlinked)
         )
         conn.execute(
             update(activities)
             .where(activities.c.contact_id == contact_id)
-            .values(contact_id=None, contact_deleted=1, updated_at=now)
+            .values(contact_id=None, contact_deleted=1, **unlinked)
         )
         conn.execute(contacts.delete().where(contacts.c.id == contact_id))
     return Response(status_code=204)
