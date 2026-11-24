@@ -7,7 +7,6 @@
   "Sections": "Bölümler",
   "Skip to content": "İçeriğe geç",
   "Language": "Dil",
-  "Sample data. Reset it any time with {{command}}.": "Örnek veriler. İstediğiniz zaman {{command}} ile sıfırlayabilirsiniz.",
   "Just now": "Az önce",
   "Yesterday": "Dün",
   "{{count}} days late_one": "{{count}} gün gecikti",
@@ -282,5 +281,17 @@
   "{{count}} days quiet_other": "{{count}} gündür sessiz",
   "Theme": "Tema",
   "Light": "Açık",
-  "Dark": "Koyu"
+  "Dark": "Koyu",
+  "Sign in to Ordo": "Ordo'ya giriş yapın",
+  "Password": "Parola",
+  "Sign in": "Giriş yap",
+  "Signing in…": "Giriş yapılıyor…",
+  "Enter your email": "E-postanızı girin",
+  "Enter your password": "Parolanızı girin",
+  "Wrong email or password.": "E-posta veya parola yanlış.",
+  "Sign in to continue.": "Devam etmek için giriş yapın.",
+  "Ordo can't reach the sign-in service. Check your connection and try again.": "Ordo giriş hizmetine ulaşamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
+  "Added by {{name}} on {{date}}": "Ekleyen: {{name}}, {{date}}",
+  "Added with the sample data on {{date}}": "Örnek verilerle eklendi, {{date}}",
+  "Sample data": "Örnek veri"
 }
