@@ -45,7 +45,12 @@ function layOut() {
 const card = (name: string) =>
   screen.getAllByTestId("deal-card").find((c) => c.textContent?.includes(name))!;
 
-beforeEach(() => layOut());
+let user: ReturnType<typeof userEvent.setup>;
+
+beforeEach(() => {
+  user = userEvent.setup({ delay: null });
+  layOut();
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -67,21 +72,21 @@ describe("PipelinePage", () => {
     fakeServer({ "GET /deals": BOARD });
     const router = renderApp("/pipeline");
     await screen.findByRole("list", { name: "New deals" });
-    await userEvent.click(card("Alpha order"));
+    await user.click(card("Alpha order"));
     expect(router.state.location.pathname).toBe("/deals/101");
     await router.navigate("/pipeline");
     await screen.findByRole("list", { name: "New deals" });
     // A route change moves focus to the heading; focusing the card before that would lose it.
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
     card("Beta refill").focus();
-    await userEvent.keyboard("{Enter}");
+    await user.keyboard("{Enter}");
     expect(router.state.location.pathname).toBe("/deals/202");
   });
 
   it("adds a deal straight into a stage", async () => {
     fakeServer({ "GET /deals": BOARD });
     renderApp("/pipeline");
-    await userEvent.click(await screen.findByRole("button", { name: "Add deal in Qualified" }));
+    await user.click(await screen.findByRole("button", { name: "Add deal in Qualified" }));
     expect(await screen.findByRole("dialog", { name: "New deal" })).toBeInTheDocument();
   });
 
@@ -90,8 +95,8 @@ describe("PipelinePage", () => {
     renderApp("/pipeline");
     await screen.findByRole("list", { name: "New deals" });
     card("Alpha order").focus();
-    await userEvent.keyboard(" ");
-    await userEvent.keyboard("{Escape}");
+    await user.keyboard(" ");
+    await user.keyboard("{Escape}");
     expect(
       await screen.findByText(/Cancelled. Alpha order is back where it was./),
     ).toBeInTheDocument();

@@ -18,6 +18,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
+    // Every unit test takes under a second; a slower one fails here instead of passing slowly.
+    testTimeout: 1_000,
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",

@@ -7,7 +7,7 @@ import { applyLanguage } from "../i18n";
 import { ConfirmDelete } from "./ConfirmDelete";
 
 async function failWith(err: unknown) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   render(
     <>
       <Toaster />

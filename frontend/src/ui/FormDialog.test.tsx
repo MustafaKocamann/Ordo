@@ -67,13 +67,19 @@ function Harness({ onSave }: { onSave: (v: Values) => Promise<unknown> }) {
 function setup(onSave = vi.fn().mockResolvedValue(undefined)) {
   const router = createMemoryRouter([{ path: "/", element: <Harness onSave={onSave} /> }]);
   render(<RouterProvider router={router} />);
-  return { onSave, user: userEvent.setup() };
+  return { onSave, user: userEvent.setup({ delay: null }) };
+}
+
+// The words go in at once: what these tests check is the form's reaction, not the keystrokes.
+async function fill(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
+  await user.click(field);
+  await user.paste(text);
 }
 
 describe("FormDialog", () => {
   it("keeps Save enabled; an invalid save saves nothing, shows every message, counts them and focuses the first", async () => {
     const { onSave, user } = setup();
-    await user.type(screen.getByLabelText("Email"), "not-an-email");
+    await fill(user, screen.getByLabelText("Email"), "not-an-email");
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toBeEnabled();
     await user.click(save);
@@ -92,8 +98,8 @@ describe("FormDialog", () => {
       }),
     );
     const { user } = setup(onSave);
-    await user.type(screen.getByLabelText(/^Name/), "Dana Reyes");
-    await user.type(screen.getByLabelText("Email"), "dana@harbor.example");
+    await fill(user, screen.getByLabelText(/^Name/), "Dana Reyes");
+    await fill(user, screen.getByLabelText("Email"), "dana@harbor.example");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Another contact already uses this email")).toBeInTheDocument();
     expect(screen.getByLabelText(/^Name/)).toHaveValue("Dana Reyes");
@@ -105,7 +111,7 @@ describe("FormDialog", () => {
     let finish: () => void = () => undefined;
     const onSave = vi.fn().mockImplementation(() => new Promise<void>((r) => (finish = r)));
     const { user } = setup(onSave);
-    await user.type(screen.getByLabelText(/^Name/), "Dana");
+    await fill(user, screen.getByLabelText(/^Name/), "Dana");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Saving…" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Saving…" }));
@@ -116,7 +122,7 @@ describe("FormDialog", () => {
 
   it("asks before closing a form with changes", async () => {
     const { user } = setup();
-    await user.type(screen.getByLabelText(/^Name/), "Dana");
+    await fill(user, screen.getByLabelText(/^Name/), "Dana");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
       await screen.findByRole("alertdialog", { name: "Discard changes?" }),
@@ -142,7 +148,7 @@ describe("FormDialog", () => {
     const before = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(before);
     expect(before.defaultPrevented).toBe(false);
-    await user.type(screen.getByLabelText(/^Name/), "Dana");
+    await fill(user, screen.getByLabelText(/^Name/), "Dana");
     const after = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(true);
@@ -160,7 +166,7 @@ describe("FormDialog in Turkish", () => {
       }),
     );
     const { user } = setup(onSave);
-    await user.type(screen.getByLabelText(/^Name/), "Corbel Packaging");
+    await fill(user, screen.getByLabelText(/^Name/), "Corbel Packaging");
     await user.click(screen.getByRole("button", { name: "Kaydet" }));
     expect(await screen.findByText("Bu adda bir kuruluş zaten var")).toBeInTheDocument();
   });
@@ -171,7 +177,7 @@ describe("FormDialog in Turkish", () => {
     await user.click(screen.getByRole("button", { name: "Kaydet" }));
     expect(await screen.findByRole("status")).toHaveTextContent("1 alanın düzeltilmesi gerekiyor.");
     expect(screen.getByText("Bir ad girin")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Email"), "x");
+    await fill(user, screen.getByLabelText("Email"), "x");
     await user.click(screen.getByRole("button", { name: "Kaydet" }));
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("2 alanın düzeltilmesi gerekiyor."),

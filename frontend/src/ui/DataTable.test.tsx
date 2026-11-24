@@ -46,7 +46,7 @@ function setup(url = "/", data = rows) {
       <Where />
     </MemoryRouter>,
   );
-  return userEvent.setup();
+  return userEvent.setup({ delay: null });
 }
 
 const names = () =>
@@ -118,13 +118,15 @@ describe("DataTable", () => {
       ...rows,
       { id: 4, name: "İstanbul Lojistik", city: "IŞIK", value: 50 },
     ]);
-    await user.type(screen.getByRole("searchbox"), "istanbul");
+    // Pasting puts each word in at once: what's under test is the match, not the typing.
+    await user.click(screen.getByRole("searchbox"));
+    await user.paste("istanbul");
     expect(names()).toEqual(["İstanbul Lojistik"]);
     await user.clear(screen.getByRole("searchbox"));
-    await user.type(screen.getByRole("searchbox"), "işik");
+    await user.paste("işik");
     expect(names()).toEqual(["İstanbul Lojistik"]);
     await user.clear(screen.getByRole("searchbox"));
-    await user.type(screen.getByRole("searchbox"), "ISIK");
+    await user.paste("ISIK");
     expect(names()).toEqual(["İstanbul Lojistik"]);
   });
 

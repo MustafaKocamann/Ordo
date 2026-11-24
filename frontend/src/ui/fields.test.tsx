@@ -10,7 +10,7 @@ const options = [
 ];
 
 async function typeIn(text: string) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   render(<Combobox id="org" options={options} value={null} onChange={vi.fn()} />);
   await user.type(screen.getByRole("combobox"), text);
   return screen.getAllByRole("option").map((o) => o.textContent);

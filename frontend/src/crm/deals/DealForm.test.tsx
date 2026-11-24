@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { setToday } from "../../format";
@@ -9,7 +9,7 @@ setToday("2026-11-18");
 
 function setup() {
   renderWithData(<DealForm open onClose={() => undefined} />);
-  return userEvent.setup();
+  return userEvent.setup({ delay: null });
 }
 
 const probability = () => screen.getByLabelText(/^Probability/);
@@ -50,7 +50,7 @@ describe("DealForm", () => {
 
   it("keeps a typed close date when moving to Lost", async () => {
     const user = setup();
-    await user.type(closeDate(), "2026-11-10");
+    fireEvent.change(closeDate(), { target: { value: "2026-11-10" } });
     await user.selectOptions(stage(), "lost");
     expect(closeDate()).toHaveValue("2026-11-10");
   });

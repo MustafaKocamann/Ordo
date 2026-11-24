@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setToday } from "../../format";
@@ -17,7 +17,7 @@ const openList = async (user: ReturnType<typeof userEvent.setup>, label: string)
 describe("ActivityForm", () => {
   it("logged from a deal: the deal is set, its main contact preselected, and contacts limited to its organization", async () => {
     renderWithData(<ActivityForm open onClose={() => undefined} dealId={101} contactId={11} />);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     expect(screen.getByLabelText("Deal")).toHaveValue("Alpha order");
     expect(screen.getByLabelText("Contact")).toHaveValue("Ann Alpha");
     expect(await openList(user, "Contact")).toEqual([
@@ -29,7 +29,7 @@ describe("ActivityForm", () => {
 
   it("logged from a contact: no deal preselected, and deals limited to the contact's organization", async () => {
     renderWithData(<ActivityForm open onClose={() => undefined} contactId={21} />);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     expect(screen.getByLabelText("Deal")).toHaveValue("");
     expect(await openList(user, "Deal")).toEqual(["No deal", "Beta orderBeta Foods"]);
   });
@@ -44,9 +44,9 @@ describe("ActivityForm", () => {
 
   it("shows Done only when there is a follow-up date", async () => {
     renderWithData(<ActivityForm open onClose={() => undefined} dealId={101} />);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     expect(screen.queryByLabelText("Done")).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText("Follow-up date"), "2026-11-25");
+    fireEvent.change(screen.getByLabelText("Follow-up date"), { target: { value: "2026-11-25" } });
     expect(screen.getByLabelText("Done")).toBeInTheDocument();
     await user.click(screen.getByLabelText("Done"));
     await user.clear(screen.getByLabelText("Follow-up date"));
@@ -60,9 +60,10 @@ describe("ActivityForm", () => {
       return new Response(JSON.stringify({ id: 1 }), { status: 201 });
     });
     renderWithData(<ActivityForm open onClose={() => undefined} dealId={101} />);
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/Description/), "Called about pricing");
-    await user.type(screen.getByLabelText("Follow-up date"), "2026-11-25");
+    const user = userEvent.setup({ delay: null });
+    await user.click(screen.getByLabelText(/Description/));
+    await user.paste("Called about pricing");
+    fireEvent.change(screen.getByLabelText("Follow-up date"), { target: { value: "2026-11-25" } });
     await user.click(screen.getByLabelText("Done"));
     await user.clear(screen.getByLabelText("Follow-up date"));
     await user.click(screen.getByRole("button", { name: "Save" }));
