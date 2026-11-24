@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 // The one way the frontend talks to the backend. Expected failures (404, 409, 422, server
 // down) become an ApiError that the screens show; nothing here logs to the console.
 
+import { expireSession, getToken, type AuthConfig } from "./auth";
 import { t } from "./i18n";
 export const UNREACHABLE = "Ordo can't reach its server. Check that it's running, then try again.";
 
@@ -26,12 +27,22 @@ export class ApiError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+/** JSON when there's a body, and the signed-in person's token. */
+async function headersFor(body: unknown): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = await getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const headers = await headersFor(body);
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -54,6 +65,8 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     if (res.status >= 500) throw new ApiError(0, "unreachable", UNREACHABLE);
     throw new ApiError(res.status, "http_error", "Something went wrong. Try again.");
   }
+  // The session is over (expired, or the person was removed): back to the sign-in screen.
+  if (res.status === 401 && err.code === "unauthorized") expireSession();
   throw new ApiError(
     res.status,
     err.code ?? "error",
@@ -70,7 +83,7 @@ export const api = {
   del: (path: string) => request<void>("DELETE", path),
 };
 
-export type Health = { ok: boolean; today: string };
+export type Health = { ok: boolean; today: string; auth: AuthConfig };
 
 /** What went wrong, in the chosen language. The server's English message is the key. */
 export function errorMessage(err: unknown): string {

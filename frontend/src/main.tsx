@@ -18,7 +18,8 @@ import { routes } from "./routes";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false, staleTime: 5_000 },
+    // Coming back to the tab loads a screen's data again, to show teammates' changes.
+    queries: { retry: false, refetchOnWindowFocus: true, staleTime: 5_000 },
     mutations: { retry: false },
   },
 });

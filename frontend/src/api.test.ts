@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api, UNREACHABLE } from "./api";
+import { currentAccount, keepLocalSession, startAuth, stopAuth } from "./auth";
 
 function reply(status: number, body: unknown) {
   return vi
@@ -9,7 +10,12 @@ function reply(status: number, body: unknown) {
     );
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  stopAuth();
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 function failure(p: Promise<unknown>): Promise<ApiError> {
   return p.then(
@@ -72,5 +78,51 @@ describe("api", () => {
       await api.get("/x").catch(() => undefined);
     }
     expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe("the session", () => {
+  const AYSE = { id: "local-ayse", email: "ayse@ordo.local", name: "Ayşe Demir" };
+  const signedIn = () => {
+    keepLocalSession({ access_token: "token-ayse", user: AYSE });
+    startAuth({ mode: "local" });
+  };
+
+  it("sends the token on every request", async () => {
+    signedIn();
+    const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
+      async () => new Response("{}"),
+    );
+    vi.stubGlobal("fetch", fetch);
+    await api.get("/deals");
+    await api.post("/deals", { name: "Order" });
+    for (const [, init] of fetch.mock.calls)
+      expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-ayse");
+    expect(new Headers(fetch.mock.calls[1][1].headers).get("Content-Type")).toBe(
+      "application/json",
+    );
+  });
+
+  it("sends no token when nobody is signed in", async () => {
+    startAuth({ mode: "local" });
+    const fetch = reply(200, {});
+    vi.stubGlobal("fetch", fetch);
+    await api.get("/health");
+    expect(new Headers(fetch.mock.calls[0][1].headers).has("Authorization")).toBe(false);
+  });
+
+  it("ends the session on a 401 unauthorized, and not on a wrong password", async () => {
+    signedIn();
+    const wrong = { error: { code: "wrong_password", message: "Wrong email or password." } };
+    vi.stubGlobal("fetch", reply(401, wrong));
+    expect((await failure(api.post("/local/sign-in", {}))).code).toBe("wrong_password");
+    expect(currentAccount()).toEqual(AYSE);
+
+    const ended = { error: { code: "unauthorized", message: "Sign in to continue." } };
+    vi.stubGlobal("fetch", reply(401, ended));
+    const err = await failure(api.get("/deals"));
+    expect(err.status).toBe(401);
+    expect(err.message).toBe("Sign in to continue.");
+    expect(currentAccount()).toBeNull();
   });
 });

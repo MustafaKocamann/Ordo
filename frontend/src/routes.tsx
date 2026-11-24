@@ -8,23 +8,32 @@ import { PipelinePage } from "./crm/pipeline/PipelinePage";
 import { OrganizationPage } from "./crm/organizations/OrganizationPage";
 import { OrganizationsPage } from "./crm/organizations/OrganizationsPage";
 import { AppLayout } from "./ui/AppLayout";
+import { AuthGate } from "./ui/AuthGate";
 import { NotFoundPage, RouteError } from "./ui/states";
 
-/** Every screen, under the app layout. main.tsx serves them; the tests render them in memory. */
+/**
+ * Every screen, behind the sign-in gate and under the app layout. main.tsx serves them; the
+ * tests render them in memory.
+ */
 export const routes: RouteObject[] = [
   {
-    element: <AppLayout />,
+    element: <AuthGate />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: "pipeline", element: <PipelinePage /> },
-      { path: "deals", element: <DealsPage /> },
-      { path: "deals/:id", element: <DealPage /> },
-      { path: "contacts", element: <ContactsPage /> },
-      { path: "contacts/:id", element: <ContactPage /> },
-      { path: "organizations", element: <OrganizationsPage /> },
-      { path: "organizations/:id", element: <OrganizationPage /> },
-      { path: "*", element: <NotFoundPage /> },
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { path: "pipeline", element: <PipelinePage /> },
+          { path: "deals", element: <DealsPage /> },
+          { path: "deals/:id", element: <DealPage /> },
+          { path: "contacts", element: <ContactsPage /> },
+          { path: "contacts/:id", element: <ContactPage /> },
+          { path: "organizations", element: <OrganizationsPage /> },
+          { path: "organizations/:id", element: <OrganizationPage /> },
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ];

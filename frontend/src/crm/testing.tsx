@@ -5,8 +5,23 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
+import { keepLocalSession, stopAuth, type Account } from "../auth";
 import { routes } from "../routes";
+
+// Each test starts signed out, with nothing in storage, as after closing the browser, even when a
+// warm-up before it signed in.
+function closeTheBrowser() {
+  stopAuth();
+  localStorage.clear();
+}
+beforeEach(closeTheBrowser);
+afterEach(closeTheBrowser);
+
+/** The two local accounts, as the backend's local mode has them. */
+export const AYSE: Account = { id: "local-ayse", email: "ayse@ordo.local", name: "Ayşe Demir" };
+export const SAM: Account = { id: "local-sam", email: "sam@ordo.local", name: null };
+const TOKENS: Record<string, string> = { [AYSE.email]: "token-ayse", [SAM.email]: "token-sam" };
 
 export const STAGES = [
   { key: "new", name: "New", probability: 10, open: true },
@@ -26,6 +41,8 @@ export const ORGS = [
     contact_count: 2,
     open_deal_count: 1,
     open_value_cents: 0,
+    created_at: "2026-11-02T10:00:00",
+    created_by_name: "Ayşe Demir",
   },
   {
     id: 2,
@@ -35,6 +52,8 @@ export const ORGS = [
     contact_count: 1,
     open_deal_count: 1,
     open_value_cents: 0,
+    created_at: "2026-11-01T09:00:00",
+    created_by_name: null,
   },
 ];
 
@@ -48,6 +67,8 @@ export const CONTACTS = [
     status: "lead",
     organization_id: 1,
     organization_name: "Alpha Supply",
+    created_at: "2026-11-03T11:00:00",
+    created_by_name: "Ayşe Demir",
   },
   {
     id: 12,
@@ -58,6 +79,8 @@ export const CONTACTS = [
     status: "lead",
     organization_id: 1,
     organization_name: "Alpha Supply",
+    created_at: "2026-11-03T11:00:00",
+    created_by_name: null,
   },
   {
     id: 21,
@@ -68,6 +91,8 @@ export const CONTACTS = [
     status: "lead",
     organization_id: 2,
     organization_name: "Beta Foods",
+    created_at: "2026-11-03T11:00:00",
+    created_by_name: null,
   },
   {
     id: 31,
@@ -78,6 +103,8 @@ export const CONTACTS = [
     status: "lead",
     organization_id: null,
     organization_name: null,
+    created_at: "2026-11-03T11:00:00",
+    created_by_name: "sam@ordo.local",
   },
 ];
 
@@ -97,6 +124,8 @@ const deal = (id: number, name: string, organization_id: number, contact_id: num
   expected_cents: 10000,
   next_follow_up: null,
   last_activity_on: "2026-11-01",
+  created_at: "2026-11-01T09:30:00",
+  created_by_name: id === 101 ? "Ayşe Demir" : null,
 });
 export const DEALS = [deal(101, "Alpha order", 1, 11), deal(201, "Beta order", 2, 21)];
 
@@ -136,6 +165,8 @@ export const ACTIVITY = {
   to_stage: null,
   follow_up_date: null,
   follow_up_done: false,
+  created_at: "2026-11-15T09:05:00",
+  created_by_name: "Ayşe Demir",
 };
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => {
@@ -191,9 +222,27 @@ export const DASHBOARD = {
   ],
 };
 
-/** The backend's answers, by "METHOD /path"; a GET may leave out its query string. */
+/** A request as fakeServer() saw it, with the token from its Authorization header. */
+export type FakeRequest = { method: string; path: string; body: unknown; token: string | null };
+
+/** The backend's local sign-in: either account with the password "ordo-local". */
+export function localSignIn({ body }: Pick<FakeRequest, "body">) {
+  const { email, password } = body as { email: string; password: string };
+  const user = [AYSE, SAM].find((a) => a.email === email);
+  if (!user || password !== "ordo-local")
+    return status(401, {
+      error: { code: "wrong_password", message: "Wrong email or password.", fields: {} },
+    });
+  return { access_token: TOKENS[user.email], user };
+}
+
+/**
+ * The backend's answers, by "METHOD /path"; a GET may leave out its query string. An answer can
+ * be a function of the request, and can be a promise, to answer later.
+ */
 export const REPLIES: Record<string, unknown> = {
-  "GET /health": { ok: true, today: "2026-11-18" },
+  "GET /health": { ok: true, today: "2026-11-18", auth: { mode: "local" } },
+  "POST /local/sign-in": localSignIn,
   "GET /stages": STAGES,
   "GET /deals": DEALS,
   "GET /contacts": CONTACTS,
@@ -220,13 +269,21 @@ export const status = (code: number, body: unknown = {}) => ({ __status: code, b
  */
 export function fakeServer(replies: Record<string, unknown> = {}) {
   const all = { ...REPLIES, ...replies };
-  const requests: { method: string; path: string; body: unknown }[] = [];
+  const requests: FakeRequest[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
     const path = url.replace(/^\/api/, "");
-    requests.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
+    const bearer = new Headers(init.headers).get("Authorization");
+    const request: FakeRequest = {
+      method,
+      path,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+      token: bearer?.replace(/^Bearer /, "") ?? null,
+    };
+    requests.push(request);
     const key = [`${method} ${path}`, `${method} ${path.split("?")[0]}`].find((k) => k in all);
-    const found = key ? all[key] : method === "GET" ? status(404, notFound) : {};
+    const answer = key ? all[key] : method === "GET" ? status(404, notFound) : {};
+    const found = await (typeof answer === "function" ? answer(request) : answer);
     const reply = found as { __status?: number; body?: unknown };
     const code = reply?.__status ?? 200;
     return new Response(JSON.stringify(reply?.__status ? reply.body : found), { status: code });
@@ -235,8 +292,9 @@ export function fakeServer(replies: Record<string, unknown> = {}) {
 }
 const notFound = { error: { code: "not_found", message: "Not found", fields: {} } };
 
-/** The whole app at `path`, talking to fakeServer(). */
-export function renderApp(path: string) {
+/** The whole app at `path`, talking to fakeServer(), signed in as Ayşe unless `signedIn` is false. */
+export function renderApp(path: string, { signedIn = true }: { signedIn?: boolean } = {}) {
+  if (signedIn) keepLocalSession({ access_token: TOKENS[AYSE.email], user: AYSE });
   // React Router builds a Request on every navigation, and Node's Request refuses jsdom's AbortSignal.
   vi.stubGlobal(
     "Request",
