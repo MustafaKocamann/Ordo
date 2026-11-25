@@ -3,13 +3,15 @@ This project will use the following high level technical stack:
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
 2. Python 3.13 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
 
-The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file (`data/ordo.db`), using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new.
+The frontend gets its data from the backend's JSON API. The backend keeps the data in Postgres on Supabase (`DATABASE_URL`, the session pooler's address), using SQLAlchemy Core with no raw SQL, migrates it with Alembic when it starts, and fills it with the sample data when the database is new. Local mode (`npm run dev:local`) and the tests use SQLite files instead (see `docs/specs/architecture.md`).
+
+People sign in with Supabase Auth. The browser holds only the Supabase URL and the publishable key, and the backend checks each request's token against the project's public signing keys.
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-Once installed, the app needs no internet connection, so nothing is loaded from a CDN at run time. That includes the fonts, which come from npm packages.
+Ordo needs an internet connection, for Supabase: the only outside calls it makes at run time are to the Supabase project. Nothing is loaded from a CDN, the fonts included, which come from npm packages. Local mode and the tests need no internet once the packages are installed.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+It deploys to Render's free plan as one web service, from `Dockerfile` and `render.yaml`: FastAPI serves the built frontend and the API, and the Supabase settings are entered in Render, not written in the file.
 
 ## Libraries
 
@@ -37,6 +39,7 @@ Exception: where a newer major is out but untried here, stay on the major shown 
 | Toasts | `sonner` | 2 |
 | Dates | `date-fns` | 4 |
 | Interface languages (English, Turkish) | `i18next` | 27 |
+| Sign-in, keeping and refreshing the session | `@supabase/supabase-js` | 2 |
 | Fonts, bundled | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` | 5 |
 
 ### Backend (`pyproject.toml`)
@@ -48,6 +51,9 @@ Exception: where a newer major is out but untried here, stay on the major shown 
 | Request and response models | `pydantic` | 2.9 |
 | Database access | `sqlalchemy` (Core only) | 2.0.36 |
 | Email validation | `email-validator` | 2.2 |
+| Postgres driver | `psycopg[binary]` | 3.2 |
+| Database migrations | `alembic` | 1.14 |
+| Checking Supabase's token signatures | `pyjwt[crypto]` | 2.10 |
 
 SQLite comes with Python, so it needs no package.
 
@@ -78,11 +84,12 @@ SQLite comes with Python, so it needs no package.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
-- `npm run dev` starts the backend and the frontend together. It goes through `scripts/dev.mjs`, which uses only Node's built-in modules and runs `npm install` first if packages are missing, so a fresh clone starts with this one command.
+- `npm run dev` starts the backend and the frontend together, against Supabase, with the settings from `.env`. It goes through `scripts/dev.mjs`, which uses only Node's built-in modules and runs `npm install` first if packages are missing, so a fresh clone starts with this one command once `.env` is filled in.
+- `npm run dev:local` does the same without Supabase: SQLite in `data/ordo-local.db` and the two local accounts.
 - `npm test` runs all the tests and fails if any test fails or unit test coverage is under 80%
 - `npm run check` runs every check: formatting and lint rules, types, secrets, then `npm test`
 - `npm run format` formats the code and applies the lint fixes that are safe
-- `npm run seed` resets the database to the sample data
+- `npm run seed` resets the Supabase database to the sample data, for everyone, after you type its host name; `npm run seed:local` resets the local file
 
 Before the first run, Node.js and uv must be installed (and gitleaks, for `npm run check`), and the first run needs internet to download packages. `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
@@ -94,4 +101,4 @@ Testing will cover:
 2. Unit tests for the backend, using pytest
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. CI doesn't run them. They start the app themselves, so `npm test` needs nothing else running.
 
-The tests use a database of their own (`ORDO_DB_PATH`) and a fixed date for "today" (`ORDO_TODAY`), so running them never changes your data and gives the same results on any day.
+The tests use a database of their own (`ORDO_DB_PATH`), the local sign-in, and a fixed date for "today" (`ORDO_TODAY`), so running them never changes your data, never reaches Supabase, and gives the same results on any day.

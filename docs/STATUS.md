@@ -319,32 +319,58 @@ First run, on `dark-mode` (`f3aee36..d590fcd`), 20 Nov 2026:
 - `reviewer` changed no file. Verdict "not ready": D1 (CI red, cause unknown) and D2 (the by-hand pass) still open, and `plan.md` has no Review Focus list; in code, only Minor findings, such as the dark `.input:hover` border.
 - `ui-check` walked every route in both themes and languages: nothing stayed light or unreadable, and only Minor findings (a column title cut at 1280, small funnel labels at 1280, the won/lost tooltip's order, the toast region's English label). Its first screenshot, given a bare file name, landed in the project root, not `.playwright-mcp/`; its prompt now puts the folder in every file name. Clicking a Delete item was refused by the permission system, so it no longer tries.
 
-### Multi-user, in progress (24 Nov 2026)
+### Multi-user, in progress (25 Nov 2026)
 
-Branch `multi-user`, see `docs/changes/multi-user/`. Built by an agent team, one agent per part of `plan.md`, in one shared working tree. Stopped by request partway through phase 1. Committed on 24 Nov 2026, one commit per part (`e5162ad..e93ca42`), the unfinished parts marked "(unfinished)" in their titles. Not pushed, so CI hasn't run on it. The team's ledger, with every ruling, report and review, is `.superpowers/sdd/plan-multi-user/progress.md`.
+Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an agent team (24 Nov), then finished and taken on by a single agent on 25 Nov, part by part in the plan's order. Stopped by request partway through phase 2. Not pushed, so CI hasn't run on any of it. The ledger, with every ruling (R1 to R23), report and review, is `.superpowers/sdd/plan-multi-user/progress.md` (git-ignored).
 
-Phase 1, done and reviewed (each part's report and review are next to the ledger):
+**Phase 1: done, gate passed** (`e5162ad..eedb31c`):
 
-- **Database:** Postgres through `DATABASE_URL`, Alembic, `users`, `created_by`/`updated_by`, `value_cents` as BigInteger, the advisory lock, the reset that asks for the host. Review fixes: row level security on every table and the `anon`/`authenticated` rights revoked (only where those roles exist), so Supabase's Data API can't read the data with the public key; `supabase()` refuses in test mode; faster backup and seed tests. 64 tests.
-- **Sign-in backend:** `auth.py` (local and Supabase tokens, `current_user`, `created`/`changed`), the two 401 errors. Review fixes in: no key cache without expiry, a no-network guard that works.
-- **Backend app and deploy:** `main.py` (health with the sign-in mode, CRM behind sign-in, app served with deep links, JSON 404 for unknown `/api` paths), `dev.mjs --local`, `Dockerfile`, `.dockerignore`, `render.yaml`. Review fix: FastAPI's `/docs`, `/redoc` and `/openapi.json` are off. 58 tests. The image hasn't been built.
-- **Who added it, backend:** every write stamps the person; `created_by_name` on reads. 18 tests.
-- **Catalogs, phase 1:** the sign-in and "Added by" text in `tr.json`, the two 401 messages in `shared/cases.json`.
-- **App shell, phase 1:** the top bar with its two slots, no sample-data note. Approved with 5 Minor findings, to fold into its phase 2 work.
+- Database, Sign-in backend, Backend app and deploy, Who added it (backend), Catalogs and App shell: as recorded on 24 Nov, each reviewed.
+- Sign-in frontend and Who added it (frontend): finished; every test the plan's Proof names is there and passes. Not reviewed by a second agent.
+- Test speed (`0082649`): the whole-app warm-up left `test-setup.ts` (ruling R18), and Vitest runs 3 workers instead of one per core. With one per core, 44 to 51 tests timed out on every full run: each test file loads jsdom and the app's packages in its own process, thousands of file reads in this OneDrive folder, and those loads crowded out the running tests. On a full run the slowest tests still reach 0.8 to 1.1 s when other programs load the machine; a test that times out passes when its file is rerun alone (the slowest at about 0.4 s).
+- End to end, phase 1 (`eedb31c`): `auth.setup.ts` signs Ayşe in once and saves the session (`e2e/.auth/`, git-ignored, skipped by the secrets scan); `sign-in.spec.ts` and `team.spec.ts`; the specs the gate broke fixed; the servers never get `DATABASE_URL` or the Supabase settings; every file in `data/` checked unchanged; Windows light-mode baselines remade with the top bar and the sign-in screen.
+- Gate, with the fake settings in the shell: lint, types, secrets, backend 298 tests, frontend 289 tests (one load timeout on the first run, all passing on the rerun), end to end 109 of 109 phase 1 tests.
 
-Phase 1, not finished (their agents were stopped; each has a brief in the ledger's Session 4):
+**Phase 2: built, gate not run** (committed as unfinished):
 
-- **Test speed:** every frontend file passes alone, but the whole suite went over the 1 s limit in 44 of 289 tests under parallel load, and a timed-out test leaves the next ones in its file with an empty page. Its warm-up in `frontend/src/test-setup.ts` loads the app before each file, which breaks `auth.test.ts`'s mock of `@supabase/supabase-js` (4 tests). Ruling R18: the setup file may not load app modules or anything a test mocks. Not reported or reviewed.
-- **Sign-in frontend:** built (`auth.ts`, `AuthGate`, `SignInPage`, `api.ts`, `testing.tsx`); its slowest test is down to 598 ms. Waiting on Test speed's R18 change. Not reported or reviewed. `npm run check:quick` (lint and types) passes on the tree as it was stopped.
-- **Who added it, frontend:** most of it built; profiling lines removed. Not reported or reviewed; check `contacts.test.tsx` ("Found multiple links 'Alpha order'").
-- **End to end, phase 1:** not started (`auth.setup.ts`, `sign-in.spec.ts`, `team.spec.ts`, fixing the specs the gate breaks, new Windows baselines; `e2e/start.spec.ts:90` must use `make_engine(db.settings.database_url())`).
-- **Phase 1 gate:** `npm run check` with no unit test at 1 s or more, then again with fake settings in the shell. Then one commit per part.
+- Search backend: `crm/search.py` (`fold()`, `GET /api/search`), `test_search.py`, 11 tests passing; the `fold` cases in `shared/cases.json`.
+- Search box: `crm/search/api.ts`, `SearchBox.tsx`, `SearchBox.test.tsx` (7 tests passing, each under 0.7 s alone); `format.test.ts` checks the `fold` cases.
+- App shell phase 2: the search box in the top bar's left slot, with a test of its place in the Tab order.
+- Catalogs phase 2: the two search texts, plus "Ctrl K" and "⌘K" (ruling R22: `i18n.test.ts` refuses letters outside `t()`).
+- End to end phase 2: `search.spec.ts`, and the search results in `console.spec.ts`. The Windows light baselines were remade with the search box (27 passed); one `search.spec.ts` test failed because sample deal names repeat. It now picks a record whose name is unique, but hasn't been rerun.
 
-Still to do after phase 1: phase 2 (Search backend, Search box, App shell and Catalogs phase 2, End to end), phase 3 (Theme and user menu, App shell and Catalogs phase 3, End to end with the Linux baselines), and Docs. Docs also records: the row level security decision in `docs/specs/architecture.md`; the `.gitleaks-dir.toml` note (the plan now names it); the extra `created_by`/`updated_by` ids in responses.
+**Phase 3: drafts only, not in the build.** `UserMenu.tsx`, `UserMenu.test.tsx`, the new `theme.ts` and `theme.test.ts`, and `e2e/user-menu.spec.ts` are in `.superpowers/sdd/plan-multi-user/phase3-drafts/`, never run.
+
+**Docs: partly done, in the last commit.** `TECH_STACK.md`, `REVIEW.md`, `AGENTS.md`, `.claude/agents/ui-check.md`, `docs/specs/architecture.md` (the `users` table is in `db.py`; row level security as a decision) and `docs/specs/accounts.md` (the `created_by`/`updated_by` ids in responses) describe the finished change, the user menu included, ahead of phase 3.
+
+Noticed, not fixed (older than this change): if the server goes down after the app has loaded, a page whose stage list fails shows "Something went wrong on this page." instead of the can't-reach panel. And when one unit test times out, the later tests in its file fail too (ruling R20).
+
+## Yapılacaklar
+
+Phase 2:
+
+1. Rerun `npm run test:e2e -- search.spec.ts` after the unique-name fix.
+2. Look at each remade Windows light baseline in `e2e/__screenshots__/light-unchanged.spec.ts/win32/`, the top bar with the search box.
+3. Phase 2 gate: `npm run check`, then again with the fake settings in the shell (`DATABASE_URL=postgresql://u:p@203.0.113.1:5432/x`, `SUPABASE_URL=https://203.0.113.1`, `SUPABASE_PUBLISHABLE_KEY=x`). If a unit test times out under load, rerun its file alone before calling it a failure.
+4. Search by hand on the image against Supabase.
+
+Phase 3 (start from the drafts in `.superpowers/sdd/plan-multi-user/phase3-drafts/`):
+
+5. Theme and user menu: move in `theme.ts` and `theme.test.ts` (`ThemeChoice`, `readThemeChoice()`, `setThemeChoice()`, `useThemeChoice()`, System following the device); `index.html` works out System before the first paint; `UserMenu.tsx` and `UserMenu.test.tsx`; Midnight on Sea Green for the initials in `contrast.test.ts`. `charts.test.tsx` and `AppLayout.test.tsx` still call `setTheme`, which goes.
+6. App shell phase 3: `UserMenu` in the top bar's right slot, the sidebar's Theme switch gone (only Language / Dil left), and the Tab order test: skip link, sidebar, search, menu, page.
+7. Catalogs phase 3: "Account menu", "System", "Sign out".
+8. End to end phase 3: move `user-menu.spec.ts` in; `theme.spec.ts`, `keyboard.spec.ts` and the Turkish theme test choose the theme from the menu; sign-out and Back with no data in `sign-in.spec.ts`; the menu in `console.spec.ts`; the final light baselines, the Windows set here and the Linux set in Playwright's Docker image.
+9. Phase 3 gate, as in phase 2.
+
+Then:
+
+10. Docs: check the docs already edited against what was built; `docs/specs/testing.md` and any area file where the code differs; this file.
+11. `ui-check` on `npm run dev:local`, and someone uses Ordo end to end in both themes and both languages; record both here with the date.
+12. Push, wait for CI on the last commit, then the `reviewer` review. After the fixes, `docs/IMPROVE.md` before the merge.
 
 By hand, on your side:
 
-- On Supabase: turn off sign-ups, use an asymmetric signing key, add the people, put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused.
-- Install Docker, then build and run the image (plan, phase 1 step 7).
-- On Render: pick the region nearest the Supabase project when creating the service; it can't be changed later.
-- To decide: the reset asks for the database host, but the session pooler's host is shared per region and doesn't name the project. The spec could ask for the project ref instead.
+13. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused.
+14. Install Docker, then build and run the image (plan, phase 1 step 7) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, `npm run seed` answered wrongly and then with the host.
+15. On Render: create the service from `render.yaml`, pick the region nearest the Supabase project (it can't be changed later), enter the three settings, and repeat the by-hand checks there, including `/api/health`'s date shortly after midnight Istanbul time.
+16. To decide: the reset asks for the database host, but the session pooler's host is shared per region and doesn't name the project. The spec could ask for the project ref instead.

@@ -17,8 +17,8 @@ backend/
     main.py           app factory: routers, error handler, first start, the built frontend
     settings.py       settings from env (database URL, Supabase, local mode, "today", test guard)
     errors.py         ApiError and the error shape
-    db.py             engine for Postgres or SQLite, metadata, write lock, migrations, first start, reset
-    auth.py           checking tokens, the users table, who added what, local sign-in
+    db.py             engine for Postgres or SQLite, metadata and the users table, write lock, migrations, first start, reset
+    auth.py           checking tokens, writing people's rows, who added what, local sign-in
     seed.py           sample data and the reset command
     migrations/       Alembic: env.py and versions/
     crm/              the sales CRM, Ordo's first business area
@@ -174,6 +174,7 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **Migrations with Alembic.** The shared database holds the team's data, so it can't be rebuilt from `create_all` when a column changes. SQLite in the tests and local mode is made fresh each time, so it keeps `create_all`, and a test keeps the two equal.
 - **`value_cents` is a 64-bit integer.** `INTEGER` is 32-bit on Postgres, which stops at $21,474,836.47, and values go up to $100 billion. Sums are cast back to it, since Postgres sums 64-bit integers as `numeric`.
 - **Writes take turns on Postgres too.** SQLite's `BEGIN IMMEDIATE` makes writes wait for each other, which the renumbering of pipeline columns relies on. Postgres takes no such lock, so every write takes one advisory lock first. At a small team's pace the wait is too short to notice.
+- **Row level security is on, and Supabase's Data API gets no rights.** Supabase publishes every table in `public` through its REST API, which answers anyone holding the publishable key, and the key is public. Ordo never uses that API: the backend reaches Postgres directly. So the first migration turns row level security on for every table, with no policies, and takes the `anon` and `authenticated` roles' rights away, now and for tables made later, where those roles exist.
 - **One web service.** FastAPI serves the built frontend as well as the API, so there's one address, no cross-origin setup, and one free Render service.
 - **`TZ` is Europe/Istanbul.** Render's servers run in UTC, which would make "today" (late deals, overdue follow-ups, the dashboard's months) turn over three hours late for the team.
 - **The reset asks for the host and keeps no backup on Supabase.** It replaces everyone's data, so it asks for something that can't be typed by habit: the database's host name. A file backup of a shared database on one developer's computer would be a copy of the team's data in the wrong place. Fonts are bundled with `@fontsource` packages, because they can't come from Google Fonts at run time. `npm run dev` installs missing packages by itself on the first run (see [Running it](#running-it)).

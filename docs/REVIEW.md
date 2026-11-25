@@ -75,7 +75,9 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 
 ### Backend
 
-- [ ] Queries use SQLAlchemy Core. No raw SQL. SQLite-only details stay in `db.py`. *(TECH_STACK, specs/architecture.md: Repo layout)*
+- [ ] Queries use SQLAlchemy Core. No raw SQL. What differs between SQLite and Postgres stays in `db.py`. *(TECH_STACK, specs/architecture.md: Repo layout)*
+- [ ] **No route takes the user from the request.** Who is acting comes from `CurrentUser`, the checked token, never from a body, a query string or a header other than `Authorization`. A new `/api` route sits behind sign-in, and `test_main.py` proves it refuses a request with no token. *(specs/accounts.md: Signing in)*
+- [ ] A write stamps `created_by` and `updated_by` through `created()` and `changed()`. *(specs/accounts.md: Who added each record)*
 - [ ] Every change that writes more than one row runs in one transaction: stage change with its `stage_change` entry, moves with renumbering, deletes with their unlinks. *(specs/deals.md: Changing a deal's stage; specs/pipeline.md: Pipeline order; specs/records.md: Deleting)*
 - [ ] **Money is integer cents everywhere.** No floats, no Python `round()`. Expected revenue goes through `expected_cents()` and nowhere else. *(specs/deals.md: Money and rounding)*
 - [ ] Rules that need "today" call the one today function, so `ORDO_TODAY` controls them in tests.
@@ -111,14 +113,14 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 - [ ] Money, counts, percentages and table dates use JetBrains Mono with tabular figures. Instrument Serif is for accents only.
 - [ ] No border on one edge of a panel, and no line across the top of the page. *(brand)*
 
-### Offline
+### Outside calls
 
-- [ ] Nothing loads from a CDN or the network at run time: no fonts, scripts or catalogs. *(spec.md: Constraints, TECH_STACK)*
+- [ ] Nothing loads from a CDN at run time: no fonts, scripts or catalogs. The only outside calls are to the Supabase project, and the tests and local mode make none. *(spec.md: Constraints, TECH_STACK)*
 
 ### Tests
 
 - [ ] New tests sit where `npm test` finds them: `backend/tests/test_*.py`, `frontend/src/**/*.test.{ts,tsx}`, `e2e/*.spec.ts`.
-- [ ] **Tests never touch `data/ordo.db`.** The backend refuses to start in test mode without a temp `ordo-test-*.db`, and the e2e global setup checks that the real file is unchanged. Neither guard is weakened.
+- [ ] **Tests never touch `data/` or Supabase.** The backend refuses to start in test mode without a temp `ordo-test-*.db` and ignores `DATABASE_URL` and the Supabase settings, the e2e servers never get them, and the e2e global setup checks that every file in `data/` is unchanged. None of these guards is weakened.
 - [ ] Tests that depend on the date use the fixed `ORDO_TODAY`.
 - [ ] E2E tests use the shared fixture, so a console error fails them.
 - [ ] A test proves the behaviour, not the implementation. A test that would still pass with the bug back in is a finding.
@@ -145,6 +147,7 @@ Things that went wrong before and are easy to bring back:
 | **Stage keys shown as names** | "Moved from negotiation to won" on the dashboard. | One hook names stages for every screen. |
 | **Python `round()`** | It rounds halves to even, so `round(0.5) == 0`. | Money uses integer arithmetic only. |
 | **Charts stuck in light mode** | Recharts sets fills as SVG attributes, where `var(--color-…)` does nothing, so a chart coloured from CSS stays light. | Charts take colours from `useColors()` in `ui/tokens.ts`, which redraws them when the mode changes. |
+| **Supabase's direct database host** | It answers on IPv6 only, and Render reaches the internet over IPv4, so a `DATABASE_URL` with the direct host (`db.<project>.supabase.co`) can't connect from Render. | `DATABASE_URL` is the session pooler's address, as `docs/specs/architecture.md` says. |
 | **Green here, red on GitHub** | The keyboard race on the CI branch, and the end-to-end failure on `dark-mode`, passed on this machine and failed on the first GitHub run. | The CI check in [Before asking for a review](#before-asking-for-a-review). |
 
 ## Review log
