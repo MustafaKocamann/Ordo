@@ -20,6 +20,11 @@ export default defineConfig({
     setupFiles: ["./src/test-setup.ts"],
     // Every unit test takes under a second; a slower one fails here instead of passing slowly.
     testTimeout: 1_000,
+    // Each test file loads jsdom and the app's packages in its own process. With a worker per
+    // core those loads crowd out the running tests and whole-app tests go over the limit; three
+    // workers finish the suite about as fast.
+    maxWorkers: 3,
+    minWorkers: 1,
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",

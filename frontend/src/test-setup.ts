@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, configure, getConfig, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach } from "vitest";
 
 // A test that waits for the screen (findBy, waitFor, userEvent) leaves React outside act(), and
 // there React holds back every reveal of a suspended screen for 300 ms after the last loading
@@ -56,18 +56,3 @@ afterEach(() => {
 render(createElement("button", { type: "button" }, "warm up"));
 await userEvent.setup({ delay: null }).click(await screen.findByRole("button"));
 cleanup();
-
-// Each test file runs in a fresh process, so the first whole-app test in it also pays for running the
-// app's code for the first time. Drawing the app once here, signed in and against the fake server,
-// moves that cost out of the first test too. Then every trace of it goes: the session, the stubbed
-// globals and the loaded modules, so a test file that mocks a module still gets its own copy.
-const { fakeServer, renderApp } = await import("./crm/testing");
-const { stopAuth } = await import("./auth");
-fakeServer();
-renderApp("/");
-await screen.findByRole("heading", { level: 1 });
-cleanup();
-stopAuth();
-localStorage.clear();
-vi.unstubAllGlobals();
-vi.resetModules();
