@@ -1,4 +1,4 @@
-18.11.2026
+25.11.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
@@ -319,9 +319,9 @@ First run, on `dark-mode` (`f3aee36..d590fcd`), 20 Nov 2026:
 - `reviewer` changed no file. Verdict "not ready": D1 (CI red, cause unknown) and D2 (the by-hand pass) still open, and `plan.md` has no Review Focus list; in code, only Minor findings, such as the dark `.input:hover` border.
 - `ui-check` walked every route in both themes and languages: nothing stayed light or unreadable, and only Minor findings (a column title cut at 1280, small funnel labels at 1280, the won/lost tooltip's order, the toast region's English label). Its first screenshot, given a bare file name, landed in the project root, not `.playwright-mcp/`; its prompt now puts the folder in every file name. Clicking a Delete item was refused by the permission system, so it no longer tries.
 
-### Multi-user, in progress (25 Nov 2026)
+### Multi-user, built (25 Nov 2026)
 
-Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an agent team (24 Nov), then finished and taken on by a single agent on 25 Nov, part by part in the plan's order. Stopped by request partway through phase 2. Not pushed, so CI hasn't run on any of it. The ledger, with every ruling (R1 to R23), report and review, is `.superpowers/sdd/plan-multi-user/progress.md` (git-ignored).
+Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an agent team (24 Nov), then finished and taken on by a single agent on 25 Nov, part by part in the plan's order. Phases 2 and 3 were finished the same evening from the list that used to close this file. Not pushed, so CI hasn't run on any of it. The ledger, with every ruling (R1 to R23), report and review, is `.superpowers/sdd/plan-multi-user/progress.md` (git-ignored).
 
 **Phase 1: done, gate passed** (`e5162ad..eedb31c`):
 
@@ -331,46 +331,47 @@ Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an age
 - End to end, phase 1 (`eedb31c`): `auth.setup.ts` signs Ayşe in once and saves the session (`e2e/.auth/`, git-ignored, skipped by the secrets scan); `sign-in.spec.ts` and `team.spec.ts`; the specs the gate broke fixed; the servers never get `DATABASE_URL` or the Supabase settings; every file in `data/` checked unchanged; Windows light-mode baselines remade with the top bar and the sign-in screen.
 - Gate, with the fake settings in the shell: lint, types, secrets, backend 298 tests, frontend 289 tests (one load timeout on the first run, all passing on the rerun), end to end 109 of 109 phase 1 tests.
 
-**Phase 2: built, gate not run** (committed as unfinished):
+**Phase 2: done, gate passed** (`48c75e2..07476c5`):
 
-- Search backend: `crm/search.py` (`fold()`, `GET /api/search`), `test_search.py`, 11 tests passing; the `fold` cases in `shared/cases.json`.
-- Search box: `crm/search/api.ts`, `SearchBox.tsx`, `SearchBox.test.tsx` (7 tests passing, each under 0.7 s alone); `format.test.ts` checks the `fold` cases.
-- App shell phase 2: the search box in the top bar's left slot, with a test of its place in the Tab order.
-- Catalogs phase 2: the two search texts, plus "Ctrl K" and "⌘K" (ruling R22: `i18n.test.ts` refuses letters outside `t()`).
-- End to end phase 2: `search.spec.ts`, and the search results in `console.spec.ts`. The Windows light baselines were remade with the search box (27 passed); one `search.spec.ts` test failed because sample deal names repeat. It now picks a record whose name is unique, but hasn't been rerun.
+- Search backend (`crm/search.py`, `fold()`, `GET /api/search`), the search box (`SearchBox.tsx`, Ctrl+K / ⌘K), the box in the top bar's left slot, the two search texts and the `fold` cases.
+- End to end: `search.spec.ts` (4 of 4 after the unique-name fix) and the search results in `console.spec.ts`. The remade Windows light baselines were looked at one by one.
+- The gate found one real fault: `turkish.spec.ts` counted the "Ctrl K" hint, whose Turkish is the same text (ruling R22), as English left on every screen. Keys whose Turkish equals the English are now left out of that check (`07476c5`).
+- Gate, with and without the fake settings: lint, types, secrets, backend 313, frontend 302, end to end 120.
 
-**Phase 3: drafts only, not in the build.** `UserMenu.tsx`, `UserMenu.test.tsx`, the new `theme.ts` and `theme.test.ts`, and `e2e/user-menu.spec.ts` are in `.superpowers/sdd/plan-multi-user/phase3-drafts/`, never run.
+**Phase 3: done, gate passed** (`65928f1..fc30fc8`):
 
-**Docs: partly done, in the last commit.** `TECH_STACK.md`, `REVIEW.md`, `AGENTS.md`, `.claude/agents/ui-check.md`, `docs/specs/architecture.md` (the `users` table is in `db.py`; row level security as a decision) and `docs/specs/accounts.md` (the `created_by`/`updated_by` ids in responses) describe the finished change, the user menu included, ahead of phase 3.
+- Theme and user menu: `theme.ts` keeps a choice (`light`, `dark` or `system`) and the mode in use; System follows the device and its changes while Ordo is open; `setTheme` gave way to `setThemeChoice`. `index.html` works System out before the first paint. `UserMenu.tsx`: the round initials button and its Radix menu (the person, Theme with Light / Dark / System, Sign out). Midnight on Sea Green, already checked in both modes, now names the initials too.
+- App shell: the menu in the top bar's right slot; the sidebar foot holds only Language / Dil. `AppLayout.test.tsx` checks the Tab order: skip link, sidebar, search, account menu, page.
+- Catalogs: "Account menu" / "Hesap menüsü", "System" / "Sistem", "Sign out" / "Çıkış yap".
+- End to end: `user-menu.spec.ts`; a shared `chooseTheme()` in `fixtures.ts`; `theme.spec.ts`, `keyboard.spec.ts` and the Turkish theme test choose the theme from the menu; `sign-in.spec.ts` signs out from the menu and Back shows no data; `console.spec.ts` opens the menu in both modes. The light screenshots no longer hide the sidebar foot and add the open menu (`user-menu.png`). Windows baselines remade here, Linux baselines in `mcr.microsoft.com/playwright:v1.65.1-noble`; every remade shot was looked at.
+- Gate, with the fake settings: lint, types, secrets, backend 313, frontend 308, end to end 116 of 116. Under load the 1 s limits tripped on the first run (5 backend tests at up to 4.1 s in a 39 s run, 2 frontend timeouts); a rerun was clean (backend 18 s, frontend 308 with the coverage floor), and the slow files passed alone.
+
+**Docs: done** (`08437e1`, `fc85489`). Checked against what was built. Changed: `accounts.md` (someone with no name shows only their email in the menu), `languages.md` (the same-text exception in the Turkish screen check), `testing.md` (the layout and Turkish menu tests, Vitest's 3 workers), `REVIEW.md` (`ui-check` runs on `npm run dev:local`).
+
+**`ui-check`, 25 Nov 2026, on `npm run dev:local`:** every screen in both themes and both languages at 1440, each once at 1280 in light English, the sign-in screen, the search results, and the menu open in both themes and languages; signed out last from the menu. Nothing stayed light in dark mode; the menu lines up with the button's right edge, keeps open on a theme and gives focus back on Esc. The console had only the 401 its own wrong-password try caused, and the two warnings in I2 below.
+
+- Fixed (`16ef512`), both new with this change, each with a test that failed first: the menu was modal, so opening it hid the page's scrollbar and moved everything 15 px sideways (now not modal; measured shift on the dashboard: 0 px); the search box showed the browser's spellcheck underline.
+- Left for their own change, all older than this one:
+  - **I1 (Important):** in a form, clicking Save or a picker while an empty field still has focus loses the click: the blur message pushes the button down before the mouse comes up. Save then shows "1 field needs fixing" instead of every message.
+  - **I2 (Important):** "A router only supports one blocker at a time" in the console when moving between record pages by their links (organization, contact, deal). Not on a direct load.
+  - The top bar scrolls away with a long page. `interface.md` says it "stays in place on every screen"; whether that means fixed is for the spec to say.
+  - The sign-in form doesn't announce how many fields need fixing, as other forms do.
+  - Chrome's date field shows the system's format ("gg.aa.yyyy") on the English screen.
+  - Contacts at 1440: phone numbers wrap onto two lines, so rows grow past 48 px; at 1280 names wrap in Contacts and Deals.
+  - U1 and U2 from REVIEW.md are still there (a cut column title and small funnel labels at 1280).
+- Not seen by `ui-check`: System following a dark device (it was checked end to end with emulation), the chart tooltips (its hover tool didn't raise them), the native date picker and scrollbars.
 
 Noticed, not fixed (older than this change): if the server goes down after the app has loaded, a page whose stage list fails shows "Something went wrong on this page." instead of the can't-reach panel. And when one unit test times out, the later tests in its file fail too (ruling R20).
 
 ## Yapılacaklar
 
-Phase 2:
-
-1. Rerun `npm run test:e2e -- search.spec.ts` after the unique-name fix.
-2. Look at each remade Windows light baseline in `e2e/__screenshots__/light-unchanged.spec.ts/win32/`, the top bar with the search box.
-3. Phase 2 gate: `npm run check`, then again with the fake settings in the shell (`DATABASE_URL=postgresql://u:p@203.0.113.1:5432/x`, `SUPABASE_URL=https://203.0.113.1`, `SUPABASE_PUBLISHABLE_KEY=x`). If a unit test times out under load, rerun its file alone before calling it a failure.
-4. Search by hand on the image against Supabase.
-
-Phase 3 (start from the drafts in `.superpowers/sdd/plan-multi-user/phase3-drafts/`):
-
-5. Theme and user menu: move in `theme.ts` and `theme.test.ts` (`ThemeChoice`, `readThemeChoice()`, `setThemeChoice()`, `useThemeChoice()`, System following the device); `index.html` works out System before the first paint; `UserMenu.tsx` and `UserMenu.test.tsx`; Midnight on Sea Green for the initials in `contrast.test.ts`. `charts.test.tsx` and `AppLayout.test.tsx` still call `setTheme`, which goes.
-6. App shell phase 3: `UserMenu` in the top bar's right slot, the sidebar's Theme switch gone (only Language / Dil left), and the Tab order test: skip link, sidebar, search, menu, page.
-7. Catalogs phase 3: "Account menu", "System", "Sign out".
-8. End to end phase 3: move `user-menu.spec.ts` in; `theme.spec.ts`, `keyboard.spec.ts` and the Turkish theme test choose the theme from the menu; sign-out and Back with no data in `sign-in.spec.ts`; the menu in `console.spec.ts`; the final light baselines, the Windows set here and the Linux set in Playwright's Docker image.
-9. Phase 3 gate, as in phase 2.
-
-Then:
-
-10. Docs: check the docs already edited against what was built; `docs/specs/testing.md` and any area file where the code differs; this file.
-11. `ui-check` on `npm run dev:local`, and someone uses Ordo end to end in both themes and both languages; record both here with the date.
-12. Push, wait for CI on the last commit, then the `reviewer` review. After the fixes, `docs/IMPROVE.md` before the merge.
+1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), with the chart tooltips in both modes, System following the device's own setting, and the native date picker; record it here with the date.
+2. Push `multi-user`, wait for CI on the last commit, then the `reviewer` review. After the fixes, `docs/IMPROVE.md` before the merge.
 
 By hand, on your side:
 
-13. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused.
-14. Install Docker, then build and run the image (plan, phase 1 step 7) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, `npm run seed` answered wrongly and then with the host.
-15. On Render: create the service from `render.yaml`, pick the region nearest the Supabase project (it can't be changed later), enter the three settings, and repeat the by-hand checks there, including `/api/health`'s date shortly after midnight Istanbul time.
-16. To decide: the reset asks for the database host, but the session pooler's host is shared per region and doesn't name the project. The spec could ask for the project ref instead.
+3. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused.
+4. Build and run the image (plan, phase 1 step 7; Docker is installed now) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, search, the theme and signing out, `npm run seed` answered wrongly and then with the host.
+5. On Render: create the service from `render.yaml`, pick the region nearest the Supabase project (it can't be changed later), enter the three settings, and repeat the by-hand checks there, including `/api/health`'s date shortly after midnight Istanbul time.
+6. To decide: the reset asks for the database host, but the session pooler's host is shared per region and doesn't name the project. The spec could ask for the project ref instead.
+7. To decide: the unit tests' 1 s limit trips on most full runs on this machine when other programs load it (2 to 6 frontend timeouts a run, once 5 backend tests), and each slow file passes alone. CI doesn't run the tests, so nothing checks the limit on a slower machine yet.
