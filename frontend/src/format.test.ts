@@ -131,6 +131,10 @@ describe("fold", () => {
     expect(fold("Invoice")).toBe("invoice");
   });
 
+  it.each(cases.fold)("folds $text to $folded, as the server does", ({ text, folded }) => {
+    expect(fold(text)).toBe(folded);
+  });
+
   it("ignores Turkish letter marks, so plain typing finds them", () => {
     expect(fold("Işık")).toBe(fold("ISIK"));
     expect(fold("IŞIK")).toBe("isik");
