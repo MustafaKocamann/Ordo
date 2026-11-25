@@ -20,7 +20,8 @@ export function UserMenu() {
   if (!account) return null;
 
   return (
-    <DropdownMenu.Root>
+    // Not modal: a modal menu locks the page's scroll, and the scrollbar it hides shifts the page.
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
         aria-label={t("Account menu")}
         className="grid h-9 w-9 place-items-center rounded-full bg-sea-green text-sm font-semibold text-midnight"

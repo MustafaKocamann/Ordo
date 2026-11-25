@@ -110,6 +110,7 @@ export function SearchBox() {
         aria-activedescendant={showing && results[active] ? `${listId}-${active}` : undefined}
         aria-keyshortcuts={onMac() ? "Meta+K" : "Control+K"}
         autoComplete="off"
+        spellCheck={false}
         placeholder={label}
         className="input pl-9 pr-16 !text-[15px]"
         value={text}

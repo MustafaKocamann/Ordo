@@ -84,6 +84,15 @@ describe("UserMenu", () => {
     expect(mode()).toBe("dark");
   });
 
+  it("leaves the page's scrollbar alone while open, so nothing shifts sideways", async () => {
+    fakeServer();
+    renderApp("/nowhere");
+    await user.click(await button());
+    await screen.findByRole("menu");
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
+    expect(document.body.style.overflow).not.toBe("hidden");
+  });
+
   it("signs out to the sign-in screen", async () => {
     fakeServer();
     renderApp("/nowhere");

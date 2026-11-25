@@ -69,6 +69,12 @@ describe("SearchBox", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("doesn't underline what is typed as a misspelling", async () => {
+    fakeServer();
+    renderApp("/nowhere");
+    expect(await box()).toHaveAttribute("spellcheck", "false");
+  });
+
   it("says so when nothing matches", async () => {
     fakeServer({ "GET /search": NOTHING });
     renderApp("/nowhere");
