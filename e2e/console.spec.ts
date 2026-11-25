@@ -23,6 +23,14 @@ for (const mode of ["light", "dark"]) {
     test("every list screen and its dialogs", async ({ page }) => {
       await page.goto("/");
       await openAndClose(page, "New deal", "New deal");
+      // The top bar's search results, and its "no matches" line.
+      const search = page.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+      await search.fill("north");
+      await expect(page.getByRole("listbox")).toBeVisible();
+      await search.fill("no such thing at all");
+      await expect(page.getByText('No matches for "no such thing at all".')).toBeVisible();
+      await search.press("Escape");
+      await search.press("Escape");
       for (const p of ["Last 6 months", "This year", "Last 12 months"]) await page.getByRole("radio", { name: p }).click();
 
       await page.goto("/pipeline");
