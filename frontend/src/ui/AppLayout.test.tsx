@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { DASHBOARD, fakeServer, renderApp } from "../crm/testing";
 import { stopAuth } from "../auth";
 import { applyLanguage } from "../i18n";
-import { setTheme } from "../theme";
+import { setThemeChoice } from "../theme";
 
 // The sidebar tests render the not-found page, which loads no data, so each takes only the
 // layout's own work. The first test is the one that needs a real screen to navigate away from.
@@ -28,7 +28,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   applyLanguage("en");
-  setTheme("light");
+  setThemeChoice("light");
   localStorage.clear();
 });
 
@@ -64,19 +64,40 @@ describe("AppLayout", () => {
     expect(bar.children).toHaveLength(2);
   });
 
-  it("holds the search box in the top bar's left slot, and Tab reaches it after the sidebar", async () => {
+  it("holds the search box on the left of the top bar and the account menu on the right", async () => {
     fakeServer();
     renderApp("/nowhere");
     const left = await screen.findByTestId("top-bar-left");
-    const search = within(left).getByRole("combobox", {
+    expect(
+      within(left).getByRole("combobox", { name: "Search organizations, contacts and deals" }),
+    ).toBeInTheDocument();
+    const right = screen.getByTestId("top-bar-right");
+    expect(await within(right).findByRole("button", { name: "Account menu" })).toBeInTheDocument();
+  });
+
+  it("goes skip link, sidebar, search, account menu, then the page with Tab", async () => {
+    fakeServer();
+    renderApp("/nowhere");
+    await screen.findByRole("heading", { level: 1, name: "Page not found" });
+    const sidebar = screen.getByRole("complementary");
+    const search = screen.getByRole("combobox", {
       name: "Search organizations, contacts and deals",
     });
-    const sidebarLast = within(screen.getByRole("complementary")).getAllByRole("radio").at(-1)!;
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(
-      sidebarLast.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(search.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const menu = await screen.findByRole("button", { name: "Account menu" });
+    const pageLink = screen.getByRole("link", { name: "Go to the dashboard" });
+    document.body.focus();
+    const stops: Element[] = [];
+    for (let i = 0; i < 12 && document.activeElement !== pageLink; i++) {
+      await userEvent.tab();
+      stops.push(document.activeElement!);
+    }
+    expect(stops[0]).toHaveTextContent("Skip to content");
+    const at = (el: Element) => stops.indexOf(el);
+    const lastInSidebar = Math.max(...stops.map((el, i) => (sidebar.contains(el) ? i : -1)));
+    expect(lastInSidebar).toBeGreaterThan(0);
+    expect(at(search)).toBe(lastInSidebar + 1);
+    expect(at(menu)).toBe(at(search) + 1);
+    expect(at(pageLink)).toBe(at(menu) + 1);
   });
 
   it("keeps the top bar on the pipeline, and the pipeline page still doesn't scroll", async () => {
@@ -87,12 +108,14 @@ describe("AppLayout", () => {
     expect(document.querySelector("main")).toHaveClass("h-screen", "flex", "flex-col");
   });
 
-  it("has no sample-data note, and keeps the Language switch", async () => {
+  it("has no sample-data note and no Theme switch in the sidebar, and keeps the Language switch", async () => {
     fakeServer();
     renderApp("/nowhere");
     const sidebar = (await screen.findByRole("navigation", { name: "Sections" })).closest("aside");
     expect(screen.queryByText("npm run seed")).not.toBeInTheDocument();
     expect(screen.queryByText(/Sample data/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Theme" })).not.toBeInTheDocument();
+    expect(within(sidebar as HTMLElement).queryByText("Theme")).not.toBeInTheDocument();
     expect(
       within(sidebar as HTMLElement).getByRole("radiogroup", { name: "Language" }),
     ).toBeInTheDocument();
@@ -124,50 +147,6 @@ describe("AppLayout", () => {
     expect(screen.getByRole("navigation", { name: "Sections" })).toBeInTheDocument();
   });
 
-  it("has a Theme switch: one radio group, Light and Dark, with Light chosen at first", async () => {
-    fakeServer();
-    renderApp("/nowhere");
-    const theme = await screen.findByRole("radiogroup", { name: "Theme" });
-    const radios = within(theme).getAllByRole("radio");
-    expect(radios.map((r) => r.textContent)).toEqual(["Light", "Dark"]);
-    expect(within(theme).getByRole("radio", { name: "Light" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    // One tab stop for the whole group.
-    expect(radios.filter((r) => r.tabIndex === 0)).toHaveLength(1);
-  });
-
-  it("changes the mode with the arrow keys at once, on the same screen", async () => {
-    fakeServer();
-    renderApp("/nowhere");
-    const heading = await screen.findByRole("heading", { level: 1, name: "Page not found" });
-    const theme = screen.getByRole("radiogroup", { name: "Theme" });
-    within(theme).getByRole("radio", { name: "Light" }).focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(within(theme).getByRole("radio", { name: "Dark" })).toHaveFocus();
-    expect(within(theme).getByRole("radio", { name: "Dark" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    expect(heading).toBeInTheDocument();
-    await userEvent.keyboard("{ArrowLeft}");
-    expect(document.documentElement.dataset.theme).toBe("light");
-  });
-
-  it("reads Tema / Açık / Koyu in Turkish", async () => {
-    applyLanguage("tr");
-    fakeServer();
-    renderApp("/nowhere");
-    const theme = await screen.findByRole("radiogroup", { name: "Tema" });
-    expect(
-      within(theme)
-        .getAllByRole("radio")
-        .map((r) => r.textContent),
-    ).toEqual(["Açık", "Koyu"]);
-  });
-
   it("shows messages in the current mode", async () => {
     fakeServer();
     renderApp("/nowhere");
@@ -178,7 +157,7 @@ describe("AppLayout", () => {
     await screen.findByText("Saved");
     const toaster = () => document.querySelector("[data-sonner-toaster]");
     expect(toaster()).toHaveAttribute("data-sonner-theme", "light");
-    act(() => setTheme("dark"));
+    act(() => setThemeChoice("dark"));
     expect(toaster()).toHaveAttribute("data-sonner-theme", "dark");
   });
 });

@@ -4,10 +4,10 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { SearchBox } from "../crm/search/SearchBox";
 import { lang, setLanguage, t, type Lang } from "../i18n";
-import { setTheme, useTheme } from "../theme";
+import { useTheme } from "../theme";
 import { Segmented } from "./fields";
 import { ErrorBoundary, Loading } from "./states";
-import type { Mode } from "./tokens";
+import { UserMenu } from "./UserMenu";
 
 const SECTIONS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -81,18 +81,6 @@ export function AppLayout() {
         </nav>
         <div className="mt-auto flex flex-col gap-3">
           <div className="px-1">
-            <p className="mb-1.5 text-xs font-medium text-ink-muted">{t("Theme")}</p>
-            <Segmented<Mode>
-              label={t("Theme")}
-              options={[
-                { value: "light", label: t("Light") },
-                { value: "dark", label: t("Dark") },
-              ]}
-              value={theme}
-              onChange={setTheme}
-            />
-          </div>
-          <div className="px-1">
             <p className="mb-1.5 text-xs font-medium text-ink-muted">{t("Language")}</p>
             <Segmented<Lang>
               label={t("Language")}
@@ -118,7 +106,9 @@ export function AppLayout() {
           <div data-testid="top-bar-left" className="min-w-0 flex-1">
             <SearchBox />
           </div>
-          <div data-testid="top-bar-right" className="flex shrink-0 items-center" />
+          <div data-testid="top-bar-right" className="flex shrink-0 items-center">
+            <UserMenu />
+          </div>
         </div>
         <ErrorBoundary key={pathname}>
           <Suspense fallback={<Loading />}>
