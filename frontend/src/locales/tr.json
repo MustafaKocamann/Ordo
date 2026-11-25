@@ -297,5 +297,8 @@
   "Search organizations, contacts and deals": "Kuruluş, kişi ve fırsat arayın",
   "No matches for \"{{query}}\".": "Eşleşen kayıt yok: \"{{query}}\"",
   "Ctrl K": "Ctrl K",
-  "⌘K": "⌘K"
+  "⌘K": "⌘K",
+  "Account menu": "Hesap menüsü",
+  "System": "Sistem",
+  "Sign out": "Çıkış yap"
 }
