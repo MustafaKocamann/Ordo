@@ -89,7 +89,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm test` runs all the tests and fails if any test fails or unit test coverage is under 80%
 - `npm run check` runs every check: formatting and lint rules, types, secrets, then `npm test`
 - `npm run format` formats the code and applies the lint fixes that are safe
-- `npm run seed` resets the Supabase database to the sample data, for everyone, after you type its host name; `npm run seed:local` resets the local file
+- `npm run seed` resets the Supabase database to the sample data, for everyone, after you type its Supabase project ID; `npm run seed:local` resets the local file
 
 Before the first run, Node.js and uv must be installed (and gitleaks, for `npm run check`), and the first run needs internet to download packages. `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

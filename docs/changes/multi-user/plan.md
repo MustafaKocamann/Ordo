@@ -11,7 +11,7 @@ The work is split into parts. **No file belongs to two parts**, so each part can
 Every unit test has to run in under a second. Today 50 frontend tests in 14 files take longer, the slowest 4.5 s, and one backend test takes 1.04 s.
 
 - Modify: `frontend/vite.config.ts` (`test.testTimeout: 1_000`), `frontend/src/test-setup.ts` (for example, a fixed size for Recharts' `ResponsiveContainer` in jsdom)
-- Create: `backend/conftest.py`, a pytest hook that adds up each test's setup, call and teardown and fails the run if any comes to 1 s or more, naming the slow ones. It sits above `backend/tests/` so it doesn't share a file with the Sign-in backend part.
+- Create: `backend/conftest.py`, a pytest hook that adds up each test's setup, call and teardown, names those at 1 s or more in a warning, and fails the run if any comes to 5 s or more (the failure was at 1 s until 26 Nov 2026). It sits above `backend/tests/` so it doesn't share a file with the Sign-in backend part.
 - Modify, to make them fast with every assertion kept: `frontend/src/ui/ConfirmDelete.test.tsx`, `ui/DataTable.test.tsx`, `ui/DataTable.flush.test.tsx`, `ui/fields.test.tsx`, `ui/FormDialog.test.tsx`, `crm/activities/ActivityForm.test.tsx`, `crm/deals/DealForm.test.tsx`, `crm/pipeline/PipelinePage.test.tsx`
 - The other slow files belong to other parts, which make them fast too: `ui/AppLayout.test.tsx` (App shell), `crm/activities/Timeline.test.tsx`, `crm/dashboard/DashboardPage.test.tsx`, `crm/organizations/organizations.test.tsx`, `crm/contacts/contacts.test.tsx` and `crm/deals/deals.test.tsx` (Who added it, frontend), and `backend/tests/test_db.py` (Database).
 - **Gives:** the two guards, and a note in its commit of what made the tests slow, so the other parts can fix theirs the same way.
@@ -27,9 +27,9 @@ Every unit test has to run in under a second. Today 50 frontend tests in 14 file
   - `pyjwt[crypto]`: checks the ES256/RS256 signature on Supabase's tokens on the server. Signature checking mustn't be written by hand, and asking Supabase on every request would be slow. It's added here, with the other backend packages, so only this part edits `pyproject.toml`.
 - **Gives:**
   - In `settings.py`: `DATA_DIR`, `LOCAL_DB` (`data/ordo-local.db`), `is_local()` (true for `ORDO_ENV=test` or `ORDO_LOCAL=1`, and refuses when `RENDER` is set), `database_url()` (rewrites `postgres://` and `postgresql://` to `postgresql+psycopg://`, raises `MissingSetting` with the spec's message), `supabase() -> (url, publishable_key)`. Test mode ignores `DATABASE_URL` and `SUPABASE_*`.
-  - In `db.py`: the `users` table (next to `ordo_meta`, so `metadata` always holds it), `make_engine(url)`, `is_postgres(bind)`, an advisory lock at the start of every `write()` on Postgres, `upgrade()` (Alembic on Postgres, `create_all` on SQLite), a first start and reset that delete rows instead of dropping tables, keep `users`, and move the Postgres id sequences past the largest id, and `reset(build, confirm)` that asks for the host on Postgres and keeps no backup, and backs up to `data/backups/ordo-local-*.db` on SQLite.
+  - In `db.py`: the `users` table (next to `ordo_meta`, so `metadata` always holds it), `make_engine(url)`, `is_postgres(bind)`, an advisory lock at the start of every `write()` on Postgres, `upgrade()` (Alembic on Postgres, `create_all` on SQLite), a first start and reset that delete rows instead of dropping tables, keep `users`, and move the Postgres id sequences past the largest id, and `reset(build, confirm)` that, on Postgres, checks the database and `SUPABASE_URL` name one project, asks for its ID and keeps no backup, and backs up to `data/backups/ordo-local-*.db` on SQLite.
   - In `tables.py`: `created_by` and `updated_by` (`String NULL → users.id ON DELETE SET NULL`) on all four tables, and `deals.value_cents` as `BigInteger`.
-  - In `seed.py`: `main(argv, ask=input)`, with `--local`. On Supabase it asks "This replaces all data in {host} with the sample data, for everyone. Type the host name to go on: ", and a wrong, empty or missing answer prints "Nothing was changed." and exits 1.
+  - In `seed.py`: `main(argv, ask=input)`, with `--local`. On Supabase it asks "This replaces all data in Supabase project {ID} with the sample data, for everyone. Type the project ID to go on: ", and a wrong, empty or missing answer prints "Nothing was changed." and exits 1, as does a database in no project or another one than `SUPABASE_URL`, without asking.
 
 ### Sign-in backend (phase 1)
 
@@ -160,7 +160,7 @@ Each phase ends at a gate: its parts are merged into `multi-user`, `npm run chec
 3. **Backend app and deploy** and **Who added it (backend)** start when Sign-in backend has `current_user`, `created`, `changed` and `health_auth()`.
 4. **Catalogs** adds the phase 1 text and the two 401 messages. Its merge goes in with the last frontend part.
 5. **End to end** writes `auth.setup.ts`, `sign-in.spec.ts` and `team.spec.ts`, fixes the specs the gate breaks, and remakes the Windows light-mode baselines after looking at each one. It runs `npm run test:e2e` on the merged branch.
-6. **Gate.** `npm run check` passes, with no unit test at 1 s or more. Then the check is run again with fake settings in the shell (`DATABASE_URL=postgresql://u:p@203.0.113.1:5432/x`, `SUPABASE_URL=https://203.0.113.1`, `SUPABASE_PUBLISHABLE_KEY=x`), and passes with no network call to that address.
+6. **Gate.** `npm run check` passes, with no unit test at 5 s or more (and those at 1 s or more looked at). Then the check is run again with fake settings in the shell (`DATABASE_URL=postgresql://u:p@203.0.113.1:5432/x`, `SUPABASE_URL=https://203.0.113.1`, `SUPABASE_PUBLISHABLE_KEY=x`), and passes with no network call to that address.
 7. **On Supabase, by hand.** The person turns off "Allow new users to sign up", makes sure the project signs tokens with an asymmetric key, adds two or three people (each with a display name, and one without), and puts the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Then `docker build -t ordo .` and `docker run --rm --env-file .env -e PORT=8000 -p 8000:8000 ordo`, and the checks under [By hand](#by-hand) for phase 1.
 
 ### Phase 2: search
@@ -225,7 +225,7 @@ Each test below is written before the code that makes it pass. Every one of them
   - The reset keeps `users` rows.
   - On SQLite the reset backs up first and keeps the last five, in under a second.
 - `test_seed.py`
-  - On Postgres (with `is_postgres` stubbed), a wrong, empty or missing answer prints "Nothing was changed.", exits 1 and leaves the data as it was. The host typed resets it. [7]
+  - On Postgres (with `is_postgres` stubbed), a wrong, empty or missing answer prints "Nothing was changed.", exits 1 and leaves the data as it was. The project ID typed resets it; a database in another project than `SUPABASE_URL` is refused before the question. [7]
   - `--local` backs up and resets without asking.
 - `test_auth.py`
   - Local sign-in: the right pair gives a token that passes; a wrong one gets 401 `wrong_password`; outside local mode the route is 404.
@@ -250,7 +250,7 @@ Each test below is written before the code that makes it pass. Every one of them
   - Names that start with the query come first; five per kind at most; a blank query finds nothing.
   - Without a token, 401.
 - `test_errors.py`: the two 401 messages are in `shared/cases.json`.
-- `backend/conftest.py`'s guard: no test at 1 s or more.
+- `backend/conftest.py`'s guard: no test at 5 s or more, and a warning naming those at 1 s or more.
 
 ### Frontend unit and component tests (Vitest)
 
@@ -287,7 +287,7 @@ Each test below is written before the code that makes it pass. Every one of them
   - Enter opens it, the arrows move, Esc closes it and focus goes back to the button.
 - `contrast.test.ts`: Midnight on Sea Green passes in both modes.
 - `i18n.test.ts`, unchanged: no untranslated text and no unused key after each phase.
-- Vitest's 1,000 ms timeout: no test at 1 s or more.
+- Vitest's 5,000 ms timeout and 1,000 ms slow-test warning.
 
 ### End-to-end tests (Playwright, local mode)
 
@@ -322,5 +322,5 @@ The tests can't reach Supabase or Render, so these are done on the built image a
 - Two browsers move cards in one column at the same time, and every position is still there after a refresh.
 - A reload on a record's address opens it.
 - Search, the theme and signing out work.
-- `npm run seed`, answered wrongly, changes nothing; answered with the host, it resets. [7]
+- `npm run seed`, answered wrongly, changes nothing; answered with the project ID, it resets. [7]
 - On Render, `/api/health` gives Istanbul's date.

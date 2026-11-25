@@ -1,4 +1,4 @@
-25.11.2026
+26.11.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
@@ -363,6 +363,12 @@ Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an age
 
 Noticed, not fixed (older than this change): if the server goes down after the app has loaded, a page whose stage list fails shows "Something went wrong on this page." instead of the can't-reach panel. And when one unit test times out, the later tests in its file fail too (ruling R20).
 
+**Two decisions, 26 Nov 2026** (the last two items of the old list):
+
+- **The reset asks for the Supabase project ID, not the host.** The session pooler's host is shared by every project in a region, so typing it named no project. `npm run seed` now reads the project from `DATABASE_URL` (the pooler's user `postgres.<ID>`, or a direct connection's host `db.<ID>.supabase.co`), refuses before asking if it names none or another project than `SUPABASE_URL`, then asks for that ID. The rest is as before: nothing changes without the typed answer, the reset is one transaction, Postgres still needs the password in `DATABASE_URL`, and test mode never reaches Postgres. `settings.project_ref()`, with tests for both URL forms, a mixed `.env` and the new question.
+- **A unit test fails at 5 s; 1 s is a warning.** Vitest's timeout is 5,000 ms and it lists tests over 1,000 ms in yellow (`slowTestThreshold`); `backend/conftest.py` names tests at 1 s or more under "slow tests at 1 s or more (a warning)" and fails the run only at 5 s. Both checked with a throwaway test at 1.2 s (warning, exit 0) and at 5.1 / 5.5 s (fails).
+- Gate, with the fake settings: lint, types, secrets, backend 327 (98.7%), frontend 310 (95.3%), end to end 116 of 116. Run the frontend coverage from a `C:\…` path (PowerShell): started from Git Bash's `/c/…` the folder reads as `c:\…`, v8 counts every file twice, once at 0%, and coverage shows 42% though every test passes.
+
 ## Yapılacaklar
 
 1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), with the chart tooltips in both modes, System following the device's own setting, and the native date picker; record it here with the date.
@@ -371,7 +377,5 @@ Noticed, not fixed (older than this change): if the server goes down after the a
 By hand, on your side:
 
 3. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused.
-4. Build and run the image (plan, phase 1 step 7; Docker is installed now) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, search, the theme and signing out, `npm run seed` answered wrongly and then with the host.
+4. Build and run the image (plan, phase 1 step 7; Docker is installed now) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, search, the theme and signing out, `npm run seed` answered wrongly and then with the project ID.
 5. On Render: create the service from `render.yaml`, pick the region nearest the Supabase project (it can't be changed later), enter the three settings, and repeat the by-hand checks there, including `/api/health`'s date shortly after midnight Istanbul time.
-6. To decide: the reset asks for the database host, but the session pooler's host is shared per region and doesn't name the project. The spec could ask for the project ref instead.
-7. To decide: the unit tests' 1 s limit trips on most full runs on this machine when other programs load it (2 to 6 frontend timeouts a run, once 5 backend tests), and each slow file passes alone. CI doesn't run the tests, so nothing checks the limit on a slower machine yet.

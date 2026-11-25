@@ -28,7 +28,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
 
 `npm test` runs the following in order and fails if any of them fails. The tests run in test mode, which always means their own SQLite database (`ORDO_DB_PATH` pointing at a temp file) and the local sign-in, whatever `.env` holds, and a fixed `ORDO_TODAY`. So they never touch real data or Supabase, need no internet once the packages are installed, and give the same results on any day. The end-to-end run also removes `DATABASE_URL` and the Supabase settings from its servers' environment.
 
-**Every unit test takes under a second** on the developer's computer during a full run, because CI runs on a much slower machine. Vitest's test timeout is 1,000 ms, with 3 workers (one per core crowded out the running tests while each file loaded its packages), and a pytest hook fails the run if any test's setup, call and teardown add up to a second or more, naming the slow ones. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
+**Every unit test should take under a second** on the developer's computer during a full run. A slower one is a warning, and only one past five seconds fails the run: on a busy machine a test that takes a second alone can take three or four during a full run, so a 1 s failure tripped on most runs while every slow file passed alone. Vitest lists each test over 1,000 ms in yellow with its time (`slowTestThreshold`) and times a test out at 5,000 ms, with 3 workers (one per core crowded out the running tests while each file loaded its packages). A pytest hook adds up each test's setup, call and teardown, names those at a second or more in a warning, and fails the run if any comes to five seconds or more. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
 1. **Backend (pytest).** At least 80% of `backend/ordo` must be covered, or the run fails.
    - Every data rule in both directions, from `shared/cases.json`.
@@ -42,7 +42,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations.
    - Settings: test mode ignores the Supabase settings, local mode refuses to start on Render, and a missing `DATABASE_URL` says so.
    - The migrations end with exactly the schema in `metadata`, with `deals.value_cents` as BIGINT.
-   - The reset on Postgres changes nothing without the host typed, and the first start keeps the `users` rows.
+   - The reset on Postgres changes nothing without the project ID typed, refuses a database that names no Supabase project or another project than `SUPABASE_URL` before asking, and the first start keeps the `users` rows.
    - Every `/api` route but health and local sign-in refuses a request with no token. Supabase tokens pass only when they're right in every way, and fail when expired, for another audience or issuer, with the `anon` role, unsigned, signed with the publishable key, or signed by another key.
    - Who added and last changed each record, including stage changes and the unlinks of a delete. A user named in a request body is ignored.
    - Search: the folding cases from `shared/cases.json`, each kind found by part of a name, names that start with the query first, and the limit.
