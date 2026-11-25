@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { apiPost, expect, reseed, test, unique } from "./fixtures";
+import { apiPost, authHeaders, expect, reseed, test, unique } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
@@ -28,7 +28,7 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
 for (const mode of ["light", "dark"]) {
   test(`Tab reaches every control on every screen, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
     await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
-    const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals")).json())[0];
+    const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
     for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1"]) {
       await page.goto(path);
       await expect(page.locator("main h1")).toBeVisible();
@@ -49,6 +49,8 @@ for (const mode of ["light", "dark"]) {
 
 test("the skip link jumps to the content, and a route change moves focus to the heading", async ({ page }) => {
   await page.goto("/");
+  // The sign-in gate shows "Loading…" until it knows who is signed in; the skip link comes with the app.
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();

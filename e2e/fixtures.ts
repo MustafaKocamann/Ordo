@@ -1,13 +1,34 @@
-// Shared test pieces: the console-error check every test runs with, reseed(), and the
-// browser clock set to the same "today" as the server.
+// Shared test pieces: the console-error check every test runs with, reseed(), signing in, and
+// the browser clock set to the same "today" as the server.
 import { test as base, expect, type Page } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { guardTestDb, ROOT } from "./global-setup";
+import { AUTH_FILE, guardTestDb, ROOT } from "./global-setup";
 
 export { expect };
 export const TODAY = process.env.ORDO_TODAY ?? "2026-11-18";
 export const API = `http://127.0.0.1:8001/api`;
+/** The local accounts' password (see docs/specs/accounts.md, Local mode). */
+export const LOCAL_PASSWORD = "ordo-local";
+
+type SavedState = { origins: { localStorage: { name: string; value: string }[] }[] };
+
+/** Ayşe's token, from the session auth.setup.ts saved, for the API calls a test makes itself. */
+export function authHeaders(): Record<string, string> {
+  const state = JSON.parse(readFileSync(AUTH_FILE, "utf8")) as SavedState;
+  const session = state.origins.flatMap((o) => o.localStorage).find((item) => item.name === "ordo.session");
+  if (!session) throw new Error(`No session in ${AUTH_FILE}; auth.setup.ts runs first.`);
+  return { Authorization: `Bearer ${(JSON.parse(session.value) as { access_token: string }).access_token}` };
+}
+
+/** Signs in through the sign-in screen, which must be showing. */
+export async function signIn(page: Page, email: string, password = LOCAL_PASSWORD) {
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to Ordo" })).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
 
 type Fixtures = {
   /** Set to true in a test that stops the backend on purpose: the browser's own failed-request messages for /api are then allowed. */
@@ -16,13 +37,19 @@ type Fixtures = {
 
 export const test = base.extend<Fixtures>({
   allowApiNetworkErrors: [false, { option: true }],
+  // The test's own API calls go as Ayşe, as the browser's do.
+  request: async ({ playwright }, use) => {
+    const request = await playwright.request.newContext({ extraHTTPHeaders: authHeaders() });
+    await use(request);
+    await request.dispose();
+  },
   page: async ({ page, allowApiNetworkErrors }, use) => {
     const errors: string[] = [];
     // Chrome prints its own "Failed to load resource" line for every 4xx response. For API
-    // responses the screen handles on purpose (404, 409, 422) that line is not Ordo's error.
+    // responses the screen handles on purpose (401, 404, 409, 422) that line is not Ordo's error.
     const handled = new Set<string>();
     page.on("response", (res) => {
-      if (res.url().includes("/api/") && [404, 409, 422].includes(res.status())) handled.add(res.url());
+      if (res.url().includes("/api/") && [401, 404, 409, 422].includes(res.status())) handled.add(res.url());
     });
     page.on("console", (msg) => {
       if (msg.type() !== "error") return;
@@ -107,7 +134,7 @@ export function unique(prefix: string) {
 }
 
 export async function apiPost<T>(page: Page, path: string, body: unknown): Promise<T> {
-  const res = await page.request.post(`${API}${path}`, { data: body });
+  const res = await page.request.post(`${API}${path}`, { data: body, headers: authHeaders() });
   expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
   return (await res.json()) as T;
 }

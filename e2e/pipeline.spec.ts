@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { API, apiPost, expect, reseed, test, unique } from "./fixtures";
+import { API, apiPost, authHeaders, expect, reseed, test, unique } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
@@ -30,7 +30,7 @@ async function drag(page: Page, from: Locator, to: Locator, offsetY = 0) {
 const money = (cents: number) => `$${Math.floor((cents + 50) / 100).toLocaleString("en-US")}`;
 
 async function apiDeals(page: Page) {
-  return (await (await page.request.get(`${API}/deals`)).json()) as Deal[];
+  return (await (await page.request.get(`${API}/deals`, { headers: authHeaders() })).json()) as Deal[];
 }
 
 test("dragging a card to another column changes its stage and probability, and totals update on drop", async ({ page }) => {

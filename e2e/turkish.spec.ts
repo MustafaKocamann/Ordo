@@ -1,7 +1,7 @@
 // Ordo in a Turkish browser. The console fixture stays on, so any React error fails a test.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { apiPost, expect, reseed, test, unique } from "./fixtures";
+import { apiPost, authHeaders, expect, reseed, test, unique } from "./fixtures";
 import { ROOT } from "./global-setup";
 
 test.use({ locale: "tr-TR" });
@@ -52,7 +52,7 @@ const ENGLISH = Object.keys(JSON.parse(readFileSync(join(ROOT, "frontend", "src"
 
 test("every screen opens in Turkish", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals")).json())[0];
+  const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
   for (const [path, heading] of [
     ["/", "Panel"],
     ["/pipeline", "Satış hattı"],

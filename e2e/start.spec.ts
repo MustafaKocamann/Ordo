@@ -1,8 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { API, expect, reseed, spareDbPath, startBackend, test, TODAY, unique } from "./fixtures";
+import { API, authHeaders, expect, reseed, spareDbPath, startBackend, test, TODAY, unique } from "./fixtures";
 import { ROOT } from "./global-setup";
 
 test.beforeAll(() => reseed());
+
+// The local token is good on any local backend: they all sign with the same local secret.
+const asAyse = () => ({ headers: authHeaders() });
 
 test("the app opens on the dashboard", async ({ page }) => {
   await page.goto("/");
@@ -38,14 +41,14 @@ test("changes survive a backend restart", async () => {
   let backend = await startBackend(8003, db);
   const name = unique("Restart Supply");
   try {
-    const res = await fetch(`${backend.url}/organizations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    const res = await fetch(`${backend.url}/organizations`, { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ name }) });
     expect(res.status).toBe(201);
   } finally {
     await backend.stop();
   }
   backend = await startBackend(8003, db);
   try {
-    const orgs = (await (await fetch(`${backend.url}/organizations`)).json()) as { name: string }[];
+    const orgs = (await (await fetch(`${backend.url}/organizations`, asAyse())).json()) as { name: string }[];
     expect(orgs.map((o) => o.name)).toContain(name);
     expect(orgs).toHaveLength(21);
   } finally {
@@ -73,8 +76,8 @@ test("a backend stopped during its first start comes back with the full sample d
 
   const backend = await startBackend(8004, db);
   try {
-    const orgs = (await (await fetch(`${backend.url}/organizations`)).json()) as unknown[];
-    const contacts = (await (await fetch(`${backend.url}/contacts`)).json()) as unknown[];
+    const orgs = (await (await fetch(`${backend.url}/organizations`, asAyse())).json()) as unknown[];
+    const contacts = (await (await fetch(`${backend.url}/contacts`, asAyse())).json()) as unknown[];
     expect(orgs).toHaveLength(20);
     expect(contacts).toHaveLength(60);
   } finally {
@@ -87,12 +90,12 @@ test("half-made tables from an unfinished first start are rebuilt", async () => 
   // Tables exist, with a stray row, but the first start never wrote its marker.
   execFileSync(
     "uv",
-    ["run", "python", "-c", "from ordo import db; from ordo.crm import tables; e = db.make_engine(db.settings.db_path()); c = e.connect(); t = c.begin(); db.metadata.create_all(c); c.execute(tables.organizations.insert().values(name='Half', name_key='half', created_at='x', updated_at='x')); t.commit()"],
+    ["run", "python", "-c", "from ordo import db; from ordo.crm import tables; e = db.make_engine(db.settings.database_url()); c = e.connect(); t = c.begin(); db.metadata.create_all(c); c.execute(tables.organizations.insert().values(name='Half', name_key='half', created_at='x', updated_at='x')); t.commit()"],
     { cwd: ROOT, env: { ...process.env, ORDO_ENV: "test", ORDO_DB_PATH: db, ORDO_TODAY: TODAY }, stdio: "pipe" },
   );
   const backend = await startBackend(8005, db);
   try {
-    const orgs = (await (await fetch(`${backend.url}/organizations`)).json()) as { name: string }[];
+    const orgs = (await (await fetch(`${backend.url}/organizations`, asAyse())).json()) as { name: string }[];
     expect(orgs).toHaveLength(20);
     expect(orgs.map((o) => o.name)).not.toContain("Half");
   } finally {

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { API, apiPost, expect, reseed, test, TODAY, unique } from "./fixtures";
+import { API, apiPost, authHeaders, expect, reseed, test, TODAY, unique } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
@@ -8,7 +8,7 @@ const OPEN = ["new", "qualified", "proposal", "negotiation"];
 const money = (cents: number) => `$${Math.floor((cents + 50) / 100).toLocaleString("en-US")}`;
 
 async function deals(page: Page) {
-  return (await (await page.request.get(`${API}/deals`)).json()) as Deal[];
+  return (await (await page.request.get(`${API}/deals`, { headers: authHeaders() })).json()) as Deal[];
 }
 
 /** Figures worked out from the deal list, independently of the dashboard endpoint. */

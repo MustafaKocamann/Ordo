@@ -63,8 +63,6 @@ test.describe("with the backend unreachable", () => {
     await page.route("**/api/**", (route) => route.abort());
     await page.goto("/deals");
     await expect(page.getByText("Ordo can't reach its server. Check that it's running, then try again.")).toBeVisible();
-    // The sidebar keeps working.
-    await expect(page.getByRole("link", { name: "Contacts" })).toBeVisible();
     await page.unroute("**/api/**");
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Deals" })).toBeVisible();

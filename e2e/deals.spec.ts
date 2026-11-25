@@ -90,7 +90,7 @@ test("the stage selector applies the stage rules and records the change", async 
   await page.getByLabel("Move to stage").selectOption("won");
   await expect(page.getByText("Moved to Won")).toBeVisible();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
-  await expect(page.getByText("18 Nov 2026")).toBeVisible();
+  await expect(page.getByText("18 Nov 2026", { exact: true })).toBeVisible();
   await expect(page.getByText("Moved from New to Won")).toBeVisible();
 });
 

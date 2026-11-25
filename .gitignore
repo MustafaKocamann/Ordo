@@ -46,3 +46,6 @@ data/
 .idea/
 .DS_Store
 Thumbs.db
+
+# The session the end-to-end setup saves
+e2e/.auth/

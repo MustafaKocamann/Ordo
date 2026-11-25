@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { guardTestDb, ROOT } from "./global-setup";
+import { AUTH_FILE, guardTestDb, ROOT } from "./global-setup";
 
 export const TODAY = "2026-11-18";
 export const API_PORT = 8001;
@@ -12,13 +12,19 @@ process.env.ORDO_DB_PATH ??= join(tmpdir(), "ordo-e2e", `ordo-test-e2e-${Date.no
 process.env.ORDO_ENV = "test";
 process.env.ORDO_TODAY = TODAY;
 guardTestDb(process.env.ORDO_DB_PATH);
+// Test mode ignores these, and the servers never get them: the run can't reach Supabase.
+for (const name of ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]) delete process.env[name];
 
 // On CI: Playwright's own Chromium, and an HTML report to upload when the run fails.
 const CI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "*.spec.ts",
+  // The setup signs Ayşe in through the screen once; every spec starts with that session.
+  projects: [
+    { name: "setup", testMatch: "auth.setup.ts" },
+    { name: "app", testMatch: "*.spec.ts", dependencies: ["setup"], use: { storageState: AUTH_FILE } },
+  ],
   workers: 1,
   fullyParallel: false,
   retries: 0,

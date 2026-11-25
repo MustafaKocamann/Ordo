@@ -11,5 +11,5 @@ keywords = ["sk-proj-", "sk-svcacct-", "sk-admin-"]
 
 # The directory scan reads files git ignores too; skip installed packages and local output.
 [allowlist]
-description = "Installed packages, build and test output, and the local database"
-paths = ['''(^|[\\/])(\.venv|node_modules|dist|coverage|test-results|playwright-report|data|\.pytest_cache|\.ruff_cache)[\\/]''']
+description = "Installed packages, build and test output, the end-to-end tests' saved local session, and the local database"
+paths = ['''(^|[\\/])(\.venv|node_modules|dist|coverage|test-results|playwright-report|data|\.pytest_cache|\.ruff_cache|e2e[\\/]\.auth)[\\/]''']

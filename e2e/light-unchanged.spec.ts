@@ -1,9 +1,10 @@
-// Light mode looks exactly as it did before dark mode existed. Every screen, and one of each kind
-// of dialog, menu, tooltip and message, is compared with screenshots taken from the code before
-// any style changed. The sidebar foot is hidden in the whole-page shots, because the Theme switch
-// sits there and moves the rest of it; its other parts are compared on their own.
+// Light mode looks exactly as it did when sign-in was added. Every screen, the sign-in screen, and
+// one of each kind of dialog, menu, tooltip and message, is compared with screenshots taken then.
+// The sidebar foot is hidden in the whole-page shots, because the Theme switch sits there and
+// moves the rest of it; its other parts are compared on their own.
 import type { Locator, Page } from "@playwright/test";
-import { API, expect, reseed, test, TODAY } from "./fixtures";
+import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
+import { SIGNED_OUT } from "./global-setup";
 
 test.beforeAll(() => reseed());
 
@@ -49,7 +50,7 @@ async function hoverAt(chart: Locator, share: number) {
 type Deal = { id: number; contact_id: number | null; organization_id: number | null };
 
 async function firstLinkedDeal(page: Page) {
-  const deals = (await (await page.request.get(`${API}/deals`)).json()) as Deal[];
+  const deals = (await (await page.request.get(`${API}/deals`, { headers: authHeaders() })).json()) as Deal[];
   return deals.find((d) => d.contact_id && d.organization_id)!;
 }
 
@@ -130,13 +131,23 @@ test("the chart tooltips", async ({ page }) => {
   await shotOf(wonLost, "tooltip-won-lost");
 });
 
-test("the sidebar's own parts: a hovered section, the language switch and the sample-data note", async ({ page }) => {
+test("the sidebar's own parts: a hovered section and the language switch", async ({ page }) => {
   await page.goto("/");
   await settle(page);
   await page.getByRole("link", { name: "Deals" }).hover();
   await shotOf(page.getByRole("navigation", { name: "Sections" }), "sidebar-nav-hover");
   await shotOf(page.getByRole("radiogroup", { name: "Language" }), "sidebar-language");
-  await shotOf(page.getByText(/^Sample data\./), "sidebar-note");
+});
+
+test.describe("signed out", () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test("the sign-in screen", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByLabel("Email")).toBeFocused();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot("sign-in.png", { fullPage: true });
+  });
 });
 
 test.describe("with the server failing", () => {
