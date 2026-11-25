@@ -9,15 +9,21 @@
     <title>Ordo</title>
     <script>
       // Sets the saved mode before the first paint, so a dark page never flashes light.
-      // theme.ts reads the same keys: storage first, then the tab's window.name.
+      // theme.ts reads the same keys: storage first, then the tab's window.name. System takes
+      // the device's setting.
       (function () {
-        var mode = null;
+        var choice = null;
         try {
-          mode = localStorage.getItem("ordo.theme");
+          choice = localStorage.getItem("ordo.theme");
         } catch (e) {}
-        if (mode !== "light" && mode !== "dark") {
-          var inTab = /(?:^|;)ordo\.theme=(light|dark)(?:;|$)/.exec(window.name);
-          mode = inTab ? inTab[1] : "light";
+        if (choice !== "light" && choice !== "dark" && choice !== "system") {
+          var inTab = /(?:^|;)ordo\.theme=(light|dark|system)(?:;|$)/.exec(window.name);
+          choice = inTab ? inTab[1] : "light";
+        }
+        var mode = choice;
+        if (choice === "system") {
+          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          mode = dark ? "dark" : "light";
         }
         document.documentElement.dataset.theme = mode;
         document.documentElement.style.colorScheme = mode;

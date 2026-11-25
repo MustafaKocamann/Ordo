@@ -1,29 +1,32 @@
-// Light or dark mode. Light is the default; the device's own setting is not followed. Unlike the
-// language, a change applies at once, without a reload. index.html sets the saved mode before the
-// first paint with the same keys, so a refresh never flashes light.
+// Light, dark, or the device's own setting. Light is the default. Unlike the language, a change
+// applies at once, without a reload, and System follows the device while Ordo is open. index.html
+// sets the mode before the first paint with the same keys, so a refresh never flashes light.
 import { useSyncExternalStore } from "react";
 import { keepInTab } from "./i18n";
 import type { Mode } from "./ui/tokens";
 
+export type ThemeChoice = "light" | "dark" | "system";
+
 const STORAGE_KEY = "ordo.theme";
-const TAB_KEY = /(?:^|;)ordo\.theme=(light|dark)(?:;|$)/;
+const TAB_KEY = /(?:^|;)ordo\.theme=(light|dark|system)(?:;|$)/;
+const DEVICE_DARK = "(prefers-color-scheme: dark)";
 
-const isMode = (value: string | null | undefined): value is Mode =>
-  value === "light" || value === "dark";
+const isChoice = (value: string | null | undefined): value is ThemeChoice =>
+  value === "light" || value === "dark" || value === "system";
 
-/** The mode this browser chose: from storage, else from the tab, else light. */
-export function readTheme(): Mode {
+/** The theme this browser chose: from storage, else from the tab, else light. */
+export function readThemeChoice(): ThemeChoice {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (isMode(stored)) return stored;
+    if (isChoice(stored)) return stored;
   } catch {
     // storage blocked: try the tab
   }
   const inTab = TAB_KEY.exec(window.name)?.[1];
-  return isMode(inTab) ? inTab : "light";
+  return isChoice(inTab) ? inTab : "light";
 }
 
-function saveTheme(next: Mode) {
+function saveChoice(next: ThemeChoice) {
   try {
     localStorage.setItem(STORAGE_KEY, next);
     return;
@@ -33,31 +36,59 @@ function saveTheme(next: Mode) {
   keepInTab("ordo.theme", next);
 }
 
+const deviceIsDark = () => window.matchMedia?.(DEVICE_DARK).matches ?? false;
+const modeFor = (choice: ThemeChoice): Mode =>
+  choice === "system" ? (deviceIsDark() ? "dark" : "light") : choice;
+
+let choice: ThemeChoice = readThemeChoice();
+let mode: Mode = modeFor(choice);
+let stopFollowing: (() => void) | null = null;
+const listeners = new Set<() => void>();
+
 /** Puts the mode on <html>, with the matching color-scheme for the browser's own parts. */
-export function applyTheme(next: Mode) {
-  current = next;
+function show(next: Mode) {
+  mode = next;
   document.documentElement.dataset.theme = next;
   document.documentElement.style.colorScheme = next;
   for (const listener of listeners) listener();
 }
 
-/** Saves the choice and changes the mode on screen at once. */
-export function setTheme(next: Mode) {
-  saveTheme(next);
-  applyTheme(next);
+/** With System, the mode changes whenever the device's setting does. */
+function followDevice(on: boolean) {
+  stopFollowing?.();
+  stopFollowing = null;
+  if (!on || !window.matchMedia) return;
+  const query = window.matchMedia(DEVICE_DARK);
+  const onChange = () => show(query.matches ? "dark" : "light");
+  query.addEventListener("change", onChange);
+  stopFollowing = () => query.removeEventListener("change", onChange);
 }
 
-let current: Mode = readTheme();
-const listeners = new Set<() => void>();
+function applyChoice(next: ThemeChoice) {
+  choice = next;
+  followDevice(next === "system");
+  show(modeFor(next));
+}
+
+/** Saves the choice and changes the mode on screen at once. */
+export function setThemeChoice(next: ThemeChoice) {
+  saveChoice(next);
+  applyChoice(next);
+}
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
 
-/** The current mode; a screen using it redraws when the mode changes. */
+/** The mode in use, light or dark; a screen using it redraws when it changes. */
 export function useTheme(): Mode {
-  return useSyncExternalStore(subscribe, () => current);
+  return useSyncExternalStore(subscribe, () => mode);
 }
 
-applyTheme(current);
+/** The choice in the menu: light, dark or system. */
+export function useThemeChoice(): ThemeChoice {
+  return useSyncExternalStore(subscribe, () => choice);
+}
+
+applyChoice(choice);

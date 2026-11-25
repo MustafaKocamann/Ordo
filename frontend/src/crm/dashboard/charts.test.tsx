@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyLanguage } from "../../i18n";
-import { setTheme } from "../../theme";
+import { setThemeChoice } from "../../theme";
 import { COLORS, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month } from "./api";
 import { Funnel, funnelBands, funnelCaption, RevenueChart, StageBar, WonLostChart } from "./charts";
@@ -142,12 +142,12 @@ describe("charts in Turkish", () => {
 });
 
 describe("charts and the mode", () => {
-  afterEach(() => setTheme("light"));
+  afterEach(() => setThemeChoice("light"));
 
   it("take the current mode's colours, and change with it", () => {
     const { result } = renderHook(() => useColors());
     expect(result.current).toEqual(COLORS.light);
-    act(() => setTheme("dark"));
+    act(() => setThemeChoice("dark"));
     expect(result.current).toEqual(COLORS.dark);
   });
 
@@ -157,7 +157,7 @@ describe("charts and the mode", () => {
     const band = document.querySelector('[data-stage="proposal"] polygon')!;
     expect(value).toHaveStyle({ fill: COLORS.light.ink });
     const fill = band.getAttribute("fill");
-    act(() => setTheme("dark"));
+    act(() => setThemeChoice("dark"));
     expect(value).toHaveStyle({ fill: COLORS.dark.ink });
     expect(band.getAttribute("fill")).toBe(fill);
   });

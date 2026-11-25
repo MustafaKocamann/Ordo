@@ -70,7 +70,7 @@ const BUTTONS: [ColorName, ColorName][] = [
 
 /** Text on a fill that is the same in both modes. */
 const FILLS: [ColorName, ColorName, string][] = [
-  ["seaGreen", "midnight", "primary button, Won"],
+  ["seaGreen", "midnight", "primary button, Won, the account menu's initials"],
   ["marigold", "midnight", "Proposal"],
   ["coral", "midnight", "Negotiation"],
   ["seaMist", "midnight", "New"],
