@@ -117,5 +117,12 @@
     { "schema": "activity", "field": "deal_id", "form": null, "api": null, "message": "Link this to a contact or a deal" },
     { "schema": "activity", "field": "follow_up_done", "form": true, "api": true, "message": "Add a follow-up date first" },
     { "schema": "activity", "field": "follow_up_date", "form": "2026-13-01", "api": "2026-13-01", "message": "Choose a valid date" }
+  ],
+  "fold": [
+    { "text": "İstanbul", "folded": "istanbul" },
+    { "text": "ÇELİK", "folded": "celik" },
+    { "text": "Işık", "folded": "isik" },
+    { "text": "IRMAK", "folded": "irmak" },
+    { "text": "Café", "folded": "cafe" }
   ]
 }

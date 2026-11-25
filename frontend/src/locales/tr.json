@@ -293,5 +293,9 @@
   "Ordo can't reach the sign-in service. Check your connection and try again.": "Ordo giriş hizmetine ulaşamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
   "Added by {{name}} on {{date}}": "Ekleyen: {{name}}, {{date}}",
   "Added with the sample data on {{date}}": "Örnek verilerle eklendi, {{date}}",
-  "Sample data": "Örnek veri"
+  "Sample data": "Örnek veri",
+  "Search organizations, contacts and deals": "Kuruluş, kişi ve fırsat arayın",
+  "No matches for \"{{query}}\".": "Eşleşen kayıt yok: \"{{query}}\"",
+  "Ctrl K": "Ctrl K",
+  "⌘K": "⌘K"
 }
