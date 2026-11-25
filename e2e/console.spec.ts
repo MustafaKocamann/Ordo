@@ -31,6 +31,11 @@ for (const mode of ["light", "dark"]) {
       await expect(page.getByText('No matches for "no such thing at all".')).toBeVisible();
       await search.press("Escape");
       await search.press("Escape");
+      // The account menu.
+      await page.getByRole("button", { name: "Account menu" }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toBeHidden();
       for (const p of ["Last 6 months", "This year", "Last 12 months"]) await page.getByRole("radio", { name: p }).click();
 
       await page.goto("/pipeline");

@@ -79,3 +79,23 @@ test("an activity Ayşe logs shows Ayşe's name in the timeline", async ({ page 
   const entry = timeline.getByRole("listitem").filter({ hasText: "Asked about delivery dates" });
   await expect(entry.getByText("Ayşe Demir")).toBeVisible();
 });
+
+test("signing out from the account menu shows the sign-in screen, and Back shows no data", async ({ page, request }) => {
+  const deal = (await (await request.get(`${API}/deals/1`)).json()) as { name: string };
+  await page.goto("/deals");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await page.goto("/deals/1");
+  await expect(page.getByRole("heading", { level: 1, name: deal.name })).toBeVisible();
+
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to Ordo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Account menu" })).toHaveCount(0);
+
+  await page.goBack();
+  expect(new URL(page.url()).pathname).toBe("/deals");
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to Ordo" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sections" })).toHaveCount(0);
+  await expect(page.locator("tbody tr")).toHaveCount(0);
+  await expect(page.getByText(deal.name)).toHaveCount(0);
+});

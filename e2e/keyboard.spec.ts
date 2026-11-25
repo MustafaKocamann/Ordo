@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { apiPost, authHeaders, expect, reseed, test, unique } from "./fixtures";
+import { apiPost, authHeaders, chooseTheme, expect, reseed, test, unique } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
@@ -27,7 +27,10 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
 
 for (const mode of ["light", "dark"]) {
   test(`Tab reaches every control on every screen, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
-    await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
+    if (mode === "dark") {
+      await page.goto("/");
+      await chooseTheme(page, "Dark");
+    }
     const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
     for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1"]) {
       await page.goto(path);

@@ -1,5 +1,5 @@
-// Shared test pieces: the console-error check every test runs with, reseed(), signing in, and
-// the browser clock set to the same "today" as the server.
+// Shared test pieces: the console-error check every test runs with, reseed(), signing in,
+// choosing a theme from the account menu, and the browser clock set to the same "today" as the server.
 import { test as base, expect, type Page } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -28,6 +28,23 @@ export async function signIn(page: Page, email: string, password = LOCAL_PASSWOR
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+/**
+ * Opens the account menu and picks a theme by its name in the page's language. The menu stays
+ * open after a choice, so Esc closes it, and focus goes back to the button.
+ */
+export async function chooseTheme(page: Page, theme: string, menuName = "Account menu") {
+  const button = page.getByRole("button", { name: menuName });
+  await button.click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitemradio", { name: theme }).click();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitemradio", { name: theme })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
 }
 
 type Fixtures = {

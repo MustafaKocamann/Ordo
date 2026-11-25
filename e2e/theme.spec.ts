@@ -1,24 +1,26 @@
-// The Theme switch end to end: it turns the page, panels, dialogs and charts dark at once, the
-// choice survives a reload with no flash of light, and switching back brings light mode back.
+// The theme in the account menu end to end: it turns the page, panels, dialogs and charts dark at
+// once, the choice survives a reload with no flash of light, and choosing Light brings it back.
 import type { Page } from "@playwright/test";
-import { expect, reseed, test } from "./fixtures";
+import { chooseTheme, expect, reseed, test } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
 const LIGHT_PAGE = "rgb(240, 244, 245)";
 const DARK = { page: "rgb(4, 35, 46)", panel: "rgb(0, 0, 0)", raised: "rgb(18, 56, 69)", grid: "#1c3d48" };
 
-const theme = (page: Page) => page.getByRole("radiogroup", { name: "Theme" });
+const menuItem = (page: Page, name: string) => page.getByRole("menu").getByRole("menuitemradio", { name });
 const background = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
 
-test("the switch turns the page, a panel, a dialog and a chart dark, and back", async ({ page }) => {
+test("the menu turns the page, a panel, a dialog and a chart dark, and back", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".recharts-surface").first()).toBeVisible();
-  await expect(theme(page).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(menuItem(page, "Light")).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
   expect(await background(page, "body")).toBe(LIGHT_PAGE);
 
-  await theme(page).getByRole("radio", { name: "Dark" }).click();
+  await chooseTheme(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await background(page, "body")).toBe(DARK.page);
   expect(await background(page, ".panel")).toBe(DARK.panel);
@@ -31,7 +33,7 @@ test("the switch turns the page, a panel, a dialog and a chart dark, and back", 
   expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(DARK.raised);
   await page.keyboard.press("Escape");
 
-  await theme(page).getByRole("radio", { name: "Light" }).click();
+  await chooseTheme(page, "Light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await background(page, "body")).toBe(LIGHT_PAGE);
   await expect(page.locator(".recharts-cartesian-grid-horizontal line").first()).toHaveAttribute("stroke", "#e3eaec");
@@ -39,7 +41,7 @@ test("the switch turns the page, a panel, a dialog and a chart dark, and back", 
 
 test("after a reload the page is dark before the app's own script runs, and a new page opens dark", async ({ page, context }) => {
   await page.goto("/deals");
-  await theme(page).getByRole("radio", { name: "Dark" }).click();
+  await chooseTheme(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
   // The app's script answers with nothing, so only index.html can have set the mode.
@@ -54,7 +56,8 @@ test("after a reload the page is dark before the app's own script runs, and a ne
   await expect(other.getByRole("heading", { level: 1, name: "Contacts" })).toBeVisible();
   await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await background(other, "body")).toBe(DARK.page);
-  await expect(theme(other).getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+  await other.getByRole("button", { name: "Account menu" }).click();
+  await expect(menuItem(other, "Dark")).toHaveAttribute("aria-checked", "true");
   await other.close();
 });
 
@@ -75,19 +78,29 @@ test("with storage blocked, index.html still sets the mode the tab saved, before
   expect(await page.locator("html").evaluate((el) => el.style.colorScheme)).toBe("dark");
 });
 
-test("the switch works with the keyboard alone, without a reload", async ({ page }) => {
+test("the menu works with the keyboard alone, without a reload", async ({ page }) => {
   await page.goto("/organizations");
   await expect(page.locator("tbody tr").first()).toBeVisible();
   await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
-  const light = theme(page).getByRole("radio", { name: "Light" });
+  const button = page.getByRole("button", { name: "Account menu" });
   await page.locator("body").focus();
-  for (let i = 0; i < 200 && !(await light.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
-  await expect(light).toBeFocused();
+  for (let i = 0; i < 40 && !(await button.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
 
-  await page.keyboard.press("ArrowRight");
-  await expect(theme(page).getByRole("radio", { name: "Dark" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  // Opened from the keyboard, the menu puts focus on its first item.
+  await expect(menuItem(page, "Light")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(menuItem(page, "Dark")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.keyboard.press("ArrowLeft");
+  await expect(menuItem(page, "Dark")).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(button).toBeFocused();
   expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);
 });

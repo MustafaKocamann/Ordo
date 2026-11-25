@@ -1,21 +1,14 @@
 // Light mode looks exactly as it did when sign-in was added. Every screen, the sign-in screen, and
-// one of each kind of dialog, menu, tooltip and message, is compared with screenshots taken then.
-// The sidebar foot is hidden in the whole-page shots, because the Theme switch sits there and
-// moves the rest of it; its other parts are compared on their own.
+// one of each kind of dialog, menu, tooltip and message, is compared with screenshots taken then:
+// the top bar with the search box and the account menu, and the sidebar foot with only Language.
 import type { Locator, Page } from "@playwright/test";
 import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 import { SIGNED_OUT } from "./global-setup";
 
 test.beforeAll(() => reseed());
 
-/**
- * Whole-page shots leave out the sidebar foot, where the Theme switch sits. Hidden, not masked: a
- * mask follows the element's size, which grows when the switch is added. Added to the page itself,
- * because the screenshot's own `style` option doesn't reach full-page shots.
- */
 async function wholePage(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: "aside > :last-child { visibility: hidden !important; }" });
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
 }
 
@@ -137,6 +130,14 @@ test("the sidebar's own parts: a hovered section and the language switch", async
   await page.getByRole("link", { name: "Deals" }).hover();
   await shotOf(page.getByRole("navigation", { name: "Sections" }), "sidebar-nav-hover");
   await shotOf(page.getByRole("radiogroup", { name: "Language" }), "sidebar-language");
+});
+
+test("the account menu", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await shot(page, "user-menu");
 });
 
 test.describe("signed out", () => {
