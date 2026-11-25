@@ -64,6 +64,21 @@ describe("AppLayout", () => {
     expect(bar.children).toHaveLength(2);
   });
 
+  it("holds the search box in the top bar's left slot, and Tab reaches it after the sidebar", async () => {
+    fakeServer();
+    renderApp("/nowhere");
+    const left = await screen.findByTestId("top-bar-left");
+    const search = within(left).getByRole("combobox", {
+      name: "Search organizations, contacts and deals",
+    });
+    const sidebarLast = within(screen.getByRole("complementary")).getAllByRole("radio").at(-1)!;
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(
+      sidebarLast.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(search.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("keeps the top bar on the pipeline, and the pipeline page still doesn't scroll", async () => {
     fakeServer();
     renderApp("/pipeline");

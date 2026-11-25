@@ -2,6 +2,7 @@ import { Building2, BriefcaseBusiness, Kanban, LayoutDashboard, Users } from "lu
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { Toaster } from "sonner";
+import { SearchBox } from "../crm/search/SearchBox";
 import { lang, setLanguage, t, type Lang } from "../i18n";
 import { setTheme, useTheme } from "../theme";
 import { Segmented } from "./fields";
@@ -114,7 +115,9 @@ export function AppLayout() {
           data-testid="top-bar"
           className="flex h-16 shrink-0 items-center justify-between gap-4"
         >
-          <div data-testid="top-bar-left" className="min-w-0 flex-1" />
+          <div data-testid="top-bar-left" className="min-w-0 flex-1">
+            <SearchBox />
+          </div>
           <div data-testid="top-bar-right" className="flex shrink-0 items-center" />
         </div>
         <ErrorBoundary key={pathname}>
