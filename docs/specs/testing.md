@@ -28,7 +28,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
 
 `npm test` runs the following in order and fails if any of them fails. The tests run in test mode, which always means their own SQLite database (`ORDO_DB_PATH` pointing at a temp file) and the local sign-in, whatever `.env` holds, and a fixed `ORDO_TODAY`. So they never touch real data or Supabase, need no internet once the packages are installed, and give the same results on any day. The end-to-end run also removes `DATABASE_URL` and the Supabase settings from its servers' environment.
 
-**Every unit test takes under a second** on the developer's computer during a full run, because CI runs on a much slower machine. Vitest's test timeout is 1,000 ms, and a pytest hook fails the run if any test's setup, call and teardown add up to a second or more, naming the slow ones. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
+**Every unit test takes under a second** on the developer's computer during a full run, because CI runs on a much slower machine. Vitest's test timeout is 1,000 ms, with 3 workers (one per core crowded out the running tests while each file loaded its packages), and a pytest hook fails the run if any test's setup, call and teardown add up to a second or more, naming the slow ones. The end-to-end setup checks that `data/ordo.db` is byte-for-byte unchanged after every run.
 
 1. **Backend (pytest).** At least 80% of `backend/ordo` must be covered, or the run fails.
    - Every data rule in both directions, from `shared/cases.json`.
@@ -60,7 +60,8 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Every text pair in the token table reaches 4.5:1 in both modes, and the focus ring 3:1.
    - Signed out, every address shows the sign-in screen and asks the server for nothing but `/health`. Signing in keeps the address. A wrong password, an empty form, a 401 on a save, and signing in as someone else after signing out, with nothing of the first person's left on screen.
    - Names and initials, in both languages.
-   - The user menu: what it shows, the theme's three options with System following a stubbed device setting, sign out, and its keys.
+   - The user menu: what it shows, the theme's three options with System following a stubbed device setting, sign out, its keys, and its text in Turkish.
+   - The layout: the top bar holds the search box on the left and the user menu on the right, the sidebar keeps Language and has no Theme switch, and Tab goes skip link, sidebar, search, user menu, then the page.
    - The search box: each kind found and opened, no matches, Ctrl+K, Esc, and the query sent as typed.
    - Who added a record, on each record page, timeline and recent activity, in both languages.
 3. **End to end (Playwright with installed Chrome; not run on CI).** The test run starts the app itself on a fresh seeded database, in local mode. A setup step signs in through the screen as `ayse@ordo.local` and saves the session, so every other test starts signed in. There is at least one test for each item in the [Quality bar](../spec.md#quality-bar):

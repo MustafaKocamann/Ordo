@@ -52,7 +52,7 @@ It also has `created_at` and `updated_at`, like every table.
 
 - At the right end of the top bar (see [Layout and navigation](interface.md#layout-and-navigation)): a round 36px button with the person's initials in Midnight on Sea Green, labelled "Account menu".
 - It opens a menu on `raised`, lined up with the button's right edge:
-  - The name in bold, or the email if there's no name, with the email below it in `ink-muted`.
+  - The name in bold, with the email below it in `ink-muted`; someone with no name shows only their email, in bold.
   - A "Theme" label, then Light, Dark and System as a radio group, with a check by the current one (see [Light and dark mode](visual-design.md#light-and-dark-mode)).
   - A divider, then "Sign out".
 - Choosing a theme applies it at once and keeps the menu open.

@@ -11,7 +11,7 @@ Ordo speaks English and Turkish.
 - **Counts:** text with a number starts with `{{count}}` and has `_one` and `_other` forms in both `en.json` and `tr.json`.
 - **Formats:** money stays in US dollars, written the Turkish way in Turkish: `$12.500`, and `$1,2 Mn` / `$80 B` on chart axes. Dates read `18 Kas 2026`, percentages `%69`. Rounding happens before formatting, as in [Money and rounding](deals.md#money-and-rounding).
 - **Data is shown as typed.** The sample data is in English.
-- **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left.
+- **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left; text that is the same in both catalogs, like the "Ctrl K" hint, doesn't count.
 
 **Glossary** (the Turkish words used everywhere):
 

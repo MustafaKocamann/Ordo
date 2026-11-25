@@ -26,7 +26,7 @@ The author makes sure that:
 
 ## How a review runs
 
-An agent review uses the two subagents in `.claude/agents/`: `reviewer` for the code and documents (it can't run tests, so it names the ones to run), and `ui-check` for the running app in both themes and both languages, with `npm run dev` started first. Their reports are drafts: the author checks each finding, then writes the log entry.
+An agent review uses the two subagents in `.claude/agents/`: `reviewer` for the code and documents (it can't run tests, so it names the ones to run), and `ui-check` for the running app in both themes and both languages, with `npm run dev:local` started first. Their reports are drafts: the author checks each finding, then writes the log entry.
 
 1. **Fix the range.** Review a commit range, such as `git diff 964d970..11903db`, not "the branch". Write the range in the log entry.
 2. **Read the change's folder first.** Its intent, its plan's Review Focus list, `docs/spec.md`, and the area files in `docs/specs/` the change touches (the ones the intent names, and any others the diff reaches), then the diff. Only the current change's folder: older ones are history.
