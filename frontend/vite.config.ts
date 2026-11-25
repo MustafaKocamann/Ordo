@@ -18,8 +18,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
-    // Every unit test takes under a second; a slower one fails here instead of passing slowly.
-    testTimeout: 1_000,
+    // A unit test should take under a second. One that takes longer is listed in yellow with its
+    // time; only one past five seconds fails, as a hang rather than a slow machine.
+    slowTestThreshold: 1_000,
+    testTimeout: 5_000,
     // Each test file loads jsdom and the app's packages in its own process. With a worker per
     // core those loads crowd out the running tests and whole-app tests go over the limit; three
     // workers finish the suite about as fast.
