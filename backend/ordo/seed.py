@@ -2,7 +2,7 @@
 
 All dates are relative to today(), so the data always looks current. The same "today"
 always gives the same data. `python -m ordo.seed` replaces everything with this data: on
-Supabase after the host name is typed, with no backup; with `--local`, on the local SQLite file,
+Supabase after the project's ID is typed, with no backup; with `--local`, on the local SQLite file,
 after backing it up and without asking.
 """
 
@@ -463,20 +463,20 @@ def build(conn: Connection) -> None:
 
 
 QUESTION = (
-    "This replaces all data in {host} with the sample data, for everyone. "
-    "Type the host name to go on: "
+    "This replaces all data in Supabase project {ref} with the sample data, for everyone. "
+    "Type the project ID to go on: "
 )
 
 
-def _host_typed(ask: Callable[[str], str]) -> Callable[[str], bool]:
-    """The reset's confirmation: true only when the answer is the host itself."""
+def _id_typed(ask: Callable[[str], str]) -> Callable[[str], bool]:
+    """The reset's confirmation: true only when the answer is the project's ID itself."""
 
-    def confirm(host: str) -> bool:
+    def confirm(ref: str) -> bool:
         try:
-            answer = ask(QUESTION.format(host=host)).strip()
+            answer = ask(QUESTION.format(ref=ref)).strip()
         except (EOFError, KeyboardInterrupt):
             return False
-        return bool(answer) and answer.lower() == host.lower()
+        return bool(answer) and answer.lower() == ref.lower()
 
     return confirm
 
@@ -487,7 +487,11 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
     if parser.parse_args(argv).local:
         os.environ["ORDO_LOCAL"] = "1"
     try:
-        copy = db.reset(build, _host_typed(ask))
+        copy = db.reset(build, _id_typed(ask))
+    except settings.WrongProject as wrong:
+        print(wrong)
+        print("Nothing was changed.")
+        return 1
     except db.NotConfirmed:
         print("Nothing was changed.")
         return 1

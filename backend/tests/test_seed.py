@@ -135,10 +135,12 @@ def test_same_today_gives_the_same_data(data):
     assert again == d
 
 
-HOST = "db.abcd.supabase.co"
+# The session pooler's host is shared by every project in the region; the user names the project.
+POOLER = "aws-0-eu-central-1.pooler.supabase.com"
+REF = "abcdefghij"
 QUESTION = (
-    f"This replaces all data in {HOST} with the sample data, for everyone. "
-    "Type the host name to go on: "
+    f"This replaces all data in Supabase project {REF} with the sample data, for everyone. "
+    "Type the project ID to go on: "
 )
 
 
@@ -190,8 +192,9 @@ def org_names():
 
 @pytest.fixture
 def on_postgres(own_db, monkeypatch):
-    """The reset's Postgres path, on SQLite: is_postgres stubbed, the host in the engine's URL,
-    and Postgres's advisory lock and sequence functions as no-ops."""
+    """The reset's Postgres path, on SQLite: is_postgres stubbed, the pooler's user and host in the
+    engine's URL, SUPABASE_URL on the same project, and Postgres's advisory lock and sequence
+    functions as no-ops."""
     e = db.engine()
 
     @event.listens_for(e, "connect")
@@ -201,7 +204,9 @@ def on_postgres(own_db, monkeypatch):
         dbapi_conn.create_function("setval", 3, lambda seq, value, called: value)
 
     monkeypatch.setattr(db, "is_postgres", lambda bind: True)
-    monkeypatch.setattr(e, "url", e.url.set(drivername="postgresql+psycopg", host=HOST))
+    pooler = e.url.set(drivername="postgresql+psycopg", username=f"postgres.{REF}", host=POOLER)
+    monkeypatch.setattr(e, "url", pooler)
+    monkeypatch.setenv("SUPABASE_URL", f"https://{REF}.supabase.co")
     return own_db
 
 
@@ -218,9 +223,9 @@ def answer(reply):
 
 
 @pytest.mark.parametrize(
-    "reply", ["db.other.supabase.co", "", "yes", EOFError(), KeyboardInterrupt()]
+    "reply", ["otherproject", POOLER, f"{REF}x", "", "yes", EOFError(), KeyboardInterrupt()]
 )
-def test_on_supabase_anything_but_the_host_changes_nothing(on_postgres, capsys, reply):
+def test_on_supabase_anything_but_the_project_id_changes_nothing(on_postgres, capsys, reply):
     ask, asked = answer(reply)
     assert seed.main([], ask=ask) == 1
     assert asked == [QUESTION]
@@ -228,8 +233,21 @@ def test_on_supabase_anything_but_the_host_changes_nothing(on_postgres, capsys, 
     assert org_names() == ["The team's own"]
 
 
-def test_on_supabase_typing_the_host_resets_without_a_backup(on_postgres, capsys):
-    ask, asked = answer(f"  {HOST}  ")
+def test_on_supabase_another_project_in_supabase_url_changes_nothing_without_asking(
+    on_postgres, monkeypatch, capsys
+):
+    monkeypatch.setenv("SUPABASE_URL", "https://otherproject.supabase.co")
+    ask, asked = answer(REF)
+    assert seed.main([], ask=ask) == 1
+    assert asked == []
+    out = capsys.readouterr().out
+    assert f"DATABASE_URL is in project {REF}, but SUPABASE_URL is otherproject.supabase.co" in out
+    assert "Nothing was changed." in out
+    assert org_names() == ["The team's own"]
+
+
+def test_on_supabase_typing_the_project_id_resets_without_a_backup(on_postgres, capsys):
+    ask, asked = answer(f"  {REF.upper()}  ")
     assert seed.main([], ask=ask) == 0
     assert asked == [QUESTION]
     assert "sample data restored" in capsys.readouterr().out

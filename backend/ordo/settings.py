@@ -5,6 +5,7 @@ import tempfile
 from datetime import date, datetime
 from fnmatch import fnmatch
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
@@ -19,6 +20,10 @@ class UnsafeDatabase(RuntimeError):
 
 class MissingSetting(RuntimeError):
     """Raised when a setting Ordo needs outside local mode isn't there."""
+
+
+class WrongProject(RuntimeError):
+    """Raised when the database and SUPABASE_URL don't name one and the same Supabase project."""
 
 
 class LocalModeOnRender(RuntimeError):
@@ -92,6 +97,32 @@ def supabase() -> tuple[str, str]:
     if is_local():
         raise UnsafeDatabase("Local mode and the tests sign in locally, never through Supabase")
     return _required("SUPABASE_URL").rstrip("/"), _required("SUPABASE_PUBLISHABLE_KEY")
+
+
+def project_ref(db_user: str | None, db_host: str | None) -> str:
+    """The ID of the Supabase project the database is in, checked against SUPABASE_URL.
+
+    The session pooler names the project in the user (postgres.<ID>), a direct connection in the
+    host (db.<ID>.supabase.co). WrongProject when the database names none, or another project than
+    SUPABASE_URL, so a reset can't reach a database the app doesn't use.
+    """
+    user, host = (db_user or "").lower(), (db_host or "").lower()
+    if user.startswith("postgres.") and user != "postgres.":
+        ref = user.removeprefix("postgres.")
+    elif host.startswith("db.") and host.endswith(".supabase.co") and host.count(".") == 3:
+        ref = host.removeprefix("db.").removesuffix(".supabase.co")
+    else:
+        raise WrongProject(
+            "DATABASE_URL names no Supabase project: its user should be postgres.<project ID>, "
+            "or its host db.<project ID>.supabase.co."
+        )
+    api = (urlsplit(_required("SUPABASE_URL")).hostname or "").lower()
+    if api != f"{ref}.supabase.co":
+        raise WrongProject(
+            f"DATABASE_URL is in project {ref}, but SUPABASE_URL is {api or 'empty'}. "
+            "Both must name the same project."
+        )
+    return ref
 
 
 def today() -> date:

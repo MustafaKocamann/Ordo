@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from ordo import db, settings
-from ordo.settings import LocalModeOnRender, MissingSetting, UnsafeDatabase, check_db_path
+from ordo.settings import (
+    LocalModeOnRender,
+    MissingSetting,
+    UnsafeDatabase,
+    WrongProject,
+    check_db_path,
+)
 
 TEMP = Path(tempfile.gettempdir())
 FAKE_DATABASE_URL = "postgresql://u:p@203.0.113.1:5432/x"
@@ -174,6 +180,50 @@ def test_supabase_needs_both_settings(monkeypatch, outside_local_mode, missing, 
     with pytest.raises(MissingSetting) as caught:
         settings.supabase()
     assert str(caught.value) == message
+
+
+@pytest.mark.parametrize(
+    ("user", "host"),
+    [
+        ("postgres.abcdefghij", "aws-0-eu-central-1.pooler.supabase.com"),
+        ("Postgres.ABCDEFGHIJ", "aws-0-eu-central-1.pooler.supabase.com"),
+        ("postgres", "db.abcdefghij.supabase.co"),
+    ],
+)
+def test_project_ref_comes_from_the_pooler_user_or_the_direct_host(monkeypatch, user, host):
+    monkeypatch.setenv("SUPABASE_URL", "https://abcdefghij.supabase.co/")
+    assert settings.project_ref(user, host) == "abcdefghij"
+
+
+@pytest.mark.parametrize(
+    ("user", "host"),
+    [
+        ("u", "203.0.113.1"),
+        ("postgres", "aws-0-eu-central-1.pooler.supabase.com"),
+        ("postgres.", "db.example.com"),
+        ("postgres", "db.a.b.supabase.co"),
+        (None, None),
+    ],
+)
+def test_project_ref_refuses_a_database_that_names_no_project(monkeypatch, user, host):
+    monkeypatch.setenv("SUPABASE_URL", "https://abcdefghij.supabase.co")
+    with pytest.raises(WrongProject, match="DATABASE_URL names no Supabase project"):
+        settings.project_ref(user, host)
+
+
+@pytest.mark.parametrize("api", ["https://otherproject.supabase.co", "https://203.0.113.1"])
+def test_project_ref_refuses_a_database_in_another_project_than_supabase_url(monkeypatch, api):
+    monkeypatch.setenv("SUPABASE_URL", api)
+    with pytest.raises(
+        WrongProject, match="DATABASE_URL is in project abcdefghij, but SUPABASE_URL"
+    ):
+        settings.project_ref("postgres.abcdefghij", "aws-0-eu-central-1.pooler.supabase.com")
+
+
+def test_project_ref_needs_supabase_url(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "")
+    with pytest.raises(MissingSetting):
+        settings.project_ref("postgres.abcdefghij", "aws-0-eu-central-1.pooler.supabase.com")
 
 
 def test_today_comes_from_ordo_today(monkeypatch):

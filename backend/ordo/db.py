@@ -57,7 +57,7 @@ _engine: Engine | None = None
 
 
 class NotConfirmed(Exception):
-    """Raised when a reset of the shared database isn't confirmed with its host name."""
+    """Raised when a reset of the shared database isn't confirmed with its project ID."""
 
 
 def _sqlite_engine(url: str) -> Engine:
@@ -239,12 +239,13 @@ def backup(path: Path) -> Path | None:
 def reset(build: Build, confirm: Callable[[str], bool]) -> Path | None:
     """Replace all data with what build writes. Returns the backup, if one was made.
 
-    On Postgres, the shared database, it first asks confirm() with the database's host and keeps
-    no backup; NotConfirmed means nothing was changed. On SQLite it backs the file up first.
+    On Postgres, the shared database, it checks that the database and SUPABASE_URL name the same
+    Supabase project (settings.WrongProject if not), then asks confirm() with the project's ID, and
+    keeps no backup; either refusal means nothing was changed. On SQLite it backs the file up first.
     """
     eng = engine()
     if is_postgres(eng):
-        if not confirm(eng.url.host or ""):
+        if not confirm(settings.project_ref(eng.url.username, eng.url.host)):
             raise NotConfirmed
         rebuild(eng, build)
         return None

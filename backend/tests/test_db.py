@@ -14,7 +14,7 @@ from sqlalchemy import Engine, event, func, insert, inspect, select
 
 from ordo import db, seed
 from ordo.crm.tables import deals, organizations
-from ordo.settings import UnsafeDatabase
+from ordo.settings import UnsafeDatabase, WrongProject
 
 CRM_TABLES = {"organizations", "contacts", "deals", "activities"}
 POSTGRES_URL = "postgresql+psycopg://u:p@203.0.113.1:5432/x"
@@ -331,22 +331,36 @@ def test_on_postgres_a_reset_moves_the_id_counters_too(fake_postgres):
     assert fake.sequences["organizations_id_seq"] == 42
 
 
-def test_on_postgres_reset_asks_for_the_host_and_keeps_no_backup(fake_postgres, monkeypatch):
+def test_on_postgres_reset_asks_for_the_project_id_and_keeps_no_backup(fake_postgres, monkeypatch):
     e, _ = fake_postgres
     db.upgrade(e)
     db.ensure_initialized(e, one_org("Before"))
-    monkeypatch.setattr(e, "url", e.url.set(drivername="postgresql+psycopg", host="db.x.example"))
+    pooler = e.url.set(
+        drivername="postgresql+psycopg",
+        username="postgres.abcdefghij",
+        host="aws-0-eu-central-1.pooler.supabase.com",
+    )
+    monkeypatch.setattr(e, "url", pooler)
     monkeypatch.setattr(db, "engine", lambda: e)
+    monkeypatch.setenv("SUPABASE_URL", "https://abcdefghij.supabase.co")
     asked: list[str] = []
 
-    def refuse(host: str) -> bool:
-        asked.append(host)
+    def refuse(ref: str) -> bool:
+        asked.append(ref)
         return False
 
     with pytest.raises(db.NotConfirmed):
         db.reset(one_org("After"), refuse)
-    assert asked == ["db.x.example"]
+    assert asked == ["abcdefghij"]
     assert org_names(e) == ["Before"]
+
+    # A database in another project than the app's is refused before anyone is asked.
+    monkeypatch.setenv("SUPABASE_URL", "https://otherproject.supabase.co")
+    with pytest.raises(WrongProject):
+        db.reset(one_org("After"), refuse)
+    assert asked == ["abcdefghij"]
+    assert org_names(e) == ["Before"]
+    monkeypatch.setenv("SUPABASE_URL", "https://abcdefghij.supabase.co")
 
     assert db.reset(one_org("After"), lambda host: True) is None
     assert org_names(e) == ["After"]
