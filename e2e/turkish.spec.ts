@@ -46,9 +46,12 @@ test("a card picked up with the keyboard is announced in Turkish", async ({ page
   await page.keyboard.press("Escape");
 });
 
-/** English catalog keys of two words or more, without placeholders: none should show on a Turkish screen. */
-const ENGLISH = Object.keys(JSON.parse(readFileSync(join(ROOT, "frontend", "src", "locales", "tr.json"), "utf8")) as Record<string, string>)
-  .filter((k) => !k.includes("{{") && k.trim().split(/\s+/).length >= 2);
+/**
+ * English catalog keys of two words or more, without placeholders: none should show on a Turkish
+ * screen. A key whose Turkish is the same text, like the "Ctrl K" hint, is left out.
+ */
+const CATALOG = JSON.parse(readFileSync(join(ROOT, "frontend", "src", "locales", "tr.json"), "utf8")) as Record<string, string>;
+const ENGLISH = Object.keys(CATALOG).filter((k) => !k.includes("{{") && k.trim().split(/\s+/).length >= 2 && CATALOG[k] !== k);
 
 test("every screen opens in Turkish", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
