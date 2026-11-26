@@ -35,11 +35,20 @@ type AccountListener = (
 ) => void;
 const listeners = new Set<AccountListener>();
 
+/** Changes each time someone signs in or out, so a late answer can tell it belongs to an earlier session. */
+let session = 0;
+
 function setAccount(next: Account | null | undefined) {
   const previous = account;
   if (sameAccount(previous, next)) return;
+  if (previous?.id !== next?.id) session++;
   account = next;
   for (const listener of [...listeners]) listener(next, previous);
+}
+
+/** Which session is current: compare it before and after an await to know if it changed. */
+export function currentSession(): number {
+  return session;
 }
 
 const sameAccount = (a: Account | null | undefined, b: Account | null | undefined) =>

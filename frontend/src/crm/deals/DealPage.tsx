@@ -11,7 +11,7 @@ import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
 import { LateBadge, NextStep, QuietBadge, StageBadge } from "../../ui/badges";
 import { useContacts } from "../contacts/api";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
-import { LoadError, Loading, RecordNotFound } from "../../ui/states";
+import { isNotFound, LoadError, Loading, RecordNotFound } from "../../ui/states";
 import { Timeline } from "../activities/Timeline";
 import {
   dealDeleteText,
@@ -40,7 +40,8 @@ export function DealPage() {
   const [repeating, setRepeating] = useState(false);
 
   if (deal.isPending) return <Loading />;
-  if (deal.isError)
+  // A reload that fails for a moment keeps the page and an open form; a deleted deal doesn't.
+  if (deal.data === undefined || isNotFound(deal.error))
     return (
       <LoadError
         error={deal.error}

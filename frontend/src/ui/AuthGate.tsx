@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Outlet } from "react-router";
 import { api, type Health } from "../api";
 import { onAccountChange, startAuth, useAccount } from "../auth";
 import { setToday } from "../format";
+import { focusHeadingWhenShown } from "./focusHeading";
 import { SignInPage } from "./SignInPage";
 import { Loading, Unreachable } from "./states";
 
@@ -28,19 +29,6 @@ function forgetLoaded(qc: QueryClient) {
   qc.getMutationCache().clear();
 }
 
-/** Focuses the page's heading once the page has drawn it. */
-function focusHeadingSoon() {
-  let tries = 0;
-  const timer = window.setInterval(() => {
-    const h1 = document.querySelector<HTMLElement>("main h1");
-    if (h1 || ++tries > 40) {
-      window.clearInterval(timer);
-      h1?.focus();
-    }
-  }, 25);
-  return () => window.clearInterval(timer);
-}
-
 /** Every screen needs a signed-in person: until then, the sign-in screen at the same address. */
 export function AuthGate() {
   const health = useHealth();
@@ -52,20 +40,22 @@ export function AuthGate() {
     if (auth) startAuth(auth);
   }, [auth]);
 
+  useEffect(
+    () =>
+      onAccountChange((next, previous) => {
+        if (previous && next?.id !== previous.id) forgetLoaded(qc);
+      }),
+    [qc],
+  );
+
+  // Signing in shows the page at the same address, and focus goes to its heading as after a route
+  // change. An effect, so it runs once the sign-in screen and its own heading are gone.
+  const before = useRef(account);
   useEffect(() => {
-    let stopFocusing = () => {};
-    const stop = onAccountChange((next, previous) => {
-      if (previous && next?.id !== previous.id) forgetLoaded(qc);
-      if (previous === null && next) {
-        stopFocusing();
-        stopFocusing = focusHeadingSoon();
-      }
-    });
-    return () => {
-      stop();
-      stopFocusing();
-    };
-  }, [qc]);
+    const signedIn = before.current === null && !!account;
+    before.current = account;
+    return signedIn ? focusHeadingWhenShown() : undefined;
+  }, [account]);
 
   // Only before the first answer: once Ordo has loaded, a failed check on the way back to the tab
   // keeps the page and what's typed in it, and the check runs again quietly.

@@ -154,6 +154,12 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
 
+### 26 Nov 2026: independent multi-user code review
+
+- The review covers `840cb33..1af63a5`, 38 commits on `multi-user`.
+- **Not ready.** The review records one Critical, five Important and four Minor findings. [INDEPENDENT_REVIEW.md](INDEPENDENT_REVIEW.md)
+- All ten were confirmed in the code and fixed on 26 Nov, each with a test that failed first (the commit after `1af63a5`). Still open: the keyboard end-to-end tests that failed in one combined run, a full `npm run check`, the spec updates, and a check of findings 4 and 5 on a real PostgreSQL. The list is in `STATUS.md`, Yapılacaklar 1 to 6.
+
 ### 26 Nov 2026: multi-user (sign-in, search, user menu, Supabase and Render)
 
 - **Range:** `840cb33..5ced3df`, 37 commits on `multi-user` (it includes `cc49e0e` from `split-spec`). Planned in [changes/multi-user/plan.md](changes/multi-user/plan.md). CI hasn't run: the branch isn't pushed.

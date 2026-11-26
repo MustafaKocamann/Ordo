@@ -127,6 +127,21 @@ def _transaction(eng: Engine) -> Generator[Connection]:
 
 
 @contextmanager
+def read() -> Generator[Connection]:
+    """A read-only transaction whose queries all see the data as it was when the first one ran.
+
+    Postgres's default (READ COMMITTED) gives each query its own moment, so a save that lands
+    between two queries would show in one and not the other. SQLite's transaction already reads
+    from one moment.
+    """
+    with engine().connect() as conn:
+        if is_postgres(conn):
+            conn.execution_options(isolation_level="REPEATABLE READ", postgresql_readonly=True)
+        with conn.begin():
+            yield conn
+
+
+@contextmanager
 def write() -> Generator[Connection]:
     """A write transaction that holds the write lock from its start."""
     with _transaction(engine()) as conn:
@@ -163,9 +178,11 @@ def is_initialized(conn: Connection) -> bool:
 
 
 def _move_id_counters(conn: Connection) -> None:
-    """On Postgres, move each id sequence so the next id is one past the largest.
+    """On Postgres, move each id sequence forward so the next id is past the largest.
 
     The seed writes its own ids, which the sequences don't see, so they'd still start at 1.
+    A sequence never moves back: Postgres doesn't undo setval when the transaction rolls back,
+    so a failed reset that brought back the old rows would leave ids that are already taken.
     """
     if not is_postgres(conn):
         return
@@ -174,7 +191,9 @@ def _move_id_counters(conn: Connection) -> None:
         if column is None:
             continue
         sequence = func.pg_get_serial_sequence(table.name, column.name)
-        conn.execute(select(func.setval(sequence, func.coalesce(func.max(column), 0) + 1, false())))
+        past_largest = func.coalesce(func.max(column), 0) + 1
+        next_id = func.greatest(past_largest, func.nextval(sequence))
+        conn.execute(select(func.setval(sequence, next_id, false())))
 
 
 def _write_all(conn: Connection, build: Build) -> None:

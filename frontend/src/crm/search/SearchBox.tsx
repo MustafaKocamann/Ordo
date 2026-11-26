@@ -64,7 +64,7 @@ export function SearchBox() {
   const showing = open && text.trim() !== "" && search.data !== undefined;
   // The results on screen may still be the previous text's, kept until the new ones arrive.
   const current = query === text && !search.isPlaceholderData;
-  const nothingFound = showing && !search.isPlaceholderData && results.length === 0;
+  const nothingFound = showing && current && results.length === 0;
 
   const choose = (result: Result) => {
     setText("");

@@ -31,6 +31,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useRefreshAll } from "../../api";
+import { currentSession } from "../../auth";
 import { dateLabel, daysBetween, lateLabel, money, percent, today } from "../../format";
 import { t } from "../../i18n";
 import { PageHeader } from "../../ui/AppLayout";
@@ -208,13 +209,17 @@ export function PipelinePage() {
 
   const commit = async (dealId: number, stage: string, index: number, next: Columns) => {
     const before = qc.getQueryData<Deal[]>(["deals"]);
+    const session = currentSession();
     // The move shows at once: cards, column totals and board totals.
     qc.setQueryData<Deal[]>(["deals"], toDeals(next));
     try {
       const result = await moveDeal(dealId, stage, index);
+      // Someone else signed in while the move was on its way: their board is already fresh.
+      if (session !== currentSession()) return;
       qc.setQueryData<Deal[]>(["deals"], (deals) => applyMoveResult(deals ?? [], result));
       void refresh();
     } catch {
+      if (session !== currentSession()) return;
       qc.setQueryData(["deals"], before);
       toast.error(t(MOVE_FAILED));
     }

@@ -11,8 +11,8 @@ from sqlalchemy.orm import aliased
 
 from ordo import db, errors, settings
 from ordo.auth import CurrentUser, User, changed, created
-from ordo.crm.activities import author_name, record_stage_change
-from ordo.crm.tables import activities, contacts, deals, organizations
+from ordo.crm.activities import record_stage_change
+from ordo.crm.tables import activities, author_name, contacts, deals, organizations
 from ordo.errors import Text, required, validated
 
 router = APIRouter()

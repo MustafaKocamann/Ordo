@@ -2,10 +2,11 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent, { PointerEventsCheckLevel } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onAccountChange, signOut } from "../auth";
-import { DEALS, fakeServer, localSignIn, renderApp, status } from "../crm/testing";
+import { DEALS, fakeServer, localSignIn, renderApp, REPLIES, status } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   applyLanguage("en");
@@ -65,6 +66,20 @@ describe("sign-in screen", () => {
     const heading = await screen.findByText("Page not found", { selector: "h1" });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(router.state.location.pathname).toBe("/nowhere");
+  });
+
+  it("moves focus to the heading after signing in, however long the page's data takes", async () => {
+    let answer: (deal: unknown) => void = () => {};
+    fakeServer({ "GET /deals/101": new Promise((resolve) => (answer = resolve)) });
+    renderApp("/deals/101", { signedIn: false });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    await signInAs("ayse@ordo.local");
+    await screen.findByRole("navigation", { name: "Sections" });
+    await act(async () => vi.advanceTimersByTime(3000));
+
+    await act(async () => answer(REPLIES["GET /deals/101"]));
+    const heading = await screen.findByText("Alpha order", { selector: "h1" });
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 
   it("keeps the email and clears the password when it's wrong", async () => {

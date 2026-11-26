@@ -373,15 +373,43 @@ Noticed, not fixed (older than this change): if the server goes down after the a
 
 **Live Supabase check, 26 Nov 2026** (read-only, through the Supabase MCP server; [report](changes/multi-user/supabase-check.md)): `public` holds no tables yet, since the backend has never started against Supabase, so row level security on Ordo's tables waits for the first start (items 3 and 4 below). The security advisor finds no table without row level security; its one finding is leaked password protection off in Auth (WARN). `public`'s default privileges still give `anon` and `authenticated` every right on new tables, which `0001_initial.py` revokes for tables `postgres` makes.
 
-**First review, 26 Nov 2026** (`reviewer`, `840cb33..5ced3df`; the log is in `REVIEW.md`): not ready, no Critical. Fixed the same day: I1, a failed health check on tab return no longer replaces the page (an open form kept its text); I2, `plan.md` has its Review Focus list; M4, Enter in search waits for the current text's results; M5, a Supabase 429 says "Too many sign-in tries…" (with Turkish); M1, M2, M3 and M6 in the documents. Still open: I3, the by-hand run on the image, Supabase and Render (items 3 to 5 below), and CI.
+**First review, 26 Nov 2026** (`reviewer`, `840cb33..5ced3df`; the log is in `REVIEW.md`): not ready, no Critical. Fixed the same day: I1, a failed health check on tab return no longer replaces the page (an open form kept its text); I2, `plan.md` has its Review Focus list; M4, Enter in search waits for the current text's results; M5, a Supabase 429 says "Too many sign-in tries…" (with Turkish); M1, M2, M3 and M6 in the documents. Still open: I3, the by-hand run on the image, Supabase and Render (items 9 to 11 below), and CI.
+
+**Bağımsız kod incelemesi (26 Kasım 2026).** `multi-user` dalının `840cb33..1af63a5` aralığında bir kritik, beş önemli ve dört küçük bulgu kaydedildi. Karar ve doğrulama sonuçları [INDEPENDENT_REVIEW.md](INDEPENDENT_REVIEW.md) dosyasında.
+
+Bulguların on'u da kodda doğrulandı ve kodda düzeltildi (26 Kasım), her biri önce başarısız olan bir testle:
+
+- **1:** E2E kurulumu artık klasörde yalnızca eski `ordo-test-*.db` (ve `-wal`/`-shm`/`-journal`) dosyalarını siliyor; `e2e/test-db-guard.spec.ts` ilgisiz dosyaların kaldığını doğruluyor.
+- **2:** Üç form (`useFillOnOpen`) yalnızca açıldığında dolduruluyor; kayıt sayfaları geçici bir yeniden yükleme hatasında sayfayı ve açık formu koruyor, 404'te yine "bulunamadı" gösteriyor (`frontend/src/crm/reload.test.tsx`, `e2e/team.spec.ts`).
+- **3:** `auth.ts` oturum numarası tutuyor; önceki oturumun geç gelen 401'i ve pipeline taşıması yeni oturuma dokunmuyor (`api.test.ts`, `e2e/team.spec.ts`).
+- **4:** Sayaçlar artık geri gitmiyor (`greatest(en büyük+1, nextval)`), başarısız bir sıfırlamadan sonra kimlik çakışması yok (`test_db.py`).
+- **5:** `db.read()` Postgres'te REPEATABLE READ ve salt okunur; gösterge paneli tek bir anı okuyor (`test_dashboard.py`).
+- **6:** Sunucu, oturum açma ayarlarını veritabanına dokunmadan önce denetliyor (`test_main.py`).
+- **7:** Arama "No matches" mesajını yalnızca yazılan metnin sonucu geldiğinde gösteriyor.
+- **8:** `author_name()` `crm/tables.py`'ye taşındı.
+- **9:** Başlığa odak tek bir yerde (`ui/focusHeading.ts`), başlık çizildiği anda, süre sınırı olmadan.
+- **10:** Sahiplik testi silmenin 204'ünü, 404'ü ve kalan kartın yeni yerini doğruluyor.
+
+Bu turda geçenler: backend 331 test, `check:quick`, değişen frontend test dosyaları; E2E'de `team`, `pipeline`, `sign-in`, `search`, `test-db-guard` geçti. Kalanlar aşağıda, Yapılacaklar 1–6.
 
 ## Yapılacaklar
 
-1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), with the chart tooltips in both modes, System following the device's own setting, and the native date picker; record it here with the date.
-2. Push `multi-user`, wait for CI on the last commit, then the `reviewer` review. After the fixes, `docs/IMPROVE.md` before the merge.
+Bağımsız incelemenin düzeltmelerinden kalanlar (sıradaki oturum buradan başlar):
+
+1. **Klavye E2E testleri.** Birlikte koşuda `keyboard.spec.ts` içinde üç test düştü: iki temada "Tab reaches every control…" (`main h1` bekleniyordu) ve "delete through the confirm dialog with the keyboard" (kişi listesi 7 sn "Loading…" kaldı). Neden henüz bilinmiyor: madde 9'daki odak değişikliği mi, makine yükü mü. `npm run test:e2e -- keyboard` tek başına çalıştırılmalı; düşüyorsa `ui/focusHeading.ts` ve `AuthGate.tsx`'teki giriş sonrası odak efektine bakılmalı.
+2. **Tam `npm run check`** bu düzeltmelerden sonra hiç çalıştırılmadı. Tüm frontend birim testleri ve tüm E2E dahil geçmeli (bir koşuda `FormDialog` testi yük altında 5 sn'yi aştı, tek başına 1 sn'de geçti).
+3. **Spec güncellemesi:** `records.md` (form yalnızca açılırken dolar; geçici yükleme hatası sayfayı korur, 404 korumaz), `interface.md` (başlık odağı başlık çizilince, süre sınırı yok), `architecture.md` (sayaçlar geri gitmez; panel tek anı okur; başlangıçta ayar denetimi veritabanından önce), `search.md` ("No matches" yalnızca güncel metin için), `testing.md` (E2E temizliği yalnızca eski test veritabanlarını siler). Ardından `docs/REVIEW.md` girdisinde düzeltilen bulgulara commit'i yazılmalı.
+4. **Gerçek PostgreSQL doğrulaması** (Docker çalışmıyordu): madde 4 (`nextval`/`greatest`/`setval`) ve madde 5 (`db.read()`'in REPEATABLE READ ve `postgresql_readonly` seçenekleri) yalnızca SQLite üzerindeki sahte Postgres ile test edildi. Aşağıdaki madde 10'daki imajla birlikte denenmeli.
+5. **Karar bekleyen benzer durum:** liste sayfaları (Deals, Contacts, Organizations), Pipeline, Dashboard ve Timeline, eldeki veri varken de geçici bir yeniden yükleme hatasında ekranı hata paneliyle değiştiriyor; satırdan açılmış bir düzenleme formu da kaybolur. Kayıt sayfalarındaki kuralın (`isNotFound`) onlara da uygulanıp uygulanmayacağına karar verilmeli.
+6. `forms.spec.ts:85`'teki geri gitme testi incelemede bir kez Chrome protokol hatasıyla kesildi, tek başına geçti; tekrarlarsa bakılmalı.
+
+Daha önceden kalanlar:
+
+7. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), with the chart tooltips in both modes, System following the device's own setting, and the native date picker; record it here with the date.
+8. Push `multi-user`, wait for CI on the last commit, then the `reviewer` review. After the fixes, `docs/IMPROVE.md` before the merge.
 
 By hand, on your side:
 
-3. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Turn on leaked password protection. After the first start (item 4), check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused; the steps are at the end of `changes/multi-user/supabase-check.md`.
-4. Build and run the image (plan, phase 1 step 7; Docker is installed now) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, search, the theme and signing out, `npm run seed` answered wrongly and then with the project ID.
-5. On Render: create the service from `render.yaml`, pick the region nearest the Supabase project (it can't be changed later), enter the three settings, and repeat the by-hand checks there, including `/api/health`'s date shortly after midnight Istanbul time.
+9. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Turn on leaked password protection. After the first start (item 10), check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused; the steps are at the end of `changes/multi-user/supabase-check.md`.
+10. Build and run the image (plan, phase 1 step 7; Docker is installed now) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, search, the theme and signing out, `npm run seed` answered wrongly and then with the project ID.
+11. On Render: create the service from `render.yaml`, pick the region nearest the Supabase project (it can't be changed later), enter the three settings, and repeat the by-hand checks there, including `/api/health`'s date shortly after midnight Istanbul time.

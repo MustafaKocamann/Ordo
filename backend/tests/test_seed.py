@@ -202,6 +202,8 @@ def on_postgres(own_db, monkeypatch):
         dbapi_conn.create_function("pg_advisory_xact_lock", 1, lambda key: None)
         dbapi_conn.create_function("pg_get_serial_sequence", 2, lambda t, c: f"{t}_{c}_seq")
         dbapi_conn.create_function("setval", 3, lambda seq, value, called: value)
+        dbapi_conn.create_function("nextval", 1, lambda seq: 1)
+        dbapi_conn.create_function("greatest", 2, max)
 
     monkeypatch.setattr(db, "is_postgres", lambda bind: True)
     pooler = e.url.set(drivername="postgresql+psycopg", username=f"postgres.{REF}", host=POOLER)

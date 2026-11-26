@@ -53,6 +53,20 @@ describe("AppLayout", () => {
     expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent("Organizations");
   });
 
+  it("moves focus to the heading of a page whose data takes seconds to come", async () => {
+    let answer: (deal: unknown) => void = () => {};
+    fakeServer({ "GET /deals/101": new Promise((resolve) => (answer = resolve)) });
+    const router = renderApp("/nowhere");
+    await screen.findByRole("heading", { level: 1, name: "Page not found" });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    await act(() => router.navigate("/deals/101"));
+    await act(async () => vi.advanceTimersByTime(3000));
+
+    await act(async () => answer(REPLIES["GET /deals/101"]));
+    const heading = await screen.findByRole("heading", { level: 1, name: "Alpha order" });
+    await vi.waitFor(() => expect(heading).toHaveFocus());
+  });
+
   it("has a top bar at the top of the page with a slot on the left and one on the right", async () => {
     fakeServer();
     renderApp("/nowhere");

@@ -6,6 +6,7 @@ import { SearchBox } from "../crm/search/SearchBox";
 import { lang, setLanguage, t, type Lang } from "../i18n";
 import { useTheme } from "../theme";
 import { Segmented } from "./fields";
+import { focusHeadingWhenShown } from "./focusHeading";
 import { ErrorBoundary, Loading } from "./states";
 import { UserMenu } from "./UserMenu";
 
@@ -25,15 +26,7 @@ function useFocusHeading() {
   useEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
-    let tries = 0;
-    const timer = window.setInterval(() => {
-      const h1 = document.querySelector<HTMLElement>("main h1");
-      if (h1 || ++tries > 40) {
-        window.clearInterval(timer);
-        h1?.focus();
-      }
-    }, 25);
-    return () => window.clearInterval(timer);
+    return focusHeadingWhenShown();
   }, [pathname]);
 }
 

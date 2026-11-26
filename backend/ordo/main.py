@@ -31,6 +31,8 @@ register_url_convertor("app_page", _AppPage())
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # A missing sign-in setting stops the start here, before anything is written to the database.
+    auth.health_auth()
     db.upgrade()
     db.ensure_initialized(db.engine(), seed.build)
     yield

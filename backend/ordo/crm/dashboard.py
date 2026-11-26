@@ -97,7 +97,8 @@ def dashboard(period: Period = "last_12_months"):
     start = f"{months[0]}-01"
     soon = (today + timedelta(days=14)).isoformat()
 
-    with db.engine().connect() as conn:
+    # One moment for every read, so the totals and the recent activity agree.
+    with db.read() as conn:
         all_deals = [dict(r._mapping) for r in conn.execute(select(deals))]
         changes = conn.execute(
             select(activities.c.deal_id, activities.c.from_stage, activities.c.to_stage).where(

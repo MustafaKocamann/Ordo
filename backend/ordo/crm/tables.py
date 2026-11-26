@@ -1,8 +1,20 @@
 """Every CRM table, in one place."""
 
-from sqlalchemy import BigInteger, Column, ForeignKey, Index, Integer, String, Table, Text
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    ForeignKey,
+    Index,
+    Integer,
+    Label,
+    String,
+    Table,
+    Text,
+    func,
+    select,
+)
 
-from ordo.db import metadata
+from ordo.db import metadata, users
 
 
 def _stamps():
@@ -13,6 +25,16 @@ def _stamps():
         Column("created_by", String, ForeignKey("users.id", ondelete="SET NULL")),
         Column("updated_by", String, ForeignKey("users.id", ondelete="SET NULL")),
     ]
+
+
+def author_name(table: Table) -> Label[str]:
+    """Who added a record, as a column: their name, else their email, else null (sample data)."""
+    author = (
+        select(func.coalesce(users.c.name, users.c.email))
+        .where(users.c.id == table.c.created_by)
+        .scalar_subquery()
+    )
+    return author.label("created_by_name")
 
 
 organizations = Table(

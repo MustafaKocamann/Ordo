@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 // The one way the frontend talks to the backend. Expected failures (404, 409, 422, server
 // down) become an ApiError that the screens show; nothing here logs to the console.
 
-import { expireSession, getToken, type AuthConfig } from "./auth";
+import { currentSession, expireSession, getToken, type AuthConfig } from "./auth";
 import { t } from "./i18n";
 export const UNREACHABLE = "Ordo can't reach its server. Check that it's running, then try again.";
 
@@ -37,6 +37,7 @@ async function headersFor(body: unknown): Promise<Record<string, string>> {
 }
 
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const session = currentSession();
   const headers = await headersFor(body);
   let res: Response;
   try {
@@ -65,8 +66,10 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     if (res.status >= 500) throw new ApiError(0, "unreachable", UNREACHABLE);
     throw new ApiError(res.status, "http_error", "Something went wrong. Try again.");
   }
-  // The session is over (expired, or the person was removed): back to the sign-in screen.
-  if (res.status === 401 && err.code === "unauthorized") expireSession();
+  // The session is over (expired, or the person was removed): back to the sign-in screen. A late
+  // answer to a request from an earlier session leaves the person signed in now alone.
+  if (res.status === 401 && err.code === "unauthorized" && session === currentSession())
+    expireSession();
   throw new ApiError(
     res.status,
     err.code ?? "error",

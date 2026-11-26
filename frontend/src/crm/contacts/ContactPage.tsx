@@ -10,7 +10,7 @@ import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
 import { LateBadge, StageBadge, StatusBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
-import { EmptyState, LoadError, Loading, RecordNotFound } from "../../ui/states";
+import { EmptyState, isNotFound, LoadError, Loading, RecordNotFound } from "../../ui/states";
 import { Timeline } from "../activities/Timeline";
 import { contactDeleteText, useContact, type ContactImpact } from "./api";
 import { ContactForm } from "./ContactForm";
@@ -25,7 +25,8 @@ export function ContactPage() {
   const [impact, setImpact] = useState<ContactImpact | null>(null);
 
   if (contact.isPending) return <Loading />;
-  if (contact.isError)
+  // A reload that fails for a moment keeps the page and an open form; a deleted contact doesn't.
+  if (contact.data === undefined || isNotFound(contact.error))
     return (
       <LoadError
         error={contact.error}

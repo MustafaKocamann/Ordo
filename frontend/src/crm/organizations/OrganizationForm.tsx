@@ -1,9 +1,8 @@
 import { t } from "../../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Combobox, Field, Input } from "../../ui/fields";
-import { FormDialog } from "../../ui/FormDialog";
+import { FormDialog, useFillOnOpen } from "../../ui/FormDialog";
 import {
   emptyOrganization,
   organizationSchema,
@@ -34,9 +33,9 @@ export function OrganizationForm({
   const industries = useIndustries();
   const { errors } = form.formState;
 
-  useEffect(() => {
-    if (open) form.reset(organization ? organizationToForm(organization) : emptyOrganization);
-  }, [open, organization, form]);
+  useFillOnOpen(open, () =>
+    form.reset(organization ? organizationToForm(organization) : emptyOrganization),
+  );
 
   return (
     <FormDialog

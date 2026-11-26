@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from ordo import db, main
+from ordo import db, main, settings
 from ordo.crm import tables
 
 OPEN_ROUTES = {("GET", "/api/health"), ("POST", "/api/local/sign-in")}
@@ -100,6 +100,23 @@ def test_the_first_start_runs_after_the_schema_is_made(folder, monkeypatch):
             assert conn.execute(select(func.count()).select_from(tables.organizations)).scalar()
     finally:
         eng.dispose()
+
+
+def test_a_missing_sign_in_setting_stops_the_start_before_the_database(folder, monkeypatch):
+    monkeypatch.setenv("ORDO_ENV", "")
+    monkeypatch.delenv("ORDO_LOCAL", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.setenv("SUPABASE_URL", "https://ordo-test.supabase.invalid")
+    monkeypatch.delenv("SUPABASE_PUBLISHABLE_KEY", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://postgres.ordotest@db.invalid:5432/postgres")
+    touched = []
+    monkeypatch.setattr(db, "engine", lambda: touched.append("engine"))
+    monkeypatch.setattr(db, "upgrade", lambda *a: touched.append("upgrade"))
+    monkeypatch.setattr(db, "ensure_initialized", lambda *a: touched.append("first start"))
+    app = main.create_app(frontend=folder / "no-build")
+    with pytest.raises(settings.MissingSetting, match="SUPABASE_PUBLISHABLE_KEY"), TestClient(app):
+        pass
+    assert touched == []
 
 
 @pytest.fixture(scope="module")

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api, UNREACHABLE } from "./api";
-import { currentAccount, keepLocalSession, startAuth, stopAuth } from "./auth";
+import { currentAccount, keepLocalSession, signOut, startAuth, stopAuth } from "./auth";
 
 function reply(status: number, body: unknown) {
   return vi
@@ -124,5 +124,21 @@ describe("the session", () => {
     expect(err.status).toBe(401);
     expect(err.message).toBe("Sign in to continue.");
     expect(currentAccount()).toBeNull();
+  });
+
+  it("leaves the next person signed in when a 401 for the one before arrives late", async () => {
+    signedIn();
+    let answer: ((r: Response) => void) | undefined;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+    const late = failure(api.get("/deals"));
+    await vi.waitFor(() => expect(answer).toBeDefined());
+    await signOut();
+    const SAM = { id: "local-sam", email: "sam@ordo.local", name: null };
+    keepLocalSession({ access_token: "token-sam", user: SAM });
+
+    const ended = { error: { code: "unauthorized", message: "Sign in to continue." } };
+    answer!(new Response(JSON.stringify(ended), { status: 401 }));
+    expect((await late).status).toBe(401);
+    expect(currentAccount()).toEqual(SAM);
   });
 });

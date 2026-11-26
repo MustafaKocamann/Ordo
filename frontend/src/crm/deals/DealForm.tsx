@@ -1,10 +1,10 @@
 import { t } from "../../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { today } from "../../format";
 import { Combobox, Field, Input } from "../../ui/fields";
-import { FormDialog } from "../../ui/FormDialog";
+import { FormDialog, useFillOnOpen } from "../../ui/FormDialog";
 import { useContacts } from "../contacts/api";
 import { useOrganizations } from "../organizations/api";
 import {
@@ -61,12 +61,10 @@ export function DealForm({
   const { errors } = form.formState;
   const typed = useRef({ probability: false, close_date: false });
 
-  useEffect(() => {
-    if (!open) return;
+  useFillOnOpen(open, () => {
     typed.current = { probability: false, close_date: false };
     form.reset(deal ? dealToForm(deal) : blank());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, deal, stage, organizationId, copyOf]);
+  });
 
   const orgId = form.watch("organization_id");
   const contactOptions = useMemo(

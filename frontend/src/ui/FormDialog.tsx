@@ -21,6 +21,18 @@ import { ApiError } from "../api";
  * - Server field errors land on their fields; nothing typed is lost.
  * - Closing a dirty form (Cancel, ×, Esc, clicking outside, leaving the page) asks first.
  */
+/**
+ * Calls `fill` each time the form opens, and only then. Data loaded again while it's open (a
+ * teammate's change, on coming back to the tab) never replaces what's typed.
+ */
+export function useFillOnOpen(open: boolean, fill: () => void) {
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current) fill();
+    wasOpen.current = open;
+  });
+}
+
 export function FormDialog<T extends FieldValues>({
   open,
   onClose,

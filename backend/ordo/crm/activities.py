@@ -5,12 +5,12 @@ from datetime import date, datetime
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import Connection, func, insert, or_, select, update
+from sqlalchemy import Connection, insert, or_, select, update
 from sqlalchemy.orm import aliased
 
 from ordo import db, errors, settings
 from ordo.auth import CurrentUser, User, changed, created
-from ordo.crm.tables import activities, contacts, deals, organizations
+from ordo.crm.tables import activities, author_name, contacts, deals, organizations
 from ordo.errors import Text, required
 
 router = APIRouter(prefix="/activities")
@@ -85,16 +85,6 @@ class ActivityIn(BaseModel):
 
 class FollowUpIn(BaseModel):
     done: bool
-
-
-def author_name(table):
-    """Who added a record, as a column: their name, else their email, else null (sample data)."""
-    author = (
-        select(func.coalesce(db.users.c.name, db.users.c.email))
-        .where(db.users.c.id == table.c.created_by)
-        .scalar_subquery()
-    )
-    return author.label("created_by_name")
 
 
 def record_stage_change(

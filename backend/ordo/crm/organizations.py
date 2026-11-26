@@ -8,9 +8,8 @@ from sqlalchemy import BigInteger, Connection, cast, func, insert, select, updat
 
 from ordo import db, errors, settings
 from ordo.auth import CurrentUser, changed, created
-from ordo.crm.activities import author_name
 from ordo.crm.deals import OPEN_STAGES, is_late
-from ordo.crm.tables import contacts, deals, organizations
+from ordo.crm.tables import author_name, contacts, deals, organizations
 from ordo.errors import Text, required, validated
 
 router = APIRouter(prefix="/organizations")

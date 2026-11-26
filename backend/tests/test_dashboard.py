@@ -1,7 +1,11 @@
 """Every dashboard figure against a small fixture worked out by hand (today = 2026-11-18)."""
 
 import pytest
+from sqlalchemy import event, insert
+
 from conftest import TODAY
+from ordo import db
+from ordo.crm.tables import activities
 
 
 @pytest.fixture
@@ -174,3 +178,34 @@ def test_no_closed_deals_means_no_win_rate(empty_client):
 
 def test_unknown_period_is_refused(empty_client):
     assert empty_client.get("/api/dashboard?period=forever").status_code == 422
+
+
+def test_the_figures_come_from_one_moment_even_when_a_save_lands_between_reads(fixture):
+    """A teammate's save that lands while the dashboard is reading shows in none of its parts."""
+    eng = db.engine()
+    written = []
+
+    def save_between_reads(_conn, _cursor, statement, *_):
+        # Right after the dashboard's first read, the deals, and before its others.
+        if written or "FROM deals" not in statement:
+            return
+        written.append(True)
+        with db.write() as conn:
+            conn.execute(
+                insert(activities).values(
+                    kind="note",
+                    description="Saved between the reads",
+                    happened_at="2026-11-18T12:00",
+                    created_at="2026-11-18T12:00:00",
+                    updated_at="2026-11-18T12:00:00",
+                )
+            )
+
+    event.listen(eng, "after_cursor_execute", save_between_reads)
+    try:
+        recent = get(fixture)["recent"]
+    finally:
+        event.remove(eng, "after_cursor_execute", save_between_reads)
+    assert written
+    assert "Saved between the reads" not in [a["description"] for a in recent]
+    assert "Saved between the reads" in [a["description"] for a in get(fixture)["recent"]]

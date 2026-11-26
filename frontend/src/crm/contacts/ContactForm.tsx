@@ -1,10 +1,9 @@
 import { t } from "../../i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { STATUS_LABEL } from "../../ui/badges";
 import { Combobox, Field, Input, Segmented } from "../../ui/fields";
-import { FormDialog } from "../../ui/FormDialog";
+import { FormDialog, useFillOnOpen } from "../../ui/FormDialog";
 import { useOrganizations } from "../organizations/api";
 import {
   contactSchema,
@@ -40,14 +39,13 @@ export function ContactForm({
   const orgs = useOrganizations();
   const { errors } = form.formState;
 
-  useEffect(() => {
-    if (open)
-      form.reset(
-        contact
-          ? contactToForm(contact)
-          : { ...emptyContact, organization_id: organizationId ?? null },
-      );
-  }, [open, contact, organizationId, form]);
+  useFillOnOpen(open, () =>
+    form.reset(
+      contact
+        ? contactToForm(contact)
+        : { ...emptyContact, organization_id: organizationId ?? null },
+    ),
+  );
 
   return (
     <FormDialog

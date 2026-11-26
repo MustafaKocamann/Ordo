@@ -10,7 +10,7 @@ import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
 import { LateBadge, StageBadge, StatusBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
-import { EmptyState, LoadError, Loading, RecordNotFound } from "../../ui/states";
+import { EmptyState, isNotFound, LoadError, Loading, RecordNotFound } from "../../ui/states";
 import { ContactForm } from "../contacts/ContactForm";
 import { useStageMap } from "../deals/api";
 import { organizationDeleteText, useOrganization, type OrganizationImpact } from "./api";
@@ -28,7 +28,8 @@ export function OrganizationPage() {
   const [impact, setImpact] = useState<OrganizationImpact | null>(null);
 
   if (org.isPending) return <Loading />;
-  if (org.isError)
+  // A reload that fails for a moment keeps the page and an open form; a deleted one doesn't.
+  if (org.data === undefined || isNotFound(org.error))
     return (
       <LoadError
         error={org.error}

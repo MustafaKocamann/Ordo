@@ -274,6 +274,8 @@ class FakePostgres:
         dbapi_conn.create_function("pg_advisory_xact_lock", 1, self._lock)
         dbapi_conn.create_function("pg_get_serial_sequence", 2, lambda t, c: f"{t}_{c}_seq")
         dbapi_conn.create_function("setval", 3, self._setval)
+        dbapi_conn.create_function("nextval", 1, self._nextval)
+        dbapi_conn.create_function("greatest", 2, max)
 
     def _lock(self, key):
         self.locks.append(key)
@@ -281,6 +283,12 @@ class FakePostgres:
     def _setval(self, sequence, value, is_called):
         assert is_called == 0, "setval(..., false) makes the next id exactly the value given"
         self.sequences[sequence] = value
+        return value
+
+    def _nextval(self, sequence):
+        # Like Postgres, a sequence isn't part of the transaction: a rollback doesn't undo this.
+        value = self.sequences.get(sequence, 1)
+        self.sequences[sequence] = value + 1
         return value
 
 
@@ -329,6 +337,30 @@ def test_on_postgres_a_reset_moves_the_id_counters_too(fake_postgres):
     e, fake = fake_postgres
     db.rebuild(e, one_org(org_id=41))
     assert fake.sequences["organizations_id_seq"] == 42
+
+
+def test_on_postgres_a_reset_never_moves_an_id_counter_back(fake_postgres):
+    e, fake = fake_postgres
+    db.rebuild(e, one_org(org_id=41))
+    db.rebuild(e, one_org(org_id=3))
+    assert fake.sequences["organizations_id_seq"] > 41
+
+
+def test_on_postgres_a_failed_reset_leaves_the_id_counters_past_the_kept_rows(
+    fake_postgres, monkeypatch
+):
+    e, fake = fake_postgres
+    db.rebuild(e, one_org(org_id=50))
+
+    def fail():
+        raise RuntimeError("connection lost")
+
+    # settings.now() is called after the counters move, just before the reset is marked done.
+    monkeypatch.setattr(db.settings, "now", fail)
+    with pytest.raises(RuntimeError):
+        db.rebuild(e, one_org(org_id=3))
+    assert count(e, organizations) == 1
+    assert fake.sequences["organizations_id_seq"] > 50
 
 
 def test_on_postgres_reset_asks_for_the_project_id_and_keeps_no_backup(fake_postgres, monkeypatch):

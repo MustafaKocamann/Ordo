@@ -105,6 +105,25 @@ describe("SearchBox", () => {
     expect(await screen.findByText('No matches for "zzz".')).toBeInTheDocument();
   });
 
+  it("doesn't say nothing matches the new text before it has been searched", async () => {
+    let answerZzza: (results: unknown) => void = () => {};
+    const requests = fakeServer({
+      "GET /search": ({ path }: { path: string }) =>
+        path.endsWith("q=zzz") ? NOTHING : new Promise((resolve) => (answerZzza = resolve)),
+    });
+    renderApp("/nowhere");
+    const input = await box();
+    await user.type(input, "zzz");
+    expect(await screen.findByText('No matches for "zzz".')).toBeInTheDocument();
+    await user.type(input, "a");
+    expect(screen.queryByText('No matches for "zzza".')).toBeNull();
+    await vi.waitFor(() => expect(requests.some((r) => r.path.endsWith("q=zzza"))).toBe(true));
+    expect(screen.queryByText('No matches for "zzza".')).toBeNull();
+
+    answerZzza(NOTHING);
+    expect(await screen.findByText('No matches for "zzza".')).toBeInTheDocument();
+  });
+
   it("closes the results on Esc, and clears the box on a second Esc", async () => {
     fakeServer({ "GET /search": FOUND });
     renderApp("/nowhere");

@@ -156,10 +156,15 @@ def test_cards_a_move_passes_are_not_changed(team):
 
 def test_deleting_a_deal_leaves_the_cards_below_it_unchanged(team):
     c, org = team["client"], team["org"]
-    below = c.post("/api/deals", json=deal_body(org["id"], name="Below")).json()
+    first_id = team["deal"]["id"]
+    # A new deal goes to the top of its column, so the first deal is below it, at position 1.
+    above = c.post("/api/deals", json=deal_body(org["id"], name="Above")).json()
+    assert c.get(f"/api/deals/{first_id}").json()["position"] == 1
     team["as_user"](c, SAM.id)
-    c.delete(f"/api/deals/{below['id']}")
-    assert stamps(deals, team["deal"]["id"]) == (AYSE.id, AYSE.id)
+    assert c.delete(f"/api/deals/{above['id']}").status_code == 204
+    assert c.get(f"/api/deals/{above['id']}").status_code == 404
+    assert c.get(f"/api/deals/{first_id}").json()["position"] == 0
+    assert stamps(deals, first_id) == (AYSE.id, AYSE.id)
 
 
 def test_deleting_an_organization_stamps_the_contacts_and_deals_it_unlinks(team):

@@ -2,7 +2,7 @@
 // The guard runs when the config loads, before any server starts; the fingerprint of every
 // file in data/ is taken here and checked again after the last test.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,15 +50,27 @@ function removeTestDb(path: string) {
   }
 }
 
-export default function globalSetup() {
-  const dbPath = process.env.ORDO_DB_PATH!;
+const TEST_DB_FILE = /^ordo-test-.*\.db(-wal|-shm|-journal)?$/i;
+
+/** Deletes the test databases earlier runs couldn't, next to this run's. Nothing else is touched. */
+export function clearOldTestDbs(dbPath: string) {
   guardTestDb(dbPath);
-  // Test databases live in their own temp folder; clear what earlier runs couldn't delete.
   const folder = dirname(dbPath);
   mkdirSync(folder, { recursive: true });
-  for (const name of readdirSync(folder)) {
-    if (!join(folder, name).startsWith(dbPath)) rmSync(join(folder, name), { recursive: true, force: true });
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (!entry.isFile() || !TEST_DB_FILE.test(entry.name) || path.startsWith(dbPath)) continue;
+    try {
+      unlinkSync(path);
+    } catch {
+      // still open by a run that hasn't ended; a later run deletes it
+    }
   }
+}
+
+export default function globalSetup() {
+  const dbPath = process.env.ORDO_DB_PATH!;
+  clearOldTestDbs(dbPath);
   const before = fingerprint();
 
   return () => {
