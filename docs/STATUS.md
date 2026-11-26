@@ -369,6 +369,8 @@ Noticed, not fixed (older than this change): if the server goes down after the a
 - **A unit test fails at 5 s; 1 s is a warning.** Vitest's timeout is 5,000 ms and it lists tests over 1,000 ms in yellow (`slowTestThreshold`); `backend/conftest.py` names tests at 1 s or more under "slow tests at 1 s or more (a warning)" and fails the run only at 5 s. Both checked with a throwaway test at 1.2 s (warning, exit 0) and at 5.1 / 5.5 s (fails).
 - Gate, with the fake settings: lint, types, secrets, backend 327 (98.7%), frontend 310 (95.3%), end to end 116 of 116. Run the frontend coverage from a `C:\…` path (PowerShell): started from Git Bash's `/c/…` the folder reads as `c:\…`, v8 counts every file twice, once at 0%, and coverage shows 42% though every test passes.
 
+**Live Supabase check, 26 Nov 2026** (read-only, through the Supabase MCP server; [report](changes/multi-user/supabase-check.md)): `public` holds no tables yet, since the backend has never started against Supabase, so row level security on Ordo's tables waits for the first start (items 3 and 4 below). The security advisor finds no table without row level security; its one finding is leaked password protection off in Auth (WARN). `public`'s default privileges still give `anon` and `authenticated` every right on new tables, which `0001_initial.py` revokes for tables `postgres` makes.
+
 ## Yapılacaklar
 
 1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), with the chart tooltips in both modes, System following the device's own setting, and the native date picker; record it here with the date.
@@ -376,6 +378,6 @@ Noticed, not fixed (older than this change): if the server goes down after the a
 
 By hand, on your side:
 
-3. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused.
+3. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Turn on leaked password protection. After the first start (item 4), check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused; the steps are at the end of `changes/multi-user/supabase-check.md`.
 4. Build and run the image (plan, phase 1 step 7; Docker is installed now) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, search, the theme and signing out, `npm run seed` answered wrongly and then with the project ID.
 5. On Render: create the service from `render.yaml`, pick the region nearest the Supabase project (it can't be changed later), enter the three settings, and repeat the by-hand checks there, including `/api/health`'s date shortly after midnight Istanbul time.
