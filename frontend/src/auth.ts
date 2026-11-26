@@ -18,6 +18,7 @@ export type LocalSession = { access_token: string; user: Account };
 export const WRONG_PASSWORD = "Wrong email or password.";
 export const SIGN_IN_UNREACHABLE =
   "Ordo can't reach the sign-in service. Check your connection and try again.";
+export const TOO_MANY_TRIES = "Too many sign-in tries. Wait a minute, then try again.";
 
 const SESSION_KEY = "ordo.session";
 
@@ -141,6 +142,7 @@ async function signInWithSupabase(client: SupabaseClient, email: string, passwor
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (isAuthRetryableFetchError(error) || (error?.status ?? 0) >= 500)
     throw new ApiError(0, "unreachable", SIGN_IN_UNREACHABLE);
+  if (error?.status === 429) throw new ApiError(429, "too_many_tries", TOO_MANY_TRIES);
   if (error || !data.session) throw new ApiError(401, "wrong_password", WRONG_PASSWORD);
   setAccount(fromSupabase(data.session));
 }

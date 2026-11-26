@@ -61,7 +61,7 @@ Every unit test has to run in under a second. Today 50 frontend tests in 14 file
   - Every write route takes `user: CurrentUser`. Inserts use `created(...)`, updates use `changed(...)`, and so do the unlinks a delete makes. Renumbering the cards a move passes isn't a change to them.
   - The `stage_change` activity is by the person who changed the stage.
   - `created_by_name` (the name, else the email, else `null`) on a read of an organization, a contact or a deal, on every deal in the list, and on every activity row, which the dashboard's recent activity reuses.
-  - Sums of `value_cents` in `organizations.py` and `dashboard.py` cast back to `BigInteger`, because Postgres sums a 64-bit integer as `numeric`.
+  - Sums of `value_cents` in `organizations.py` cast back to `BigInteger`, because Postgres sums a 64-bit integer as `numeric`. `dashboard.py` sums in Python, so it needs no cast.
 
 ### Sign-in frontend (phase 1)
 
@@ -324,3 +324,14 @@ The tests can't reach Supabase or Render, so these are done on the built image a
 - Search, the theme and signing out work.
 - `npm run seed`, answered wrongly, changes nothing; answered with the project ID, it resets. [7]
 - On Render, `/api/health` gives Istanbul's date.
+
+## Review Focus
+
+Added after the first review (26 Nov 2026), from the Risks above. Check these first:
+
+1. **Nobody gets in without a good token** (Risk 1). Every `/api` route but health and local sign-in sits behind `current_user`, and the person comes only from the `Authorization` header. `verify` takes only ES256 or RS256 tokens with `role: authenticated`, this project's issuer and audience, and an `exp`. Local mode is refused on Render.
+2. **The tests can't reach Supabase** (Risk 2). Test mode ignores `DATABASE_URL` and `SUPABASE_*`, `make_engine` refuses Postgres in local mode, the e2e servers drop the settings, JWKS is stubbed, and `data/` is unchanged after a run.
+3. **Postgres-only code** (Risks 3, 4 and 6), which no test runs on Postgres: the RLS and revoke block in `0001_initial.py`, the advisory lock and `_move_id_counters` in `db.py`, the reset's project check, and the `cast(sum)` in `organizations.py`. Read it, then check it by hand on Supabase (By hand above, and the steps at the end of `supabase-check.md`).
+4. **A session's data doesn't outlive it** (Risk 5). A 401 `unauthorized` ends the session, a 401 `wrong_password` doesn't, and the gate clears the query cache whenever the person changes.
+5. **Nothing typed is lost on tab return** (Risk 9). A refetch, a failed one included, doesn't replace an open form or unmount the page.
+6. **Stamps and one transaction per write.** Every write route stamps `created_by` and `updated_by` from the signed-in person, never from the body, and a stage change and its `stage_change` entry commit together.

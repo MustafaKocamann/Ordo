@@ -154,6 +154,32 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
 
+### 26 Nov 2026: multi-user (sign-in, search, user menu, Supabase and Render)
+
+- **Range:** `840cb33..5ced3df`, 37 commits on `multi-user` (it includes `cc49e0e` from `split-spec`). Planned in [changes/multi-user/plan.md](changes/multi-user/plan.md). CI hasn't run: the branch isn't pushed.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only. It ran no tests; the fixes below were tested by the author.
+- **Verdict:** not ready. No Critical findings. Three Important: a lost form on a failed health check (I1), the plan's missing Review Focus list (I2), and the by-hand run against the image, Supabase and Render that success criteria 6 and 7 need (I3).
+- **Checked and met:** every `/api` route behind `current_user` and token checks as specified; stamps from the signed-in person only, and a stage change with its entry in one transaction; `value_cents` as BIGINT, with the migrations equal to `metadata`; tests that can't reach Supabase; search folding the same on both sides; Turkish for every new string; the session's data cleared when the person changes.
+- **Fixed before merge**, the code ones each with a test that failed first:
+
+| # | Severity | Finding | Fix | Test that failed first |
+| --- | --- | --- | --- | --- |
+| I1 | Important | `AuthGate.tsx`: one failed `/health` refetch on tab return showed the unreachable panel in place of the app, so an open form and its text were lost. | The panel shows only before the first answer; after that the page stays and the check retries quietly. | `AppLayout.test.tsx` "keeps the page and what's typed when a check on the way back to the tab fails" (the panel replaced the page). |
+| I2 | Important | `plan.md` had no Review Focus list. | Added, from Risks 1 to 6 and 9. | – |
+| M1 | Minor | STATUS's "How to run it" and `AGENTS.md` still described `data/ordo.db` and a backed-up `npm run seed`. | Both match `architecture.md` now, with `dev:local` and `seed:local`. | – |
+| M2 | Minor | STATUS pointed to a ledger that isn't in the repo. | The pointer is gone; the rulings it cites are explained where cited. | – |
+| M3 | Minor | The unreachable panel lost its sidebar with no decision recorded. | Recorded in `interface.md`'s Decisions: no session yet, so no sidebar; and only before Ordo has loaded (I1). | – |
+| M4 | Minor | `SearchBox.tsx`: Enter during a pending search opened a hit of the previous text. | Enter opens a hit only when the results are the current text's; `search.md` says so. | `SearchBox.test.tsx` "doesn't open a result of the previous text…" (went to `/organizations/1`). |
+| M5 | Minor | `auth.ts`: a Supabase 429 read "Wrong email or password." | "Too many sign-in tries. Wait a minute, then try again.", with its Turkish; `accounts.md` and `interface.md` list it. | `auth.test.ts` "maps each failure to its message" (got the wrong-password text). |
+| M6 | Minor | `plan.md` said `dashboard.py` casts its sums; it sums in Python. | Corrected. | – |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| I3 | Important | Dockerfile, `0001_initial.py`, `db.py`, STATUS "Yapılacaklar" 1, 3 to 5 | The Postgres path, the image and Render have never run; criteria 6 and 7 aren't met. A person's task. | `public` on Supabase has no tables ([changes/multi-user/supabase-check.md](changes/multi-user/supabase-check.md)). |
+| – | Important | CI | The fixes need a push and a green CI run on the last commit, then a short re-review. | Not pushed. |
+
 ### 20 Nov 2026: dark mode, second review
 
 - **Range:** `f3aee36..d590fcd`, 4 commits on `dark-mode`. `d590fcd` changes documents only, so the code is the same as in the first review.

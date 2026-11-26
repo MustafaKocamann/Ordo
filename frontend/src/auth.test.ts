@@ -12,6 +12,7 @@ import {
   startAuth,
   stopAuth,
   SIGN_IN_UNREACHABLE,
+  TOO_MANY_TRIES,
 } from "./auth";
 import { applyLanguage } from "./i18n";
 
@@ -191,6 +192,13 @@ describe("Supabase sign-in", () => {
       error: new AuthRetryableFetchError("Failed to fetch", 0),
     });
     expect((await failure(signIn("cem@team.test", "right"))).message).toBe(SIGN_IN_UNREACHABLE);
+
+    // Too many tries isn't a wrong password: saying it is sends the person to retype a right one.
+    supabase.signInWithPassword.mockResolvedValueOnce({
+      data: { session: null },
+      error: new AuthApiError("Request rate limit reached", 429, "over_request_rate_limit"),
+    });
+    expect((await failure(signIn("cem@team.test", "right"))).message).toBe(TOO_MANY_TRIES);
 
     supabase.signInWithPassword.mockImplementationOnce(async () => {
       supabase.emit("SIGNED_IN", session("Cem"));

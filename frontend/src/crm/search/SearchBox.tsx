@@ -62,6 +62,8 @@ export function SearchBox() {
   const search = useSearch(query);
   const results = flatten(search.data);
   const showing = open && text.trim() !== "" && search.data !== undefined;
+  // The results on screen may still be the previous text's, kept until the new ones arrive.
+  const current = query === text && !search.isPlaceholderData;
   const nothingFound = showing && !search.isPlaceholderData && results.length === 0;
 
   const choose = (result: Result) => {
@@ -80,7 +82,7 @@ export function SearchBox() {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       move(e.key === "ArrowDown" ? 1 : -1);
-    } else if (e.key === "Enter" && showing && results[active]) {
+    } else if (e.key === "Enter" && showing && current && results[active]) {
       e.preventDefault();
       choose(results[active]);
     } else if (e.key === "Escape") {

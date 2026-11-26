@@ -14,9 +14,11 @@ Install once:
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Installs packages on a fresh clone. Starts the backend on port 8000 and the frontend on 5173, and opens the browser on the dashboard. The first start creates `data/ordo.db` with the sample data. |
-| `npm run seed` | Backs up the database to `data/backups/` (the last five are kept), then puts the sample data back. |
-| `npm test` | Runs the backend, frontend and end-to-end tests. They use their own database in the temp folder and never touch `data/ordo.db`. |
+| `npm run dev` | Installs packages on a fresh clone. Loads `.env` (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), starts the backend on port 8000 against the shared Supabase database and the frontend on 5173, and opens the browser at the sign-in screen. |
+| `npm run dev:local` | The same without Supabase: SQLite at `data/ordo-local.db`, made with the sample data on the first start, and the local accounts `ayse@ordo.local` and `sam@ordo.local` (password `ordo-local`). |
+| `npm run seed` | Resets the shared Supabase database to the sample data, for everyone, once you type the project's ID. Keeps no backup. |
+| `npm run seed:local` | Backs up `data/ordo-local.db` to `data/backups/` (the last five are kept), then puts the sample data back, without asking. |
+| `npm test` | Runs the backend, frontend and end-to-end tests. They use their own databases in the temp folder and never touch `data/` or Supabase. |
 | `npm run check` | Every check before calling work done: formatting and lint rules, types, secrets, then `npm test` with its 80% coverage floor. |
 | `npm run format` | Formats the frontend and backend and applies the safe lint fixes. |
 | `npm run check:quick` | Lint and types only. The agent's Stop hook runs it. |
@@ -321,7 +323,7 @@ First run, on `dark-mode` (`f3aee36..d590fcd`), 20 Nov 2026:
 
 ### Multi-user, built (25 Nov 2026)
 
-Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an agent team (24 Nov), then finished and taken on by a single agent on 25 Nov, part by part in the plan's order. Phases 2 and 3 were finished the same evening from the list that used to close this file. Not pushed, so CI hasn't run on any of it. The ledger, with every ruling (R1 to R23), report and review, is `.superpowers/sdd/plan-multi-user/progress.md` (git-ignored).
+Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an agent team (24 Nov), then finished and taken on by a single agent on 25 Nov, part by part in the plan's order. Phases 2 and 3 were finished the same evening from the list that used to close this file. Not pushed, so CI hasn't run on any of it. The rulings made on the way (R1 to R23) were kept in a working ledger on the build machine, not in the repo; each one this file cites is explained where it's cited.
 
 **Phase 1: done, gate passed** (`e5162ad..eedb31c`):
 
@@ -370,6 +372,8 @@ Noticed, not fixed (older than this change): if the server goes down after the a
 - Gate, with the fake settings: lint, types, secrets, backend 327 (98.7%), frontend 310 (95.3%), end to end 116 of 116. Run the frontend coverage from a `C:\…` path (PowerShell): started from Git Bash's `/c/…` the folder reads as `c:\…`, v8 counts every file twice, once at 0%, and coverage shows 42% though every test passes.
 
 **Live Supabase check, 26 Nov 2026** (read-only, through the Supabase MCP server; [report](changes/multi-user/supabase-check.md)): `public` holds no tables yet, since the backend has never started against Supabase, so row level security on Ordo's tables waits for the first start (items 3 and 4 below). The security advisor finds no table without row level security; its one finding is leaked password protection off in Auth (WARN). `public`'s default privileges still give `anon` and `authenticated` every right on new tables, which `0001_initial.py` revokes for tables `postgres` makes.
+
+**First review, 26 Nov 2026** (`reviewer`, `840cb33..5ced3df`; the log is in `REVIEW.md`): not ready, no Critical. Fixed the same day: I1, a failed health check on tab return no longer replaces the page (an open form kept its text); I2, `plan.md` has its Review Focus list; M4, Enter in search waits for the current text's results; M5, a Supabase 429 says "Too many sign-in tries…" (with Turkish); M1, M2, M3 and M6 in the documents. Still open: I3, the by-hand run on the image, Supabase and Render (items 3 to 5 below), and CI.
 
 ## Yapılacaklar
 

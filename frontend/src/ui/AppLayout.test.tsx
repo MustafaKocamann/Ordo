@@ -2,7 +2,8 @@ import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { DASHBOARD, fakeServer, renderApp } from "../crm/testing";
+import { focusManager } from "@tanstack/react-query";
+import { DASHBOARD, fakeServer, renderApp, REPLIES, status } from "../crm/testing";
 import { stopAuth } from "../auth";
 import { applyLanguage } from "../i18n";
 import { setThemeChoice } from "../theme";
@@ -25,6 +26,8 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
+  focusManager.setFocused(undefined);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   applyLanguage("en");
@@ -129,6 +132,35 @@ describe("AppLayout", () => {
     const before = fetch.mock.calls.length;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await vi.waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it("keeps the page and what's typed when a check on the way back to the tab fails", async () => {
+    let up = true;
+    const requests = fakeServer({
+      "GET /health": () => (up ? REPLIES["GET /health"] : status(503)),
+      "GET /search": { organizations: [], contacts: [], deals: [] },
+    });
+    renderApp("/nowhere");
+    const search = await screen.findByRole("combobox", {
+      name: "Search organizations, contacts and deals",
+    });
+    await userEvent.type(search, "half typed");
+    const checks = () => requests.filter((r) => r.path === "/health").length;
+    const before = checks();
+
+    up = false;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 61_000);
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await vi.waitFor(() => expect(checks()).toBeGreaterThan(before));
+    await act(async () => {});
+
+    expect(screen.queryByText(/Ordo can't reach its server/)).toBeNull();
+    expect(search).toBeInTheDocument();
+    expect(search).toHaveValue("half typed");
   });
 
   it("shows the not-found page for an unknown address", async () => {

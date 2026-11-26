@@ -69,7 +69,8 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 
 | Situation | What the user sees |
 | --- | --- |
-| Backend can't be reached | A full-width panel: "Ordo can't reach its server. Check that it's running, then try again." with "Try again". Retries also run quietly every few seconds. |
+| Backend can't be reached when Ordo opens | A full-width panel in place of the whole app, without the sidebar: "Ordo can't reach its server. Check that it's running, then try again." with "Try again". Retries also run quietly every few seconds. |
+| Backend can't be reached after Ordo has loaded | The page stays as it is, with anything typed in it; the check runs again quietly. A screen whose own data then fails to load shows its error in the page. |
 | A save or delete fails | A toast with the message. An optimistic change is rolled back. |
 | A record that doesn't exist (`/deals/999`, or a deal deleted in another tab) | "This deal doesn't exist. It may have been deleted." with "Back to deals" |
 | An unknown address | "Page not found" with "Go to the dashboard" |
@@ -77,6 +78,7 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | The session ended (a 401 from the API) | The sign-in screen at the same address, with nothing from the session left on screen (see [Signing in](accounts.md#signing-in)). |
 | Wrong email or password | "Wrong email or password." above the Sign in button. |
 | Supabase can't be reached while signing in | "Ordo can't reach the sign-in service. Check your connection and try again." above the Sign in button. |
+| Supabase refuses a sign-in for too many tries (429) | "Too many sign-in tries. Wait a minute, then try again." above the Sign in button. |
 
 No raw error text, stack trace or blank screen is ever shown.
 
@@ -144,4 +146,5 @@ Choices that shape the behaviour in this file, with the reason for each.
 
 - **The sample-data note left the sidebar.** The data is shared and real now, and the reset command replaces it for everyone, so the sidebar no longer invites anyone to run it. The command is in [Running it](architecture.md#running-it).
 - **Two search shortcuts.** `/` stays the table's own search, as before. The top-bar search takes Ctrl+K (⌘K on a Mac), which works anywhere and doesn't clash with typing a `/` in a field.
+- **The "can't reach" panel has no sidebar, and shows only before Ordo has loaded.** The sidebar sits behind the sign-in gate, and until `/api/health` answers, Ordo doesn't know how to sign anyone in, so there's no session to show a sidebar for. Once it has answered, a failed check (on the way back to the tab, say) leaves the page alone: replacing it would throw away an open form, and the screens show their own errors.
 - **Refresh and closing the tab use the browser's own dialog.** Browsers only allow their generic "Leave site?" dialog for those. Ordo's own dialog is used everywhere else.

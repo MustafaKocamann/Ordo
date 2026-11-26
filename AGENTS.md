@@ -65,5 +65,5 @@ It runs three suites in order and stops at the first one that fails:
 | `npm run test:e2e` | End-to-end tests (Playwright, in Google Chrome) | `e2e/*.spec.ts` |
 
 - Put new tests where these patterns find them, or `npm test` won't run them.
-- The end-to-end tests start their own backend (port 8001) and frontend (port 5174) on a temporary database, so they don't touch `data/ordo.db` or a running `npm run dev`.
+- The end-to-end tests start their own backend (port 8001) and frontend (port 5174) on a temporary database, so they don't touch `data/` or a running `npm run dev` or `npm run dev:local`.
 - To run one end-to-end file: `npm run test:e2e -- <file name>`.

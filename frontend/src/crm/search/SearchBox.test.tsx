@@ -69,6 +69,29 @@ describe("SearchBox", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("doesn't open a result of the previous text while the new one is still being searched", async () => {
+    let answerNor: (results: unknown) => void = () => {};
+    const requests = fakeServer({
+      "GET /search": ({ path }: { path: string }) =>
+        path.endsWith("q=no") ? FOUND : new Promise((resolve) => (answerNor = resolve)),
+    });
+    const router = renderApp("/nowhere");
+    const input = await box();
+    await user.type(input, "no");
+    await screen.findByRole("listbox");
+    await user.type(input, "r");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(router.state.location.pathname).toBe("/nowhere");
+    await vi.waitFor(() => expect(requests.some((r) => r.path.endsWith("q=nor"))).toBe(true));
+    await user.keyboard("{Enter}");
+    expect(router.state.location.pathname).toBe("/nowhere");
+
+    answerNor({ ...NOTHING, contacts: FOUND.contacts });
+    await vi.waitFor(() => expect(screen.queryByRole("option", { name: /Wholesale/ })).toBeNull());
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(router.state.location.pathname).toBe("/contacts/12");
+  });
+
   it("doesn't underline what is typed as a misspelling", async () => {
     fakeServer();
     renderApp("/nowhere");

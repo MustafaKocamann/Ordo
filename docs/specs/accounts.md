@@ -17,7 +17,7 @@ Signing in, the people who use Ordo, who added each record, and the user menu. P
 - The page background with no sidebar and no top bar. In the middle, a panel 400px wide with the Ordo wordmark, the heading "Sign in to Ordo", Email, Password and a full-width primary "Sign in" button.
 - Email has `autocomplete="username"` and Password `autocomplete="current-password"`, so password managers fill them in.
 - It behaves like every other form (see [Forms](interface.md#forms)): React Hook Form with a Zod schema, with the messages "Enter your email", "Enter a valid email address" and "Enter your password". "Sign in" is never disabled. While it's signing in, it reads "Signing in…" and ignores further presses.
-- A failed sign-in shows its message above the button, in a region screen readers announce: "Wrong email or password." or "Ordo can't reach the sign-in service. Check your connection and try again." The email stays. The password is cleared and gets the focus.
+- A failed sign-in shows its message above the button, in a region screen readers announce: "Wrong email or password.", "Ordo can't reach the sign-in service. Check your connection and try again." or, when Supabase refuses for too many tries (429), "Too many sign-in tries. Wait a minute, then try again." The email stays. The password is cleared and gets the focus.
 - **Focus:** Email when the screen opens, including after signing out. After signing in, the page's heading.
 - It follows the theme and the language this browser has saved.
 

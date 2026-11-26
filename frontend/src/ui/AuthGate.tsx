@@ -67,7 +67,9 @@ export function AuthGate() {
     };
   }, [qc]);
 
-  if (health.isError)
+  // Only before the first answer: once Ordo has loaded, a failed check on the way back to the tab
+  // keeps the page and what's typed in it, and the check runs again quietly.
+  if (health.isError && !health.data)
     return (
       <div className="mx-auto max-w-3xl px-8 py-16">
         <Unreachable />
