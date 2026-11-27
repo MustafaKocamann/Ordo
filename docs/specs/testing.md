@@ -55,6 +55,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Late, follow-up and quiet state helpers, and repeat order.
    - The pipeline's optimistic reorder and totals.
    - The unsaved-changes guard.
+   - Coming back to the tab (`crm/reload.test.tsx`): an open edit form keeps what's typed when a teammate's change loads; every screen keeps what it shows when the reload fails; a deal deleted meanwhile shows as not found.
    - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
    - The colour tokens match `styles.css` in both modes, and no component, and no rule in `styles.css` outside its token blocks, writes a colour of its own.
    - Every text pair in the token table reaches 4.5:1 in both modes, and the focus ring 3:1.
@@ -64,7 +65,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The layout: the top bar holds the search box on the left and the user menu on the right, the sidebar keeps Language and has no Theme switch, and Tab goes skip link, sidebar, search, user menu, then the page.
    - The search box: each kind found and opened, no matches, Ctrl+K, Esc, and the query sent as typed.
    - Who added a record, on each record page, timeline and recent activity, in both languages.
-3. **End to end (Playwright with installed Chrome; not run on CI).** The test run starts the app itself on a fresh seeded database, in local mode. A setup step signs in through the screen as `ayse@ordo.local` and saves the session, so every other test starts signed in. There is at least one test for each item in the [Quality bar](../spec.md#quality-bar):
+3. **End to end (Playwright with installed Chrome; not run on CI).** The test run starts the app itself on a fresh seeded database, in local mode. Before it starts, it deletes the test databases earlier runs left in the same temp folder (files named `ordo-test-*.db`, with their `-wal`, `-shm` and `-journal` files) and nothing else; a file another run still has open is left for a later run. `test-db-guard.spec.ts` checks that other files in the folder stay. A setup step signs in through the screen as `ayse@ordo.local` and saves the session, so every other test starts signed in. There is at least one test for each item in the [Quality bar](../spec.md#quality-bar):
    - Start and land on the dashboard.
    - Create, search, sort, edit and delete in each table, then refresh.
    - Confirm deletes, including their wording and the unlinks.

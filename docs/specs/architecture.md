@@ -110,7 +110,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 - FastAPI serves the built frontend and the API from the same address. Files under `/assets` are served as they are. Any other GET outside `/api/` returns `index.html`, so reloading `/deals/12` opens that deal. An unknown `/api/...` path still gets the JSON 404.
 - `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are entered in Render's dashboard, never written in `render.yaml` (`sync: false`). `DATABASE_URL` is the Supabase **session pooler** address, because the direct database host is IPv6 only and Render reaches it over IPv4.
 - `TZ` is `Europe/Istanbul`, so the server's "today" is the team's.
-- Each time the service starts, it runs the migrations, then the first start if the database is new (see [Data storage](#data-storage)).
+- Each time the service starts, it first checks the sign-in settings, then runs the migrations, then the first start if the database is new (see [Data storage](#data-storage)). A missing setting stops the start before anything is written to the database.
 - On the free plan the service sleeps after about 15 minutes with no requests, and the first request after that waits about a minute while it wakes. A Supabase project on the free plan pauses after a week with no activity, and has to be resumed in Supabase's dashboard.
 - `docker run --env-file .env -e PORT=8000 -p 8000:8000 ordo` runs the same image on a developer's computer, the way Render runs it.
 
@@ -123,12 +123,13 @@ Popular, well-supported libraries are used for anything a mature one does well. 
   - The old `data/ordo.db` is left as it was. Its data doesn't move anywhere.
 - **SQLite:** every connection sets `PRAGMA foreign_keys = ON` and `journal_mode = WAL`, and every write starts with `BEGIN IMMEDIATE`, so writes take turns.
 - **Postgres:** a pool of 5 connections plus 5 more when busy, each checked before use. Every write first takes one transaction-level advisory lock, so writes take turns there too.
+- **Reads from one moment.** A screen built from several queries, such as the dashboard, reads them in one transaction (`db.read()`). On Postgres that transaction is `REPEATABLE READ` and read only, so a save that lands between two queries shows in all of them or none. SQLite's transaction already reads from one moment.
 - **Schema.** On Postgres, Alembic migrations (`backend/ordo/migrations/`) run each time the backend starts, so a shared database that already holds data gets new columns without losing any. On SQLite, `metadata.create_all` makes the schema. A test checks that the migrations end with exactly the schema in `metadata`.
 - **First start.** A first start counts as done only when an `ordo_meta` row saying so has been written.
   - The sample data and that row are written in one transaction, after the schema is in place, so an interrupted first start leaves no rows behind.
   - On every start, the backend checks for that row. If it's missing, the first start never finished: the backend deletes any rows it left and runs the first start again.
   - If the row is there, the data is left alone, even when every table is empty because the team deleted everything. The empty states then show.
-  - On Postgres, the id counters are then moved past the largest id, so the next record added gets a free id.
+  - On Postgres, the id counters are then moved past the largest id, so the next record added gets a free id. A counter only ever moves forward (to the larger of one past the largest id and its own next value): Postgres doesn't undo a counter's move when the transaction rolls back, so a reset that failed and brought the old rows back could otherwise hand out ids already taken.
 - **Reset.** It replaces all records in one transaction, so an interrupted reset leaves the previous data as it was. People's rows in `users` are kept.
   - On Supabase, `npm run seed` first finds the project the database is in: the session pooler names it in the user (`postgres.<project ID>`), a direct connection in the host (`db.<project ID>.supabase.co`). If `DATABASE_URL` names no project, or another one than `SUPABASE_URL`, it says so, prints "Nothing was changed." and asks nothing.
   - Then it asks: "This replaces all data in Supabase project {ID} with the sample data, for everyone. Type the project ID to go on: ". A wrong answer, an empty one or no answer prints "Nothing was changed." and changes nothing. Case and spaces around the answer don't matter. It keeps no file backup.
@@ -172,6 +173,7 @@ Every message the API can send is listed in `shared/cases.json` and translated i
 Choices that shape the behaviour in this file, with the reason for each.
 
 - **Node and uv are installed once.** One command can only start Ordo if Node 24+ and uv are already there, and the very first run needs internet to install packages. After that, `npm run dev:local` runs offline; `npm run dev` needs the internet for Supabase.
+- **Settings are checked before the database.** A server that starts with a working `DATABASE_URL` but no publishable key would migrate and seed the shared database, then fail every `/api/health`. Checking the sign-in settings first means a wrong setup changes nothing.
 - **The database comes from the settings.** The team needs one shared database, so `npm run dev` and Render use Supabase. The tests need their own throwaway database and must never reach Supabase or need a secret, so test mode always means SQLite in the temp folder, whatever `.env` says. Local mode uses the same path for a developer working without the settings.
 - **Migrations with Alembic.** The shared database holds the team's data, so it can't be rebuilt from `create_all` when a column changes. SQLite in the tests and local mode is made fresh each time, so it keeps `create_all`, and a test keeps the two equal.
 - **`value_cents` is a 64-bit integer.** `INTEGER` is 32-bit on Postgres, which stops at $21,474,836.47, and values go up to $100 billion. Sums are cast back to it, since Postgres sums 64-bit integers as `numeric`.

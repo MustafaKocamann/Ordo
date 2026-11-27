@@ -125,7 +125,7 @@ export function ContactsPage() {
       <PageHeader title={t("Contacts")} actions={newButton} />
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.data === undefined ? (
         <LoadError error={list.error} />
       ) : (
         <DataTable

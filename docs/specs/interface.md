@@ -70,7 +70,7 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | Situation | What the user sees |
 | --- | --- |
 | Backend can't be reached when Ordo opens | A full-width panel in place of the whole app, without the sidebar: "Ordo can't reach its server. Check that it's running, then try again." with "Try again". Retries also run quietly every few seconds. |
-| Backend can't be reached after Ordo has loaded | The page stays as it is, with anything typed in it; the check runs again quietly. A screen whose own data then fails to load shows its error in the page. |
+| Backend can't be reached after Ordo has loaded | The page stays as it is, with anything typed in it; the check runs again quietly. A screen that already shows its data keeps it, with any open form, when loading again fails (see [Several people, one set of data](records.md#several-people-one-set-of-data)). Only a screen whose data never loaded shows its error in the page. |
 | A save or delete fails | A toast with the message. An optimistic change is rolled back. |
 | A record that doesn't exist (`/deals/999`, or a deal deleted in another tab) | "This deal doesn't exist. It may have been deleted." with "Back to deals" |
 | An unknown address | "Page not found" with "Go to the dashboard" |
@@ -96,7 +96,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
 
 - The order follows the visual order, top to bottom and left to right. No positive `tabindex` is used.
 - The first stop is a "Skip to content" link, visible when focused.
-- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page. So does signing in.
+- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page. So does signing in. Focus moves as soon as the page draws its heading, however long its data takes; one function (`ui/focusHeading.ts`) does it for both.
 - After the skip link and the sidebar come the top bar's search box and user menu, then the page.
 - The only place focus is trapped is an open dialog. Nowhere else can it get stuck.
 

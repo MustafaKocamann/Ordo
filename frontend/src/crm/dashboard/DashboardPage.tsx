@@ -75,7 +75,8 @@ export function DashboardPage() {
         <Loading />
       </>
     );
-  if (dash.isError)
+  // A reload that fails for a moment keeps what's on screen; only a first load that fails shows the error.
+  if (dash.data === undefined)
     return (
       <>
         {header}

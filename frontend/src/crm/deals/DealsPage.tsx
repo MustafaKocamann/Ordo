@@ -106,7 +106,7 @@ export function DealsPage() {
       <PageHeader title={t("Deals")} actions={newButton} />
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.data === undefined ? (
         <LoadError error={list.error} />
       ) : (
         <DataTable

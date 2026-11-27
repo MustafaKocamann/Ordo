@@ -158,7 +158,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 - The review covers `840cb33..1af63a5`, 38 commits on `multi-user`.
 - **Not ready.** The review records one Critical, five Important and four Minor findings. [INDEPENDENT_REVIEW.md](INDEPENDENT_REVIEW.md)
-- All ten were confirmed in the code and fixed on 26 Nov, each with a test that failed first (the commit after `1af63a5`). Still open: the keyboard end-to-end tests that failed in one combined run, a full `npm run check`, the spec updates, and a check of findings 4 and 5 on a real PostgreSQL. The list is in `STATUS.md`, Yapılacaklar 1 to 6.
+- All ten were confirmed in the code and fixed on 26 Nov, each with a test that failed first (`9ef82f9`). Closed on 27 Nov: the keyboard end-to-end tests pass alone and in a full `npm run check` (the combined-run failures were load), the spec describes the fixes, findings 4 and 5 hold on a real PostgreSQL 17 (a throwaway Docker check; the old counter code reproduced the id clash), and the rule from finding 2 now covers every screen, not only record pages: a screen that has loaded keeps its data when a reload fails. Details in `STATUS.md`.
 
 ### 26 Nov 2026: multi-user (sign-in, search, user menu, Supabase and Render)
 

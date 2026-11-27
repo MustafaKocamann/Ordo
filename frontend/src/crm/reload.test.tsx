@@ -64,6 +64,38 @@ describe.each(PAGES)("the $what page", ({ what, path }) => {
   });
 });
 
+// The other screens keep what they show too, when loading again fails for a moment.
+const SCREENS = [
+  { what: "deals list", path: "/deals", endpoint: "/deals", shown: "Alpha order" },
+  { what: "contacts list", path: "/contacts", endpoint: "/contacts", shown: "Ann Alpha" },
+  {
+    what: "organizations list",
+    path: "/organizations",
+    endpoint: "/organizations",
+    shown: "Alpha Supply",
+  },
+  { what: "pipeline", path: "/pipeline", endpoint: "/deals", shown: "Alpha order" },
+  { what: "dashboard", path: "/", endpoint: "/dashboard", shown: "11 won, 6 lost" },
+  { what: "timeline", path: "/deals/101", endpoint: "/activities", shown: "Called about pricing" },
+];
+
+describe.each(SCREENS)("the $what", ({ path, endpoint, shown }) => {
+  it("keeps what it shows when the reload fails", async () => {
+    const failed = status(500, { error: { code: "x", message: "x", fields: {} } });
+    const first = REPLIES[`GET ${endpoint}`];
+    let calls = 0;
+    fakeServer({ [`GET ${endpoint}`]: () => (++calls === 1 ? first : failed) });
+    renderApp(path);
+    expect((await screen.findAllByText(shown)).length).toBeGreaterThan(0);
+
+    await comeBackToTheTab();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls).toBeGreaterThan(1);
+    expect(screen.queryByText("Something went wrong on this page.")).toBeNull();
+    expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
+  });
+});
+
 it("shows a deal a teammate deleted as not found when the page loads it again", async () => {
   const gone = status(404, { error: { code: "not_found", message: "Not found", fields: {} } });
   const { reply } = answers("/deals/101", () => gone);

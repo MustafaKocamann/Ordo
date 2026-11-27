@@ -226,7 +226,8 @@ export function PipelinePage() {
   };
 
   if (list.isPending) return <Loading />;
-  if (list.isError) return <LoadError error={list.error} />;
+  // A reload that fails for a moment keeps what's on screen; only a first load that fails shows the error.
+  if (list.data === undefined) return <LoadError error={list.error} />;
 
   const totals = boardTotals(columns, stages);
   const active = activeId === null ? null : (list.data ?? []).find((d) => d.id === activeId);

@@ -110,7 +110,7 @@ export function Timeline({
       </div>
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.data === undefined ? (
         <LoadError error={list.error} />
       ) : list.data.length === 0 ? (
         <EmptyState compact icon={MessageSquareText} message={t("Nothing logged yet.")} />

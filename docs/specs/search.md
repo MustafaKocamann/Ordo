@@ -20,7 +20,7 @@ The search box in the top bar finds any organization, contact or deal by part of
 - It follows the ARIA 1.2 combobox pattern: the input is a `combobox` and the results are a `listbox`.
 - It asks the server 150 ms after the last keystroke. The previous results stay until the new ones arrive, but Enter opens nothing until the results on screen are the ones for the text in the box. The query goes as typed; folding is the server's job.
 - **Results** open under the box on `raised`, as wide as the box. They're in three groups headed Organizations, Contacts and Deals (12px labels in `ink-muted`), and a group with no hits is left out. Each option shows the name, then its hint in `ink-muted`. The highlighted option sits on `cerulean-tint`, like a highlighted menu item.
-- **Nothing found:** "No matches for "smith"."
+- **Nothing found:** "No matches for "smith"." It shows only once the results for the text in the box have come back empty; while they're on the way, the previous results stay, and an earlier empty result doesn't speak for the new text.
 - **Keys:** see [Keyboard and focus](interface.md#keyboard-and-focus). Choosing a result, by Enter or a click, opens the record (`/organizations/:id`, `/contacts/:id` or `/deals/:id`) and clears the box.
 
 ## Decisions
