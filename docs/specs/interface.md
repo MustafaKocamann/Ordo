@@ -96,7 +96,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
 
 - The order follows the visual order, top to bottom and left to right. No positive `tabindex` is used.
 - The first stop is a "Skip to content" link, visible when focused.
-- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page. So does signing in. Focus moves as soon as the page draws its heading, however long its data takes; one function (`ui/focusHeading.ts`) does it for both.
+- After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page. So does signing in. Focus moves as soon as the page draws its heading, however long its data takes; one function (`ui/focusHeading.ts`) does it for both. If the person moves focus somewhere while the page loads, such as into the search box, it stays there.
 - After the skip link and the sidebar come the top bar's search box and user menu, then the page.
 - The only place focus is trapped is an open dialog. Nowhere else can it get stuck.
 

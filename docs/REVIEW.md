@@ -148,17 +148,41 @@ Things that went wrong before and are easy to bring back:
 | **Python `round()`** | It rounds halves to even, so `round(0.5) == 0`. | Money uses integer arithmetic only. |
 | **Charts stuck in light mode** | Recharts sets fills as SVG attributes, where `var(--color-…)` does nothing, so a chart coloured from CSS stays light. | Charts take colours from `useColors()` in `ui/tokens.ts`, which redraws them when the mode changes. |
 | **Supabase's direct database host** | It answers on IPv6 only, and Render reaches the internet over IPv4, so a `DATABASE_URL` with the direct host (`db.<project>.supabase.co`) can't connect from Render. | `DATABASE_URL` is the session pooler's address, as `docs/specs/architecture.md` says. |
-| **Green here, red on GitHub** | The keyboard race on the CI branch, and the end-to-end failure on `dark-mode`, passed on this machine and failed on the first GitHub run. | The CI check in [Before asking for a review](#before-asking-for-a-review). |
+| **Green here, red on GitHub** | The keyboard race on the CI branch, and the end-to-end failure on `dark-mode`, passed on this machine and failed on the first GitHub run. On `multi-user`, `ruff check` passed here from its cache and failed on CI, which has none (I001 in four test files). | The CI check in [Before asking for a review](#before-asking-for-a-review); `npm run lint` runs ruff with `--no-cache`. |
 
 ## Review log
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
 
+### 27 Nov 2026: multi-user, re-review after the independent review's fixes
+
+- **Range:** `840cb33..b631161` on `main`, with the focus on `1af63a5..b631161` (`9ef82f9`, `1551b93`, `75a8e3a`, `b631161`). The branch was fast-forwarded into `main` and deleted at the person's request before this review, so the fixes are a follow-up commit on `main`.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only. The author checked each finding and ran the tests.
+- **Verdict:** ready to merge, with fixes. No Critical findings. One Important (I1), small and local, now fixed. CI on `b631161` was not confirmed when the review ran: the repo is private and `gh` isn't installed here.
+- **Checked and met:** the ten findings of [INDEPENDENT_REVIEW.md](INDEPENDENT_REVIEW.md) hold in the code; failed reloads keep a loaded screen and its open form on every screen, and a 404 on a record page shows not found; the specs describe all of it. Plan Review Focus 1 to 6 still hold: the token checks, the user only from `Authorization`, the e2e servers without `DATABASE_URL` or the Supabase settings, `data/` fingerprinted, no Postgres in local mode.
+- **Fixed:**
+
+| # | Severity | Finding | Fix | Test that failed first |
+| --- | --- | --- | --- | --- |
+| I1 | Important | `test_dashboard.py`: the "one moment" test passes on SQLite without `db.read()`, so nothing guarded the Postgres isolation level. | Two tests: `db.read()` asks for `REPEATABLE READ` and read only on Postgres and for nothing on SQLite; every dashboard query runs in one `db.read()` connection. | `test_db.py` "on postgres a read sees one moment…" (no options asked, with them removed from `read()`); `test_dashboard.py` "every dashboard query runs in one read transaction" (no `db.read()`, with the dashboard back on `engine().connect()`). |
+| M1 | Minor | `FormDialog`'s and `LoadError`'s doc comments sat above the new helpers. | Moved back. | – |
+| M2 | Minor | `ui/focusHeading.ts`: a heading drawn late took focus from a control the person had moved to. | Waiting stops when focus moves; `interface.md` says so. | `AppLayout.test.tsx` "leaves focus where the person moved it while the page was loading" (focus went to the heading). |
+| M4 | Minor | `api.ts`: the session number was read before the token. | Read after it. | – (only reachable with Supabase's async `getSession()`; no fake of it exists in the unit tests) |
+| M5 | Minor | The independent review's entry said every fix had a test that failed first, and wasn't in the template. | Corrected above. | – |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M3 | Minor | `crm/pipeline/PipelinePage.tsx:212-224` | The late-move guard is tested only in `e2e/team.spec.ts`, which CI doesn't run. A jsdom test was tried on 26 Nov: the keyboard move sends no POST there. | No unit test fails if the `session !== currentSession()` checks go. |
+| – | Important | CI | CI on `main`'s last commit, read by the person. | Not confirmed yet. |
+
 ### 26 Nov 2026: independent multi-user code review
 
 - The review covers `840cb33..1af63a5`, 38 commits on `multi-user`.
 - **Not ready.** The review records one Critical, five Important and four Minor findings. [INDEPENDENT_REVIEW.md](INDEPENDENT_REVIEW.md)
-- All ten were confirmed in the code and fixed on 26 Nov, each with a test that failed first (`9ef82f9`). Closed on 27 Nov: the keyboard end-to-end tests pass alone and in a full `npm run check` (the combined-run failures were load), the spec describes the fixes, findings 4 and 5 hold on a real PostgreSQL 17 (a throwaway Docker check; the old counter code reproduced the id clash), and the rule from finding 2 now covers every screen, not only record pages: a screen that has loaded keeps its data when a reload fails. Details in `STATUS.md`.
+- **Reviewer:** an independent agent review; its report is the linked file.
+- All ten were confirmed in the code and fixed on 26 Nov (`9ef82f9`), each with a test that failed first except finding 5: its dashboard test passes on SQLite without the fix, because SQLite already reads from one moment. The 27 Nov re-review (I1) caught it, and tests that fail without the fix came then. Finding 1 asked for a folder per run; the fix keeps the shared folder and deletes only old `ordo-test-*.db` files, which the finding's test (`test-db-guard.spec.ts`) accepts. Closed on 27 Nov: the keyboard end-to-end tests pass alone and in a full `npm run check` (the combined-run failures were load), the spec describes the fixes, findings 4 and 5 hold on a real PostgreSQL 17 (a throwaway Docker check; the old counter code reproduced the id clash), and the rule from finding 2 now covers every screen, not only record pages: a screen that has loaded keeps its data when a reload fails. Details in `STATUS.md`.
 
 ### 26 Nov 2026: multi-user (sign-in, search, user menu, Supabase and Render)
 
@@ -184,7 +208,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
 | I3 | Important | Dockerfile, `0001_initial.py`, `db.py`, STATUS "Yapılacaklar" 1, 3 to 5 | The Postgres path, the image and Render have never run; criteria 6 and 7 aren't met. A person's task. | `public` on Supabase has no tables ([changes/multi-user/supabase-check.md](changes/multi-user/supabase-check.md)). |
-| – | Important | CI | The fixes need a push and a green CI run on the last commit, then a short re-review. | Not pushed. |
+| – | Important | CI | The fixes need a push and a green CI run on the last commit, then a short re-review. | Pushed 27 Nov; CI failed on `1551b93` (ruff I001), fixed in `75a8e3a`. The re-review ran on 27 Nov (entry above). |
 
 ### 20 Nov 2026: dark mode, second review
 

@@ -67,6 +67,21 @@ describe("AppLayout", () => {
     await vi.waitFor(() => expect(heading).toHaveFocus());
   });
 
+  it("leaves focus where the person moved it while the page was loading", async () => {
+    let answer: (deal: unknown) => void = () => {};
+    fakeServer({ "GET /deals/101": new Promise((resolve) => (answer = resolve)) });
+    const router = renderApp("/nowhere");
+    await screen.findByRole("heading", { level: 1, name: "Page not found" });
+    await act(() => router.navigate("/deals/101"));
+    const search = screen.getByRole("combobox", { name: /Search organizations/ });
+    act(() => search.focus());
+
+    await act(async () => answer(REPLIES["GET /deals/101"]));
+    await screen.findByRole("heading", { level: 1, name: "Alpha order" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(search).toHaveFocus();
+  });
+
   it("has a top bar at the top of the page with a slot on the left and one on the right", async () => {
     fakeServer();
     renderApp("/nowhere");

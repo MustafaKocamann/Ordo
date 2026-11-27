@@ -107,10 +107,10 @@ export function NotFoundPage() {
   );
 }
 
-/** What a page shows when its query failed. */
 /** The record isn't there: someone deleted it, or the address names none. */
 export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404;
 
+/** What a page shows when its query failed. */
 export function LoadError({ error, notFound }: { error: unknown; notFound?: ReactNode }) {
   if (error instanceof ApiError && error.unreachable) return <Unreachable />;
   if (isNotFound(error) && notFound) return <>{notFound}</>;

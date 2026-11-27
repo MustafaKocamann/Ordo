@@ -377,7 +377,7 @@ Noticed, not fixed (older than this change): if the server goes down after the a
 
 **Bağımsız kod incelemesi (26 Kasım 2026).** `multi-user` dalının `840cb33..1af63a5` aralığında bir kritik, beş önemli ve dört küçük bulgu kaydedildi. Karar ve doğrulama sonuçları [INDEPENDENT_REVIEW.md](INDEPENDENT_REVIEW.md) dosyasında.
 
-Bulguların on'u da kodda doğrulandı ve kodda düzeltildi (26 Kasım), her biri önce başarısız olan bir testle:
+Bulguların on'u da kodda doğrulandı ve kodda düzeltildi (26 Kasım), her biri önce başarısız olan bir testle; yalnızca madde 5'in testi düzeltme olmadan da geçiyordu (SQLite zaten tek andan okur), bu 27 Kasım'daki yeniden incelemede (I1) düzeltildi:
 
 - **1:** E2E kurulumu artık klasörde yalnızca eski `ordo-test-*.db` (ve `-wal`/`-shm`/`-journal`) dosyalarını siliyor; `e2e/test-db-guard.spec.ts` ilgisiz dosyaların kaldığını doğruluyor.
 - **2:** Üç form (`useFillOnOpen`) yalnızca açıldığında dolduruluyor; kayıt sayfaları geçici bir yeniden yükleme hatasında sayfayı ve açık formu koruyor, 404'te yine "bulunamadı" gösteriyor (`frontend/src/crm/reload.test.tsx`, `e2e/team.spec.ts`).
@@ -405,12 +405,16 @@ Bu turda geçenler: backend 331 test, `check:quick`, değişen frontend test dos
 
 **Ajanın tarayıcı turu, 27 Kasım 2026** (`npm run dev:local`, Playwright MCP, Türkçe tarayıcı, 1440; görüntüler `.playwright-mcp/walk-*.png`): önceki `ui-check`'in göremediği yerler. Giriş sonrası odak "Panel" başlığında. İki grafiğin ipucu açık ve koyu temada çıkıyor ve okunuyor ("Ekim 2026 · Kazanılan gelir: $314.400 · Beklenen gelir: $78.210"; "Kasım 2026 · Kaybedildi: 1 · Kazanıldı: 3"). Menüden Sistem seçiliyken cihaz ayarı koyu → açık → koyu taklit edildi; sayfa yenilenmeden her seferinde izledi, yenilemeden sonra da seçim `system` kaldı. "Yeni fırsat"ta kapanış tarihi klavyeyle yazılabiliyor ("15032027" → 15.03.2027), koyu temada alan ve takvim simgesi okunuyor; form kaydedilmeden kapatıldı, veri değişmedi. Konsolda hata yok. Küçük bulgu (bu değişiklikten eski): kazanılan/kaybedilen grafiğinin ipucu Recharts'ın varsayılan kutusu ("Kaybedildi : 1", önce Kaybedildi), gelir grafiğininki Ordo'nun kendi kutusu; ikisi aynı görünmüyor. Görülemeyen: işletim sisteminin çizdiği açılır takvim.
 
+**main'e alındı (27 Kasım 2026).** Kişinin isteğiyle main `multi-user`'a ileri sarıldı (`840cb33..b631161`, 42 commit, merge commit'i yok) ve push edildi; `dark-mode`, `multi-user`, `split-spec` ve `subagents` dalları yerelde ve GitHub'da silindi. Silmeden önce hiçbirinde main'de olmayan commit kalmadığı denetlendi (`split-spec`'in tek commit'i `cc49e0e` zaten `multi-user`'daydı). Bu, AGENTS.md'deki sıranın dışında: `b631161`'in CI'ı, `reviewer` incelemesi ve `docs/IMPROVE.md` birleştirmeden sonra main üzerinde yapıldı.
+
+**Yeniden inceleme, 27 Kasım 2026** (`reviewer`, `840cb33..b631161` main üzerinde; kayıt `REVIEW.md`'de): "ready to merge, with fixes", Critical yok. Düzeltilenler: I1, gösterge panelinin "tek an" testi SQLite'ta düzeltme olmadan da geçiyordu; artık `db.read()`'in Postgres'te `REPEATABLE READ` ve salt okunur istediğini ve panelin bütün sorgularının tek `db.read()` bağlantısında çalıştığını iki test denetliyor (ikisi de düzeltme kaldırılınca düştü). M2, geç çizilen başlık, kişinin bu arada geçtiği kontrolden (ör. arama kutusu) odağı artık almıyor (`AppLayout.test.tsx`, önce düştü). M1 iki belge yorumu yerine taşındı, M4 oturum numarası token'dan sonra okunuyor, M5 kayıtlardaki fazla iddia düzeltildi. Açık: M3, Pipeline'ın geç taşıma koruması yalnızca E2E'de test ediliyor. Tam `npm run check` geçti: backend 334 (%98,70), frontend 330 (%95,18 satır), E2E 121/121.
+
 ## Yapılacaklar
 
 Daha önceden kalanlar:
 
 1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), and opens the native date picker; record it here with the date. This is the person's own pass and can't be done by an agent; the tooltips in both modes and System following the device were checked by the agent's walk above.
-2. Push `multi-user`, wait for CI on the last commit, then the `reviewer` review. After the fixes, `docs/IMPROVE.md` before the merge.
+2. Check CI on main's last commit (no `gh` on this machine, so the person looks at GitHub Actions).
 
 By hand, on your side:
 

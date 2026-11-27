@@ -10,7 +10,7 @@ from pathlib import Path
 # count against the first test that takes the Postgres path.
 import alembic.command  # noqa: F401
 import pytest
-from sqlalchemy import Engine, event, func, insert, inspect, select
+from sqlalchemy import Connection, Engine, event, func, insert, inspect, select
 
 from ordo import db, seed
 from ordo.crm.tables import deals, organizations
@@ -301,6 +301,36 @@ def fake_postgres(monkeypatch):
     yield e, fake
     e.dispose()
     remove(path)
+
+
+@pytest.fixture
+def asked_options(monkeypatch):
+    """The execution options each connection is asked for (SQLite can't apply Postgres's)."""
+    asked: list[dict] = []
+
+    def record(self, **options):
+        asked.append(options)
+        return self
+
+    monkeypatch.setattr(Connection, "execution_options", record)
+    return asked
+
+
+def test_on_postgres_a_read_sees_one_moment_and_can_write_nothing(
+    fake_postgres, monkeypatch, asked_options
+):
+    e, _ = fake_postgres
+    monkeypatch.setattr(db, "engine", lambda: e)
+    with db.read() as conn:
+        conn.execute(select(1))
+    assert asked_options == [{"isolation_level": "REPEATABLE READ", "postgresql_readonly": True}]
+
+
+def test_on_sqlite_a_read_asks_for_nothing_more(eng, monkeypatch, asked_options):
+    monkeypatch.setattr(db, "engine", lambda: eng)
+    with db.read() as conn:
+        conn.execute(select(1))
+    assert asked_options == []
 
 
 def test_on_postgres_upgrade_runs_the_migrations_under_the_write_lock(fake_postgres):

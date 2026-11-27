@@ -1,5 +1,7 @@
 """Every dashboard figure against a small fixture worked out by hand (today = 2026-11-18)."""
 
+from contextlib import contextmanager
+
 import pytest
 from sqlalchemy import event, insert
 
@@ -209,3 +211,31 @@ def test_the_figures_come_from_one_moment_even_when_a_save_lands_between_reads(f
     assert written
     assert "Saved between the reads" not in [a["description"] for a in recent]
     assert "Saved between the reads" in [a["description"] for a in get(fixture)["recent"]]
+
+
+def test_every_dashboard_query_runs_in_one_read_transaction(fixture, monkeypatch):
+    """SQLite reads from one moment anyway; on Postgres only db.read() makes it so (test_db.py)."""
+    reads = []
+    original = db.read
+
+    @contextmanager
+    def watched():
+        with original() as conn:
+            reads.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "read", watched)
+    eng = db.engine()
+    crm_queries = []
+
+    def record(conn, _cursor, statement, *_):
+        if "FROM deals" in statement or "FROM activities" in statement:
+            crm_queries.append(conn)
+
+    event.listen(eng, "before_cursor_execute", record)
+    try:
+        get(fixture)
+    finally:
+        event.remove(eng, "before_cursor_execute", record)
+    assert len(reads) == 1
+    assert crm_queries and all(conn is reads[0] for conn in crm_queries)

@@ -15,13 +15,6 @@ import { t } from "../i18n";
 import { ApiError } from "../api";
 
 /**
- * A form in a dialog.
- * - Save is never disabled. Pressing it on an invalid form saves nothing, shows every message,
- *   says how many fields need fixing, and focuses the first invalid field.
- * - Server field errors land on their fields; nothing typed is lost.
- * - Closing a dirty form (Cancel, ×, Esc, clicking outside, leaving the page) asks first.
- */
-/**
  * Calls `fill` each time the form opens, and only then. Data loaded again while it's open (a
  * teammate's change, on coming back to the tab) never replaces what's typed.
  */
@@ -33,6 +26,13 @@ export function useFillOnOpen(open: boolean, fill: () => void) {
   });
 }
 
+/**
+ * A form in a dialog.
+ * - Save is never disabled. Pressing it on an invalid form saves nothing, shows every message,
+ *   says how many fields need fixing, and focuses the first invalid field.
+ * - Server field errors land on their fields; nothing typed is lost.
+ * - Closing a dirty form (Cancel, ×, Esc, clicking outside, leaving the page) asks first.
+ */
 export function FormDialog<T extends FieldValues>({
   open,
   onClose,

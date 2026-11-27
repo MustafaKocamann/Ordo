@@ -37,8 +37,9 @@ async function headersFor(body: unknown): Promise<Record<string, string>> {
 }
 
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const session = currentSession();
   const headers = await headersFor(body);
+  // Read after the token, so the number names the session the token belongs to.
+  const session = currentSession();
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
