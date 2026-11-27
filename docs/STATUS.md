@@ -403,11 +403,13 @@ Bu turda geçenler: backend 331 test, `check:quick`, değişen frontend test dos
 
 **CI kırmızıydı (27 Kasım 2026).** `1551b93`'ün CI koşusu `ruff check`'te dört test dosyasındaki import sırası (I001) yüzünden düştü. Yerelde `npm run lint` geçiyordu, çünkü ruff önbellekteki eski sonucu verdi; `--no-cache` ile aynı dört hata yerelde de çıktı. Eski "D1 (CI red, cause unknown)" büyük olasılıkla aynı nedendi. Düzeltildi: `ruff check --fix` ile dört dosya, ve `npm run lint` artık iki ruff komutunu da `--no-cache` ile çalıştırıyor (`testing.md`).
 
+**Ajanın tarayıcı turu, 27 Kasım 2026** (`npm run dev:local`, Playwright MCP, Türkçe tarayıcı, 1440; görüntüler `.playwright-mcp/walk-*.png`): önceki `ui-check`'in göremediği yerler. Giriş sonrası odak "Panel" başlığında. İki grafiğin ipucu açık ve koyu temada çıkıyor ve okunuyor ("Ekim 2026 · Kazanılan gelir: $314.400 · Beklenen gelir: $78.210"; "Kasım 2026 · Kaybedildi: 1 · Kazanıldı: 3"). Menüden Sistem seçiliyken cihaz ayarı koyu → açık → koyu taklit edildi; sayfa yenilenmeden her seferinde izledi, yenilemeden sonra da seçim `system` kaldı. "Yeni fırsat"ta kapanış tarihi klavyeyle yazılabiliyor ("15032027" → 15.03.2027), koyu temada alan ve takvim simgesi okunuyor; form kaydedilmeden kapatıldı, veri değişmedi. Konsolda hata yok. Küçük bulgu (bu değişiklikten eski): kazanılan/kaybedilen grafiğinin ipucu Recharts'ın varsayılan kutusu ("Kaybedildi : 1", önce Kaybedildi), gelir grafiğininki Ordo'nun kendi kutusu; ikisi aynı görünmüyor. Görülemeyen: işletim sisteminin çizdiği açılır takvim.
+
 ## Yapılacaklar
 
 Daha önceden kalanlar:
 
-1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), with the chart tooltips in both modes, System following the device's own setting, and the native date picker; record it here with the date.
+1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), and opens the native date picker; record it here with the date. This is the person's own pass and can't be done by an agent; the tooltips in both modes and System following the device were checked by the agent's walk above.
 2. Push `multi-user`, wait for CI on the last commit, then the `reviewer` review. After the fixes, `docs/IMPROVE.md` before the merge.
 
 By hand, on your side:
