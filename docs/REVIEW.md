@@ -158,7 +158,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 - **Range:** `840cb33..b631161` on `main`, with the focus on `1af63a5..b631161` (`9ef82f9`, `1551b93`, `75a8e3a`, `b631161`). The branch was fast-forwarded into `main` and deleted at the person's request before this review, so the fixes are a follow-up commit on `main`.
 - **Reviewer:** the `reviewer` subagent, reading code and documents only. The author checked each finding and ran the tests.
-- **Verdict:** ready to merge, with fixes. No Critical findings. One Important (I1), small and local, now fixed. CI on `b631161` was not confirmed when the review ran: the repo is private and `gh` isn't installed here.
+- **Verdict:** ready to merge, with fixes. No Critical findings. One Important (I1), small and local, now fixed. CI on `b631161` was not confirmed when the review ran: the repo is private and `gh` isn't installed here. **CI passed on `8581d4b`**, the fixes and the IMPROVE pass, as the person read it on GitHub on 27 Nov.
 - **Checked and met:** the ten findings of [INDEPENDENT_REVIEW.md](INDEPENDENT_REVIEW.md) hold in the code; failed reloads keep a loaded screen and its open form on every screen, and a 404 on a record page shows not found; the specs describe all of it. Plan Review Focus 1 to 6 still hold: the token checks, the user only from `Authorization`, the e2e servers without `DATABASE_URL` or the Supabase settings, `data/` fingerprinted, no Postgres in local mode.
 - **Fixed:**
 
@@ -175,7 +175,6 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
 | M3 | Minor | `crm/pipeline/PipelinePage.tsx:212-224` | The late-move guard is tested only in `e2e/team.spec.ts`, which CI doesn't run. A jsdom test was tried on 26 Nov: the keyboard move sends no POST there. | No unit test fails if the `session !== currentSession()` checks go. |
-| – | Important | CI | CI on `main`'s last commit, read by the person. | Not confirmed yet. |
 
 ### 26 Nov 2026: independent multi-user code review
 
@@ -207,7 +206,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| I3 | Important | Dockerfile, `0001_initial.py`, `db.py`, STATUS "Yapılacaklar" 1, 3 to 5 | The Postgres path, the image and Render have never run; criteria 6 and 7 aren't met. A person's task. | `public` on Supabase has no tables ([changes/multi-user/supabase-check.md](changes/multi-user/supabase-check.md)). |
+| I3 | Important | Dockerfile, `0001_initial.py`, `db.py`, STATUS "Yapılacaklar" 1 to 4 | The Postgres path, the image and Render have never run; criteria 6 and 7 aren't met. A person's task. | `public` on Supabase has no tables ([changes/multi-user/supabase-check.md](changes/multi-user/supabase-check.md)). |
 | – | Important | CI | The fixes need a push and a green CI run on the last commit, then a short re-review. | Pushed 27 Nov; CI failed on `1551b93` (ruff I001), fixed in `75a8e3a`. The re-review ran on 27 Nov (entry above). |
 
 ### 20 Nov 2026: dark mode, second review
