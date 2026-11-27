@@ -401,6 +401,8 @@ Bu turda geçenler: backend 331 test, `check:quick`, değişen frontend test dos
 5. **Karar (kişi, 27 Kasım): hepsine uygulandı.** Liste sayfaları, Pipeline, Dashboard ve Timeline, veri bir kez yüklendiyse geçici bir yeniden yükleme hatasında ekranı ve açık formu koruyor; hata paneli yalnızca veri hiç yüklenmediyse çıkıyor. `reload.test.tsx`'e altı test eklendi, önce altısı da hata paneli yüzünden düştü.
 6. **`forms.spec.ts` geri gitme testi** (şimdi satır 80) tam koşuda geçti; Chrome protokol hatası tekrarlamadı.
 
+**CI kırmızıydı (27 Kasım 2026).** `1551b93`'ün CI koşusu `ruff check`'te dört test dosyasındaki import sırası (I001) yüzünden düştü. Yerelde `npm run lint` geçiyordu, çünkü ruff önbellekteki eski sonucu verdi; `--no-cache` ile aynı dört hata yerelde de çıktı. Eski "D1 (CI red, cause unknown)" büyük olasılıkla aynı nedendi. Düzeltildi: `ruff check --fix` ile dört dosya, ve `npm run lint` artık iki ruff komutunu da `--no-cache` ile çalıştırıyor (`testing.md`).
+
 ## Yapılacaklar
 
 Daha önceden kalanlar:

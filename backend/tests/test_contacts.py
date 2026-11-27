@@ -1,7 +1,7 @@
 import pytest
-from conftest import api_rules
 from sqlalchemy import select
 
+from conftest import api_rules
 from ordo import db
 from ordo.crm.tables import activities, deals
 

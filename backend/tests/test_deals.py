@@ -1,9 +1,9 @@
 import json
 
 import pytest
-from conftest import TODAY, api_rules
 from sqlalchemy import select
 
+from conftest import TODAY, api_rules
 from ordo import db
 from ordo.crm.deals import STAGES, expected_cents
 from ordo.crm.tables import activities, deals
