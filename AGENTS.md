@@ -41,11 +41,11 @@ Rules:
 
 ## Checks and testing
 
-`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. A pass here isn't enough for a change: push its branch and wait for CI to pass on its last commit before you ask for a review. CI runs `npm run check:quick` and the secrets scan only, so the tests have to pass here. In order:
+`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. A pass here isn't enough for a change: push its branch and wait for CI to pass on its last commit before you ask for a review. CI runs `npm run check:quick` and the secrets scan only, so the tests have to pass here. The repo is private and the GitHub CLI isn't installed here, so an agent can't read a run: ask the person for the result of the last commit's run (or for `gh` to be installed and signed in), and don't report CI as passed until they say so. In order:
 
 | Script | What it checks |
 | --- | --- |
-| `npm run lint` | Prettier and ESLint on `frontend/`, `ruff format --check` and `ruff check` on `backend/`, and a cyclomatic complexity of at most 15 per function |
+| `npm run lint` | A Review Focus heading in every change's `plan.md`, Prettier and ESLint on `frontend/`, `ruff format --check` and `ruff check` on `backend/` (without ruff's cache), and a cyclomatic complexity of at most 15 per function |
 | `npm run typecheck` | `tsc` on the frontend, `ty` on the backend |
 | `npm run secrets` | gitleaks over every commit and the uncommitted files |
 | `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |

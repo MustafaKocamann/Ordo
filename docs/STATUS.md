@@ -409,6 +409,16 @@ Bu turda geçenler: backend 331 test, `check:quick`, değişen frontend test dos
 
 **Yeniden inceleme, 27 Kasım 2026** (`reviewer`, `840cb33..b631161` main üzerinde; kayıt `REVIEW.md`'de): "ready to merge, with fixes", Critical yok. Düzeltilenler: I1, gösterge panelinin "tek an" testi SQLite'ta düzeltme olmadan da geçiyordu; artık `db.read()`'in Postgres'te `REPEATABLE READ` ve salt okunur istediğini ve panelin bütün sorgularının tek `db.read()` bağlantısında çalıştığını iki test denetliyor (ikisi de düzeltme kaldırılınca düştü). M2, geç çizilen başlık, kişinin bu arada geçtiği kontrolden (ör. arama kutusu) odağı artık almıyor (`AppLayout.test.tsx`, önce düştü). M1 iki belge yorumu yerine taşındı, M4 oturum numarası token'dan sonra okunuyor, M5 kayıtlardaki fazla iddia düzeltildi. Açık: M3, Pipeline'ın geç taşıma koruması yalnızca E2E'de test ediliyor. Tam `npm run check` geçti: backend 334 (%98,70), frontend 330 (%95,18 satır), E2E 121/121.
 
+**`docs/IMPROVE.md` turu, 27 Kasım 2026** (main üzerinde, çünkü değişiklik önce birleştirildi; kaynaklar: `REVIEW.md`'deki üç multi-user kaydı, bu dosya, `git log 840cb33..HEAD`, `1551b93`'ün kırmızı CI'ı):
+
+- **Tekrarlayan hatalar ve önlemleri:**
+  - *Plan'da Review Focus listesi yok* (dark-mode D4, multi-user I2): kural `REVIEW.md`'deydi ama iki kez atlandı, bu yüzden bir araç ekledik. `npm run lint` artık önce `scripts/check-plans.mjs`'i çalıştırıyor; başlığı olmayan bir `docs/changes/*/plan.md` lint'i (ve CI'ı) düşürüyor. `mvp` kuraldan önce yazıldığı için hariç. Eksik başlıklı deneme dosyasıyla düştüğü görüldü. `testing.md` ve `AGENTS.md` bunu söylüyor.
+  - *Yerelde yeşil, GitHub'da kırmızı* (üçüncü kez: CI dalındaki klavye yarışı, dark-mode E2E, şimdi ruff önbelleği): ruff komutları `--no-cache` ile çalışıyor (`75a8e3a`); `REVIEW.md` Known traps satırı genişletildi.
+  - *CI sonucu bu makineden okunamıyor* (dark-mode D1'de kayıt GitHub oturumu istiyordu, şimdi `gh` yok): `AGENTS.md` ve `IMPROVE.md` ajana sonucu kişiye sormasını ve onaylanmadan geçti saymamasını söylüyor.
+- **Tek seferlik, kural eklenmedi:** madde 5'in "önce düşen" testinin aslında düşmemesi (gözden geçirmede yakalandı; "A test that would still pass with the bug back in is a finding" kuralı zaten var); birleştirmenin incelemeden önce yapılması (kişinin kararıyla).
+- **Eskimiş olanlar:** `REVIEW.md`'deki ilk multi-user kaydının "Not pushed" CI satırı güncellendi, bağımsız inceleme kaydı şablona yaklaştırıldı; belgelerdeki dosya yollarının hepsi var, alıntılanan satır numaraları doğru.
+- **`IMPROVE.md`:** önceden birleştirilmiş bir değişiklikte adımların main üzerinde nasıl yapılacağı ve CI sonucunun kişiden alınacağı eklendi.
+
 ## Yapılacaklar
 
 Daha önceden kalanlar:
