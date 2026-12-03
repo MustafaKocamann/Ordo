@@ -121,6 +121,23 @@ def test_closed_deals_spread_over_the_last_twelve_months(data):
     assert len(months) == 12
 
 
+@pytest.mark.parametrize("month", range(1, 13))
+def test_month_start_crosses_year_ends_both_ways(month):
+    """December once crashed the first start: next month's start was month 13."""
+    today = date(2026, month, 15)
+    for offset in range(-2, 14):
+        total = today.year * 12 + (today.month - 1) - offset
+        assert seed._month_start(today, offset) == date(total // 12, total % 12 + 1, 1)
+
+
+@pytest.mark.parametrize("month", range(1, 13))
+def test_deals_can_be_built_on_any_day_of_the_year(month):
+    today = date(2026, month, 3)
+    rows, _ = seed._deals(seed.random.Random(1), today, {i: [i] for i in seed.SELLING_ORGS})
+    closed = [r for r in rows if r["stage"] in ("won", "lost")]
+    assert all(r["close_date"] < today.isoformat() for r in closed)
+
+
 def test_same_today_gives_the_same_data(data):
     d, _ = data
     path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"

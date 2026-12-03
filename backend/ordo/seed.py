@@ -189,11 +189,9 @@ LATE_PER_STAGE = {"new": 1, "qualified": 2, "proposal": 2, "negotiation": 2}
 
 
 def _month_start(today: date, months_ago: int) -> date:
-    y, m = today.year, today.month - months_ago
-    while m <= 0:
-        m += 12
-        y -= 1
-    return date(y, m, 1)
+    """The first day of the month `months_ago` before today's (negative: after it)."""
+    y, m = divmod(today.year * 12 + today.month - 1 - months_ago, 12)
+    return date(y, m + 1, 1)
 
 
 SELLING_ORGS = list(range(1, 20))  # the 20th organization has no deals
