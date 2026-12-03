@@ -4,6 +4,12 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Project README (3 Dec 2026)
+
+The [root README](../README.md) now introduces Ordo in Turkish and documents local startup, shared Supabase setup, Render configuration and checks. It includes Mermaid diagrams of the sales flow, architecture and record relationships. All 19 links and anchors were checked, and the three diagrams were rendered and inspected in Chrome in light and dark themes.
+
+Full local `npm run check` passed, including 358 backend tests, 330 frontend tests and 121 end-to-end tests.
+
 ## How to run it
 
 Install once:

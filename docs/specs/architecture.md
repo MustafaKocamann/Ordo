@@ -48,7 +48,7 @@ data/                 ordo-local.db for local mode and its backups, and the old 
 .env                  DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (git-ignored)
 ```
 
-`README.md` is the course's guide and stays as it is.
+The root [README](../../README.md) introduces Ordo in Turkish and includes diagrams, local startup, shared setup, deployment and checks.
 
 **How the code is organised**, so it stays simple now and has room to grow:
 
@@ -172,6 +172,7 @@ Every message the API can send is listed in `shared/cases.json` and translated i
 
 Choices that shape the behaviour in this file, with the reason for each.
 
+- **The README is the starting point for newcomers.** It covers the product and the commands for running it. This architecture spec holds the full technical details.
 - **Node and uv are installed once.** One command can only start Ordo if Node 24+ and uv are already there, and the very first run needs internet to install packages. After that, `npm run dev:local` runs offline; `npm run dev` needs the internet for Supabase.
 - **Settings are checked before the database.** A server that starts with a working `DATABASE_URL` but no publishable key would migrate and seed the shared database, then fail every `/api/health`. Checking the sign-in settings first means a wrong setup changes nothing.
 - **The database comes from the settings.** The team needs one shared database, so `npm run dev` and Render use Supabase. The tests need their own throwaway database and must never reach Supabase or need a secret, so test mode always means SQLite in the temp folder, whatever `.env` says. Local mode uses the same path for a developer working without the settings.
