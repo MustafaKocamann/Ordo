@@ -84,6 +84,19 @@ deals = Table(
     Index("ix_deals_stage_position", "stage", "position"),
 )
 
+products = Table(
+    "products",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("name_key", String, nullable=False, unique=True),
+    Column("description", Text),
+    # 64-bit, as deals.value_cents: the same $100 billion limit.
+    Column("unit_price_cents", BigInteger, nullable=False),
+    Column("archived", Integer, nullable=False, default=0),
+    *_stamps(),
+)
+
 activities = Table(
     "activities",
     metadata,

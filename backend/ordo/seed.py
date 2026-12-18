@@ -18,7 +18,7 @@ from sqlalchemy import Connection, insert
 
 from ordo import db, settings
 from ordo.crm.deals import DEFAULT_PROBABILITY, OPEN_STAGES, STAGE_NAME
-from ordo.crm.tables import activities, contacts, deals, organizations
+from ordo.crm.tables import activities, contacts, deals, organizations, products
 
 ORGS = [
     ("Northgate Supply", "Building supply", "northgatesupply.example"),
@@ -140,6 +140,47 @@ PRODUCTS = [
     "Ceiling fans",
     "Spare parts kit",
 ]
+# The wholesaler's own catalogue: name, unit price in cents, description, archived.
+CATALOG = [
+    ("Steel shelving bay, 2 m", 18900, "Galvanised, five shelves, 250 kg per shelf.", False),
+    ("Pallet racking upright", 14250, "3 m upright frame for selective racking.", False),
+    ("Cold-chain carton, large", 385, "Insulated, for chilled food deliveries.", False),
+    ("Corrugated box, double wall", 185, "600 x 400 x 400 mm, sold in packs of 25.", False),
+    ("Pallet wrap, 500 mm roll", 2490, "23 micron cast stretch film.", False),
+    ("Brake-line fitting set", 4675, None, False),
+    ("Copper pipe fitting, 15 mm", 260, "Solder ring elbow.", False),
+    ("Cable tray, 3 m length", 3150, "Perforated, hot-dip galvanised.", False),
+    ("Rooftop HVAC unit", 420000, "Packaged unit, 10 kW, with a two-year warranty.", False),
+    ("Fire-rated door, 60 min", 61500, "Single leaf, with frame and closer.", False),
+    ("LED high-bay light", 12800, "150 W, for warehouses and workshops.", False),
+    ("Insulation board, 100 mm", 2275, "PIR board, 1200 x 2400 mm.", False),
+    ("Hi-vis workwear jacket", 3995, "Waterproof, in five sizes.", False),
+    ("Fluorescent tube, 1.5 m", 499, "Replaced by the LED range.", True),
+    ("Timber pallet, Euro", 1450, "Replaced by the plastic pallet hire scheme.", True),
+    ("Paper packing tape", 675, None, True),
+]
+
+
+def _products(today: date) -> list[dict]:
+    """Fixed, with no draw from the random generator, so every other sample record stays as it was."""
+    rows = []
+    for i, (name, price_cents, description, archived) in enumerate(CATALOG, start=1):
+        made = f"{(today - timedelta(days=400 - 20 * i)).isoformat()}T09:00:00"
+        rows.append(
+            {
+                "id": i,
+                "name": name,
+                "name_key": " ".join(name.lower().split()),
+                "description": description,
+                "unit_price_cents": price_cents,
+                "archived": int(archived),
+                "created_at": made,
+                "updated_at": made,
+            }
+        )
+    return rows
+
+
 NOTES = {
     "note": [
         "Prefers deliveries before 10am",
@@ -458,6 +499,7 @@ def build(conn: Connection) -> None:
         r["deal_deleted"] = 0
         r["created_at"] = r["updated_at"] = r["happened_at"]
     conn.execute(insert(activities), all_rows)
+    conn.execute(insert(products), _products(today))
 
 
 QUESTION = (

@@ -42,6 +42,12 @@ def test_deal_values_are_bigint_after_the_migrations(migrated):
     assert isinstance(columns["value_cents"], BigInteger)
 
 
+def test_unit_prices_are_bigint_after_the_migrations(migrated):
+    with migrated.connect() as conn:
+        columns = {c["name"]: c["type"] for c in inspect(conn).get_columns("products")}
+    assert isinstance(columns["unit_price_cents"], BigInteger)
+
+
 def test_running_the_migrations_again_changes_nothing(migrated):
     with migrated.connect() as conn, conn.begin():
         db.migrate(conn)

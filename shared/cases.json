@@ -34,16 +34,20 @@
     { "fn": "monthLabel", "input": "2026-11", "text": "Kas" },
     { "fn": "monthName", "input": "2026-11", "text": "Kasım" },
     { "fn": "monthYear", "input": "2026-11", "text": "Kasım 2026" },
-    { "fn": "percent", "input": 69, "text": "%69" }
+    { "fn": "percent", "input": 69, "text": "%69" },
+    { "fn": "price", "input": 499, "text": "$4,99" },
+    { "fn": "price", "input": 125000, "text": "$1.250,00" }
   ],
   "server_messages": [
     "This deal doesn't exist. It may have been deleted.",
     "This contact doesn't exist. It may have been deleted.",
     "This organization doesn't exist. It may have been deleted.",
     "This activity doesn't exist. It may have been deleted.",
+    "This product doesn't exist. It may have been deleted.",
     "Check the highlighted fields.",
     "Stage changes are recorded by Ordo and can't be changed.",
     "An organization with this name already exists",
+    "A product with this name already exists",
     "Another contact already uses this email",
     "This value isn't valid",
     "Not found.",
@@ -64,6 +68,10 @@
     "deal": {
       "form": { "name": "Bulk order", "organization_id": 1, "contact_id": null, "stage": "new", "value": "1200", "probability": "10", "close_date": "2026-12-01" },
       "api": { "name": "Bulk order", "organization_id": "$org", "stage": "new", "value_cents": 120000, "probability": 10, "close_date": "2026-12-01" }
+    },
+    "product": {
+      "form": { "name": "Steel shelving", "description": "", "unit_price": "120", "archived": false },
+      "api": { "name": "Steel shelving", "unit_price_cents": 12000 }
     },
     "activity": {
       "form": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-17T09:00", "contact_id": null, "deal_id": "$deal", "follow_up_date": "", "follow_up_done": false },
@@ -108,6 +116,19 @@
     { "schema": "deal", "field": "probability", "form": "0", "api": 0, "message": null },
     { "schema": "deal", "field": "close_date", "form": "", "api": "", "message": "Choose a close date" },
     { "schema": "deal", "field": "close_date", "form": "2026-02-30", "api": "2026-02-30", "message": "Choose a close date" },
+
+    { "schema": "product", "field": "name", "form": "   ", "api": "   ", "message": "Enter a name" },
+    { "schema": "product", "field": "name", "form": "Pallet wrap", "api": "Pallet wrap", "message": null },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "", "api": null, "message": "Enter a unit price" },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "4.999", "message": "Enter an amount of $0 or more" },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "-1", "api": -100, "message": "Enter an amount of $0 or more" },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "cheap", "api": 4.5, "message": "Enter an amount of $0 or more" },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "$4.99", "api": 499, "message": null },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "0", "api": 0, "message": null },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "100,000,000,000", "api": 10000000000000, "message": null },
+    { "schema": "product", "field": "unit_price", "api_field": "unit_price_cents", "form": "100000000000.01", "api": 10000000000001, "message": "Enter an amount up to $100 billion" },
+    { "schema": "product", "field": "archived", "api": "yes", "message": "This value isn't valid" },
+    { "schema": "product", "field": "archived", "form": true, "api": true, "message": null },
 
     { "schema": "activity", "field": "description", "form": "  ", "api": "  ", "message": "Enter a description" },
     { "schema": "activity", "field": "kind", "api": "stage_change", "message": "Choose a type" },

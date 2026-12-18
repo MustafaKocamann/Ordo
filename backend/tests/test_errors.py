@@ -94,19 +94,20 @@ import json
 from pathlib import Path
 
 from ordo import settings
-from ordo.crm import contacts, organizations
+from ordo.crm import contacts, organizations, products
 
 CASES = json.loads((settings.ROOT / "shared" / "cases.json").read_text(encoding="utf-8"))
 KNOWN = set(CASES["server_messages"]) | {r["message"] for r in CASES["rules"] if r.get("message")}
 
 
 def test_server_messages_match_shared_cases():
-    for what in ("deal", "contact", "organization", "activity"):
+    for what in ("deal", "contact", "organization", "product", "activity"):
         assert errors.not_found(what).message in CASES["server_messages"]
     assert errors.CHECK_FIELDS in CASES["server_messages"]
     assert errors.read_only().message in CASES["server_messages"]
     assert organizations.NAME_TAKEN in CASES["server_messages"]
     assert contacts.EMAIL_TAKEN in CASES["server_messages"]
+    assert products.NAME_TAKEN in CASES["server_messages"]
 
 
 def test_the_two_401_messages_are_in_shared_cases():

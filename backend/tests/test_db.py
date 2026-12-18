@@ -16,7 +16,7 @@ from ordo import db, seed
 from ordo.crm.tables import deals, organizations
 from ordo.settings import UnsafeDatabase, WrongProject
 
-CRM_TABLES = {"organizations", "contacts", "deals", "activities"}
+CRM_TABLES = {"organizations", "contacts", "deals", "products", "activities"}
 POSTGRES_URL = "postgresql+psycopg://u:p@203.0.113.1:5432/x"
 STAMP = "2026-11-18T09:00:00"
 
@@ -359,6 +359,7 @@ def test_on_postgres_the_first_start_moves_the_id_counters_past_the_largest_id(f
         "organizations_id_seq": 8,
         "contacts_id_seq": 1,
         "deals_id_seq": 1,
+        "products_id_seq": 1,
         "activities_id_seq": 1,
     }
 

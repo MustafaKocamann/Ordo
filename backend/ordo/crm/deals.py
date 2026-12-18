@@ -70,6 +70,16 @@ def _whole(v, message):
     return v
 
 
+def money_cents(v) -> int:
+    """An amount of money in whole cents, from $0 to $100 billion: a deal's value, a unit price."""
+    v = _whole(v, "Enter an amount of $0 or more")
+    if v < 0:
+        raise ValueError("Enter an amount of $0 or more")
+    if v > MAX_VALUE_CENTS:
+        raise ValueError("Enter an amount up to $100 billion")
+    return v
+
+
 class DealIn(BaseModel):
     model_config = ConfigDict(validate_default=True)
 
@@ -103,12 +113,7 @@ class DealIn(BaseModel):
     def _value(cls, v):
         if v is None or v == "":
             raise ValueError("Enter a value")
-        v = _whole(v, "Enter an amount of $0 or more")
-        if v < 0:
-            raise ValueError("Enter an amount of $0 or more")
-        if v > MAX_VALUE_CENTS:
-            raise ValueError("Enter an amount up to $100 billion")
-        return v
+        return money_cents(v)
 
     @field_validator("probability", mode="before")
     @classmethod

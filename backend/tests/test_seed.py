@@ -13,7 +13,7 @@ from sqlalchemy import event, insert, select
 
 from ordo import db, seed
 from ordo.crm.deals import OPEN_STAGES, STAGE_KEYS
-from ordo.crm.tables import activities, contacts, deals, organizations
+from ordo.crm.tables import activities, contacts, deals, organizations, products
 
 TODAY = date(2026, 11, 18)
 
@@ -22,7 +22,7 @@ def dump(e):
     with e.connect() as c:
         return {
             t.name: [dict(r._mapping) for r in c.execute(select(t).order_by(t.c.id))]
-            for t in (organizations, contacts, deals, activities)
+            for t in (organizations, contacts, deals, products, activities)
         }
 
 
@@ -42,6 +42,8 @@ def test_amounts(data):
     assert len(d["organizations"]) == 20
     assert len(d["contacts"]) == 60
     assert len(d["deals"]) == 80
+    assert len(d["products"]) == 16
+    assert sum(p["archived"] for p in d["products"]) == 3
     manual = [a for a in d["activities"] if a["kind"] != "stage_change"]
     assert 120 <= len(manual) <= 200
     assert {a["kind"] for a in manual} == {"note", "call", "email"}
