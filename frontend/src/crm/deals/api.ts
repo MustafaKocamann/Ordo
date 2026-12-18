@@ -79,7 +79,7 @@ export function repeatOrder(d: Deal, stages: Stage[], now = today()): DealForm {
 /** The largest deal value, as in the backend: value × probability stays an exact whole number. */
 export const MAX_VALUE_CENTS = 10_000_000_000_000;
 
-const MONEY = /^\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/;
+export const MONEY = /^\$?(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/;
 
 export function isValidDate(v: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;

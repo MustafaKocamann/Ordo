@@ -127,6 +127,24 @@ const deal = (id: number, name: string, organization_id: number, contact_id: num
   created_at: "2026-11-01T09:30:00",
   created_by_name: id === 101 ? "Ayşe Demir" : null,
 });
+export const PRODUCTS = [
+  {
+    id: 1,
+    name: "Steel shelving",
+    description: "Five shelves",
+    unit_price_cents: 18900,
+    archived: false,
+  },
+  { id: 2, name: "Pallet wrap", description: null, unit_price_cents: 2490, archived: false },
+  {
+    id: 3,
+    name: "Fluorescent tube",
+    description: "Replaced by LED",
+    unit_price_cents: 499,
+    archived: true,
+  },
+];
+
 export const DEALS = [deal(101, "Alpha order", 1, 11), deal(201, "Beta order", 2, 21)];
 
 /** `more` adds cache entries a test needs, as [queryKey, data] pairs. */
@@ -248,6 +266,13 @@ export const REPLIES: Record<string, unknown> = {
   "GET /contacts": CONTACTS,
   "GET /organizations": ORGS,
   "GET /organizations/industries": ["Food", "Retail"],
+  "GET /products": PRODUCTS,
+  "GET /products/1": {
+    ...PRODUCTS[0],
+    created_at: "2026-11-10T09:00:00",
+    created_by_name: "Ayşe Demir",
+  },
+  "GET /products/3": { ...PRODUCTS[2], created_at: "2026-10-01T09:00:00", created_by_name: null },
   "GET /activities": [ACTIVITY],
   "GET /dashboard": DASHBOARD,
   "GET /deals/101": { ...DEALS[0], contact_name: "Ann Alpha" },

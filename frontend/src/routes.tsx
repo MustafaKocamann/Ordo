@@ -7,6 +7,8 @@ import { DealsPage } from "./crm/deals/DealsPage";
 import { PipelinePage } from "./crm/pipeline/PipelinePage";
 import { OrganizationPage } from "./crm/organizations/OrganizationPage";
 import { OrganizationsPage } from "./crm/organizations/OrganizationsPage";
+import { ProductPage } from "./crm/products/ProductPage";
+import { ProductsPage } from "./crm/products/ProductsPage";
 import { AppLayout } from "./ui/AppLayout";
 import { AuthGate } from "./ui/AuthGate";
 import { NotFoundPage, RouteError } from "./ui/states";
@@ -31,6 +33,8 @@ export const routes: RouteObject[] = [
           { path: "contacts/:id", element: <ContactPage /> },
           { path: "organizations", element: <OrganizationsPage /> },
           { path: "organizations/:id", element: <OrganizationPage /> },
+          { path: "products", element: <ProductsPage /> },
+          { path: "products/:id", element: <ProductPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

@@ -36,6 +36,12 @@ const TEXT = {
     match: t('No organizations match "{{q}}".', { q }),
     filter: t("No organizations match this filter."),
   }),
+  products: (q: string) => ({
+    search: t("Search products"),
+    none: t("No products yet."),
+    match: t('No products match "{{q}}".', { q }),
+    filter: t("No products match this filter."),
+  }),
 };
 
 /** Numbers by size; everything else in the alphabet's order (Ç after C, Ş after S), not by character code. */

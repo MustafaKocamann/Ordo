@@ -41,6 +41,22 @@ export function money(cents: number, l: Lang = lang): string {
   return (l === "tr" ? dollarsTr : dollars).format(Math.floor((cents + 50) / 100));
 }
 
+const prices = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+});
+const pricesTr = new Intl.NumberFormat("tr-TR", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+});
+
+/** A unit price with its cents: $4.99, $1,250.00; in Turkish $4,99, $1.250,00. Exact, not rounded. */
+export function price(cents: number, l: Lang = lang): string {
+  return (l === "tr" ? pricesTr : prices).format(cents / 100);
+}
+
 /** Short money for chart axes: $250k, $1.2M; in Turkish $250 B, $1,2 Mn. */
 export function moneyShort(cents: number, l: Lang = lang): string {
   const d = cents / 100;

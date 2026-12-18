@@ -15,6 +15,7 @@ import {
   monthName,
   monthYear,
   percent,
+  price,
   setToday,
   shortDay,
   toCents,
@@ -31,6 +32,7 @@ const FORMATS: Record<string, (input: never, l: "tr") => string> = {
   monthName,
   monthYear,
   percent,
+  price,
 };
 
 describe("Turkish formats", () => {
@@ -69,6 +71,13 @@ describe("Turkish formats", () => {
 describe("money", () => {
   it.each(cases.display)("shows $cents cents as $text", ({ cents, text }) => {
     expect(money(cents)).toBe(text);
+  });
+
+  it("shows a unit price with its cents, not rounded", () => {
+    expect(price(499)).toBe("$4.99");
+    expect(price(125000)).toBe("$1,250.00");
+    expect(price(0)).toBe("$0.00");
+    expect(price(10_000_000_000_000)).toBe("$100,000,000,000.00");
   });
 
   it("rounds halves up, not to even", () => {

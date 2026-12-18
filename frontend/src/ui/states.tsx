@@ -61,6 +61,7 @@ const NOT_FOUND = {
   deal: () => t("This deal doesn't exist."),
   contact: () => t("This contact doesn't exist."),
   organization: () => t("This organization doesn't exist."),
+  product: () => t("This product doesn't exist."),
 };
 
 export function RecordNotFound({

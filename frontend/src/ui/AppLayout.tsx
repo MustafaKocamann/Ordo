@@ -1,4 +1,11 @@
-import { Building2, BriefcaseBusiness, Kanban, LayoutDashboard, Users } from "lucide-react";
+import {
+  Building2,
+  BriefcaseBusiness,
+  Kanban,
+  LayoutDashboard,
+  Package,
+  Users,
+} from "lucide-react";
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { Toaster } from "sonner";
@@ -16,6 +23,7 @@ const SECTIONS = [
   { to: "/deals", label: "Deals", icon: BriefcaseBusiness },
   { to: "/contacts", label: "Contacts", icon: Users },
   { to: "/organizations", label: "Organizations", icon: Building2 },
+  { to: "/products", label: "Products", icon: Package },
 ];
 
 /** After a route change, focus moves to the new page's heading. */

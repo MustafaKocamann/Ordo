@@ -8,6 +8,7 @@ import { activitySchema } from "./activities/api";
 import { contactSchema } from "./contacts/api";
 import { dealSchema, expectedCents } from "./deals/api";
 import { organizationSchema } from "./organizations/api";
+import { productSchema } from "./products/api";
 
 setToday("2026-11-18");
 
@@ -15,6 +16,7 @@ const SCHEMAS: Record<string, ZodType> = {
   organization: organizationSchema,
   contact: contactSchema,
   deal: dealSchema,
+  product: productSchema,
   activity: activitySchema,
 };
 
