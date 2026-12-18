@@ -54,7 +54,34 @@
     "This contact isn't at the deal's organization",
     "Something went wrong on the server.",
     "Sign in to continue.",
-    "Wrong email or password."
+    "Wrong email or password.",
+    "This quote doesn't exist. It may have been deleted.",
+    "This invoice doesn't exist. It may have been deleted.",
+    "This bill doesn't exist. It may have been deleted.",
+    "This contact isn't at this organization",
+    "Only a draft can be changed. Copy it to a new draft to make changes.",
+    "Only a draft can be marked as sent.",
+    "Only a sent quote can be marked as accepted.",
+    "Only a draft or sent quote can be declined.",
+    "Only an accepted quote can be invoiced.",
+    "This quote has already been invoiced.",
+    "Only a sent invoice can be marked as paid.",
+    "Only a paid invoice can be marked as unpaid.",
+    "This bill is already paid.",
+    "This bill isn't paid yet.",
+    "This supplier already has a bill with this number"
+  ],
+  "bill_categories": [
+    { "key": "inventory", "label": "Inventory" },
+    { "key": "raw_materials", "label": "Raw materials" },
+    { "key": "shipping", "label": "Shipping" },
+    { "key": "utilities", "label": "Utilities" },
+    { "key": "rent", "label": "Rent" },
+    { "key": "software", "label": "Software" },
+    { "key": "equipment", "label": "Equipment" },
+    { "key": "professional_services", "label": "Professional services" },
+    { "key": "office_supplies", "label": "Office supplies" },
+    { "key": "other", "label": "Other" }
   ],
   "bases": {
     "organization": {
@@ -72,6 +99,18 @@
     "product": {
       "form": { "name": "Steel shelving", "description": "", "unit_price": "120", "archived": false },
       "api": { "name": "Steel shelving", "unit_price_cents": 12000 }
+    },
+    "quote": {
+      "form": { "organization_id": 1, "contact_id": null, "issue_date": "2026-11-18", "closing_date": "2026-12-18", "notes": "", "lines": [{ "product_id": null, "description": "Steel shelving", "quantity": "2", "unit_price": "189" }] },
+      "api": { "organization_id": "$org", "issue_date": "2026-11-18", "expiry_date": "2026-12-18", "lines": [{ "description": "Steel shelving", "quantity": 2, "unit_price_cents": 18900 }] }
+    },
+    "invoice": {
+      "form": { "organization_id": 1, "contact_id": null, "issue_date": "2026-11-18", "closing_date": "2026-12-18", "notes": "", "lines": [{ "product_id": null, "description": "Steel shelving", "quantity": "2", "unit_price": "189" }] },
+      "api": { "organization_id": "$org", "issue_date": "2026-11-18", "due_date": "2026-12-18", "lines": [{ "description": "Steel shelving", "quantity": 2, "unit_price_cents": 18900 }] }
+    },
+    "bill": {
+      "form": { "number": "ASM-1001", "supplier": "Allied Steel Mills", "category": "raw_materials", "amount": "1250.50", "bill_date": "2026-11-18", "due_date": "2026-12-18", "notes": "" },
+      "api": { "number": "ASM-1001", "supplier": "Allied Steel Mills", "category": "raw_materials", "amount_cents": 125050, "bill_date": "2026-11-18", "due_date": "2026-12-18" }
     },
     "activity": {
       "form": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-17T09:00", "contact_id": null, "deal_id": "$deal", "follow_up_date": "", "follow_up_done": false },
@@ -137,7 +176,54 @@
     { "schema": "activity", "field": "happened_at", "form": "2027-01-05T10:00", "api": "2027-01-05T10:00", "message": "This can't be in the future. Use a follow-up date for things still to do" },
     { "schema": "activity", "field": "deal_id", "form": null, "api": null, "message": "Link this to a contact or a deal" },
     { "schema": "activity", "field": "follow_up_done", "form": true, "api": true, "message": "Add a follow-up date first" },
-    { "schema": "activity", "field": "follow_up_date", "form": "2026-13-01", "api": "2026-13-01", "message": "Choose a valid date" }
+    { "schema": "activity", "field": "follow_up_date", "form": "2026-13-01", "api": "2026-13-01", "message": "Choose a valid date" },
+
+    { "schema": "quote", "field": "organization_id", "form": null, "api": null, "message": "Choose an organization" },
+    { "schema": "quote", "field": "issue_date", "form": "", "api": "", "message": "Choose a date" },
+    { "schema": "quote", "field": "issue_date", "form": "2026-02-30", "api": "2026-02-30", "message": "Choose a date" },
+    { "schema": "quote", "field": "closing_date", "api_field": "expiry_date", "form": "", "api": "", "message": "Choose a date" },
+    { "schema": "quote", "field": "closing_date", "api_field": "expiry_date", "form": "2026-11-17", "api": "2026-11-17", "message": "Choose a date on or after the quote's date" },
+    { "schema": "quote", "field": "closing_date", "api_field": "expiry_date", "form": "2026-11-18", "api": "2026-11-18", "message": null },
+    { "schema": "quote", "field": "lines", "form": [], "api": [], "message": "Add at least one line" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "  ", "quantity": "1", "unit_price": "10" }], "api": [{ "description": "  ", "quantity": 1, "unit_price_cents": 1000 }], "message": "Enter a description" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "0", "unit_price": "10" }], "api": [{ "description": "Bolts", "quantity": 0, "unit_price_cents": 1000 }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "1.5", "unit_price": "10" }], "api": [{ "description": "Bolts", "quantity": 1.5, "unit_price_cents": 1000 }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "1000001", "unit_price": "10" }], "api": [{ "description": "Bolts", "quantity": 1000001, "unit_price_cents": 1000 }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "", "unit_price": "10" }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "1000000", "unit_price": "0.05" }], "api": [{ "description": "Bolts", "quantity": 1000000, "unit_price_cents": 5 }], "message": null },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "3", "unit_price": "" }], "api": [{ "description": "Bolts", "quantity": 3, "unit_price_cents": null }], "message": "Enter a unit price" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "3", "unit_price": "-1" }], "api": [{ "description": "Bolts", "quantity": 3, "unit_price_cents": -100 }], "message": "Enter an amount of $0 or more" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "3", "unit_price": "100000000000.01" }], "api": [{ "description": "Bolts", "quantity": 3, "unit_price_cents": 10000000000001 }], "message": "Enter an amount up to $100 billion" },
+    { "schema": "quote", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "2", "unit_price": "60,000,000,000" }], "api": [{ "description": "Bolts", "quantity": 2, "unit_price_cents": 6000000000000 }], "message": "The total can be at most $100 billion" },
+    { "schema": "invoice", "field": "organization_id", "form": null, "api": null, "message": "Choose an organization" },
+    { "schema": "invoice", "field": "issue_date", "form": "", "api": "", "message": "Choose a date" },
+    { "schema": "invoice", "field": "issue_date", "form": "2026-02-30", "api": "2026-02-30", "message": "Choose a date" },
+    { "schema": "invoice", "field": "closing_date", "api_field": "due_date", "form": "", "api": "", "message": "Choose a due date" },
+    { "schema": "invoice", "field": "closing_date", "api_field": "due_date", "form": "2026-11-17", "api": "2026-11-17", "message": "Choose a due date on or after the invoice's date" },
+    { "schema": "invoice", "field": "closing_date", "api_field": "due_date", "form": "2026-11-18", "api": "2026-11-18", "message": null },
+    { "schema": "invoice", "field": "lines", "form": [], "api": [], "message": "Add at least one line" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "  ", "quantity": "1", "unit_price": "10" }], "api": [{ "description": "  ", "quantity": 1, "unit_price_cents": 1000 }], "message": "Enter a description" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "0", "unit_price": "10" }], "api": [{ "description": "Bolts", "quantity": 0, "unit_price_cents": 1000 }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "1.5", "unit_price": "10" }], "api": [{ "description": "Bolts", "quantity": 1.5, "unit_price_cents": 1000 }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "1000001", "unit_price": "10" }], "api": [{ "description": "Bolts", "quantity": 1000001, "unit_price_cents": 1000 }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "", "unit_price": "10" }], "message": "Enter a whole number from 1 to 1,000,000" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "1000000", "unit_price": "0.05" }], "api": [{ "description": "Bolts", "quantity": 1000000, "unit_price_cents": 5 }], "message": null },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "3", "unit_price": "" }], "api": [{ "description": "Bolts", "quantity": 3, "unit_price_cents": null }], "message": "Enter a unit price" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "3", "unit_price": "-1" }], "api": [{ "description": "Bolts", "quantity": 3, "unit_price_cents": -100 }], "message": "Enter an amount of $0 or more" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "3", "unit_price": "100000000000.01" }], "api": [{ "description": "Bolts", "quantity": 3, "unit_price_cents": 10000000000001 }], "message": "Enter an amount up to $100 billion" },
+    { "schema": "invoice", "field": "lines", "form": [{ "product_id": null, "description": "Bolts", "quantity": "2", "unit_price": "60,000,000,000" }], "api": [{ "description": "Bolts", "quantity": 2, "unit_price_cents": 6000000000000 }], "message": "The total can be at most $100 billion" },
+    { "schema": "bill", "field": "number", "form": "  ", "api": "  ", "message": "Enter the bill number" },
+    { "schema": "bill", "field": "supplier", "form": "", "api": "", "message": "Enter the supplier" },
+    { "schema": "bill", "field": "category", "form": "", "api": "food", "message": "Choose a category" },
+    { "schema": "bill", "field": "category", "form": "rent", "api": "rent", "message": null },
+    { "schema": "bill", "field": "amount", "api_field": "amount_cents", "form": "", "message": "Enter an amount" },
+    { "schema": "bill", "field": "amount", "api_field": "amount_cents", "api": null, "message": "Enter an amount" },
+    { "schema": "bill", "field": "amount", "api_field": "amount_cents", "form": "-5", "api": -500, "message": "Enter an amount of $0 or more" },
+    { "schema": "bill", "field": "amount", "api_field": "amount_cents", "form": "100000000000.01", "api": 10000000000001, "message": "Enter an amount up to $100 billion" },
+    { "schema": "bill", "field": "amount", "api_field": "amount_cents", "form": "$1,250.50", "api": 125050, "message": null },
+    { "schema": "bill", "field": "bill_date", "form": "", "api": "", "message": "Choose a date" },
+    { "schema": "bill", "field": "due_date", "form": "", "api": "", "message": "Choose a due date" },
+    { "schema": "bill", "field": "due_date", "form": "2026-11-17", "api": "2026-11-17", "message": "Choose a due date on or after the bill's date" }
   ],
   "fold": [
     { "text": "İstanbul", "folded": "istanbul" },

@@ -94,6 +94,7 @@ import json
 from pathlib import Path
 
 from ordo import settings
+from ordo.billing import bills, documents, invoices, quotes
 from ordo.crm import contacts, organizations, products
 
 CASES = json.loads((settings.ROOT / "shared" / "cases.json").read_text(encoding="utf-8"))
@@ -108,6 +109,27 @@ def test_server_messages_match_shared_cases():
     assert organizations.NAME_TAKEN in CASES["server_messages"]
     assert contacts.EMAIL_TAKEN in CASES["server_messages"]
     assert products.NAME_TAKEN in CASES["server_messages"]
+    for what in ("quote", "invoice", "bill"):
+        assert errors.not_found(what).message in CASES["server_messages"]
+
+
+def test_the_billing_status_messages_are_in_shared_cases():
+    """They reach ApiError through require_status, which the scan below can't follow."""
+    for message in (
+        documents.NOT_AT_ORG,
+        documents.LOCKED,
+        documents.SEND_DRAFTS_ONLY,
+        quotes.ACCEPT_SENT_ONLY,
+        quotes.DECLINE_OPEN_ONLY,
+        quotes.INVOICE_ACCEPTED_ONLY,
+        quotes.ALREADY_INVOICED,
+        invoices.PAY_SENT_ONLY,
+        invoices.UNPAY_PAID_ONLY,
+        bills.ALREADY_PAID,
+        bills.NOT_PAID,
+        bills.NUMBER_TAKEN,
+    ):
+        assert message in CASES["server_messages"]
 
 
 def test_the_two_401_messages_are_in_shared_cases():

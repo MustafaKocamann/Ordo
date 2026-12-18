@@ -17,6 +17,7 @@ from ordo.crm.tables import deals, organizations
 from ordo.settings import UnsafeDatabase, WrongProject
 
 CRM_TABLES = {"organizations", "contacts", "deals", "products", "activities"}
+BILLING_TABLES = {"quotes", "quote_lines", "invoices", "invoice_lines", "bills"}
 POSTGRES_URL = "postgresql+psycopg://u:p@203.0.113.1:5432/x"
 STAMP = "2026-11-18T09:00:00"
 
@@ -81,7 +82,11 @@ def org_names(e) -> list[str]:
 
 
 def test_upgrade_makes_every_table_on_sqlite(eng):
-    assert tables(eng) == set(db.metadata.tables) == CRM_TABLES | {"ordo_meta", "users"}
+    assert (
+        tables(eng)
+        == set(db.metadata.tables)
+        == CRM_TABLES | BILLING_TABLES | {"ordo_meta", "users"}
+    )
 
 
 def test_new_database_is_seeded_and_marked_once(eng):
@@ -361,6 +366,7 @@ def test_on_postgres_the_first_start_moves_the_id_counters_past_the_largest_id(f
         "deals_id_seq": 1,
         "products_id_seq": 1,
         "activities_id_seq": 1,
+        **{f"{t}_id_seq": 1 for t in BILLING_TABLES},
     }
 
 

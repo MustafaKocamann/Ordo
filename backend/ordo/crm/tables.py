@@ -17,7 +17,7 @@ from sqlalchemy import (
 from ordo.db import metadata, users
 
 
-def _stamps():
+def stamps():
     """When each record was added and last changed, and by whom (None for the sample data)."""
     return [
         Column("created_at", String, nullable=False),
@@ -46,7 +46,7 @@ organizations = Table(
     Column("website", String),
     Column("industry", String),
     Column("notes", Text),
-    *_stamps(),
+    *stamps(),
 )
 
 contacts = Table(
@@ -62,7 +62,7 @@ contacts = Table(
         "organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL"), index=True
     ),
     Column("status", String, nullable=False, default="lead"),
-    *_stamps(),
+    *stamps(),
 )
 
 deals = Table(
@@ -80,7 +80,7 @@ deals = Table(
     Column("probability", Integer, nullable=False),
     Column("close_date", String, nullable=False),
     Column("position", Integer, nullable=False),
-    *_stamps(),
+    *stamps(),
     Index("ix_deals_stage_position", "stage", "position"),
 )
 
@@ -94,7 +94,7 @@ products = Table(
     # 64-bit, as deals.value_cents: the same $100 billion limit.
     Column("unit_price_cents", BigInteger, nullable=False),
     Column("archived", Integer, nullable=False, default=0),
-    *_stamps(),
+    *stamps(),
 )
 
 activities = Table(
@@ -112,5 +112,5 @@ activities = Table(
     Column("to_stage", String),
     Column("follow_up_date", String, index=True),
     Column("follow_up_done", Integer, nullable=False, default=0),
-    *_stamps(),
+    *stamps(),
 )

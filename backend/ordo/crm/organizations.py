@@ -4,7 +4,7 @@ import re
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import BigInteger, Connection, cast, func, insert, select, update
+from sqlalchemy import BigInteger, Connection, Table, cast, func, insert, select, update
 
 from ordo import db, errors, settings
 from ordo.auth import CurrentUser, changed, created
@@ -161,6 +161,14 @@ def update_organization(org_id: int, body: OrganizationIn, user: CurrentUser):
         return _get(conn, org_id)
 
 
+def _billing_documents() -> tuple[Table, Table]:
+    """The quotes and invoices tables, which link to organizations."""
+    # Imported here: billing imports the CRM, so a top-level import would go round in a circle.
+    from ordo.billing.tables import invoices, quotes
+
+    return quotes, invoices
+
+
 @router.get("/{org_id}/delete-impact")
 def organization_delete_impact(org_id: int):
     with db.engine().connect() as conn:
@@ -171,12 +179,16 @@ def organization_delete_impact(org_id: int):
         n_deals = conn.execute(
             select(func.count()).where(deals.c.organization_id == org_id)
         ).scalar_one()
-        return {"contacts": n_contacts, "deals": n_deals}
+        n_documents = sum(
+            conn.execute(select(func.count()).where(t.c.organization_id == org_id)).scalar_one()
+            for t in _billing_documents()
+        )
+        return {"contacts": n_contacts, "deals": n_deals, "documents": n_documents}
 
 
 @router.delete("/{org_id}", status_code=204)
 def delete_organization(org_id: int, user: CurrentUser):
-    """Its contacts and deals stay, with no organization."""
+    """Its contacts, deals, quotes and invoices stay, with no organization."""
     with db.write() as conn:
         _get(conn, org_id)
         unlinked = changed(user, settings.now())
@@ -190,5 +202,11 @@ def delete_organization(org_id: int, user: CurrentUser):
             .where(deals.c.organization_id == org_id)
             .values(organization_id=None, **unlinked)
         )
+        for document in _billing_documents():
+            conn.execute(
+                update(document)
+                .where(document.c.organization_id == org_id)
+                .values(organization_id=None, **unlinked)
+            )
         conn.execute(organizations.delete().where(organizations.c.id == org_id))
     return Response(status_code=204)

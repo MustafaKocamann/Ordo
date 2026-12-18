@@ -162,7 +162,8 @@ def migrate(conn: Connection) -> None:
 
 def upgrade(eng: Engine | None = None) -> None:
     """Bring the schema up to date: Alembic on Postgres, create_all on SQLite."""
-    # Imported here because tables.py imports this module; it puts the CRM tables on metadata.
+    # Imported here because the tables modules import this one; they put the tables on metadata.
+    from ordo.billing import tables as billing_tables  # noqa: F401
     from ordo.crm import tables  # noqa: F401
 
     with _transaction(eng or engine()) as conn:

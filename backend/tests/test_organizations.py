@@ -87,7 +87,17 @@ def test_read_includes_contacts_and_deals(client):
 def test_delete_keeps_contacts_and_deals_unlinked_and_impact_matches(client):
     org = client.get("/api/organizations/1").json()
     impact = client.get("/api/organizations/1/delete-impact").json()
-    assert impact == {"contacts": len(org["contacts"]), "deals": len(org["deals"])}
+    documents = sum(
+        r["organization_id"] == 1
+        for path in ("/api/quotes", "/api/invoices")
+        for r in client.get(path).json()
+    )
+    assert documents == 2
+    assert impact == {
+        "contacts": len(org["contacts"]),
+        "deals": len(org["deals"]),
+        "documents": documents,
+    }
     assert client.delete("/api/organizations/1").status_code == 204
     assert client.get("/api/organizations/1").status_code == 404
     for c in org["contacts"]:

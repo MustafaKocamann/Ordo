@@ -17,6 +17,7 @@ from itertools import pairwise
 from sqlalchemy import Connection, insert
 
 from ordo import db, settings
+from ordo.billing.tables import bills, invoice_lines, invoices, quote_lines, quotes
 from ordo.crm.deals import DEFAULT_PROBABILITY, OPEN_STAGES, STAGE_NAME
 from ordo.crm.tables import activities, contacts, deals, organizations, products
 
@@ -179,6 +180,126 @@ def _products(today: date) -> list[dict]:
             }
         )
     return rows
+
+
+# Quotes: organization, stored status, issued days ago, valid for days, lines as (product id,
+# quantity), notes. The quote goes to the organization's first contact.
+SAMPLE_QUOTES = [
+    (1, "accepted", 75, 30, [(1, 12), (2, 8)], "Delivery to the north depot."),
+    (4, "accepted", 62, 30, [(3, 400), (4, 1000)], None),
+    (10, "declined", 55, 30, [(9, 6)], "Price held until the end of the month."),
+    (5, "sent", 50, 30, [(6, 30), (7, 12)], None),  # expired
+    (8, "accepted", 41, 30, [(7, 40), (10, 24)], None),
+    (7, "declined", 33, 21, [(4, 2000), (5, 60)], None),
+    (2, "sent", 12, 30, [(1, 4), (12, 20)], "Includes delivery within 25 miles."),
+    (9, "sent", 6, 30, [(8, 2)], None),
+    (11, "draft", 3, 30, [(11, 150)], None),
+    (3, "draft", 0, 30, [(1, 10), (2, 10), (10, 6)], None),
+]
+# Invoices: organization, the quote it came from (its lines are the quote's), stored status,
+# issued days ago, due in days, paid days ago, lines of its own.
+SAMPLE_INVOICES = [
+    (1, 1, "paid", 70, 30, 48, []),
+    (4, 2, "paid", 58, 30, 30, []),
+    (14, None, "sent", 50, 30, None, [(2, 16)]),  # overdue
+    (6, None, "paid", 45, 30, 20, [(5, 120)]),
+    (8, 5, "sent", 38, 30, None, []),  # overdue
+    (15, None, "paid", 25, 14, 12, [(12, 40)]),
+    (12, None, "sent", 10, 30, None, [(3, 800)]),
+    (13, None, "draft", 1, 30, None, [(10, 10), (11, 40)]),
+]
+# Bills: supplier, its bill number, category, amount in cents, dated days ago, due in days, paid
+# days ago (None: unpaid).
+SAMPLE_BILLS = [
+    ("Allied Steel Mills", "ASM-20817", "raw_materials", 1_284_000, 64, 30, 36),
+    ("Riverbank Logistics", "RL-5521", "shipping", 186_450, 52, 30, 25),
+    ("Crown Property Partners", "CPP-2026-11", "rent", 450_000, 48, 14, 35),
+    ("Metro Power & Light", "MPL-884120", "utilities", 61_237, 40, 21, 22),
+    ("Packright Materials", "PR-11902", "inventory", 342_810, 45, 30, None),
+    ("Ledgerly Software", "LS-77310", "software", 14_900, 33, 30, None),
+    ("Hollis & Grant Accountants", "HG-0412", "professional_services", 220_000, 28, 14, None),
+    ("Crown Property Partners", "CPP-2026-12", "rent", 450_000, 18, 14, None),
+    ("Eastside Office Supply", "EOS-3391", "office_supplies", 8_765, 9, 30, None),
+    ("Riverbank Logistics", "RL-5604", "shipping", 97_320, 6, 30, None),
+    ("Allied Steel Mills", "ASM-21044", "raw_materials", 935_500, 4, 45, None),
+    ("Brightwork Equipment Hire", "BEH-7781", "equipment", 128_000, 2, 30, None),
+]
+
+
+def _day(today: date, days_ago: int) -> str:
+    return (today - timedelta(days=days_ago)).isoformat()
+
+
+def _lines(parent: str, doc_id: int, lines: list[tuple[int, int]]) -> list[dict]:
+    """A document's lines, each a catalogue product at its catalogue price."""
+    return [
+        {
+            f"{parent}_id": doc_id,
+            "position": pos,
+            "product_id": product_id,
+            "description": CATALOG[product_id - 1][0],
+            "quantity": quantity,
+            "unit_price_cents": CATALOG[product_id - 1][1],
+        }
+        for pos, (product_id, quantity) in enumerate(lines)
+    ]
+
+
+def _document(today: date, doc_id: int, org_id: int, status: str, issued_ago: int) -> dict:
+    made = f"{_day(today, issued_ago)}T10:00:00"
+    return {
+        "id": doc_id,
+        "number": doc_id,
+        "organization_id": org_id,
+        "contact_id": 3 * org_id - 2,
+        "issue_date": _day(today, issued_ago),
+        "status": status,
+        "notes": None,
+        "created_at": made,
+        "updated_at": made,
+    }
+
+
+def _billing(today: date) -> tuple[list[dict], ...]:
+    """Quotes, invoices and bills in every status; fixed, like the catalogue."""
+    quote_rows, quote_line_rows = [], []
+    for i, (org_id, status, ago, valid, lines, notes) in enumerate(SAMPLE_QUOTES, start=1):
+        row = _document(today, i, org_id, status, ago)
+        quote_rows.append({**row, "notes": notes, "expiry_date": _day(today, ago - valid)})
+        quote_line_rows += _lines("quote", i, lines)
+    invoice_rows, invoice_line_rows = [], []
+    for i, (org_id, quote, status, ago, due, paid, lines) in enumerate(SAMPLE_INVOICES, start=1):
+        row = _document(today, i, org_id, status, ago)
+        invoice_rows.append(
+            {
+                **row,
+                "due_date": _day(today, ago - due),
+                "paid_on": None if paid is None else _day(today, paid),
+                "quote_id": quote,
+            }
+        )
+        from_quote = SAMPLE_QUOTES[quote - 1][4] if quote else []
+        invoice_line_rows += _lines("invoice", i, lines or from_quote)
+    bill_rows = []
+    for i, (supplier, number, category, cents, ago, due, paid) in enumerate(SAMPLE_BILLS, 1):
+        made = f"{_day(today, ago)}T11:00:00"
+        bill_rows.append(
+            {
+                "id": i,
+                "number": number,
+                "number_key": f"{' '.join(supplier.lower().split())}\n{number.lower()}",
+                "supplier": supplier,
+                "category": category,
+                "amount_cents": cents,
+                "bill_date": _day(today, ago),
+                "due_date": _day(today, ago - due),
+                "paid_on": None if paid is None else _day(today, paid),
+                "notes": None,
+                "created_at": made,
+                "updated_at": made,
+            }
+        )
+    return quote_rows, quote_line_rows, invoice_rows, invoice_line_rows, bill_rows
 
 
 NOTES = {
@@ -500,6 +621,11 @@ def build(conn: Connection) -> None:
         r["created_at"] = r["updated_at"] = r["happened_at"]
     conn.execute(insert(activities), all_rows)
     conn.execute(insert(products), _products(today))
+    billing = _billing(today)
+    for table, rows in zip(
+        (quotes, quote_lines, invoices, invoice_lines, bills), billing, strict=True
+    ):
+        conn.execute(insert(table), rows)
 
 
 QUESTION = (

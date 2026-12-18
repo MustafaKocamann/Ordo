@@ -6,7 +6,8 @@ without a Postgres server."""
 
 from alembic import context
 
-# Puts the CRM tables on metadata.
+# Puts the CRM and billing tables on metadata.
+from ordo.billing import tables as billing_tables  # noqa: F401
 from ordo.crm import tables  # noqa: F401
 from ordo.db import metadata
 

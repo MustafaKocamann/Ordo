@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import event, insert, select
 
 from ordo import db, seed
+from ordo.billing.tables import bills, invoice_lines, invoices, quote_lines, quotes
 from ordo.crm.deals import OPEN_STAGES, STAGE_KEYS
 from ordo.crm.tables import activities, contacts, deals, organizations, products
 
@@ -23,6 +24,7 @@ def dump(e):
         return {
             t.name: [dict(r._mapping) for r in c.execute(select(t).order_by(t.c.id))]
             for t in (organizations, contacts, deals, products, activities)
+            + (quotes, quote_lines, invoices, invoice_lines, bills)
         }
 
 
@@ -44,6 +46,34 @@ def test_amounts(data):
     assert len(d["deals"]) == 80
     assert len(d["products"]) == 16
     assert sum(p["archived"] for p in d["products"]) == 3
+    assert (len(d["quotes"]), len(d["invoices"]), len(d["bills"])) == (10, 8, 12)
+
+
+def test_billing_documents_go_to_a_contact_at_their_organization(data):
+    d, _ = data
+    org_of = {c["id"]: c["organization_id"] for c in d["contacts"]}
+    for doc in d["quotes"] + d["invoices"]:
+        assert org_of[doc["contact_id"]] == doc["organization_id"]
+        assert doc["created_at"][:10] == doc["issue_date"]
+    for invoice in d["invoices"]:
+        if invoice["quote_id"]:
+            quote = d["quotes"][invoice["quote_id"] - 1]
+            assert (quote["status"], quote["organization_id"]) == (
+                "accepted",
+                invoice["organization_id"],
+            )
+    assert all(line["quantity"] >= 1 for line in d["quote_lines"] + d["invoice_lines"])
+
+
+def test_billing_dates_are_in_order_and_payments_in_the_past(data):
+    d, _ = data
+    today = TODAY.isoformat()
+    for quote in d["quotes"]:
+        assert quote["issue_date"] <= quote["expiry_date"]
+    for doc in d["invoices"] + d["bills"]:
+        start = doc.get("issue_date") or doc["bill_date"]
+        assert start <= doc["due_date"]
+        assert doc["paid_on"] is None or start <= doc["paid_on"] <= today
     manual = [a for a in d["activities"] if a["kind"] != "stage_change"]
     assert 120 <= len(manual) <= 200
     assert {a["kind"] for a in manual} == {"note", "call", "email"}
