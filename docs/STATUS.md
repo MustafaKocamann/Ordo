@@ -4,6 +4,21 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Quotes, bills and invoices (18 Dec 2026)
+
+Branch `billing`, folder [changes/billing/](changes/billing/), spec [specs/billing.md](specs/billing.md). Three sections after Products, the start of billing as a second business area next to the CRM.
+
+- **Quotes:** an editor with a live PDF preview beside it. Save quote, Mark as sent, Mark as accepted, Decline, Copy to new draft, Create invoice, Download PDF and Delete, by status. The list filters by All, Draft, Sent, Expired, Accepted and Declined, with counts, in `?show=`. A sent quote past its valid-until date is expired, worked out from today. Only drafts can be changed; a status action on a draft with unsaved changes saves them first.
+- **Invoices:** the same editor and preview, with a due date; drafted, sent, marked paid or unpaid; a sent one past its due date is overdue. Filters: All, Draft, Unpaid, Overdue, Paid. One made from an accepted quote links to it both ways, and a quote is invoiced only once.
+- **Bills:** bill number, supplier, category (ten), amount, bill date, due date and notes; a form dialog, a page with Mark as paid / unpaid, and the All, Unpaid, Overdue and Paid filters. The same number from the same supplier is refused.
+- Backend: `billing/` (`tables.py`, `documents.py` for what quotes and invoices share, `quotes.py`, `invoices.py`, `bills.py`), migration `0003_billing.py` (five tables, row level security on Postgres). Deleting an organization keeps its quotes and invoices and says so. Sample data: 10 quotes, 8 invoices and 12 bills in every status, a fixed list after the products, so no other sample record changed.
+- Frontend: `billing/` (documents, quotes, invoices, bills, pdf), about 130 Turkish entries. The PDF is made in the browser with `@react-pdf/renderer` 4 (new in TECH_STACK), in Instrument Sans with its Latin Extended file for Turkish letters, and loaded only when a quote or invoice opens (its own chunk). Vite pre-bundles it, so the dev server doesn't stop to bundle it and reload the page the first time.
+- Found and fixed while testing: an accepted quote could be invoiced again and again, so a customer could be billed twice. The backend now refuses a second invoice ("This quote has already been invoiced.") and the button goes once the quote is invoiced; tests in `test_quotes.py` and `quotes.test.tsx`. The console walk's theme script also ran inside Chrome's PDF viewer frame, which has no localStorage; it now runs only in the page.
+- Tests: `test_quotes.py`, `test_invoices.py`, `test_bills.py`; `billing/**/*.test.tsx` and the PDF drawn in Node; `e2e/billing.spec.ts`; the billing rules in `shared/cases.json`; the new screens added to the console, Turkish, empty-state and light-mode walks.
+- **Light-mode baselines remade (Windows).** Every screen with the sidebar changed by its three new items; each remade shot was looked at, and nothing else moved. New: quotes, quote (its PDF preview masked, since Chrome draws it), invoices, bills and bill. The Linux set is still from before Products: Docker Desktop wasn't running here.
+- `npm run check`: lint, types, gitleaks, backend 513 tests (99%), frontend 468 tests (96.2% of statements), end to end 133 of 133.
+- Not done: the `reviewer` and `ui-check` passes, the Linux baselines, and CI on the last commit.
+
 ## Products (18 Dec 2026)
 
 Branch `products`, folder [changes/products/](changes/products/), spec [specs/products.md](specs/products.md). A sixth section, after Organizations, with products: a name, a description and a unit price in US dollars, shown with its cents (`price()` in `format.ts`). Products can be searched, sorted, added, edited and deleted like the other tables, and each opens on its own page. Archiving is a checkbox in the form. The table shows Active (the default), Archived or All, with their counts, in `?show=`.
