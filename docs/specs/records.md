@@ -25,8 +25,10 @@ Deleting always asks first and says what will happen to linked records. It never
 | Deleting | What happens to linked records |
 | --- | --- |
 | Organization | Its contacts and deals stay, with no organization, and so do its quotes and invoices; the dialog mentions those only when there are some. |
-| Contact | Deals where they're the main contact stay, with no main contact. Their activities stay. `contact_deleted` is set on each one. |
+| Contact | Deals where they're the main contact stay, with no main contact. Their quotes and invoices stay, with no contact, and the dialog says so when there are some. Their activities stay. `contact_deleted` is set on each one. |
 | Deal | Its activities, including stage changes, stay. `deal_deleted` is set on each one. |
+| Product | Quote and invoice lines made from it stay, with their description and price, without the link. |
+| Quote | An invoice made from it stays, without the link. |
 | Activity | Nothing else changes. |
 
 `GET /api/{resource}/{id}/delete-impact` returns the counts for the confirmation dialog. Examples of the dialog's wording:

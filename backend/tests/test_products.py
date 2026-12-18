@@ -78,6 +78,29 @@ def test_delete(empty_client):
     assert empty_client.get("/api/products").json() == []
 
 
+def test_delete_keeps_the_quote_lines_made_from_it(empty_client, as_user):
+    from ordo import auth
+
+    product = empty_client.post("/api/products", json=SHELVING).json()
+    org = empty_client.post("/api/organizations", json={"name": "Acme"}).json()["id"]
+    line = {"product_id": product["id"], "description": "Shelving", "quantity": 2}
+    quote = empty_client.post(
+        "/api/quotes",
+        json={
+            "organization_id": org,
+            "issue_date": "2026-11-18",
+            "expiry_date": "2026-12-18",
+            "lines": [{**line, "unit_price_cents": 18900}],
+        },
+    ).json()
+    as_user(empty_client, auth.SAM.id)
+    assert empty_client.delete(f"/api/products/{product['id']}").status_code == 204
+    kept = empty_client.get(f"/api/quotes/{quote['id']}").json()
+    assert kept["lines"][0]["product_id"] is None
+    assert (kept["lines"][0]["description"], kept["total_cents"]) == ("Shelving", 37800)
+    assert kept["updated_by"] == auth.SAM.id
+
+
 @pytest.mark.parametrize("method", ["get", "put", "delete"])
 def test_a_missing_product_is_not_found(empty_client, method):
     kwargs = {"json": SHELVING} if method == "put" else {}

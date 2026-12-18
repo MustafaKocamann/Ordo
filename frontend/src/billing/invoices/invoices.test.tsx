@@ -2,6 +2,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
+import { applyLanguage } from "../../i18n";
 import { fakeServer, renderApp } from "../../crm/testing";
 import { BILLING_REPLIES, invoiceWithLines, stubObjectUrls } from "../testing";
 
@@ -23,7 +24,10 @@ beforeEach(() => {
   user = userEvent.setup({ delay: null });
   stubObjectUrls();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  applyLanguage("en");
+});
 
 const serve = (replies: Record<string, unknown> = {}) =>
   fakeServer({ ...BILLING_REPLIES, ...replies });
@@ -45,6 +49,15 @@ describe("InvoicesPage", () => {
     expect(screen.queryByRole("link", { name: "INV-0002" })).not.toBeInTheDocument();
     const row = screen.getByRole("link", { name: "INV-0003" }).closest("tr")!;
     expect(within(row).getByText("Overdue")).toBeInTheDocument();
+  });
+
+  it("in Turkish, calls one overdue invoice Gecikti and the filter Gecikenler", async () => {
+    applyLanguage("tr");
+    serve();
+    renderApp("/invoices");
+    const row = (await screen.findByRole("link", { name: "INV-0003" })).closest("tr")!;
+    expect(within(row).getByText("Gecikti")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Gecikenler 1" })).toBeInTheDocument();
   });
 
   it("has New invoice, which opens an empty invoice due in 30 days", async () => {

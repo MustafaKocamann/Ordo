@@ -216,15 +216,96 @@ def test_an_accepted_quote_becomes_a_draft_invoice(empty_client, org):
     assert again.json()["error"]["message"] == "This quote has already been invoiced."
 
 
-def test_deleting_a_quote_keeps_its_invoice(empty_client, org):
+def test_deleting_a_quote_keeps_its_invoice(empty_client, org, as_user):
     quote = new_quote(empty_client, org)
     empty_client.post(f"/api/quotes/{quote['id']}/send")
     empty_client.post(f"/api/quotes/{quote['id']}/accept")
     invoice = empty_client.post(f"/api/quotes/{quote['id']}/invoice").json()
+    as_user(empty_client, auth.SAM.id)
     assert empty_client.delete(f"/api/quotes/{quote['id']}").status_code == 204
     assert empty_client.get(f"/api/quotes/{quote['id']}").status_code == 404
     kept = empty_client.get(f"/api/invoices/{invoice['id']}").json()
     assert (kept["quote_id"], kept["quote_number"], len(kept["lines"])) == (None, None, 1)
+    assert kept["updated_by"] == auth.SAM.id
+
+
+def _body(org: int, contact: int | None) -> dict:
+    return {
+        "organization_id": org,
+        "contact_id": contact,
+        "issue_date": "2026-11-18",
+        "expiry_date": "2026-12-18",
+        "lines": [LINE],
+    }
+
+
+def test_a_contact_who_moved_does_not_block_saving_the_draft(empty_client, org):
+    """As a deal's main contact: the rule applies only when the links change."""
+    other = empty_client.post("/api/organizations", json={"name": "Other"}).json()["id"]
+    dana = empty_client.post("/api/contacts", json={"name": "Dana", "organization_id": org}).json()
+    ann = empty_client.post("/api/contacts", json={"name": "Ann", "organization_id": other}).json()
+    quote = new_quote(empty_client, org, contact_id=dana["id"])
+    moved = empty_client.put(
+        f"/api/contacts/{dana['id']}", json={"name": "Dana", "organization_id": other}
+    )
+    assert moved.status_code == 200
+    kept = empty_client.put(f"/api/quotes/{quote['id']}", json=_body(org, dana["id"]))
+    assert kept.status_code == 200, kept.text
+    changed = empty_client.put(f"/api/quotes/{quote['id']}", json=_body(org, ann["id"]))
+    assert changed.status_code == 422
+    assert changed.json()["error"]["fields"] == {
+        "contact_id": "This contact isn't at this organization"
+    }
+
+
+def _quote_in(client, org: int, status: str) -> dict:
+    """A quote in one shown status. Expired: sent, valid until yesterday (today is 18 Nov)."""
+    dates = {"issue_date": "2026-10-01", "expiry_date": "2026-11-17"} if status == "expired" else {}
+    quote = new_quote(client, org, **dates)
+    steps = {
+        "draft": [],
+        "sent": ["send"],
+        "expired": ["send"],
+        "accepted": ["send", "accept"],
+        "declined": ["decline"],
+    }[status]
+    for step in steps:
+        assert client.post(f"/api/quotes/{quote['id']}/{step}").status_code == 200
+    return client.get(f"/api/quotes/{quote['id']}").json()
+
+
+QUOTE_ACTIONS = {
+    "send": ({"draft"}, "sent", "Only a draft can be marked as sent."),
+    "accept": ({"sent", "expired"}, "accepted", "Only a sent quote can be marked as accepted."),
+    "decline": (
+        {"draft", "sent", "expired"},
+        "declined",
+        "Only a draft or sent quote can be declined.",
+    ),
+    "invoice": ({"accepted"}, None, "Only an accepted quote can be invoiced."),
+}
+
+
+@pytest.mark.parametrize("action", QUOTE_ACTIONS)
+@pytest.mark.parametrize("status", ["draft", "sent", "expired", "accepted", "declined"])
+def test_every_action_from_every_status(empty_client, org, status, action):
+    allowed, to, message = QUOTE_ACTIONS[action]
+    quote = _quote_in(empty_client, org, status)
+    assert quote["status"] == status
+    r = empty_client.post(f"/api/quotes/{quote['id']}/{action}")
+    after = empty_client.get(f"/api/quotes/{quote['id']}").json()["status"]
+    if status in allowed:
+        assert r.status_code == (201 if action == "invoice" else 200), r.text
+        assert after == (to or status)
+    else:
+        assert r.status_code == 409
+        assert r.json()["error"]["message"] == message
+        assert after == status
+
+
+def test_a_quote_valid_until_today_is_not_expired_yet(empty_client, org):
+    quote = new_quote(empty_client, org, issue_date="2026-11-01", expiry_date="2026-11-18")
+    assert empty_client.post(f"/api/quotes/{quote['id']}/send").json()["status"] == "sent"
 
 
 def test_deleting_the_organization_keeps_its_quotes(empty_client, org):

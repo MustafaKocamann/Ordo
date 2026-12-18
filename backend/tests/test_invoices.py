@@ -101,3 +101,52 @@ def test_the_sample_invoices(client):
     from_quote = client.get("/api/invoices/1").json()
     assert from_quote["quote_number"] == 1
     assert from_quote["total_cents"] == client.get("/api/quotes/1").json()["total_cents"]
+
+
+def _invoice_in(client, org: int, status: str) -> dict:
+    """An invoice in one shown status. Overdue: sent, due yesterday (today is 18 Nov)."""
+    dates = {"issue_date": "2026-10-01", "due_date": "2026-11-17"} if status == "overdue" else {}
+    invoice = new_invoice(client, org, **dates)
+    steps = {"draft": [], "sent": ["send"], "overdue": ["send"], "paid": ["send", "pay"]}[status]
+    for step in steps:
+        assert client.post(f"/api/invoices/{invoice['id']}/{step}").status_code == 200
+    return client.get(f"/api/invoices/{invoice['id']}").json()
+
+
+INVOICE_ACTIONS = {
+    "send": ({"draft"}, "sent", "Only a draft can be marked as sent."),
+    "pay": ({"sent", "overdue"}, "paid", "Only a sent invoice can be marked as paid."),
+    "unpay": ({"paid"}, "sent", "Only a paid invoice can be marked as unpaid."),
+}
+
+
+@pytest.mark.parametrize("action", INVOICE_ACTIONS)
+@pytest.mark.parametrize("status", ["draft", "sent", "overdue", "paid"])
+def test_every_action_from_every_status(empty_client, org, status, action):
+    allowed, to, message = INVOICE_ACTIONS[action]
+    invoice = _invoice_in(empty_client, org, status)
+    assert invoice["status"] == status
+    r = empty_client.post(f"/api/invoices/{invoice['id']}/{action}")
+    after = empty_client.get(f"/api/invoices/{invoice['id']}").json()["status"]
+    if status in allowed:
+        assert r.status_code == 200, r.text
+        assert after == to
+    else:
+        assert r.status_code == 409
+        assert r.json()["error"]["message"] == message
+        assert after == status
+
+
+def test_an_invoice_due_today_is_not_overdue_yet(empty_client, org):
+    invoice = new_invoice(empty_client, org, issue_date="2026-11-01", due_date="2026-11-18")
+    assert empty_client.post(f"/api/invoices/{invoice['id']}/send").json()["status"] == "sent"
+
+
+def test_a_status_change_records_who_made_it(empty_client, org, as_user):
+    from ordo import auth
+
+    invoice = new_invoice(empty_client, org)
+    as_user(empty_client, auth.SAM.id)
+    assert empty_client.post(f"/api/invoices/{invoice['id']}/send").json()["updated_by"] == (
+        auth.SAM.id
+    )

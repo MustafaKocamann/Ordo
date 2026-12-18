@@ -114,3 +114,18 @@ activities = Table(
     Column("follow_up_done", Integer, nullable=False, default=0),
     *stamps(),
 )
+
+
+def billing_documents() -> tuple[Table, Table]:
+    """The quotes and invoices tables, which link to organizations and contacts."""
+    # Imported here: billing imports the CRM, so a top-level import would go round in a circle.
+    from ordo.billing.tables import invoices, quotes
+
+    return quotes, invoices
+
+
+def billing_lines() -> list[tuple[Table, Table, str]]:
+    """Each lines table, with the document table it belongs to and its column for it."""
+    from ordo.billing.tables import invoice_lines, invoices, quote_lines, quotes
+
+    return [(quote_lines, quotes, "quote_id"), (invoice_lines, invoices, "invoice_id")]

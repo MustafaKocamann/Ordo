@@ -104,7 +104,10 @@
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
   }
-  :focus-visible {
+  :focus-visible,
+  /* Chrome's calendar button inside a date field takes focus with Tab, but leaves the field
+     itself not :focus-visible: the ring goes on the field whenever focus is anywhere in it. */
+  input[type="date"]:focus-within {
     outline: 2px solid var(--color-cerulean-strong);
     outline-offset: 2px;
   }

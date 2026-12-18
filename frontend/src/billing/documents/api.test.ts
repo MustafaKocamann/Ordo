@@ -112,6 +112,12 @@ describe("the PDF's content", () => {
       { description: "Bolts", quantity: "2", unitPrice: "", amount: "" },
     ]);
     expect(data.total).toBe("$3,751.50");
+    const padded = pdfData(form({ lines: [line("007", "1")] }), words, {
+      number: null,
+      organization: null,
+      contact: null,
+    });
+    expect(padded.lines[0].quantity).toBe("7");
     expect(data.notes).toBeNull();
     expect(
       pdfData(form({ issue_date: "" }), words, { number: null, organization: null, contact: null })

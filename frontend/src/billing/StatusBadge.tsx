@@ -12,8 +12,12 @@ const STATUS: Record<string, { label: string; chip: string }> = {
   overdue: { label: "Overdue", chip: "bg-raspberry-tint text-raspberry-strong" },
 };
 
+/**
+ * A status's name, as a badge says it. The "status" context lets a language word it for one
+ * record where the same English means a list elsewhere: Turkish "Gecikti", not "Gecikenler".
+ */
 export function statusLabel(status: string): string {
-  return t(STATUS[status]?.label ?? status);
+  return t(STATUS[status]?.label ?? status, { context: "status" });
 }
 
 export function StatusBadge({ status }: { status: string }) {

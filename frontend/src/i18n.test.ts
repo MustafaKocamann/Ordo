@@ -148,7 +148,7 @@ describe("Turkish catalog", () => {
   });
 
   it("has no Turkish entries the code no longer uses", () => {
-    const base = (k: string) => k.replace(/_(one|other)$/, "");
+    const base = (k: string) => k.replace(/_(one|other|status)$/, "");
     const unused = trKeys.filter((k) => !literals.has(base(k)) && !caseMessages.has(base(k)));
     expect(unused).toEqual([]);
   });

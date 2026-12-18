@@ -106,7 +106,12 @@ export function LineItems({ form }: { form: UseFormReturn<DocumentForm> }) {
                 className="icon-btn mt-7"
                 aria-label={t("Remove line {{n}}", { n: index + 1 })}
                 disabled={fields.length === 1}
-                onClick={() => remove(index)}
+                onClick={() => {
+                  remove(index);
+                  // The button is gone with its line: focus moves to the line now in its place.
+                  const next = Math.min(index, fields.length - 2);
+                  window.setTimeout(() => form.setFocus(`lines.${next}.description`));
+                }}
               >
                 <Trash2 size={16} aria-hidden="true" />
               </button>

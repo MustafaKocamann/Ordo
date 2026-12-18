@@ -32,7 +32,7 @@ for (const mode of ["light", "dark"]) {
       await chooseTheme(page, "Dark");
     }
     const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
-    for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1"]) {
+    for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1", "/quotes", "/quotes/10", "/bills", "/invoices"]) {
       await page.goto(path);
       await expect(page.locator("main h1")).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
@@ -170,4 +170,52 @@ test("delete through the confirm dialog with the keyboard; focus goes to the nex
   await page.keyboard.press("Enter");
   await expect(confirm).toBeHidden();
   await expect(page.getByRole("link", { name: b.name })).toBeFocused();
+});
+
+/** Press Shift+Tab until the focused element matches. */
+async function tabBackTo(page: Page, match: (f: Focused) => boolean, max = 80) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const f = await focused(page);
+    if (match(f)) return f;
+  }
+  throw new Error("Couldn't reach the element with Shift+Tab");
+}
+
+test("make a quote, change its lines and mark it as sent with the keyboard alone", async ({ page }) => {
+  await page.goto("/quotes/new");
+  await expect(page.getByTitle("PDF preview")).toBeVisible({ timeout: 20_000 });
+  await page.locator("body").focus();
+  await tabTo(page, (f) => (f.label ?? "").startsWith("Organization"));
+  await page.keyboard.type("Northgate");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel(/^Organization/)).toHaveValue("Northgate Supply");
+  await tabTo(page, (f) => (f.label ?? "").startsWith("Product"));
+  await page.keyboard.type("Steel shelving");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel(/^Description/)).toHaveValue("Steel shelving bay, 2 m");
+
+  // Add a line, then remove it: focus moves to the line left in its place.
+  await tabTo(page, (f) => f.text === "Add line");
+  await page.keyboard.press("Enter");
+  const second = page.getByRole("group", { name: "Line 2" });
+  await expect(second).toBeVisible();
+  await tabBackTo(page, (f) => f.label === "Remove line 2");
+  await page.keyboard.press("Enter");
+  await expect(second).toBeHidden();
+  await expect(page.getByLabel(/^Description/)).toBeFocused();
+
+  await tabBackTo(page, (f) => f.text === "Save quote");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/quotes\/\d+$/);
+  await expect(page.locator("main h1")).toBeFocused();
+
+  // Mark as sent goes with the draft status: focus lands on the heading, which says Sent.
+  await tabTo(page, (f) => f.text === "Mark as sent");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Quote marked as sent")).toBeVisible();
+  await expect(page.locator("main h1")).toBeFocused();
+  await expect(page.locator("main h1")).toContainText("Sent");
 });

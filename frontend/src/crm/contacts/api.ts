@@ -90,6 +90,8 @@ export function useSaveContact(id?: number) {
 
 export type ContactImpact = {
   deals: number;
+  /** Their quotes and invoices, kept without a contact. */
+  documents?: number;
   activities: number;
   activities_on_deals: number;
   activities_dashboard_only: number;
@@ -120,6 +122,7 @@ export function contactDeleteText(name: string, i: ContactImpact) {
         },
       ),
     );
+  if (i.documents) parts.push(t("Their quotes and invoices will be kept, without a contact."));
   parts.push(t("This can't be undone."));
   return { title: t("Delete {{name}}?", { name }), body: parts.join(" ") };
 }

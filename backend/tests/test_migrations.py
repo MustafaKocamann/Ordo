@@ -8,11 +8,12 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import BigInteger, inspect
+from sqlalchemy import BigInteger, inspect, text
 
 from ordo import db
 
-# Puts the CRM tables on db.metadata.
+# Put the CRM and billing tables on db.metadata.
+from ordo.billing import tables as billing_tables  # noqa: F401
 from ordo.crm import tables  # noqa: F401
 
 
@@ -27,6 +28,43 @@ def migrated():
     eng.dispose()
     for suffix in ("", "-wal", "-shm"):
         Path(str(path) + suffix).unlink(missing_ok=True)
+
+
+def test_the_billing_migration_keeps_the_data_already_there():
+    """Success criterion 7 of the billing change: 0003 on a database with records loses none."""
+    path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
+    eng = db.make_engine(f"sqlite:///{path}")
+    config = Config()
+    config.set_main_option("script_location", str(db.MIGRATIONS))
+    stamp = "'2026-11-18T10:00:00'"
+    try:
+        with eng.connect() as conn, conn.begin():
+            config.attributes["connection"] = conn
+            command.upgrade(config, "0002")
+            conn.execute(
+                text(
+                    "INSERT INTO organizations (name, name_key, created_at, updated_at) "
+                    f"VALUES ('Acme', 'acme', {stamp}, {stamp})"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO products (name, name_key, unit_price_cents, archived, "
+                    f"created_at, updated_at) VALUES ('Bolt', 'bolt', 150, 0, {stamp}, {stamp})"
+                )
+            )
+        with eng.connect() as conn, conn.begin():
+            config.attributes["connection"] = conn
+            command.upgrade(config, "head")
+        with eng.connect() as conn:
+            assert conn.execute(text("SELECT name FROM organizations")).scalars().all() == ["Acme"]
+            assert conn.execute(text("SELECT unit_price_cents FROM products")).scalar_one() == 150
+            assert conn.execute(text("SELECT count(*) FROM quotes")).scalar_one() == 0
+            assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
+    finally:
+        eng.dispose()
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(path) + suffix).unlink(missing_ok=True)
 
 
 def test_the_migrations_end_with_exactly_the_schema_in_metadata(migrated):

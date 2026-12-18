@@ -83,7 +83,6 @@ export function useColors(): Colors {
   return COLORS[useTheme()];
 }
 
-/** Fills and the text on them, the same in both modes, so the stage colours read the same. */
 /** A PDF is printed on white whatever the theme, so it takes the light mode's colours. */
 export const PRINT = {
   ink: LIGHT.ink,
@@ -95,6 +94,7 @@ export const PRINT = {
   coral: LIGHT.coral,
 };
 
+/** Fills and the text on them, the same in both modes, so the stage colours read the same. */
 export const FIXED = {
   seaGreen: LIGHT.seaGreen,
   marigold: LIGHT.marigold,

@@ -5,7 +5,7 @@ from pydantic import ValidationInfo, field_validator
 from sqlalchemy import Connection, select
 
 from ordo import db, errors, settings
-from ordo.auth import CurrentUser
+from ordo.auth import CurrentUser, changed
 from ordo.billing import invoices
 from ordo.billing.documents import (
     LOCKED,
@@ -101,8 +101,9 @@ def read_quote(quote_id: int):
 @router.put("/{quote_id}")
 def update_quote(quote_id: int, body: QuoteIn, user: CurrentUser):
     with db.write() as conn:
-        require_status(_get(conn, quote_id), {"draft"}, LOCKED)
-        check_links(conn, body)
+        old = _get(conn, quote_id)
+        require_status(old, {"draft"}, LOCKED)
+        check_links(conn, body, old)
         QUOTES.save(conn, user, quote_id, body)
         return _get(conn, quote_id)
 
@@ -161,14 +162,14 @@ def invoice_quote(quote_id: int, user: CurrentUser):
 
 
 @router.delete("/{quote_id}", status_code=204)
-def delete_quote(quote_id: int):
+def delete_quote(quote_id: int, user: CurrentUser):
     """An invoice made from it stays, without the link."""
     with db.write() as conn:
         _get(conn, quote_id)
         conn.execute(
             invoices_table.update()
             .where(invoices_table.c.quote_id == quote_id)
-            .values(quote_id=None)
+            .values(quote_id=None, **changed(user, settings.now()))
         )
         QUOTES.delete(conn, quote_id)
     return Response(status_code=204)

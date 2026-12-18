@@ -8,7 +8,7 @@ from ordo import db, errors, settings
 from ordo.auth import CurrentUser, changed, created
 from ordo.crm.deals import money_cents
 from ordo.crm.organizations import name_key
-from ordo.crm.tables import author_name, products
+from ordo.crm.tables import author_name, billing_lines, products
 from ordo.errors import Text, required, validated
 
 router = APIRouter(prefix="/products")
@@ -114,8 +114,19 @@ def update_product(product_id: int, body: ProductIn, user: CurrentUser):
 
 
 @router.delete("/{product_id}", status_code=204)
-def delete_product(product_id: int):
+def delete_product(product_id: int, user: CurrentUser):
+    """Quote and invoice lines made from it keep their description and price, without the link."""
     with db.write() as conn:
         _get(conn, product_id)
+        for lines, documents, parent in billing_lines():
+            used = select(lines.c[parent]).where(lines.c.product_id == product_id)
+            conn.execute(
+                update(documents)
+                .where(documents.c.id.in_(used))
+                .values(**changed(user, settings.now()))
+            )
+            conn.execute(
+                update(lines).where(lines.c.product_id == product_id).values(product_id=None)
+            )
         conn.execute(products.delete().where(products.c.id == product_id))
     return Response(status_code=204)

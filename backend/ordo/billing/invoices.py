@@ -97,8 +97,9 @@ def read_invoice(invoice_id: int):
 @router.put("/{invoice_id}")
 def update_invoice(invoice_id: int, body: InvoiceIn, user: CurrentUser):
     with db.write() as conn:
-        require_status(_get(conn, invoice_id), {"draft"}, LOCKED)
-        check_links(conn, body)
+        old = _get(conn, invoice_id)
+        require_status(old, {"draft"}, LOCKED)
+        check_links(conn, body, old)
         INVOICES.save(conn, user, invoice_id, body)
         return _get(conn, invoice_id)
 

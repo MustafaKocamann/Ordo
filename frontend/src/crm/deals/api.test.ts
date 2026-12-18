@@ -35,6 +35,15 @@ describe("delete texts", () => {
     ).toBe(
       "1 deal will be kept with no main contact. 2 activities will be kept on their deals. This can't be undone.",
     );
+    expect(
+      contactDeleteText("Ann", {
+        deals: 0,
+        documents: 2,
+        activities: 0,
+        activities_on_deals: 0,
+        activities_dashboard_only: 0,
+      }).body,
+    ).toBe("Their quotes and invoices will be kept, without a contact. This can't be undone.");
     expect(organizationDeleteText("Alpha", { contacts: 2, deals: 1 }).body).toBe(
       "Its 2 contacts and 1 deal will be kept, without an organization. This can't be undone.",
     );
@@ -57,6 +66,7 @@ describe("delete texts", () => {
       dealDeleteText("Big order", deal(3, 1, 2)),
       contactDeleteText("Ann", {
         deals: 3,
+        documents: 1,
         activities: 1,
         activities_on_deals: 1,
         activities_dashboard_only: 0,
@@ -71,7 +81,7 @@ describe("delete texts", () => {
       body: "1 etkinlik kişilerinde kalacak. Bu işlem geri alınamaz.",
     });
     expect(texts[3].body).toBe(
-      "3 fırsat ana kişisiz kalacak. 1 etkinlik fırsatlarında kalacak. Bu işlem geri alınamaz.",
+      "3 fırsat ana kişisiz kalacak. 1 etkinlik fırsatlarında kalacak. Teklifleri ve faturaları kişisiz olarak kalır. Bu işlem geri alınamaz.",
     );
     expect(texts[4].body).toBe(
       "Bağlı 2 kişi ve 1 fırsat kuruluşsuz kalacak. Bu işlem geri alınamaz.",

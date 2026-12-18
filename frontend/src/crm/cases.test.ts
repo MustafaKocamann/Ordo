@@ -9,8 +9,7 @@ import { contactSchema } from "./contacts/api";
 import { dealSchema, expectedCents } from "./deals/api";
 import { organizationSchema } from "./organizations/api";
 import { productSchema } from "./products/api";
-import { CATEGORIES } from "../billing/bills/api";
-import { billSchema } from "../billing/bills/api";
+import { billSchema, CATEGORIES } from "../billing/bills/api";
 import { INVOICES } from "../billing/invoices/kind";
 import { QUOTES } from "../billing/quotes/kind";
 

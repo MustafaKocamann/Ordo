@@ -156,6 +156,42 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
 
+### 18 Dec 2026: billing (quotes, invoices and bills)
+
+- **Range:** `694ca10..d216cf1`, 5 commits on `billing`, merged into `main` as `d789991` before this review, so the fixes are a follow-up commit on `main`. `npm run check` passed on `d216cf1`, and the person reports CI passed on `d789991`.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only. `ui-check` couldn't run: the Playwright MCP server didn't connect. In its place the author walked the billing screens in Chrome through the Playwright library (light and dark, English and Turkish, 1440 and 1280, no console errors) and read the downloaded Turkish PDF.
+- **Verdict:** ready with fixes. No Critical findings.
+- **Fixed before merge** (each with a test that failed first, except documents):
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | Deleting a quote unlinked its invoice without a stamp | `delete_quote` stamps it; `test_deleting_a_quote_keeps_its_invoice` checks `updated_by` |
+| I2 | Important | Deleting a contact cleared it from quotes and invoices only through the foreign key, unstamped and unmentioned | `delete_contact` unlinks and stamps them, the impact counts `documents`, the dialog says so; `test_delete_keeps_their_quotes_and_invoices_and_says_so`, `deals/api.test.ts`. The same held for a product's lines: `delete_product` now unlinks and stamps them, `test_delete_keeps_the_quote_lines_made_from_it` |
+| I3 | Important | The contact-at-organization rule ran on every draft save | Checked only when the links change, as for a deal; `test_a_contact_who_moved_does_not_block_saving_the_draft` |
+| I4 | Important | The spec said a product links to nothing; the Deleting table lacked Contact, Product and Quote rows | `spec.md`, `products.md`, `records.md` |
+| I5 | Important | An overdue badge read "Gecikenler" ("the overdue ones") | Badges look up the `status` context first: `Overdue_status` is "Gecikti"; `invoices.test.tsx` |
+| I6 | Important | Status moves weren't pinned from every status | A matrix of every action from every status, with the day boundary, in `test_quotes.py` and `test_invoices.py`; stamping on a status change |
+| I7 | Important | Focus fell to the page after a status action or Remove line; no keyboard walk | Focus goes to the heading or the next line; `quotes.test.tsx`, and a billing walk in `keyboard.spec.ts`, which also found the date fields' calendar button without the ring (fixed in `styles.css` for every date field) |
+| I8 | Important | No test that `0003` keeps existing data | `test_the_billing_migration_keeps_the_data_already_there`; `test_migrations.py` imports the billing tables itself |
+| M4, M6, M7 | Minor | Spec wording: copy saves first, nine suppliers and categories, Unpaid excludes draft invoices | `billing.md`, `sample-data.md` |
+| M5 | Minor | Misplaced doc comments, an unchecked cast, a double import | Tidied |
+| M8 | Minor | The PDF showed a quantity as typed ("007") | Shown as saved (7); `documents/api.test.ts` |
+| M9 | Minor | Q-10000 said to sort before Q-9999 | Not so: the text sort orders numbers by size. Kept, with a test that guards it |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/` | Linux light baselines not remade since before Products, with no billing screens | Nothing on CI compares them; Docker Desktop wasn't running |
+| M2 | Minor | `pdf/render.test.tsx` | No test proves Turkish letters in the PDF; checked by eye in the downloaded PDF only | Removing the Latin Extended font keeps the tests green |
+| M3 | Minor | `pdf/PdfPreview.tsx` | Nothing guards that the PDF library loads only on quote and invoice pages | A static import would pass |
+| M9b | Minor | `billing/documents.py` `insert` | Deleting the newest quote frees its number for the next one, though the customer may hold its PDF | Delete Q-0011, add a quote: it is Q-0011 again |
+| M10 | Minor | `backend/tests` | No case for a total of exactly $100 billion being accepted | – |
+| U1 | Minor | `billing/StatusBadge.tsx`, `ui/badges.tsx` | The neutral chip (Draft, Archived, New) has almost the page's colour, so in light mode it doesn't show on a page header | Q-0010's "Draft" badge in light mode |
+| U2 | Minor | `billing/pdf` | Instrument Sans's "fi" ligature copies out of the PDF as "f" + nothing ("fyat") | Copy "Birim fiyat" from the PDF |
+| U3 | Minor | `ui/fields.tsx` Combobox | A long product name runs under the chevron at 1280 instead of ending in "…" | "Steel shelving bay, 2 m" at 1280 |
+| P1 | Minor | Postgres | `0003` hasn't been run on a real Postgres | – |
+
 ### 27 Nov 2026: multi-user, re-review after the independent review's fixes
 
 - **Range:** `840cb33..b631161` on `main`, with the focus on `1af63a5..b631161` (`9ef82f9`, `1551b93`, `75a8e3a`, `b631161`). The branch was fast-forwarded into `main` and deleted at the person's request before this review, so the fixes are a follow-up commit on `main`.

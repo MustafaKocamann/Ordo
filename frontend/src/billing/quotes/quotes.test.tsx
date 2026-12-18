@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import { confirmDelete, fakeServer, renderApp, rowAction, status } from "../../crm/testing";
-import { BILLING_REPLIES, quoteWithLines, stubObjectUrls } from "../testing";
+import { BILLING_REPLIES, quote, quoteWithLines, stubObjectUrls } from "../testing";
 
 const pdf = vi.hoisted(() => ({
   pdfBlob: vi.fn(async () => new Blob(["%PDF-1.7"], { type: "application/pdf" })),
@@ -37,6 +37,18 @@ const header = () => screen.getByRole("heading", { level: 1 }).closest("header")
 const button = (name: string) => within(header()).getByRole("button", { name });
 
 describe("QuotesPage", () => {
+  it("sorts by the number's value, so Q-10000 comes before Q-9999, newest first", async () => {
+    serve({
+      "GET /quotes": [
+        { ...quote(1, "draft"), number: 9999 },
+        { ...quote(2, "draft"), number: 10000 },
+      ],
+    });
+    renderApp("/quotes");
+    const links = await screen.findAllByRole("link", { name: /^Q-/ });
+    expect(links.map((l) => l.textContent)).toEqual(["Q-10000", "Q-9999"]);
+  });
+
   it("lists every quote, newest first, with its organization, total and status", async () => {
     serve();
     renderApp("/quotes");
@@ -178,6 +190,8 @@ describe("A new quote", () => {
     await user.click(screen.getByRole("button", { name: "Remove line 2" }));
     expect(screen.getAllByRole("group", { name: /^Line \d/ })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Remove line 1" })).toBeDisabled();
+    // Focus moves to the line left in its place, not to the page.
+    await vi.waitFor(() => expect(screen.getByLabelText(/Description/)).toHaveFocus());
   });
 
   it("asks before leaving with unsaved changes", async () => {
@@ -253,6 +267,8 @@ describe("A draft quote", () => {
     const saves = requests.filter((r) => r.method !== "GET").map((r) => `${r.method} ${r.path}`);
     expect(saves).toEqual(["PUT /quotes/1", "POST /quotes/1/send"]);
     expect(await within(header()).findByText("Sent")).toBeInTheDocument();
+    // Mark as sent is gone with the draft status: focus is on the heading, not lost.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
   it("is declined", async () => {

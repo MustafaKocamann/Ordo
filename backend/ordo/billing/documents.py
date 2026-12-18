@@ -207,8 +207,16 @@ class Kind:
         conn.execute(self.table.delete().where(self.table.c.id == doc_id))
 
 
-def check_links(conn: Connection, body: DocumentIn) -> None:
-    """The organization, the contact at it, and every line's product must exist."""
+def check_links(conn: Connection, body: DocumentIn, old: dict | None = None) -> None:
+    """The organization, the contact at it, and every line's product must exist.
+
+    On a save (old given), the contact must be at the organization only if either link changed,
+    as a deal's main contact (records.md, Decisions): a contact who moved since stays allowed.
+    """
+    same_links = old is not None and (old["organization_id"], old["contact_id"]) == (
+        body.organization_id,
+        body.contact_id,
+    )
     if not conn.execute(
         select(organizations.c.id).where(organizations.c.id == body.organization_id)
     ).first():
@@ -223,7 +231,7 @@ def check_links(conn: Connection, body: DocumentIn) -> None:
             raise errors.invalid(
                 {"contact_id": "This contact doesn't exist. It may have been deleted."}
             )
-        if contact_org[0] != body.organization_id:
+        if contact_org[0] != body.organization_id and not same_links:
             raise errors.invalid({"contact_id": NOT_AT_ORG})
     wanted = {line.product_id for line in validated(body.lines) if line.product_id is not None}
     found = set(conn.execute(select(products.c.id).where(products.c.id.in_(wanted))).scalars())

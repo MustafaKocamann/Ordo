@@ -204,7 +204,10 @@ export function pdfData(
       const amount = lineAmount(line);
       return {
         description: line.description.trim(),
-        quantity: line.quantity.trim(),
+        // As it's saved: "007" is 7. Anything not a whole number shows as typed, to be fixed.
+        quantity: /^\d+$/.test(line.quantity.trim())
+          ? String(Number(line.quantity))
+          : line.quantity.trim(),
         unitPrice: MONEY.test(line.unit_price.trim()) ? price(toCents(line.unit_price)) : "",
         amount: amount === null ? "" : price(amount),
       };

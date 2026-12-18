@@ -93,6 +93,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
 **Focus:**
 
 - **The ring:** every interactive element shows the 2px `cerulean-strong` ring with a 2px offset when focused from the keyboard (`:focus-visible`). In both modes it reaches at least 3:1 contrast against the page, panels, raised surfaces and pipeline columns.
+- **Date fields:** Chrome's calendar button inside a date field is its own Tab stop. The field shows the ring while focus is anywhere in it, that button included.
 - **Never hidden:** focus styles are never removed without a replacement. The ring is never clipped by a scrolling container or hidden behind a sticky header.
 - **Hover:** anything that appears on hover, such as row actions, also appears on focus.
 

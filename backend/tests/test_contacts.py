@@ -92,3 +92,24 @@ def test_delete_keeps_deals_and_activities_and_impact_matches(client):
         for a in acts:
             row = c.execute(select(activities).where(activities.c.id == a.id)).one()
             assert row.contact_id is None and row.contact_deleted == 1 and row.deal_id == a.deal_id
+
+
+def test_delete_keeps_their_quotes_and_invoices_and_says_so(empty_client, as_user):
+    from ordo import auth
+
+    org = empty_client.post("/api/organizations", json={"name": "Acme"}).json()["id"]
+    dana = empty_client.post("/api/contacts", json={"name": "Dana", "organization_id": org}).json()
+    line = {"description": "Bolts", "quantity": 1, "unit_price_cents": 100}
+    base = {"organization_id": org, "contact_id": dana["id"], "issue_date": "2026-11-18"}
+    quote = empty_client.post(
+        "/api/quotes", json={**base, "expiry_date": "2026-12-18", "lines": [line]}
+    ).json()
+    invoice = empty_client.post(
+        "/api/invoices", json={**base, "due_date": "2026-12-18", "lines": [line]}
+    ).json()
+    assert empty_client.get(f"/api/contacts/{dana['id']}/delete-impact").json()["documents"] == 2
+    as_user(empty_client, auth.SAM.id)
+    assert empty_client.delete(f"/api/contacts/{dana['id']}").status_code == 204
+    for path in (f"/api/quotes/{quote['id']}", f"/api/invoices/{invoice['id']}"):
+        kept = empty_client.get(path).json()
+        assert (kept["contact_id"], kept["updated_by"]) == (None, auth.SAM.id)

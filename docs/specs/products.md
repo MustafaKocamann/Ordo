@@ -12,7 +12,7 @@ The products the business sells. Part of the [spec](../spec.md); the rules all r
 | unit_price_cents | BIGINT NOT NULL | 0 to 10,000,000,000,000 ($100 billion), as a deal's value |
 | archived | INTEGER NOT NULL | 0 or 1; 0 for a new product |
 
-A product links to no other record, and nothing links to it.
+A product links to no other record. A quote's or an invoice's line can record the product it started from (see [Billing](billing.md)); the line keeps its own description and price.
 
 ## API
 
@@ -50,7 +50,7 @@ A product links to no other record, and nothing links to it.
 
 ## Deleting
 
-- "Delete {name}?" with "This can't be undone." Nothing else changes. Afterwards, "Product deleted".
+- "Delete {name}?" with "This can't be undone." Quote and invoice lines made from it stay as they are, without the link, and their quotes and invoices record who deleted it as their last change. Afterwards, "Product deleted".
 
 ## Decisions
 

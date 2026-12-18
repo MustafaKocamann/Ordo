@@ -10,7 +10,14 @@ from sqlalchemy import Connection, func, insert, select, update
 from ordo import db, errors, settings
 from ordo.auth import CurrentUser, changed, created
 from ordo.crm.deals import is_late
-from ordo.crm.tables import activities, author_name, contacts, deals, organizations
+from ordo.crm.tables import (
+    activities,
+    author_name,
+    billing_documents,
+    contacts,
+    deals,
+    organizations,
+)
 from ordo.errors import Text, required
 
 router = APIRouter(prefix="/contacts")
@@ -172,8 +179,13 @@ def contact_delete_impact(contact_id: int):
         on_deals = conn.execute(
             select(func.count()).where(linked, activities.c.deal_id.is_not(None))
         ).scalar_one()
+        n_documents = sum(
+            conn.execute(select(func.count()).where(t.c.contact_id == contact_id)).scalar_one()
+            for t in billing_documents()
+        )
         return {
             "deals": n_deals,
+            "documents": n_documents,
             "activities": n_acts,
             "activities_on_deals": on_deals,
             "activities_dashboard_only": n_acts - on_deals,
@@ -182,7 +194,7 @@ def contact_delete_impact(contact_id: int):
 
 @router.delete("/{contact_id}", status_code=204)
 def delete_contact(contact_id: int, user: CurrentUser):
-    """Deals keep going with no main contact; activities stay, marked contact_deleted."""
+    """Deals, quotes and invoices stay with no contact; activities stay, marked contact_deleted."""
     with db.write() as conn:
         _get(conn, contact_id)
         unlinked = changed(user, settings.now())
@@ -196,5 +208,11 @@ def delete_contact(contact_id: int, user: CurrentUser):
             .where(activities.c.contact_id == contact_id)
             .values(contact_id=None, contact_deleted=1, **unlinked)
         )
+        for document in billing_documents():
+            conn.execute(
+                update(document)
+                .where(document.c.contact_id == contact_id)
+                .values(contact_id=None, **unlinked)
+            )
         conn.execute(contacts.delete().where(contacts.c.id == contact_id))
     return Response(status_code=204)

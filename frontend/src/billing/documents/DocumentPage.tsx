@@ -10,6 +10,7 @@ import { useContacts } from "../../crm/contacts/api";
 import { useOrganizations } from "../../crm/organizations/api";
 import { t } from "../../i18n";
 import { AddedBy } from "../../ui/AddedBy";
+import { focusHeadingWhenShown } from "../../ui/focusHeading";
 import { PageHeader } from "../../ui/AppLayout";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { Combobox, Field, Input } from "../../ui/fields";
@@ -132,7 +133,7 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
       const saved = await saveForm();
       if (!saved) return;
       toast.success(words.saved);
-      if (doc === null) open(`/${kind.plural}/${(saved as SalesDocumentWithLines).id}`);
+      if (doc === null) open(`/${kind.plural}/${saved.id}`);
       else showSaved(saved);
     });
 
@@ -146,7 +147,12 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
         const result = await postAction(kind, current.id, action.key);
         toast.success(action.done);
         if (action.opens) open(`${action.opens}/${result.id}`);
-        else showSaved(result);
+        else {
+          showSaved(result);
+          // The pressed button may be gone with the old status: focus goes to the heading, which
+          // reads the new one.
+          focusHeadingWhenShown();
+        }
         await refresh();
       } catch (err) {
         toast.error(errorMessage(err));
@@ -248,12 +254,12 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
   );
 }
 
-/** The PDF's content, from what's in the form now. */
 /** The status actions, without Create invoice once a quote has been invoiced. */
 function openActions(kind: DocumentKind, doc: SalesDocumentWithLines) {
   return kind.actions(doc.status).filter((a) => a.key !== "invoice" || doc.invoice_id == null);
 }
 
+/** The PDF's content, from what's in the form now. */
 function usePreview(kind: DocumentKind, form: UseFormReturn<DocumentForm>, number: string | null) {
   const orgs = useOrganizations();
   const contacts = useContacts();
