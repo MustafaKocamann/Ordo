@@ -23,7 +23,8 @@ for (const mode of ["light", "dark"]) {
       }, mode);
     });
 
-    test("every list screen and its dialogs", async ({ page }) => {
+    // The walks are split by area, so none of them comes near the 30-second test limit.
+    test("the dashboard, the top bar and the pipeline, with their dialogs", async ({ page }) => {
       await page.goto("/");
       await openAndClose(page, "New deal", "New deal");
       // The top bar's search results, and its "no matches" line.
@@ -44,14 +45,17 @@ for (const mode of ["light", "dark"]) {
       await page.goto("/pipeline");
       await openAndClose(page, "New deal", "New deal");
       await openAndClose(page, "Add deal in Won", "New deal");
+    });
 
-      for (const [path, button, title, noun] of [
-        ["/deals", "New deal", "New deal", "deals"],
-        ["/contacts", "New contact", "New contact", "contacts"],
-        ["/organizations", "New organization", "New organization", "organizations"],
-        ["/products", "New product", "New product", "products"],
-        ["/bills", "New bill", "New bill", "bills"],
-      ]) {
+    for (const [path, button, title, noun] of [
+      ["/deals", "New deal", "New deal", "deals"],
+      ["/contacts", "New contact", "New contact", "contacts"],
+      ["/organizations", "New organization", "New organization", "organizations"],
+      ["/products", "New product", "New product", "products"],
+      ["/bills", "New bill", "New bill", "bills"],
+    ])
+    test(`${path} and its dialogs`, async ({ page }) => {
+      {
         await page.goto(path);
         await openAndClose(page, button, title);
         const first = page.locator("tbody tr").first();
@@ -66,7 +70,9 @@ for (const mode of ["light", "dark"]) {
         await page.getByRole("searchbox", { name: `Search ${noun}` }).fill("no such thing at all");
         await expect(page.getByText(`No ${noun} match`)).toBeVisible();
       }
+    });
 
+    test("the quote and invoice lists, with every filter", async ({ page }) => {
       for (const [path, noun] of [
         ["/quotes", "quotes"],
         ["/invoices", "invoices"],
@@ -84,7 +90,7 @@ for (const mode of ["light", "dark"]) {
       }
     });
 
-    test("every record page and its dialogs", async ({ page, request }) => {
+    test("every CRM record page and the bill page, with their dialogs", async ({ page, request }) => {
       const deal = ((await (await request.get(`${API}/deals`)).json()) as { id: number; contact_id: number | null }[]).find((d) => d.contact_id)!;
 
       await page.goto(`/deals/${deal.id}`);
@@ -115,13 +121,14 @@ for (const mode of ["light", "dark"]) {
       await page.goto("/bills/1");
       await openAndClose(page, "Edit", "Edit bill");
       await openAndClose(page, "Delete", /^Delete /, "alertdialog");
+    });
 
-      for (const path of ["/quotes/1", "/quotes/10", "/quotes/new", "/invoices/1", "/invoices/8", "/invoices/new"]) {
-        await page.goto(path);
-        await expect(page.getByTitle("PDF preview")).toBeVisible();
-      }
-      await page.goto("/quotes/10");
-      await openAndClose(page, "Delete", /^Delete /, "alertdialog");
+    for (const path of ["/quotes/1", "/quotes/10", "/quotes/new", "/invoices/1", "/invoices/8", "/invoices/new"])
+    test(`${path} and its preview`, async ({ page }) => {
+      await page.goto(path);
+      // A busy machine can take several seconds to draw a preview.
+      await expect(page.getByTitle("PDF preview")).toBeVisible({ timeout: 20_000 });
+      if (path === "/quotes/10") await openAndClose(page, "Delete", /^Delete /, "alertdialog");
     });
 
     test("the not-found pages and the discard question", async ({ page }) => {

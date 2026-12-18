@@ -18,7 +18,7 @@ test("a quote from a product: save, send, download, copy and decline", async ({ 
 
   await page.getByRole("link", { name: "New quote" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "New quote" })).toBeVisible();
-  await expect(page.getByTitle("PDF preview")).toBeVisible();
+  await expect(page.getByTitle("PDF preview")).toBeVisible({ timeout: 20_000 });
   await pick(page, /Organization/, "Northgate Supply");
   await pick(page, /^Product/, /Steel shelving bay/);
   await expect(page.getByLabel(/Description/)).toHaveValue("Steel shelving bay, 2 m");

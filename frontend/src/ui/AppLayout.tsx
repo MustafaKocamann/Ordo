@@ -54,6 +54,12 @@ export function AppLayout() {
     <div className="grid grid-cols-[232px_minmax(0,1fr)] min-h-screen">
       <a
         href="#main"
+        // Focus moves without changing the address: a #main entry in the history would be a
+        // navigation the router didn't make, which a page with a leave guard warns about.
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
         className="sr-only-focusable absolute left-4 top-2 z-50 panel !py-2 !px-3 text-sm font-medium"
       >
         {t("Skip to content")}

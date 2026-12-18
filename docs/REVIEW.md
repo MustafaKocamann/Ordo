@@ -190,8 +190,21 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M10 | Minor | `backend/tests` | No case for a total of exactly $100 billion being accepted | – |
 | U1 | Minor | `billing/StatusBadge.tsx`, `ui/badges.tsx` | The neutral chip (Draft, Archived, New) has almost the page's colour, so in light mode it doesn't show on a page header | Q-0010's "Draft" badge in light mode |
 | U2 | Minor | `billing/pdf` | Instrument Sans's "fi" ligature copies out of the PDF as "f" + nothing ("fyat") | Copy "Birim fiyat" from the PDF |
-| U3 | Minor | `ui/fields.tsx` Combobox | A long product name runs under the chevron at 1280 instead of ending in "…" | "Steel shelving bay, 2 m" at 1280 |
+| U3 | Minor | `ui/fields.tsx` Combobox | A long product name runs under the chevron at 1280 instead of ending in "…" | Fixed after ui-check (U-I4 below): every `.input` ends long text in "…" |
 | P1 | Minor | Postgres | `0003` hasn't been run on a real Postgres | – |
+
+- **ui-check, after the fixes:** with the Playwright MCP server connected, `ui-check` walked the billing screens on `7023085` (light and dark, English and Turkish, 1440 and 1280). Its screenshots are in `.playwright-mcp/ui-check-*.png`. The author checked each finding in Chrome before fixing it.
+
+| # | Severity | Finding | Outcome |
+| --- | --- | --- | --- |
+| U-I1 | Important | The PDF preview was cut off on the right and at the bottom on the quote and invoice pages | Fixed: the viewer fits the whole page (`#view=Fit`, was `FitH`); checked at 1440 and 1280. Decision in `billing.md` |
+| U-I2 | Important | Dates and numbers in the billing lists were in Instrument Sans | Fixed: JetBrains Mono, dates on one line; the number column through a `mono` option on `DataTable`. `quotes.test.tsx`, `bills.test.tsx` |
+| U-I3 | Important | "Skip to content" on a quote page set off React Router's blocker warning, since `#main` changed the address | Fixed: the link moves focus without navigating. `keyboard.spec.ts` checks the address and that no blocker warning is logged |
+| U-M3 | Minor | The empty Category select read in full ink, unlike a placeholder | Fixed in `styles.css` for every select |
+| U-I4 | Minor | Picker text ran under the chevron at 1280 ("Choose an organization firs") | Fixed in `styles.css`: long text ends in "…" (also U3 above) |
+| U-M1 | Minor | The preview took 8 to 25 seconds to appear on a draft | Not reproduced once warm: under 2 seconds on Q-0010. The first draw on a fresh server takes 7 to 9 seconds, and in one full run it went past the quote baseline's 7-second wait; on a busy machine it also went past the console walk's. Every end-to-end wait for a preview is now 20 seconds, and the Tab and console walks, which the billing screens had brought near the 30-second limit, are split by screen. Warming the PDF code at server start (`server.warmup`) didn't make it faster. Open, to measure on a production build |
+| U-M2 | Minor | The PDF viewer's dark grey shows in light mode | Open: Chrome's own viewer, which the page can't style. Drawing the preview as an image would fix it |
+| U-M5 | Minor | Turkish "Fatura numarası" and "Fatura tarihi" on the bill form, where "fatura" also means an invoice | No change: the form's title, "Yeni gider faturası", sets the meaning |
 
 ### 27 Nov 2026: multi-user, re-review after the independent review's fixes
 

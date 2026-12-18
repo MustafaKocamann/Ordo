@@ -26,11 +26,17 @@ const SHOW_LABEL: Record<Show, string> = {
 };
 
 const day = (c: CellContext<Row, unknown>) => (
-  <span className="whitespace-nowrap">{dateLabel(c.getValue<string>())}</span>
+  <span className="num whitespace-nowrap">{dateLabel(c.getValue<string>())}</span>
 );
 
 const COLUMNS: TableColumn<Row>[] = [
-  { id: "number", accessorKey: "name", header: () => t("Bill number"), sortingFn: "text" },
+  {
+    id: "number",
+    accessorKey: "name",
+    header: () => t("Bill number"),
+    sortingFn: "text",
+    meta: { mono: true },
+  },
   { id: "supplier", accessorKey: "supplier", header: () => t("Supplier") },
   {
     id: "category",

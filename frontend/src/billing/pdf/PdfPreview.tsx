@@ -45,7 +45,7 @@ export function PdfPreview({ data }: { data: PdfData }) {
       ) : url ? (
         <iframe
           title={t("PDF preview")}
-          src={`${url}#toolbar=0&navpanes=0&view=FitH`}
+          src={`${url}#toolbar=0&navpanes=0&view=Fit`}
           className="h-full w-full"
         />
       ) : (

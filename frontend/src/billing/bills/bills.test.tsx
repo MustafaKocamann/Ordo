@@ -51,6 +51,8 @@ describe("BillsPage", () => {
     expect(within(row).getByText("Shipping")).toBeInTheDocument();
     expect(within(row).getByText("$1,250.50")).toBeInTheDocument();
     expect(within(row).getByText("Overdue")).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "RL-2" })).toHaveClass("num");
+    expect(row.querySelectorAll("td > span.num")).toHaveLength(2);
     expect(within(filter()).getByRole("radio", { name: "All 3" })).toBeChecked();
     expect(within(filter()).getByRole("radio", { name: "Unpaid 2" })).toBeInTheDocument();
   });

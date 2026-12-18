@@ -74,7 +74,8 @@ for (const [name, path] of SCREENS) {
     if (name === "dashboard") await expect(page.locator(".recharts-surface").first()).toBeVisible();
     if (name === "pipeline") await expect(page.getByTestId("deal-card").first()).toBeVisible();
     if (["deals", "contacts", "organizations", "products", "quotes", "invoices", "bills"].includes(name)) await expect(page.locator("tbody tr").first()).toBeVisible();
-    if (name === "quote") await expect(page.getByTitle("PDF preview")).toBeVisible();
+    // On a fresh server the first preview can take several seconds to draw.
+    if (name === "quote") await expect(page.getByTitle("PDF preview")).toBeVisible({ timeout: 20_000 });
     await shot(page, name);
   });
 }

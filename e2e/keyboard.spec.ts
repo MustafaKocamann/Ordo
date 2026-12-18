@@ -25,14 +25,19 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
   throw new Error("Couldn't reach the element with Tab");
 }
 
-for (const mode of ["light", "dark"]) {
-  test(`Tab reaches every control on every screen, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
+// One test per screen and theme, so each stays well inside the 30-second test limit.
+const screens = ["/", "/pipeline", "/deals", "/contacts", "/organizations", "/deals/:deal", "/organizations/1", "/quotes", "/quotes/10", "/bills", "/invoices"];
+
+for (const mode of ["light", "dark"])
+  for (const screen of screens) {
+  test(`Tab reaches every control on ${screen}, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
     if (mode === "dark") {
       await page.goto("/");
       await chooseTheme(page, "Dark");
     }
     const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
-    for (const path of ["/", "/pipeline", "/deals", "/contacts", "/organizations", `/deals/${deal.id}`, "/organizations/1", "/quotes", "/quotes/10", "/bills", "/invoices"]) {
+    {
+      const path = screen.replace(":deal", String(deal.id));
       await page.goto(path);
       await expect(page.locator("main h1")).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
@@ -57,6 +62,7 @@ test("the skip link jumps to the content, and a route change moves focus to the 
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
+  await expect(page).toHaveURL(/\/$/);
   await page.locator("body").focus();
   await tabTo(page, (f) => f.text === "Contacts" && f.tag === "A");
   await page.keyboard.press("Enter");
@@ -218,4 +224,17 @@ test("make a quote, change its lines and mark it as sent with the keyboard alone
   await expect(page.getByText("Quote marked as sent")).toBeVisible();
   await expect(page.locator("main h1")).toBeFocused();
   await expect(page.locator("main h1")).toContainText("Sent");
+});
+
+test("the skip link on a page with a leave guard moves focus without changing the address", async ({ page }) => {
+  const warnings: string[] = [];
+  page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+  await page.goto("/quotes/10");
+  // The first quote page a fresh server draws loads the PDF code, which can take a while.
+  await expect(page.locator("main h1")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page).toHaveURL(/\/quotes\/10$/);
+  expect(warnings.filter((w) => w.includes("blocker"))).toEqual([]);
 });

@@ -65,6 +65,9 @@ describe("QuotesPage", () => {
     expect(within(expired).getByText("Beta Foods")).toBeInTheDocument();
     expect(within(expired).getByText("Expired")).toBeInTheDocument();
     expect(within(expired).getByText("$378.00")).toBeInTheDocument();
+    // The number and both dates in JetBrains Mono, as IDs and dates in every table.
+    expect(links[2]).toHaveClass("num");
+    expect(expired.querySelectorAll("td > span.num")).toHaveLength(2);
     expect(within(filter()).getByRole("radio", { name: "All 5" })).toBeChecked();
   });
 

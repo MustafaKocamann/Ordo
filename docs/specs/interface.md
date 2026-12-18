@@ -32,7 +32,7 @@ All seven tables share one component built on TanStack Table.
 - **Sorting:** click a heading to sort; click again to reverse. `aria-sort` is set, and an arrow shows the direction. Text sorts in the chosen language's alphabet (in Turkish, Ç after C and Ş after S), with numbers in text by size.
 - **URL state:** search, sort, the contacts status filter, the products filter and the billing filters live in the URL query, so Back and refresh keep them. Changes to the address apply at once, so the search box and the rows never fall out of step.
 - **Rows:** clicking a row opens the record. Each row also has a "⋯" menu with Edit and Delete.
-- **Formatting:** numbers and money are right-aligned in JetBrains Mono.
+- **Formatting:** numbers and money are right-aligned in JetBrains Mono. Dates and record numbers (Q-0004, a bill's number) are in JetBrains Mono too, and a date never breaks across two lines.
 
 ## Record pages
 
@@ -41,6 +41,8 @@ Each page has a header panel with the record's fields and its actions, plus pane
 ## Forms
 
 All forms open in a Radix dialog and use React Hook Form with the shared Zod schemas, except a quote's and an invoice's, which fill their own page (see [Billing](billing.md#quote-and-invoice-pages)).
+
+A select still on its empty first choice ("Choose a category") shows it in the placeholder colour, as an empty text field does. Text too long for a field, such as a long organization name in a picker, ends in "…" rather than running under the chevron.
 
 
 Pickers search the same way as tables: capitals, letter marks and the Turkish I don't matter.
@@ -100,7 +102,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
 **Tab order:**
 
 - The order follows the visual order, top to bottom and left to right. No positive `tabindex` is used.
-- The first stop is a "Skip to content" link, visible when focused.
+- The first stop is a "Skip to content" link, visible when focused. It moves focus to the page without changing the address, so it never sets off the unsaved-changes question.
 - After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page. So does signing in. Focus moves as soon as the page draws its heading, however long its data takes; one function (`ui/focusHeading.ts`) does it for both. If the person moves focus somewhere while the page loads, such as into the search box, it stays there.
 - After the skip link and the sidebar come the top bar's search box and user menu, then the page.
 - The only place focus is trapped is an open dialog. Nowhere else can it get stuck.

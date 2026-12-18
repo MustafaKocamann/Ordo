@@ -26,7 +26,13 @@ export const inFilter = (filter: Filter, status: string) =>
 function columns(kind: DocumentKind): TableColumn<Row>[] {
   const words = kind.words();
   return [
-    { id: "number", accessorKey: "name", header: () => t("Number"), sortingFn: "text" },
+    {
+      id: "number",
+      accessorKey: "name",
+      header: () => t("Number"),
+      sortingFn: "text",
+      meta: { mono: true },
+    },
     {
       id: "organization",
       accessorFn: (r) => r.organization_name ?? "",
@@ -38,14 +44,14 @@ function columns(kind: DocumentKind): TableColumn<Row>[] {
       accessorKey: "issue_date",
       header: () => t("Date"),
       enableGlobalFilter: false,
-      cell: (c) => <span className="whitespace-nowrap">{dateLabel(c.getValue<string>())}</span>,
+      cell: (c) => <span className="num whitespace-nowrap">{dateLabel(c.getValue<string>())}</span>,
     },
     {
       id: "closing_date",
       accessorKey: "closing_date",
       header: () => words.closingLabel,
       enableGlobalFilter: false,
-      cell: (c) => <span className="whitespace-nowrap">{dateLabel(c.getValue<string>())}</span>,
+      cell: (c) => <span className="num whitespace-nowrap">{dateLabel(c.getValue<string>())}</span>,
     },
     {
       id: "total",

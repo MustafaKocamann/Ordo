@@ -72,7 +72,8 @@ const byAlphabet: SortingFn<unknown> = (a, b, id) => {
 };
 
 export type TableColumn<T> = ColumnDef<T, unknown> & {
-  meta?: { numeric?: boolean; width?: string };
+  /** numeric: right-aligned money or counts; mono: an ID in the first column, such as Q-0004. */
+  meta?: { numeric?: boolean; mono?: boolean; width?: string };
 };
 
 /**
@@ -318,7 +319,7 @@ export function DataTable<T extends { id: number; name: string }>({
                         {i === 0 ? (
                           <Link
                             to={hrefFor(row.original)}
-                            className="font-medium text-ink hover:underline"
+                            className={`font-medium text-ink hover:underline ${meta?.mono ? "num" : ""}`}
                           >
                             {row.original.name}
                           </Link>
