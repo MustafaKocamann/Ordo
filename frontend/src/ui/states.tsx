@@ -62,6 +62,9 @@ const NOT_FOUND = {
   contact: () => t("This contact doesn't exist."),
   organization: () => t("This organization doesn't exist."),
   product: () => t("This product doesn't exist."),
+  quote: () => t("This quote doesn't exist."),
+  invoice: () => t("This invoice doesn't exist."),
+  bill: () => t("This bill doesn't exist."),
 };
 
 export function RecordNotFound({

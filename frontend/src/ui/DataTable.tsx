@@ -42,6 +42,24 @@ const TEXT = {
     match: t('No products match "{{q}}".', { q }),
     filter: t("No products match this filter."),
   }),
+  quotes: (q: string) => ({
+    search: t("Search quotes"),
+    none: t("No quotes yet."),
+    match: t('No quotes match "{{q}}".', { q }),
+    filter: t("No quotes match this filter."),
+  }),
+  invoices: (q: string) => ({
+    search: t("Search invoices"),
+    none: t("No invoices yet."),
+    match: t('No invoices match "{{q}}".', { q }),
+    filter: t("No invoices match this filter."),
+  }),
+  bills: (q: string) => ({
+    search: t("Search bills"),
+    none: t("No bills yet."),
+    match: t('No bills match "{{q}}".', { q }),
+    filter: t("No bills match this filter."),
+  }),
 };
 
 /** Numbers by size; everything else in the alphabet's order (Ç after C, Ş after S), not by character code. */

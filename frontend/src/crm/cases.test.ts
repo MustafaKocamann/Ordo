@@ -9,6 +9,10 @@ import { contactSchema } from "./contacts/api";
 import { dealSchema, expectedCents } from "./deals/api";
 import { organizationSchema } from "./organizations/api";
 import { productSchema } from "./products/api";
+import { CATEGORIES } from "../billing/bills/api";
+import { billSchema } from "../billing/bills/api";
+import { INVOICES } from "../billing/invoices/kind";
+import { QUOTES } from "../billing/quotes/kind";
 
 setToday("2026-11-18");
 
@@ -18,6 +22,9 @@ const SCHEMAS: Record<string, ZodType> = {
   deal: dealSchema,
   product: productSchema,
   activity: activitySchema,
+  quote: QUOTES.schema,
+  invoice: INVOICES.schema,
+  bill: billSchema,
 };
 
 const LINKS: Record<string, unknown> = { $org: 1, $deal: 1 };
@@ -59,5 +66,11 @@ describe.each(Object.keys(SCHEMAS))("%s schema", (name) => {
 describe("expectedCents", () => {
   it.each(cases.rounding.map((c) => [c.why, c] as const))("%s", (_, c) => {
     expect(expectedCents(c.value_cents, c.probability)).toBe(c.expected_cents);
+  });
+});
+
+describe("bill categories", () => {
+  it("are the shared ones, in their order", () => {
+    expect([...CATEGORIES]).toEqual(cases.bill_categories.map((c) => c.key));
   });
 });

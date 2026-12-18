@@ -53,6 +53,9 @@ afterEach(() => {
 
 // The first render, click and wait in a process are the slowest, since nothing is compiled yet. Doing
 // one here, before the tests start, keeps that start-up out of whichever test happens to run first.
-render(createElement("button", { type: "button" }, "warm up"));
-await userEvent.setup({ delay: null }).click(await screen.findByRole("button"));
-cleanup();
+// A test file in Node's environment (the PDF's) has no page to render in.
+if (typeof document !== "undefined") {
+  render(createElement("button", { type: "button" }, "warm up"));
+  await userEvent.setup({ delay: null }).click(await screen.findByRole("button"));
+  cleanup();
+}

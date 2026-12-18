@@ -119,7 +119,7 @@ describe("AppLayout", () => {
     const pageLink = screen.getByRole("link", { name: "Go to the dashboard" });
     document.body.focus();
     const stops: Element[] = [];
-    for (let i = 0; i < 12 && document.activeElement !== pageLink; i++) {
+    for (let i = 0; i < 20 && document.activeElement !== pageLink; i++) {
       await userEvent.tab();
       stops.push(document.activeElement!);
     }

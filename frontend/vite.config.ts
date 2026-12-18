@@ -15,6 +15,9 @@ export default defineConfig({
     proxy: { "/api": `http://127.0.0.1:${apiPort}` },
     fs: { allow: [".."] },
   },
+  // The PDF library is imported only when a quote or invoice opens. Bundling it at the start
+  // keeps the dev server from stopping then to bundle it and reload the page.
+  optimizeDeps: { include: ["@react-pdf/renderer"] },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
@@ -36,6 +39,7 @@ export default defineConfig({
         "src/main.tsx",
         "src/test-setup.ts",
         "src/crm/testing.tsx",
+        "src/billing/testing.tsx",
         "src/**/*.test.{ts,tsx}",
       ],
       reporter: ["text-summary"],

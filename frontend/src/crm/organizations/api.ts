@@ -111,7 +111,7 @@ export function useSaveOrganization(id?: number) {
   });
 }
 
-export type OrganizationImpact = { contacts: number; deals: number };
+export type OrganizationImpact = { contacts: number; deals: number; documents?: number };
 
 export function organizationDeleteText(name: string, i: OrganizationImpact) {
   // "2 contacts and 1 deal": counted noun phrases, so each count gets its own singular or plural.
@@ -122,5 +122,11 @@ export function organizationDeleteText(name: string, i: OrganizationImpact) {
   const kept = things
     ? t("Its {{things}} will be kept, without an organization.", { things }) + " "
     : "";
-  return { title: t("Delete {{name}}?", { name }), body: kept + t("This can't be undone.") };
+  const documents = i.documents
+    ? t("Its quotes and invoices will be kept, without an organization.") + " "
+    : "";
+  return {
+    title: t("Delete {{name}}?", { name }),
+    body: kept + documents + t("This can't be undone."),
+  };
 }

@@ -9,6 +9,10 @@ import { OrganizationPage } from "./crm/organizations/OrganizationPage";
 import { OrganizationsPage } from "./crm/organizations/OrganizationsPage";
 import { ProductPage } from "./crm/products/ProductPage";
 import { ProductsPage } from "./crm/products/ProductsPage";
+import { BillPage } from "./billing/bills/BillPage";
+import { BillsPage } from "./billing/bills/BillsPage";
+import { InvoicePage, InvoicesPage } from "./billing/invoices/pages";
+import { QuotePage, QuotesPage } from "./billing/quotes/pages";
 import { AppLayout } from "./ui/AppLayout";
 import { AuthGate } from "./ui/AuthGate";
 import { NotFoundPage, RouteError } from "./ui/states";
@@ -35,6 +39,14 @@ export const routes: RouteObject[] = [
           { path: "organizations/:id", element: <OrganizationPage /> },
           { path: "products", element: <ProductsPage /> },
           { path: "products/:id", element: <ProductPage /> },
+          { path: "quotes", element: <QuotesPage /> },
+          { path: "quotes/new", element: <QuotePage /> },
+          { path: "quotes/:id", element: <QuotePage /> },
+          { path: "bills", element: <BillsPage /> },
+          { path: "bills/:id", element: <BillPage /> },
+          { path: "invoices", element: <InvoicesPage /> },
+          { path: "invoices/new", element: <InvoicePage /> },
+          { path: "invoices/:id", element: <InvoicePage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

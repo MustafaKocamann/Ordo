@@ -44,6 +44,9 @@ describe("delete texts", () => {
     expect(organizationDeleteText("Alpha", { contacts: 0, deals: 0 }).body).toBe(
       "This can't be undone.",
     );
+    expect(organizationDeleteText("Alpha", { contacts: 1, deals: 0, documents: 3 }).body).toBe(
+      "Its 1 contact will be kept, without an organization. Its quotes and invoices will be kept, without an organization. This can't be undone.",
+    );
   });
 
   it("read in Turkish with nothing left untranslated", () => {
