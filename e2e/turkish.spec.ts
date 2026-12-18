@@ -70,6 +70,8 @@ test("every screen opens in Turkish", async ({ page }) => {
     ["/deals", "Fırsatlar"],
     ["/contacts", "Kişiler"],
     ["/organizations", "Kuruluşlar"],
+    ["/products?show=all", "Ürünler"],
+    ["/products/14", null],
     [`/deals/${deal.id}`, deal.name],
     ["/organizations/1", null],
   ] as const) {

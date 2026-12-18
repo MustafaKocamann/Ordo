@@ -1,6 +1,7 @@
-// Light mode looks exactly as it did when sign-in was added. Every screen, the sign-in screen, and
+// Light mode looks exactly as it did when Products was added. Every screen, the sign-in screen, and
 // one of each kind of dialog, menu, tooltip and message, is compared with screenshots taken then:
-// the top bar with the search box and the account menu, and the sidebar foot with only Language.
+// the top bar with the search box and the account menu, the six sections, and the sidebar foot with
+// only Language.
 import type { Locator, Page } from "@playwright/test";
 import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 import { SIGNED_OUT } from "./global-setup";
@@ -53,6 +54,8 @@ const SCREENS: [string, (deal: Deal) => string][] = [
   ["deals", () => "/deals"],
   ["contacts", () => "/contacts"],
   ["organizations", () => "/organizations"],
+  ["products", () => "/products"],
+  ["product", () => "/products/1"],
   ["deal", (d) => `/deals/${d.id}`],
   ["contact", (d) => `/contacts/${d.contact_id}`],
   ["organization", (d) => `/organizations/${d.organization_id}`],
@@ -65,7 +68,7 @@ for (const [name, path] of SCREENS) {
     await page.goto(path(await firstLinkedDeal(page)));
     if (name === "dashboard") await expect(page.locator(".recharts-surface").first()).toBeVisible();
     if (name === "pipeline") await expect(page.getByTestId("deal-card").first()).toBeVisible();
-    if (["deals", "contacts", "organizations"].includes(name)) await expect(page.locator("tbody tr").first()).toBeVisible();
+    if (["deals", "contacts", "organizations", "products"].includes(name)) await expect(page.locator("tbody tr").first()).toBeVisible();
     await shot(page, name);
   });
 }

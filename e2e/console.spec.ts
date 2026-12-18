@@ -46,6 +46,7 @@ for (const mode of ["light", "dark"]) {
         ["/deals", "New deal", "New deal", "deals"],
         ["/contacts", "New contact", "New contact", "contacts"],
         ["/organizations", "New organization", "New organization", "organizations"],
+        ["/products", "New product", "New product", "products"],
       ]) {
         await page.goto(path);
         await openAndClose(page, button, title);
@@ -86,10 +87,14 @@ for (const mode of ["light", "dark"]) {
       await openAndClose(page, "Edit", "Edit organization");
       await openAndClose(page, "Delete", /^Delete /, "alertdialog");
       await openAndClose(page, "New contact", "New contact");
+
+      await page.goto("/products/1");
+      await openAndClose(page, "Edit", "Edit product");
+      await openAndClose(page, "Delete", /^Delete /, "alertdialog");
     });
 
     test("the not-found pages and the discard question", async ({ page }) => {
-      for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/nowhere"]) {
+      for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/products/99999", "/nowhere"]) {
         await page.goto(path);
         await expect(page.locator("main h1")).toBeVisible();
       }

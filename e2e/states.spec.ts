@@ -13,6 +13,7 @@ test("each table's empty state, with the action that fills it", async ({ page })
     ["/organizations", "organizations", "New organization"],
     ["/contacts", "contacts", "New contact"],
     ["/deals", "deals", "New deal"],
+    ["/products", "products", "New product"],
   ]) {
     await emptyList(page, path);
     await page.goto(path);
