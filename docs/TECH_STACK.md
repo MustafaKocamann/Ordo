@@ -33,6 +33,7 @@ Exception: where a newer major is out but untried here, stay on the major shown 
 | Validation schemas | `zod`, `@hookform/resolvers` | 4, 5 |
 | Drag and drop for the pipeline | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` | 6, 10, 3 |
 | Charts | `recharts` | 3 |
+| PDF of a quote or invoice | `@react-pdf/renderer` | 4 |
 | Dialogs, menus, selects, popovers, checkboxes | `radix-ui` | 1 |
 | Styling | `tailwindcss`, `@tailwindcss/vite` | 4 |
 | Icons | `lucide-react` | latest |

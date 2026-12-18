@@ -1,6 +1,6 @@
 # Records
 
-What organizations, contacts, deals, products and activities share. Each one's own columns, endpoints and screens are in its file: [organizations.md](organizations.md), [contacts.md](contacts.md), [deals.md](deals.md), [products.md](products.md) and [activities.md](activities.md). Part of the [spec](../spec.md).
+What organizations, contacts, deals, products and activities share. Each one's own columns, endpoints and screens are in its file: [organizations.md](organizations.md), [contacts.md](contacts.md), [deals.md](deals.md), [products.md](products.md) and [activities.md](activities.md). Quotes, invoices and bills follow the same rules; their own are in [billing.md](billing.md). Part of the [spec](../spec.md).
 
 ## Data model
 
@@ -24,14 +24,14 @@ Deleting always asks first and says what will happen to linked records. It never
 
 | Deleting | What happens to linked records |
 | --- | --- |
-| Organization | Its contacts and deals stay, with no organization. |
+| Organization | Its contacts and deals stay, with no organization, and so do its quotes and invoices; the dialog mentions those only when there are some. |
 | Contact | Deals where they're the main contact stay, with no main contact. Their activities stay. `contact_deleted` is set on each one. |
 | Deal | Its activities, including stage changes, stay. `deal_deleted` is set on each one. |
 | Activity | Nothing else changes. |
 
 `GET /api/{resource}/{id}/delete-impact` returns the counts for the confirmation dialog. Examples of the dialog's wording:
 
-- "Delete Northgate Supply? Its 4 contacts and 3 deals will be kept, without an organization. This can't be undone."
+- "Delete Northgate Supply? Its 4 contacts and 3 deals will be kept, without an organization. Its quotes and invoices will be kept, without an organization. This can't be undone."
 - "Delete Dana Reyes? 2 deals will be kept with no main contact. 5 activities will be kept: 3 stay on their deals, and 2 will only show on the dashboard, labelled Deleted contact."
 
 An activity linked to both a contact and a deal stays in the timeline of whichever is left. An activity with neither left shows only in the dashboard's recent activity and follow-ups, labelled "Deleted contact" or "Deleted deal", so the history is kept.
@@ -61,6 +61,8 @@ Each rule is checked by the Zod schema in the form, so mistakes are caught befor
 | Done | needs a follow-up date | "Add a follow-up date first" |
 
 Required fields: organization name; contact name and status (lead by default); deal name, organization, stage, value and close date; product name and unit price ("Enter a unit price"); activity type, description, when it happened, and a contact or a deal.
+
+The rules for quotes, invoices and bills are in [billing.md](billing.md#data-rules).
 
 Uniqueness can only be fully checked on the server. The form shows the server's message next to the field without losing anything typed.
 

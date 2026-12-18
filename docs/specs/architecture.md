@@ -25,6 +25,9 @@ backend/
       tables.py       every CRM table (SQLAlchemy Core)
       organizations.py, contacts.py, deals.py, products.py, activities.py, dashboard.py, search.py
                       each holds that area's models, rules, queries and routes
+    billing/          quotes, invoices and bills, the second business area
+      tables.py       its tables; documents.py, what a quote and an invoice share
+      quotes.py, invoices.py, bills.py
   tests/              pytest, one file per module
 frontend/
   src/
@@ -41,6 +44,8 @@ frontend/
     crm/              organizations/, contacts/, deals/, products/, activities/, pipeline/, dashboard/, search/
                       each holds its pages, its form and an api.ts (types, queries, Zod schema)
       testing.tsx     test helpers: a filled query cache, or the whole app on a fake backend
+    billing/          documents/ (what a quote's and an invoice's pages and lists share), quotes/, invoices/, bills/,
+                      pdf/ (the PDF, its fonts and its preview), and its own testing.tsx
 e2e/                  Playwright tests
 design/               the dashboard design drafts
 docs/                 this spec (spec.md and specs/), TECH_STACK, STATUS, REVIEW, and changes/<branch>/
@@ -73,6 +78,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 | Forms and validation | React Hook Form + Zod |
 | Drag and drop | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`) |
 | Charts | Recharts |
+| PDF of a quote or invoice, made in the browser | `@react-pdf/renderer` |
 | Dialogs, menus, selects, popovers | Radix UI primitives |
 | Styling | Tailwind CSS, with the brand tokens as theme variables |
 | Icons | lucide-react |

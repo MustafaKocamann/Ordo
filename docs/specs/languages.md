@@ -34,6 +34,11 @@ Ordo speaks English and Turkish.
 | Added by | Ekleyen | Sample data | Örnek veri |
 | Product / Products | Ürün / Ürünler | Unit price | Birim fiyat |
 | Active / Archived | Aktif / Arşivlendi | Description | Açıklama |
+| Quote / Quotes | Teklif / Teklifler | Invoice / Invoices | Fatura / Faturalar |
+| Bill / Bills (from a supplier) | Gider faturası / Gider faturaları | Supplier | Tedarikçi |
+| Draft / Sent / Expired | Taslak / Gönderildi / Süresi doldu | Accepted / Declined | Kabul edildi / Reddedildi |
+| Paid / Unpaid | Ödendi / Ödenmedi | Valid until / Due date | Geçerlilik tarihi / Son ödeme tarihi |
+| Bill number / Category | Fatura numarası / Kategori | Copy to new draft | Yeni taslağa kopyala |
 
 ## Decisions
 

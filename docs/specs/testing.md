@@ -39,9 +39,10 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Each deal's next follow-up and last activity.
    - The error shapes, and that every message the API can send is listed.
    - The stage list is written only in `deals.py`.
-   - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations.
+   - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations; quotes, invoices and bills in every status, each document's contact at its organization.
+   - Billing: every status change from every status, with its 409 message; only drafts saved again; copy, invoicing a quote once, numbering, totals, expired and overdue worked out from today; a bill's number unique for its supplier; deleting a quote keeps its invoice, deleting an organization keeps its quotes and invoices.
    - Settings: test mode ignores the Supabase settings, local mode refuses to start on Render, and a missing `DATABASE_URL` says so.
-   - The migrations end with exactly the schema in `metadata`, with `deals.value_cents` and `products.unit_price_cents` as BIGINT.
+   - The migrations end with exactly the schema in `metadata`, with `deals.value_cents`, `products.unit_price_cents` and the billing amounts as BIGINT.
    - The reset on Postgres changes nothing without the project ID typed, refuses a database that names no Supabase project or another project than `SUPABASE_URL` before asking, and the first start keeps the `users` rows.
    - Every `/api` route but health and local sign-in refuses a request with no token. Supabase tokens pass only when they're right in every way, and fail when expired, for another audience or issuer, with the `anon` role, unsigned, signed with the publishable key, or signed by another key.
    - Who added and last changed each record, including stage changes and the unlinks of a delete. A user named in a request body is ignored.
@@ -55,6 +56,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Late, follow-up and quiet state helpers, and repeat order.
    - The pipeline's optimistic reorder and totals.
    - The unsaved-changes guard.
+   - Billing (`billing/`): each list's filters and counts, the quote and invoice editor (picking a product, adding and removing lines, the total, saving, the read-only state, each status action, copy, create invoice, download), the bill form and page, and the PDF drawn in Node with each kind's words.
    - Coming back to the tab (`crm/reload.test.tsx`): an open edit form keeps what's typed when a teammate's change loads; every screen keeps what it shows when the reload fails; a deal deleted meanwhile shows as not found.
    - The Turkish catalog: complete, nothing unused, no English left on screen, no invisible characters.
    - The colour tokens match `styles.css` in both modes, and no component, and no rule in `styles.css` outside its token blocks, writes a colour of its own.
@@ -71,6 +73,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Confirm deletes, including their wording and the unlinks.
    - Filter contacts by status.
    - **Products:** add, search, edit, archive and find it under Archived, make it active again, delete; the filter kept in the address.
+   - **Billing** (`billing.spec.ts`): a quote made from a product and a typed line, saved, changed and marked as sent (which saves first), downloaded as `Q-0011.pdf`, copied to a new draft and declined, then found under Declined; an accepted quote turned into an invoice, which is sent and paid, each linking to the other; a bill added, refused a second time with the same number from the same supplier, filtered, marked paid and deleted.
    - Drag between and within columns, then refresh.
    - Totals update on drop.
    - Add a deal from a column.
@@ -84,7 +87,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - **Sign-in:** signed out, `/`, `/pipeline`, `/deals/1` and `/nowhere` show the sign-in screen, and the API answers 401. A wrong password says so. Signing in on `/deals/1` lands on that deal. Signing out from the menu shows the sign-in screen, and Back shows no data. Sam adds an organization and its page says "Added by sam@ordo.local on …". Ayşe logs an activity and the timeline shows "Ayşe Demir".
    - **Search:** an organization, a contact and a deal found by part of the name, "celik" finding a new "Çelik Yapı", and each opened, all with the keyboard alone from Ctrl+K.
    - **Theme:** the menu's choice turns a screen, an open dialog and a chart dark, the mode is still dark after a reload, also with storage blocked (from the tab's `window.name`), before the app's own script runs, and switching back brings light mode back. With the device's setting emulated dark and System chosen, the page is dark, and it turns light when the emulation does, without a reload. The choice survives a reload.
-   - **Light mode unchanged:** every screen in light mode, and the sign-in screen, matches the screenshots taken when Products was added: the top bar, the user menu, the sidebar with its six sections, and its foot with only the language switch. The Windows set was remade then, and the products table and a product's page joined it; nothing else on screen moved. Before that, the baselines were the screens from when sign-in was added, and before that the screens from before dark mode. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally; the Linux Chromium set was made in Playwright's Docker image, and nothing on CI compares it).
+   - **Light mode unchanged:** every screen in light mode, and the sign-in screen, matches the screenshots taken when Quotes, Bills and Invoices were added: the top bar, the user menu, the sidebar with its nine sections, and its foot with only the language switch. The Windows set was remade then, and the quotes, invoices and bills tables, a quote's page (its PDF preview masked, since Chrome draws it) and a bill's page joined it; nothing else on screen moved. The Linux set is still from before Products. Before that, the baselines were the screens from when Products was added, then from when sign-in was added, and before that the screens from before dark mode. It uses Playwright's own screenshot comparison, with one set of baselines per platform in `e2e/__screenshots__/` (Windows Chrome locally; the Linux Chromium set was made in Playwright's Docker image, and nothing on CI compares it).
    - Next steps and quiet deals on cards and the deal page, the main contact's links, repeat order, and `/` to search. No card makes its column scroll sideways.
    - **No console errors:** a shared Playwright fixture listens for `console` messages of type error and for `pageerror` events in every test. Any of them fails that test. The "can't reach" test allows only the browser's own failed-request messages for `/api`. A separate test visits every route and opens every dialog, the user menu and the search results, to cover screens no other test reaches.
    - **Keyboard only:** without the mouse, a test does each of these:

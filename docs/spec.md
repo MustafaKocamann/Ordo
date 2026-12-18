@@ -18,9 +18,9 @@ A small wholesale and manufacturing business keeps track of its trade customers 
 
 ## What Ordo is
 
-Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, who share it on the web: everyone signs in and works on the same data. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, with quotes, invoices and supplier bills next to it, shared on the web: everyone signs in and works on the same data. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
 
-### Six sections
+### Nine sections
 
 - **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month over a period the user picks, the open pipeline and its expected revenue, a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. See [Dashboard](specs/dashboard.md).
 - **Pipeline:** the deals as cards on a board, one column per stage. Dragging a card to another column changes the deal's stage; dragging it within a column changes its place, and it stays where it was dropped. A new deal can be added straight into a column. The board and each column show their totals, which change as soon as a card moves. See [Pipeline](specs/pipeline.md).
@@ -28,17 +28,23 @@ Ordo is a business management system: a sales CRM that will grow into a full Bus
 - **Contacts:** the people we deal with, including leads and customers, with a filter by status.
 - **Organizations:** the companies we do business with, with their contacts and deals.
 - **Products:** what the business sells, each with a description and a unit price. A product no longer sold is archived rather than deleted, and the table shows active products unless asked for archived ones. See [Products](specs/products.md).
+- **Quotes:** priced offers to our organizations, with lines taken from the products or typed in. A quote's page is an editor with a live PDF preview beside it; a quote is saved, marked as sent, accepted or declined, copied to a new draft and downloaded as a PDF. The list filters by Draft, Sent, Expired, Accepted and Declined. An accepted quote becomes an invoice. See [Billing](specs/billing.md).
+- **Bills:** what suppliers bill us, each with its bill number, supplier, category, amount and due date, filtered by All, Unpaid, Overdue and Paid, and marked paid from its page.
+- **Invoices:** what we bill our organizations, with the same editor and preview as a quote and a due date, drafted, sent and marked paid. The list filters by Draft, Unpaid, Overdue and Paid.
 
 Every table has a search box, columns sorted by clicking their headings, a way to add a new record, and edit and delete on each row. Each record opens on its own page with the records linked to it. Contacts and deals have a timeline of everything that happened with them, where activities are logged.
 
 Above every screen, a search box finds any organization, contact or deal by part of its name, and a menu under the person's initials holds the theme (light, dark or the device's setting) and signing out. See [search.md](specs/search.md) and [accounts.md](specs/accounts.md).
 
-### Five kinds of record
+### Eight kinds of record
 
 - **Organization:** a company we do business with. Name, website, industry and notes. It has many contacts and many deals.
 - **Contact:** a person we deal with. Name, email, phone, job title, the organization they belong to, and a status: lead, qualified or customer. A lead is a contact with the lead status, so there's no separate list of leads.
 - **Deal:** a potential sale. Name, its organization and main contact, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. A new deal must have an organization; the main contact is optional. Either can become empty later if the linked record is deleted.
 - **Product:** something the business sells. Name, description, unit price in US dollars, and whether it's archived. It links to no other record.
+- **Quote:** a priced offer to an organization, optionally for one of its contacts. A number (Q-0001), a date, a valid-until date, lines (a description, a quantity and a unit price, optionally from a product), notes, and a status: draft, sent, accepted or declined. A sent quote past its valid-until date shows as expired.
+- **Invoice:** a bill we send an organization, with the same parts as a quote and a due date instead. A number (INV-0001) and a status: draft, sent or paid; a sent invoice past its due date shows as overdue. One made from an accepted quote links to it.
+- **Bill:** a bill from a supplier. The supplier's bill number, the supplier's name, a category, the amount in US dollars, the bill date, the due date, notes, and when it was paid. Unpaid past its due date, it shows as overdue.
 - **Activity:** something that happened, or needs to happen, with a contact or a deal. A note, call or email, linked to a contact, a deal or both, with a description, when it happened, and optionally a follow-up date and whether it's done. Ordo also writes an activity by itself each time a deal changes stage.
 
 Each record and activity keeps who added it and who last changed it, and shows who added it: their name, or their email if they have none.
@@ -77,6 +83,8 @@ These are left out on purpose. A change that adds one starts with its own intent
 - Reports beyond the dashboard.
 - Tags or custom fields.
 - Products on deals (quantities, line items), stock, SKUs or product categories.
+- Taxes, discounts, partial payments, credit notes, recurring invoices and line items on bills. Emailing a quote or invoice from Ordo. The company's own name, address and logo on the PDF.
+- Billing figures on the dashboard, and quotes, invoices or bills in the top-bar search.
 - Changing the pipeline stages.
 - Importing or exporting data.
 
@@ -86,7 +94,7 @@ Ordo meets each of these, and every change keeps them true. The test that matter
 
 1. Someone on the team opens Ordo's web address, signs in with the email and password they were given, and lands on the dashboard, with sample data on every screen the first time. A developer starts it with the one documented command and gets the same.
 2. Organizations, contacts and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh, after a restart, and for a teammate. Deleting asks first, says what will happen to linked records, and keeps them unlinked as in [Deleting](specs/records.md#deleting). The reset command brings back the sample data once its confirmation is typed, and changes nothing without it.
-3. Contacts can be filtered by status, and each record's page shows the records it's linked to. Products can be added, searched, sorted, edited, archived, made active again and deleted; the table shows active, archived or all products, and the choice is kept in the address.
+3. Contacts can be filtered by status, and each record's page shows the records it's linked to. Products can be added, searched, sorted, edited, archived, made active again and deleted; the table shows active, archived or all products, and the choice is kept in the address. A quote can be made from products and typed lines, saved, previewed and downloaded as a PDF, marked as sent, accepted or declined, copied to a new draft and turned into an invoice; an invoice is sent and marked paid; a bill is added, found, edited, marked paid and deleted. Only a draft quote or invoice can be changed. Each list shows each status under its own filter, kept in the address, and expired quotes and overdue invoices and bills show as such.
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
 5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. An activity linked to both a contact and a deal appears in both timelines. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
 6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up. Changing the period of the monthly charts updates them.
@@ -111,6 +119,7 @@ Each area file holds the detail for one part of Ordo, and ends with the decision
 | [contacts.md](specs/contacts.md) | Contacts: their table, endpoints, list with the status filter, page and form |
 | [deals.md](specs/deals.md) | Deals: their table, stages, changing a deal's stage, money and rounding, late deals, next steps and quiet deals, endpoints, list, page, repeat order and form |
 | [products.md](specs/products.md) | Products: their table, endpoints, prices, the list with the archive filter, page, form and deleting |
+| [billing.md](specs/billing.md) | Quotes, invoices and bills: their tables, numbers, statuses and actions, endpoints, lists, the editor with its PDF preview, the bill form and page |
 | [pipeline.md](specs/pipeline.md) | The pipeline board: card order, dragging, totals and the move endpoint |
 | [activities.md](specs/activities.md) | Activities: their table, follow-ups, the timeline, endpoints and form |
 | [dashboard.md](specs/dashboard.md) | The dashboard: period, figures, charts, lists, layout and its endpoint |

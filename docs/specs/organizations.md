@@ -19,7 +19,7 @@ The companies we do business with. Part of the [spec](../spec.md); the rules all
 | `GET, POST /api/organizations` | List (with contact count, open deal count, open value) / create |
 | `GET /api/organizations/industries` | Industries already in use, for the form's suggestions |
 | `GET, PUT, DELETE /api/organizations/{id}` | Read (with its contacts and deals, and `created_by_name`) / update / delete |
-| `GET /api/organizations/{id}/delete-impact` | Counts for the delete dialog |
+| `GET /api/organizations/{id}/delete-impact` | Counts for the delete dialog: its contacts, deals and `documents` (quotes and invoices) |
 
 ## Table
 
