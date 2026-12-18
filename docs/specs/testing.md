@@ -41,7 +41,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - The stage list is written only in `deals.py`.
    - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations.
    - Settings: test mode ignores the Supabase settings, local mode refuses to start on Render, and a missing `DATABASE_URL` says so.
-   - The migrations end with exactly the schema in `metadata`, with `deals.value_cents` as BIGINT.
+   - The migrations end with exactly the schema in `metadata`, with `deals.value_cents` and `products.unit_price_cents` as BIGINT.
    - The reset on Postgres changes nothing without the project ID typed, refuses a database that names no Supabase project or another project than `SUPABASE_URL` before asking, and the first start keeps the `users` rows.
    - Every `/api` route but health and local sign-in refuses a request with no token. Supabase tokens pass only when they're right in every way, and fail when expired, for another audience or issuer, with the `anon` role, unsigned, signed with the publishable key, or signed by another key.
    - Who added and last changed each record, including stage changes and the unlinks of a delete. A user named in a request body is ignored.
@@ -70,6 +70,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Create, search, sort, edit and delete in each table, then refresh.
    - Confirm deletes, including their wording and the unlinks.
    - Filter contacts by status.
+   - **Products:** add, search, edit, archive and find it under Archived, make it active again, delete; the filter kept in the address.
    - Drag between and within columns, then refresh.
    - Totals update on drop.
    - Add a deal from a column.

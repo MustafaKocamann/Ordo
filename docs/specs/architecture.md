@@ -23,7 +23,7 @@ backend/
     migrations/       Alembic: env.py and versions/
     crm/              the sales CRM, Ordo's first business area
       tables.py       every CRM table (SQLAlchemy Core)
-      organizations.py, contacts.py, deals.py, activities.py, dashboard.py, search.py
+      organizations.py, contacts.py, deals.py, products.py, activities.py, dashboard.py, search.py
                       each holds that area's models, rules, queries and routes
   tests/              pytest, one file per module
 frontend/
@@ -38,7 +38,7 @@ frontend/
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
     ui/               pieces two or more areas use: layout, sign-in gate and screen, user menu, added-by line, table, form dialog, fields, badges, states, tokens
-    crm/              organizations/, contacts/, deals/, activities/, pipeline/, dashboard/, search/
+    crm/              organizations/, contacts/, deals/, products/, activities/, pipeline/, dashboard/, search/
                       each holds its pages, its form and an api.ts (types, queries, Zod schema)
       testing.tsx     test helpers: a filled query cache, or the whole app on a fake backend
 e2e/                  Playwright tests

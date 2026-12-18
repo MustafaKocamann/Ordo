@@ -1,10 +1,10 @@
 # Records
 
-What organizations, contacts, deals and activities share. Each one's own columns, endpoints and screens are in its file: [organizations.md](organizations.md), [contacts.md](contacts.md), [deals.md](deals.md) and [activities.md](activities.md). Part of the [spec](../spec.md).
+What organizations, contacts, deals, products and activities share. Each one's own columns, endpoints and screens are in its file: [organizations.md](organizations.md), [contacts.md](contacts.md), [deals.md](deals.md), [products.md](products.md) and [activities.md](activities.md). Part of the [spec](../spec.md).
 
 ## Data model
 
-All four tables have `id INTEGER PRIMARY KEY`, `created_at` and `updated_at` (local ISO datetime, set by the backend), and `created_by` and `updated_by` (`TEXT NULL → users, ON DELETE SET NULL`, the people who added it and last changed it; see [Who added each record](accounts.md#who-added-each-record)). Records from the sample data have neither. Text is trimmed before saving, and empty optional text is stored as `NULL`.
+All five tables have `id INTEGER PRIMARY KEY`, `created_at` and `updated_at` (local ISO datetime, set by the backend), and `created_by` and `updated_by` (`TEXT NULL → users, ON DELETE SET NULL`, the people who added it and last changed it; see [Who added each record](accounts.md#who-added-each-record)). Records from the sample data have neither. Text is trimmed before saving, and empty optional text is stored as `NULL`.
 
 Indexes: `contacts.organization_id`, `deals.organization_id`, `deals.contact_id`, `deals(stage, position)`, `activities.contact_id`, `activities.deal_id`, `activities.happened_at`, `activities.follow_up_date`.
 
@@ -44,12 +44,14 @@ Each rule is checked by the Zod schema in the form, so mistakes are caught befor
 | --- | --- | --- |
 | Any required field | not blank after trimming | "Enter a name" / "Choose an organization" / "Enter a value" etc., naming the field |
 | Organization name | unique, ignoring capitals and extra spaces | "An organization with this name already exists" |
+| Product name | unique, ignoring capitals and extra spaces | "A product with this name already exists" |
 | Website | valid http(s) address | "Enter a valid web address, like example.com" |
 | Email | valid address | "Enter a valid email address" |
 | Email | unique among contacts, ignoring capitals | "Another contact already uses this email" |
 | Phone | digits, spaces and `+ - ( )`, at least one digit | "Use only digits, spaces and + - ( )" |
 | Value | number ≥ 0 with at most 2 decimals | "Enter an amount of $0 or more" |
 | Value | at most $100 billion | "Enter an amount up to $100 billion" |
+| Unit price | the same two rules as Value | "Enter an amount of $0 or more" / "Enter an amount up to $100 billion" |
 | Probability | whole number 0–100 | "Enter a whole number from 0 to 100" |
 | Close date | a valid date | "Choose a close date" |
 | Main contact | belongs to the deal's organization | "This contact isn't at the deal's organization" |
@@ -58,7 +60,7 @@ Each rule is checked by the Zod schema in the form, so mistakes are caught befor
 | When it happened | not in the future | "This can't be in the future. Use a follow-up date for things still to do" |
 | Done | needs a follow-up date | "Add a follow-up date first" |
 
-Required fields: organization name; contact name and status (lead by default); deal name, organization, stage, value and close date; activity type, description, when it happened, and a contact or a deal.
+Required fields: organization name; contact name and status (lead by default); deal name, organization, stage, value and close date; product name and unit price ("Enter a unit price"); activity type, description, when it happened, and a contact or a deal.
 
 Uniqueness can only be fully checked on the server. The form shows the server's message next to the field without losing anything typed.
 

@@ -4,7 +4,7 @@ What every screen shares. Each area's own table columns, record page and form fi
 
 ## Layout and navigation
 
-- A left sidebar holds the Ordo wordmark and the five sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is highlighted. At its foot is the **Language / Dil** switch.
+- A left sidebar holds the Ordo wordmark and the six sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations, Products. The current section is highlighted. At its foot is the **Language / Dil** switch.
 - The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and the [user menu](accounts.md#user-menu) on the right. It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
 - Below it, a page header with the title on the left and the primary action ("New deal" etc.) on the right.
 - It's designed for 1440px wide and works down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
@@ -16,17 +16,18 @@ What every screen shares. Each area's own table columns, record page and form fi
 | `/deals`, `/deals/:id` | Deals table, deal page |
 | `/contacts`, `/contacts/:id` | Contacts table, contact page |
 | `/organizations`, `/organizations/:id` | Organizations table, organization page |
+| `/products`, `/products/:id` | Products table, product page |
 | `*` | Not found |
 
 Every route needs a signed-in person. Signed out, each one shows the [sign-in screen](accounts.md#sign-in-screen) at the same address, the not-found route included, and after signing in that address opens.
 
 ## Tables
 
-All three tables share one component built on TanStack Table.
+All four tables share one component built on TanStack Table.
 
 - **Search:** one box that searches every text column, client-side, as you type. It ignores capitals and letter marks, and treats I, İ, ı and i as the same letter, so "istanbul" finds "İstanbul" and "celik" finds "Çelik". Pressing `/` anywhere on the page moves focus to the box, unless focus is already in a field or a dialog is open. A small `/` hint shows in the box while it's empty.
 - **Sorting:** click a heading to sort; click again to reverse. `aria-sort` is set, and an arrow shows the direction. Text sorts in the chosen language's alphabet (in Turkish, Ç after C and Ş after S), with numbers in text by size.
-- **URL state:** search, sort and the contacts status filter live in the URL query, so Back and refresh keep them. Changes to the address apply at once, so the search box and the rows never fall out of step.
+- **URL state:** search, sort, the contacts status filter and the products filter live in the URL query, so Back and refresh keep them. Changes to the address apply at once, so the search box and the rows never fall out of step.
 - **Rows:** clicking a row opens the record. Each row also has a "⋯" menu with Edit and Delete.
 - **Formatting:** numbers and money are right-aligned in JetBrains Mono.
 

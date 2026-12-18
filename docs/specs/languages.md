@@ -9,7 +9,7 @@ Ordo speaks English and Turkish.
 - **Turkish tone:** plain business Turkish, as in the brand. Short labels, the polite form for instructions ("Bir ad girin"), no exclamation marks.
 - **Whole sentences:** a sentence is one key with `{{placeholders}}`, never built from translated pieces. No Turkish suffix comes straight after a placeholder (not `{{name}}'i`); rephrase instead, for example `Silinsin mi: {{name}}`.
 - **Counts:** text with a number starts with `{{count}}` and has `_one` and `_other` forms in both `en.json` and `tr.json`.
-- **Formats:** money stays in US dollars, written the Turkish way in Turkish: `$12.500`, and `$1,2 Mn` / `$80 B` on chart axes. Dates read `18 Kas 2026`, percentages `%69`. Rounding happens before formatting, as in [Money and rounding](deals.md#money-and-rounding).
+- **Formats:** money stays in US dollars, written the Turkish way in Turkish: `$12.500`, a unit price with its cents as `$1.250,00`, and `$1,2 Mn` / `$80 B` on chart axes. Dates read `18 Kas 2026`, percentages `%69`. Rounding happens before formatting, as in [Money and rounding](deals.md#money-and-rounding).
 - **Data is shown as typed.** The sample data is in English.
 - **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left; text that is the same in both catalogs, like the "Ctrl K" hint, doesn't count.
 
@@ -32,6 +32,8 @@ Ordo speaks English and Turkish.
 | Sign in / Sign out | Giriş yap / Çıkış yap | Email / Password | E-posta / Parola |
 | Search | Ara | Account menu | Hesap menüsü |
 | Added by | Ekleyen | Sample data | Örnek veri |
+| Product / Products | Ürün / Ürünler | Unit price | Birim fiyat |
+| Active / Archived | Aktif / Arşivlendi | Description | Açıklama |
 
 ## Decisions
 
