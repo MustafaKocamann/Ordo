@@ -26,7 +26,7 @@ The author makes sure that:
 
 ## How a review runs
 
-An agent review uses the two subagents in `.claude/agents/`: `reviewer` for the code and documents (it can't run tests, so it names the ones to run), and `ui-check` for the running app in both themes and both languages, with `npm run dev:local` started first. Their reports are drafts: the author checks each finding, then writes the log entry.
+An agent review uses the two subagents in `.claude/agents/`: `reviewer` for the code and documents (it can't run tests, so it names the ones to run), and `ui-check` for the running app in both themes and both languages, with `npm run dev:local` started first. Their reports are drafts: the author checks each finding, then writes the log entry. If `ui-check` has no browser (the Playwright MCP server didn't connect), the author walks the screens with the Playwright library from a script outside the repo instead, looks at every screenshot, and says so in the log entry.
 
 1. **Fix the range.** Review a commit range, such as `git diff 964d970..11903db`, not "the branch". Write the range in the log entry.
 2. **Read the change's folder first.** Its intent, its plan's Review Focus list, `docs/spec.md`, and the area files in `docs/specs/` the change touches (the ones the intent names, and any others the diff reaches), then the diff. Only the current change's folder: older ones are history.
@@ -78,6 +78,7 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 - [ ] Queries use SQLAlchemy Core. No raw SQL. What differs between SQLite and Postgres stays in `db.py`. *(TECH_STACK, specs/architecture.md: Repo layout)*
 - [ ] **No route takes the user from the request.** Who is acting comes from `CurrentUser`, the checked token, never from a body, a query string or a header other than `Authorization`. A new `/api` route sits behind sign-in, and `test_main.py` proves it refuses a request with no token. *(specs/accounts.md: Signing in)*
 - [ ] A write stamps `created_by` and `updated_by` through `created()` and `changed()`. *(specs/accounts.md: Who added each record)*
+- [ ] A new foreign key into an existing table is unlinked by that table's delete route itself, stamped through `changed()`, counted by its delete-impact and named in the dialog when it's something the person sees, with a row in `records.md`'s Deleting table. The `SET NULL` is only a safety net. *(Missed three times on billing: a quote's invoice, a contact's and a product's documents.)*
 - [ ] Every change that writes more than one row runs in one transaction: stage change with its `stage_change` entry, moves with renumbering, deletes with their unlinks. *(specs/deals.md: Changing a deal's stage; specs/pipeline.md: Pipeline order; specs/records.md: Deleting)*
 - [ ] **Money is integer cents everywhere.** No floats, no Python `round()`. Expected revenue goes through `expected_cents()` and nowhere else. *(specs/deals.md: Money and rounding)*
 - [ ] Rules that need "today" call the one today function, so `ORDO_TODAY` controls them in tests.

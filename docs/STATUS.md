@@ -22,6 +22,7 @@ Branch `billing`, folder [changes/billing/](changes/billing/), spec [specs/billi
 - **Browser walk, 18 Dec 2026:** `ui-check` couldn't run (the Playwright MCP server didn't connect), so the billing screens were walked in Chrome with the Playwright library instead: every list, filter, page, the New bill dialog and the row menu, in light and dark, English and Turkish, at 1440 and 1280, with no console errors; the downloaded Turkish PDF shows ç, ğ, ı, ö, ş and ü. It found the "Gecikenler" badge, and the new keyboard walk found that a date field's calendar button had no focus ring, now fixed for every date field. Left open: the light neutral chip hardly shows on a page header, a long name runs under a picker's chevron at 1280, and "fi" copies out of the PDF as "f".
 - After the fixes, `npm run check`: lint, types, gitleaks, backend 552 tests (99%), frontend 470 tests (96.2% of statements), end to end 134 of 134.
 - Not done: the Linux baselines (Docker Desktop wasn't running), a run of `0003` on Postgres, and CI on the fixes' commit.
+- **Harness ([IMPROVE.md](IMPROVE.md)):** a new link into an existing table was left to its foreign key three times in this change, so REVIEW.md's Backend checks now ask for the explicit unlink, stamp, impact count and Deleting row. `ui-check` had no browser this time, so REVIEW.md's How a review runs now says what to do instead. No tool can find a missing unlink from the code alone, so it's a check, not a test.
 
 ## Products (18 Dec 2026)
 
