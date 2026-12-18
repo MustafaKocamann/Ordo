@@ -72,6 +72,13 @@ test("every screen opens in Turkish", async ({ page }) => {
     ["/organizations", "Kuruluşlar"],
     ["/products?show=all", "Ürünler"],
     ["/products/14", null],
+    ["/quotes", "Teklifler"],
+    ["/quotes/1", null],
+    ["/quotes/new", "Yeni teklif"],
+    ["/invoices", "Faturalar"],
+    ["/invoices/3", null],
+    ["/bills", "Gider faturaları"],
+    ["/bills/5", null],
     [`/deals/${deal.id}`, deal.name],
     ["/organizations/1", null],
   ] as const) {

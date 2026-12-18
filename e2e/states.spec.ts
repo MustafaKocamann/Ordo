@@ -9,16 +9,19 @@ async function emptyList(page: Page, path: string) {
 }
 
 test("each table's empty state, with the action that fills it", async ({ page }) => {
-  for (const [path, noun, action] of [
-    ["/organizations", "organizations", "New organization"],
-    ["/contacts", "contacts", "New contact"],
-    ["/deals", "deals", "New deal"],
-    ["/products", "products", "New product"],
-  ]) {
+  for (const [path, noun, action, role] of [
+    ["/organizations", "organizations", "New organization", "button"],
+    ["/contacts", "contacts", "New contact", "button"],
+    ["/deals", "deals", "New deal", "button"],
+    ["/products", "products", "New product", "button"],
+    ["/quotes", "quotes", "New quote", "link"],
+    ["/invoices", "invoices", "New invoice", "link"],
+    ["/bills", "bills", "New bill", "button"],
+  ] as const) {
     await emptyList(page, path);
     await page.goto(path);
     await expect(page.getByText(`No ${noun} yet.`)).toBeVisible();
-    await expect(page.getByRole("button", { name: action })).toHaveCount(2);
+    await expect(page.getByRole(role, { name: action })).toHaveCount(2);
   }
 });
 

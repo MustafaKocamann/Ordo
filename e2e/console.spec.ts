@@ -17,7 +17,10 @@ async function openAndClose(page: Page, button: string, dialogName: string | Reg
 for (const mode of ["light", "dark"]) {
   test.describe(`${mode} mode`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
+      // Only in the page itself: the PDF preview's frame is Chrome's viewer, which has no localStorage.
+      await page.addInitScript((m) => {
+        if (window === window.top) localStorage.setItem("ordo.theme", m);
+      }, mode);
     });
 
     test("every list screen and its dialogs", async ({ page }) => {
@@ -47,6 +50,7 @@ for (const mode of ["light", "dark"]) {
         ["/contacts", "New contact", "New contact", "contacts"],
         ["/organizations", "New organization", "New organization", "organizations"],
         ["/products", "New product", "New product", "products"],
+        ["/bills", "New bill", "New bill", "bills"],
       ]) {
         await page.goto(path);
         await openAndClose(page, button, title);
@@ -55,6 +59,22 @@ for (const mode of ["light", "dark"]) {
         await page.getByRole("menuitem", { name: "Edit" }).click();
         await expect(page.getByRole("dialog", { name: /^Edit/ })).toBeVisible();
         await page.keyboard.press("Escape");
+        await first.getByRole("button", { name: /^Actions for/ }).click();
+        await page.getByRole("menuitem", { name: "Delete" }).click();
+        await expect(page.getByRole("alertdialog")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.getByRole("searchbox", { name: `Search ${noun}` }).fill("no such thing at all");
+        await expect(page.getByText(`No ${noun} match`)).toBeVisible();
+      }
+
+      for (const [path, noun] of [
+        ["/quotes", "quotes"],
+        ["/invoices", "invoices"],
+      ]) {
+        await page.goto(path);
+        for (const radio of await page.getByRole("radiogroup", { name: "Show" }).getByRole("radio").all()) await radio.click();
+        const first = page.locator("tbody tr").first();
+        await page.getByRole("radio", { name: /^All/ }).click();
         await first.getByRole("button", { name: /^Actions for/ }).click();
         await page.getByRole("menuitem", { name: "Delete" }).click();
         await expect(page.getByRole("alertdialog")).toBeVisible();
@@ -91,10 +111,21 @@ for (const mode of ["light", "dark"]) {
       await page.goto("/products/1");
       await openAndClose(page, "Edit", "Edit product");
       await openAndClose(page, "Delete", /^Delete /, "alertdialog");
+
+      await page.goto("/bills/1");
+      await openAndClose(page, "Edit", "Edit bill");
+      await openAndClose(page, "Delete", /^Delete /, "alertdialog");
+
+      for (const path of ["/quotes/1", "/quotes/10", "/quotes/new", "/invoices/1", "/invoices/8", "/invoices/new"]) {
+        await page.goto(path);
+        await expect(page.getByTitle("PDF preview")).toBeVisible();
+      }
+      await page.goto("/quotes/10");
+      await openAndClose(page, "Delete", /^Delete /, "alertdialog");
     });
 
     test("the not-found pages and the discard question", async ({ page }) => {
-      for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/products/99999", "/nowhere"]) {
+      for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/products/99999", "/quotes/99999", "/invoices/99999", "/bills/99999", "/nowhere"]) {
         await page.goto(path);
         await expect(page.locator("main h1")).toBeVisible();
       }
