@@ -36,7 +36,7 @@ A product links to no other record, and nothing links to it.
 
 - The description shows on one line, cut short with an ellipsis, in `ink-muted`; "–" when there's none.
 - **Filter:** a segmented control next to the search box, labelled "Show": **Active**, **Archived** and **All**, each with its count. Active is the default. The choice lives in the address as `?show=archived` or `?show=all`, like the contacts' status filter.
-- An archived product shows an "Archived" chip after its name in the All view.
+- In the All view, an archived product's row shows an "Archived" chip before its description.
 - **Empty states:** no products at all shows "No products yet." with "New product". A filter that leaves nothing shows "No products match this filter." with "Clear filter", which switches to All. A search that finds nothing shows "No products match "…"." with "Clear search".
 
 ## Record page

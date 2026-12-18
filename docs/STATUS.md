@@ -4,6 +4,17 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Products (18 Dec 2026)
+
+Branch `products`, folder [changes/products/](changes/products/), spec [specs/products.md](specs/products.md). A sixth section, after Organizations, with products: a name, a description and a unit price in US dollars, shown with its cents (`price()` in `format.ts`). Products can be searched, sorted, added, edited and deleted like the other tables, and each opens on its own page. Archiving is a checkbox in the form. The table shows Active (the default), Archived or All, with their counts, in `?show=`.
+
+- Backend: `crm/products.py`; the `products` table and migration `0002_products.py` (row level security on Postgres). The deal value's money rule moved into `money_cents()` in `deals.py`, so the price uses the same rule. The sample data gains 16 products, three of them archived. They're a fixed list that takes no draw from the random generator, so every other sample record is as it was.
+- Frontend: `crm/products/` (list, page, form, API), the sidebar item, the routes, 20 Turkish entries.
+- Tests: `test_products.py`, `products.test.tsx` and `e2e/products.spec.ts`; the products rules in `shared/cases.json`; the products screens added to the console, Turkish, empty-state and light-mode walks.
+- **Light-mode baselines remade (Windows).** Every screen with the sidebar differed by 240 to 370 pixels, which is the new item. The dashboard's diff showed nothing else, and the sign-in, can't-reach and tooltip shots matched unchanged. The new products and product shots were checked by eye. The Linux set in `e2e/__screenshots__/…/linux/` wasn't remade. Nothing on CI compares it, but it is out of date until someone remakes it in Playwright's Docker image.
+- Full `npm run check` passed: lint, types, gitleaks, backend 388 tests (99%), frontend 365 tests (95.5% of statements), end to end 125 of 125.
+- Not done yet: `ui-check` in dark mode and Turkish on the new screens (the Turkish and dark-mode end-to-end walks pass), the `reviewer` pass, and CI on the last commit.
+
 ## Project README (3 Dec 2026)
 
 The [root README](../README.md) now introduces Ordo in Turkish and documents local startup, shared Supabase setup, Render configuration and checks. It includes Mermaid diagrams of the sales flow, architecture and record relationships. All 19 links and anchors were checked, and the three diagrams were rendered and inspected in Chrome in light and dark themes.
