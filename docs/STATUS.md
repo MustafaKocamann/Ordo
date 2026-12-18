@@ -30,6 +30,10 @@ Branch `products`, folder [changes/products/](changes/products/), spec [specs/pr
 - Full `npm run check` passed: lint, types, gitleaks, backend 388 tests (99%), frontend 365 tests (95.5% of statements), end to end 125 of 125.
 - Not done yet: `ui-check` in dark mode and Turkish on the new screens (the Turkish and dark-mode end-to-end walks pass), the `reviewer` pass, and CI on the last commit.
 
+## Company settings: started (18 Dec 2026)
+
+Branch `company-settings`, folder [changes/company-settings/](changes/company-settings/). It holds the [intent](changes/company-settings/intent.md), which is a draft waiting for the person's agreement, the [plan](changes/company-settings/plan.md), with its Review Focus list, and a blank [independent review](changes/company-settings/independent-review.md) for Codex to fill in after the `reviewer` pass. The change adds one shared company profile: name, logo, address, tax office, tax number, phone, email and website. It's edited from the user menu and shown in the top bar and on the sign-in screen. No code or spec has changed yet. The plan's first step writes the spec.
+
 ## Project README (3 Dec 2026)
 
 The [root README](../README.md) now introduces Ordo in Turkish and documents local startup, shared Supabase setup, Render configuration and checks. It includes Mermaid diagrams of the sales flow, architecture and record relationships. All 19 links and anchors were checked, and the three diagrams were rendered and inspected in Chrome in light and dark themes.
