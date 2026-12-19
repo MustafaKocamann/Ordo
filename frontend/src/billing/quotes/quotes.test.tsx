@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import { confirmDelete, fakeServer, renderApp, rowAction, status } from "../../crm/testing";
-import { BILLING_REPLIES, quote, quoteWithLines, stubObjectUrls } from "../testing";
+import {
+  BILLING_REPLIES,
+  invoiceWithLines,
+  quote,
+  quoteWithLines,
+  stubObjectUrls,
+} from "../testing";
 
 const pdf = vi.hoisted(() => ({
   pdfBlob: vi.fn(async () => new Blob(["%PDF-1.7"], { type: "application/pdf" })),
@@ -358,14 +364,19 @@ describe("A quote that isn't a draft", () => {
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/invoices/7"));
   });
 
-  it("links to the invoice made from it", async () => {
-    serve({ "GET /quotes/4": quoteWithLines(4, "accepted", { invoice_id: 3, invoice_number: 3 }) });
-    renderApp("/quotes/4");
+  it("opens the invoice made from it instead of creating another", async () => {
+    const requests = serve({
+      "GET /quotes/4": quoteWithLines(4, "accepted", { invoice_id: 3, invoice_number: 3 }),
+      "GET /invoices/3": invoiceWithLines(3, "draft", { quote_id: 4, quote_number: 4 }),
+    });
+    const router = renderApp("/quotes/4");
     expect(await screen.findByRole("link", { name: "Invoiced as INV-0003" })).toHaveAttribute(
       "href",
       "/invoices/3",
     );
-    expect(within(header()).queryByRole("button", { name: "Create invoice" })).toBeNull();
+    await user.click(await within(header()).findByRole("button", { name: "Open invoice" }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/invoices/3"));
+    expect(requests.some((r) => r.method === "POST" && r.path === "/quotes/4/invoice")).toBe(false);
   });
 
   it("shows the server's refusal", async () => {

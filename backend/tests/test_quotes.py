@@ -197,7 +197,32 @@ def test_copy_to_a_new_draft(empty_client, org):
 
 
 def test_an_accepted_quote_becomes_a_draft_invoice(empty_client, org):
-    quote = new_quote(empty_client, org)
+    contact = empty_client.post(
+        "/api/contacts", json={"name": "Dana", "organization_id": org}
+    ).json()
+    product = empty_client.post(
+        "/api/products", json={"name": "Racking", "unit_price_cents": 5000}
+    ).json()
+    quote = new_quote(
+        empty_client,
+        org,
+        contact_id=contact["id"],
+        notes="Delivery included",
+        lines=[
+            {
+                "product_id": product["id"],
+                "description": "Racking at agreed price",
+                "quantity": 2,
+                "unit_price_cents": 18900,
+            },
+            {"description": "Delivery", "quantity": 3, "unit_price_cents": 5050},
+        ],
+    )
+    changed_product = empty_client.put(
+        f"/api/products/{product['id']}",
+        json={"name": "Racking", "unit_price_cents": 25000},
+    ).json()
+    assert changed_product["unit_price_cents"] == 25000
     refused = empty_client.post(f"/api/quotes/{quote['id']}/invoice")
     assert refused.status_code == 409
     assert refused.json()["error"]["message"] == "Only an accepted quote can be invoiced."
@@ -207,8 +232,14 @@ def test_an_accepted_quote_becomes_a_draft_invoice(empty_client, org):
     assert r.status_code == 201
     invoice = r.json()
     assert (invoice["status"], invoice["quote_id"], invoice["quote_number"]) == ("draft", 1, 1)
+    assert (invoice["organization_id"], invoice["contact_id"], invoice["notes"]) == (
+        quote["organization_id"],
+        quote["contact_id"],
+        quote["notes"],
+    )
     assert invoice["due_date"] == "2026-12-18"
     assert invoice["total_cents"] == quote["total_cents"]
+    assert invoice["lines"] == quote["lines"]
     invoiced = empty_client.get(f"/api/quotes/{quote['id']}").json()
     assert (invoiced["invoice_id"], invoiced["invoice_number"]) == (invoice["id"], 1)
     again = empty_client.post(f"/api/quotes/{quote['id']}/invoice")

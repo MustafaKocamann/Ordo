@@ -18,6 +18,8 @@ export type StatusAction = {
   done: string;
   /** Answered with a new document (Create invoice), opened at this path. */
   opens?: string;
+  /** An existing document to open without posting an action. */
+  href?: string;
 };
 
 /** A choice in the list's filter: which shown statuses it holds. */
