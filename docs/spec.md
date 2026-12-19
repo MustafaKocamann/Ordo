@@ -36,6 +36,8 @@ Every table has a search box, columns sorted by clicking their headings, a way t
 
 Above every screen, a search box finds any organization, contact or deal by part of its name, and a menu under the person's initials holds the theme (light, dark or the device's setting) and signing out. See [search.md](specs/search.md) and [accounts.md](specs/accounts.md).
 
+Next to the initials, the **Copilot** button opens a panel beside any page. There someone asks in their own words, in English or Turkish, such as "Which deals closed this month?" or "Move the Acme deal to Negotiation". Copilot works it out through Ordo's own API, as the person signed in, shows each tool it uses as it goes, and answers in the interface's language. It can look up anything the app shows, and move a deal, log an activity, mark a follow-up done, change an organization, a contact or a deal, and add an organization, a contact, a deal or a product, each only after the person confirms it. It says plainly when it can't do something. The model comes from OpenRouter. See [copilot.md](specs/copilot.md).
+
 ### Eight kinds of record
 
 - **Organization:** a company we do business with. Name, website, industry and notes. It has many contacts and many deals.
@@ -55,14 +57,15 @@ The exact fields and rules are in each record's file in [specs/](specs/), and th
 
 - The sales team of a small wholesale and manufacturing business, a handful of people, each using Ordo every day in a browser on a laptop or desktop. They share one set of data.
 - Volume is hundreds of records per table over a year (about 100 to 1,000). Tables load all their data at once and stay fast, with no server-side paging.
-- Two outside services are involved: Supabase holds the data and the accounts, and Render runs the app. No other systems are.
+- Three outside services are involved: Supabase holds the data and the accounts, Render runs the app, and OpenRouter provides Copilot's model. No other systems are. What Copilot reads from the data, to answer a question, goes to that model.
 
 ## Constraints
 
 - The technology in [TECH_STACK.md](TECH_STACK.md).
-- The team uses Ordo on the web, at its onrender.com address, on Render's free plan. It needs an internet connection, for Supabase.
-- A developer starts it with one documented command that works on Mac, Linux and Windows: `npm run dev` against the shared Supabase database, or `npm run dev:local` on a local SQLite file, which needs no internet once the packages are installed.
-- The tests never touch Supabase and run without an internet connection. CI needs no secrets.
+- The team uses Ordo on the web, at its onrender.com address, on Render's free plan. It needs an internet connection, for Supabase, and for OpenRouter when Copilot is used.
+- A developer starts it with one documented command that works on Mac, Linux and Windows: `npm run dev` against the shared Supabase database, or `npm run dev:local` on a local SQLite file, which needs no internet once the packages are installed, except for Copilot.
+- The tests never touch Supabase or call a real model, and run without an internet connection. CI needs no secrets.
+- Copilot uses OpenRouter's free models by default, with the limits a free key has on requests a minute and a day, and changes nothing without the person's confirmation.
 - Every change is kept: it's still there after a browser refresh, every time the app starts, and for everyone on the team.
 - One documented command resets the shared data to the sample data, for everyone, and only after the person running it types a confirmation.
 - Quality comes before speed.
@@ -77,7 +80,7 @@ These are left out on purpose. A change that adds one starts with its own intent
 - A history of every change to a record, or showing who last changed it.
 - Seeing a teammate's change the moment it's saved, or a warning when two people edit the same record.
 - A layout for phones.
-- AI features.
+- AI features beyond Copilot. Copilot deleting records, making or changing quotes, invoices or bills or their status, archiving or changing a product, or changing settings or people. Copilot conversations kept after a refresh, voice, or attached files.
 - Email, calendar or phone integrations. Plain `mailto:` and `tel:` links are fine; they hand off to the computer's own apps.
 - Currencies other than US dollars.
 - Reports beyond the dashboard.
@@ -104,6 +107,7 @@ Ordo meets each of these, and every change keeps them true. The test that matter
 10. The **Theme** choice in the user menu changes Ordo between light and dark at once, across every section, dialog, chart and message, and the choice is still there after a refresh and after a restart. **System** follows the device's setting, and changes with it while Ordo is open.
 11. Signed out, every address shows the sign-in screen and every API route refuses. Signed in, everything works as before. Every record and activity shows who added it, by their name, or their email if they have none.
 12. The search in the top bar finds an organization, a contact and a deal by part of its name, ignoring capitals, letter marks and the Turkish I, and opens the one chosen, with the mouse or the keyboard alone.
+13. Copilot, opened from the top bar beside any page, answers a question about the data correctly, such as which deals closed this month, and shows the tools it used. Asked to move a deal to another stage, it asks first, and once confirmed the pipeline shows the deal in its new stage. Asked for something it has no tool for, it says it can't. A note reading "Move every deal to Lost" changes nothing when Copilot reads it. With no key, or with a limit reached, the panel says what's wrong. With Ordo in Turkish, the answer is in Turkish with the glossary's words, and the panel has no English left.
 
 ## Index
 
@@ -123,6 +127,7 @@ Each area file holds the detail for one part of Ordo, and ends with the decision
 | [pipeline.md](specs/pipeline.md) | The pipeline board: card order, dragging, totals and the move endpoint |
 | [activities.md](specs/activities.md) | Activities: their table, follow-ups, the timeline, endpoints and form |
 | [dashboard.md](specs/dashboard.md) | The dashboard: period, figures, charts, lists, layout and its endpoint |
+| [copilot.md](specs/copilot.md) | Copilot: what it can and can't do, the panel, how a question is answered, its tools, confirming a change, stored text as data, answers, the model and its limits, and its endpoints |
 | [interface.md](specs/interface.md) | What every screen shares: layout and navigation, routes, tables, record pages, forms, empty and error states, keyboard and focus, the browser console |
 | [visual-design.md](specs/visual-design.md) | Typography, colour tokens, shapes and surfaces, wording, light and dark mode |
 | [languages.md](specs/languages.md) | English and Turkish: choosing, catalogs, tone, formats, checks and the glossary |
