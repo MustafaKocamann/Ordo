@@ -1,33 +1,33 @@
-# Amaç: kâr ve zarar
+# Intent: profit and loss
 
-## Sorun
+## Problem
 
-Pano satışları ve nakdi gösteriyor ancak kimse işletmenin kâr edip etmediğini ya da paranın nereye gittiğini göremiyor.
+The dashboard shows sales and cash, but nobody can see whether the business is making a profit or where the money goes.
 
-## Hedeflenen sonuç
+## Outcome
 
-Muhasebe altındaki Kâr ve zarar sayfası son 12 ayın grafiğiyle açılır: her ay hasılat tek bir sütun, yanında kategori rengine göre yığılmış giderler ve kâr için kalın bir çizgi. Grafiğin altında seçilen döneme ait tablo yer alır: hasılat, her gider kategorisi, toplam gider, kâr ve yüzde olarak kâr marjı. Bir anahtar ay, çeyrek veya yıl seçer; oklarla önceki dönemlere geri gidilir ve her rakam bir önceki döneme göre değişimini gösterir. Grafikteki veya tablodaki herhangi bir rakama tıklandığında arkasındaki kayıtlar açılır; her biri kendi faturasına veya gider pusulasına bağlanır.
+The Profit and loss page under Accounting opens on a chart of the last 12 months: each month's revenue as one column, expenses stacked beside it by category colour, and a bold line for profit. Below the chart is a table for the chosen period: revenue, each expense category, total expenses, profit, and profit margin as a percentage. A switch chooses month, quarter or year; arrows step back through earlier periods, and every figure shows its change from the period before. Clicking any figure in the chart or the table opens the entries behind it, each linked to its invoice or bill.
 
-## Kısıtlar
+## Constraints
 
-- Her rakam defterlerden gelir; fatura ve gider pusulalarından yeniden hesaplanmaz.
-- Hasılat fatura kesildiğinde, giderler belge tarihinde sayılır; bu nedenle sayfa tek satırda kârın nakitle aynı şey olmadığını açıklar.
-- Gider kategorileri, panonun Para bölümündeki harcama grafiğiyle aynı renkleri kullanır.
-- Grafik, panodaki diğer grafiklerle uyumludur: aynı grafik kütüphanesi, açık ve koyu modda markanın renkleri ve aynı ipuçları.
-- Hiçbir şey olmayan bir dönemden değişim yüzde olarak değil "yeni" olarak görünür ve sıfıra bölünme olmaz.
-- Eski ve yeni tüm birim testler bu bilgisayarda bir saniyenin altında çalışır; çünkü CI çok daha yavaş bir makinede çalışır.
-- Plan gerekçelendirmediği sürece yeni bağımlılık eklenmez.
+- Every figure comes from the books, not worked out again from invoices and bills.
+- Revenue counts when an invoice is issued and expenses on their bill date, so the page explains in one line that profit isn't the same as cash.
+- Expense categories use the same colours as the spending chart in the dashboard's Money section.
+- The chart matches the dashboard's other charts: the same chart library, the brand's colours in light and dark mode, and the same tooltips.
+- A change from a period with nothing in it shows as "new", not as a percentage, and nothing divides by zero.
+- All unit tests, old and new, run in under a second on this machine, because CI runs on a much slower one.
+- No new dependency unless the plan justifies it.
 
-## Bu değişikliğin kapsamı dışında kalanlar
+## Not in this change
 
-- Bütçeler veya bütçeyle karşılaştırma.
-- Nakit esaslı görünüm.
-- Tabloyu dışa aktarma veya yazdırma.
+- Budgets or comparing with a budget.
+- A cash-basis view.
+- Exporting or printing the table.
 
-## Başarı ölçütleri
+## Success criteria
 
-1. `npm run check` geçer.
-2. Her ayın hasılatı ve giderleri o ayın defter kayıtlarıyla birebir eşleşir ve tablo tutar.
-3. Bir rakama tıklandığında arkasındaki kayıtlar eksiksiz listelenir.
-4. Ay, çeyrek ve yıl anahtarları ile oklar doğru dönemleri ve bir önceki döneme göre doğru değişimleri gösterir.
-5. Örnek veriye sahip temiz bir kopyada grafik tam bir yılı gösterir ve sayfa uygulamaya ait görünür.
+1. `npm run check` passes.
+2. Each month's revenue and expenses match that month's entries in the books exactly, and the table adds up.
+3. Clicking a figure lists every entry behind it.
+4. The month, quarter and year switch and the arrows show the right periods and the right changes from the period before.
+5. On a fresh copy with sample data, the chart shows a full year and the page looks like part of the app.

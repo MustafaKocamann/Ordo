@@ -1,31 +1,31 @@
-# Amaç: tekliften faturaya
+# Intent: quote to invoice
 
-## Sorun
+## Problem
 
-Bir müşteri teklifi kabul ettiğinde birinin satırları yeni bir faturaya yeniden yazması gerekiyor; bu da yavaş ve hataya açık.
+When a customer accepts a quote, someone has to type its lines again into a new invoice, which is slow and error-prone.
 
-## Hedeflenen sonuç
+## Outcome
 
-Kabul edilmiş bir teklifte "Fatura oluştur" düğmesi bulunur. Teklifin anlaşması üzerinde teklifin satırları, miktarları, fiyatları ve "Fatura kesilecek taraf" bilgileriyle bir taslak fatura oluşturur ve açar. Teklif faturasına, fatura da teklife bağlanır.
+An accepted quote has a "Create invoice" button. It makes a draft invoice on the quote's deal, with the quote's lines, quantities, prices and "Bill to" details, and opens it. The quote links to its invoice and the invoice to its quote.
 
-## Kısıtlar
+## Constraints
 
-- Yalnızca kabul edilmiş bir teklif fatura oluşturabilir ve yalnızca bir tane. Bundan sonra düğme faturayı açar.
-- Fatura, kesilene kadar değiştirilebilen sıradan bir taslaktır.
-- Bir ürünün fiyatı sonradan değişmiş olsa bile satırlar teklifin fiyatlarını korur.
-- Vergi, her faturadaki gibi Ayarlar'dan gelir. Oran tekliften bu yana değiştiyse taslak bunu belirtir.
-- Kabul edilmiş bir teklifle eşleşen örnek faturalar ona bağlanır.
-- Eski ve yeni tüm birim testler bu bilgisayarda bir saniyenin altında çalışır; çünkü CI çok daha yavaş bir makinede çalışır.
-- Plan gerekçelendirmediği sürece yeni bağımlılık eklenmez.
+- Only an accepted quote can create an invoice, and only one. After that, the button opens the invoice.
+- The invoice is an ordinary draft that can be changed until it's issued.
+- The lines keep the quote's prices, even if a product's price has changed since.
+- Tax comes from Settings, as on every invoice. If the rate has changed since the quote, the draft says so.
+- Sample invoices that match an accepted quote are linked to it.
+- All unit tests, old and new, run in under a second on this machine, because CI runs on a much slower one.
+- No new dependency unless the plan justifies it.
 
-## Bu değişikliğin kapsamı dışında kalanlar
+## Not in this change
 
-- Teklifin bir kısmını veya kapora/ön ödemeyi faturalandırma.
-- Birden fazla teklif için tek fatura.
+- Invoicing part of a quote, or a deposit or advance payment.
+- One invoice for several quotes.
 
-## Başarı ölçütleri
+## Success criteria
 
-1. `npm run check` geçer.
-2. Faturanın satırları, miktarları ve fiyatları teklifle birebir eşleşir.
-3. Aynı tekliften ikinci bir fatura oluşturma isteği sayfa veya API üzerinden reddedilir.
-4. Teklif ve fatura birbirine bağlanır.
+1. `npm run check` passes.
+2. The invoice's lines, quantities and prices match the quote exactly.
+3. A request to create a second invoice from the same quote is refused, from the page or through the API.
+4. The quote and the invoice are linked to each other.

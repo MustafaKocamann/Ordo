@@ -1,41 +1,41 @@
-# Amaç: defterler
+# Intent: the books
 
-## Sorun
+## Problem
 
-Ordo faturaları, ödemeleri ve gider pusulalarını/faturalarını (bills) kaydediyor ancak defter tutmuyor. Kimse işletmenin kâr edip etmediğini, belirli bir günde neye sahip olduğunu ve ne kadar borcu bulunduğunu göremiyor ya da rakamların bir muhasebecinin beklediği gibi tutup tutmadığını kontrol edemiyor.
+Ordo records invoices, payments and bills, but it keeps no books. Nobody can see whether the business is making a profit, what it owns and owes on a given day, or check that the figures add up the way an accountant would expect.
 
-## Hedeflenen sonuç
+## Outcome
 
-Ordo arka planda çift taraflı (çift kayıtlı) defter tutar. Parayı hareket ettiren her olay bir yevmiye kaydı oluşturur: faturayı kesme veya iptal etme (void), ödeme kaydetme veya silme, gider pusulası/fatura ekleme, değiştirme veya silme, ödenmiş ya da ödenmemiş olarak işaretleme ve Ayarlar'daki açılış nakit bakiyesi. Mevcut kayıtlar da kendi kayıtlarını alır; böylece defterler ilk günden itibaren eksiksiz olur.
+Ordo keeps double-entry books in the background. Every event that moves money makes a journal entry: issuing or voiding an invoice, recording or deleting a payment, adding, changing or deleting a bill, marking it paid or unpaid, and the opening cash balance in Settings. Existing records get their entries too, so the books are complete from day one.
 
-Menüdeki yeni Muhasebe bölümünde ileride gelecek raporlar için dört sayfa bulunur: Kâr ve zarar, Bilanço, Yevmiye defteri ve Yaşlandırılmış bakiyeler. Şimdilik her biri raporun yakında geleceğini söyler. Arka uç bu raporların ihtiyaç duyacağı verileri sağlar: belirli bir tarihteki herhangi bir hesabın bakiyesi, her hesabın ay bazındaki toplamları ve herhangi bir rakamın arkasındaki kayıtlar (her biri geldiği faturaya, ödemeye veya gider pusulasına bağlanır).
+A new Accounting section in the menu holds four pages for the reports to come: Profit and loss, Balance sheet, Journal and Aged balances. For now each one says its report is coming soon. The backend provides what those reports will need: the balance of any account on a given date, each account's totals by month, and the entries behind any figure, each linked to the invoice, payment or bill it came from.
 
-## Kısıtlar
+## Constraints
 
-- Sabit hesap planı: Kasa (Cash), Alacaklar (Receivable), Borçlar (Payable), Ödenecek Vergi (Tax payable), Özsermaye (Owner's equity), Hasılat (Revenue) ve her gider kategorisi için birer gider hesabı (Yazılım, Yükleniciler, Seyahat, Ofis, Pazarlama ve Diğer).
-- Fatura kesildiğinde, düzenleme tarihinde Alacaklar hesabına toplam tutar kadar borç; Hasılat hesabına ara toplam kadar ve Ödenecek Vergi hesabına vergi kadar alacak kaydedilir. Ödeme yapıldığında, ödeme tarihinde Kasa hesabına borç ve Alacaklar hesabına alacak kaydedilir.
-- Gider pusulası/fatura eklendiğinde, belge tarihinde ilgili kategori gider hesabına vergi dâhil toplam tutar kadar borç ve Borçlar hesabına alacak kaydedilir. Ordo giderlerde vergiyi geri mahsup etmediği için vergi giderin parçası sayılır. Ödendi olarak işaretlendiğinde, ödenme tarihinde Borçlar hesabına borç ve Kasa hesabına alacak kaydedilir.
-- Ayarlar'daki açılış bakiyesi, kendi tarihinde Kasa hesabına borç ve Özsermaye hesabına alacak kaydedilir.
-- Her kayıt dengededir: borçları alacaklarına tam kuruşuna eşittir. Tutarlar tam kuruş cinsindendir.
-- Kayıtlar asla değiştirilmez veya silinmez. Bir şey iptal edildiğinde, silindiğinde, değiştirildiğinde veya geri alındığında, ters kayıt eski kaydı iptal eder ve terslediği kayıtla aynı tarihi taşır; değişen bir gider pusulası veya açılış bakiyesi ise ardından yeni bir kayıt oluşturur. Böylece her ayın rakamları kayıtlarla uyuşmaya devam eder.
-- Bir kayıt, ona yol açan değişiklikle aynı veritabanı işleminde (transaction) oluşturulur; böylece kaydı olmayan bir yevmiye kaydı veya yevmiye kaydı olmayan bir kayıt asla oluşmaz.
-- Her kayıt hangi kayıttan geldiğini, ne tür bir olay olduğunu ve değişikliği kimin yaptığını kaydeder.
-- Aşağıdaki dört kontrol kendi test dosyasında (`backend/tests/test_books_checks.py`) çalışır ve sonraki hiçbir değişiklik bu dosyayı düzenleyemez: her kayıt dengededir; defterler bütün olarak dengededir; Alacaklar, kesilen faturaların hâlâ borçlu gösterdiklerine eşittir; Borçlar, ödenmemiş gider pusulalarının toplamına eşittir.
-- Muhasebe sayfaları uygulamanın tasarımına (açık ve koyu mod) uyar ve her yer tutucu (placeholder) sayfanın ne göstereceğini açıkça belirtir.
-- Eski ve yeni tüm birim testler bu bilgisayarda bir saniyenin altında çalışır; çünkü CI çok daha yavaş bir makinede çalışır.
-- Plan gerekçelendirmediği sürece yeni bağımlılık eklenmez.
+- A fixed chart of accounts: Cash, Receivable, Payable, Tax payable, Owner's equity, Revenue, and one expense account for each expense category (Software, Contractors, Travel, Office, Marketing and Other).
+- When an invoice is issued, on its issue date, Receivable is debited with the total; Revenue is credited with the subtotal and Tax payable with the tax. When a payment is made, on the payment date, Cash is debited and Receivable credited.
+- When a bill is added, on the bill date, the expense account for its category is debited with the total including tax, and Payable is credited. Ordo doesn't reclaim tax on expenses, so the tax counts as part of the expense. When it's marked paid, on the day it's paid, Payable is debited and Cash credited.
+- The opening balance in Settings debits Cash and credits Owner's equity, on its own date.
+- Every entry balances: its debits equal its credits to the cent. Amounts are whole cents.
+- Entries are never changed or deleted. When something is voided, deleted, changed or undone, a reversing entry cancels the old one and carries the same date as the entry it reverses; a changed bill or opening balance then gets a new entry. So each month's figures keep matching the records.
+- An entry is made in the same database transaction as the change that causes it, so there's never a journal entry without its record or a record without its journal entry.
+- Each entry records which record it came from, what kind of event it was, and who made the change.
+- These four checks run in their own test file (`backend/tests/test_books_checks.py`), and no later change may edit that file: every entry balances; the books as a whole balance; Receivable equals what issued invoices still show as owed; Payable equals the total of unpaid bills.
+- The Accounting pages follow the app's design (light and dark mode), and each placeholder says plainly what its page will show.
+- All unit tests, old and new, run in under a second on this machine, because CI runs on a much slower one.
+- No new dependency unless the plan justifies it.
 
-## Bu değişikliğin kapsamı dışında kalanlar
+## Not in this change
 
-- Raporların kendisi.
-- Elle yevmiye kaydı girmek veya hesap planını değiştirmek.
-- Yıl sonu kapanışı, vergi beyannameleri veya giderlerde vergi mahsubu.
-- Banka hesapları veya banka ekstresiyle mutabakat.
+- The reports themselves.
+- Entering journal entries by hand or changing the chart of accounts.
+- Closing the year, tax returns, or reclaiming tax on expenses.
+- Bank accounts or reconciling with a bank statement.
 
-## Başarı ölçütleri
+## Success criteria
 
-- `npm run check` geçer.
-- Kesilen her fatura, ödeme, iptal, gider pusulası, ödenmiş gider pusulası ve açılış bakiyesi yukarıdaki kayıtlara tam uyar; ters kayıt ise kendi kaydını tam olarak iptal eder.
-- Örnek veride ve her tür değişiklikten sonra Alacaklar faturalarla, Borçlar gider pusulalarıyla eşleşir ve defterler dengededir.
-- Örnek veriye sahip temiz bir kopyada, defterdeki bugünkü Kasa bakiyesi, panonun nakit akışı grafiğinin bugün için gösterdiği nakit bakiyesine eşittir.
-- Muhasebe bölümü menüde dört sayfasıyla birlikte görünür ve her biri neyin geleceğini söyler.
+- `npm run check` passes.
+- Every issued invoice, payment, void, bill, paid bill and opening balance makes exactly the entries above, and a reversing entry cancels its entry exactly.
+- On the sample data, and after every kind of change, Receivable matches the invoices, Payable matches the bills, and the books balance.
+- On a fresh copy with sample data, the books' Cash balance today equals the cash balance the dashboard's cash flow chart shows for today.
+- The Accounting section appears in the menu with its four pages, and each one says what's coming.

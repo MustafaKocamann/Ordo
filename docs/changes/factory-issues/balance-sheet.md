@@ -1,32 +1,32 @@
-# Amaç: bilanço
+# Intent: balance sheet
 
-## Sorun
+## Problem
 
-Kimse belirli bir günde işletmenin neye sahip olduğunu ve ne kadar borcu bulunduğunu göremiyor ya da defterlerin dengede olduğunu kendisi doğrulayamıyor.
+Nobody can see what the business owns and owes on a given day, or check for themselves that the books balance.
 
-## Hedeflenen sonuç
+## Outcome
 
-Muhasebe altındaki Bilanço sayfası iki sütunu yan yana gösterir. Solda işletmenin varlıkları: Kasa ve Alacaklar. Sağda borçları ve sahibine ait tutarlar: Borçlar, Ödenecek Vergi, Özsermaye ve bugüne kadarki kâr. Her sütunun toplamı en altta yer alır; ikisi eşit olduğunda net bir işaret bulunur. Sütunların üzerinde, her iki taraf için aynı yükseklikte iki yığılmış çubuk kendi renklerindeki hesaplardan oluşur. Bir kaydırıcı son 12 ay boyunca ilerler; her ayın sonunda ve bugünde durur. Hareket ettirildiğinde çubukları ve o tarihteki rakamları yeniden çizer; böylece işletmenin ay ay değişimini ve dengede kalmasını izleyebilirsiniz. Herhangi bir rakama tıklandığında o tarihe kadarki kayıtlar açılır.
+The Balance sheet page under Accounting shows two columns side by side. On the left, what the business owns: Cash and Receivable. On the right, what it owes and what belongs to the owner: Payable, Tax payable, Owner's equity and profit to date. Each column's total is at the bottom, with a clear sign when the two are equal. Above the columns, two stacked bars of the same height, one for each side, are built from the accounts in their own colours. A slider moves through the last 12 months, stopping at the end of each month and at today. Moving it redraws the bars and the figures for that date, so you can watch the business change month by month and stay in balance. Clicking any figure opens the entries up to that date.
 
-## Kısıtlar
+## Constraints
 
-- Her rakam, seçilen tarihin sonundaki defter durumundan gelir.
-- Bugüne kadarki kâr, defterler hiç kapatılmadığı için o tarihe kadarki tüm hasılattan tüm giderlerin çıkarılmasıdır.
-- İki taraf herhangi bir zaman farklılaşırsa sayfa bunu gizlemek yerine farkıyla birlikte açıkça belirtir.
-- Kaydırıcı fare kadar klavyeyle de çalışır.
-- Çubuklar panodaki grafiklerle uyumludur: aynı grafik kütüphanesi, açık ve koyu modda markanın renkleri ve aynı ipuçları.
-- Eski ve yeni tüm birim testler bu bilgisayarda bir saniyenin altında çalışır; çünkü CI çok daha yavaş bir makinede çalışır.
-- Plan gerekçelendirmediği sürece yeni bağımlılık eklenmez.
+- Every figure comes from the state of the books at the end of the chosen date.
+- Profit to date is all revenue minus all expenses up to that date, because the books are never closed.
+- If the two sides ever differ, the page says so plainly, with the difference, instead of hiding it.
+- The slider works with the keyboard as well as the mouse.
+- The bars match the dashboard's charts: the same chart library, the brand's colours in light and dark mode, and the same tooltips.
+- All unit tests, old and new, run in under a second on this machine, because CI runs on a much slower one.
+- No new dependency unless the plan justifies it.
 
-## Bu değişikliğin kapsamı dışında kalanlar
+## Not in this change
 
-- İki tarihi yan yana karşılaştırma.
-- Finansal oranlar.
-- Tabloyu dışa aktarma veya yazdırma.
+- Comparing two dates side by side.
+- Financial ratios.
+- Exporting or printing the table.
 
-## Başarı ölçütleri
+## Success criteria
 
-1. `npm run check` geçer.
-2. Kaydırıcıdaki her tarih için her hesabın rakamı o tarihteki defter bakiyesiyle eşleşir ve iki taraf eşittir.
-3. Bir rakama tıklandığında o tarihe kadarki kayıtlar eksiksiz listelenir.
-4. Örnek veriye sahip temiz bir kopyada çubuklar ve sütunlar her ay için doludur ve sayfa uygulamaya ait görünür.
+1. `npm run check` passes.
+2. For every date on the slider, each account's figure matches its balance in the books on that date, and the two sides are equal.
+3. Clicking a figure lists every entry up to that date.
+4. On a fresh copy with sample data, the bars and columns are filled for every month and the page looks like part of the app.

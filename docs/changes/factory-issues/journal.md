@@ -1,31 +1,31 @@
-# Amaç: yevmiye defteri
+# Intent: journal
 
-## Sorun
+## Problem
 
-Defterler gizli. Kimse bir faturanın veya gider pusulasının oluşturduğu kayıtları göremiyor ya da bir hesabın bakiyesini zaman içinde takip edemiyor.
+The books are hidden. Nobody can see the entries an invoice or a bill made, or follow an account's balance over time.
 
-## Hedeflenen sonuç
+## Outcome
 
-Her fatura, ödeme ve gider pusulası, oluşturduğu kayıtları gösteren bir Muhasebe paneli sunar: her satırın hesabı, borcu ve alacağı; ters kayıtlar işaretlenmiş olur. Muhasebe altındaki Yevmiye defteri her kaydı en yeniden eskiye listeler; hesap ve tarih filtreleri ile açıklama veya belge numarasına göre arama içerir ve her kayıt geldiği kayda bağlanır. Herhangi bir yerde bir hesaba tıklandığında büyük defteri açılır: son 12 aydaki bakiyesinin grafiği ve ona dokunan her satır (artan/azalan bakiye ile).
+Every invoice, payment and bill has an Accounting panel showing the entries it made: each line's account, debit and credit, with reversing entries marked. The Journal under Accounting lists every entry, newest first, with filters for account and date and a search by description or document number, and each entry links to the record it came from. Clicking an account anywhere opens its ledger: a chart of its balance over the last 12 months and every line that touches it, with a running balance.
 
-## Kısıtlar
+## Constraints
 
-- Buradaki her şey salt okunurdur. Kayıtlar bu sayfalardan değiştirilemez.
-- Borç ve alacaklar bir muhasebecinin beklediği gibi gösterilir: iki sütunda, her kaydın toplamları eşit.
-- Yevmiye defteri ve her büyük defter, örnek verideki tüm kayıtlarla hızlı kalır; kaydırdıkça veya sayfaladıkça daha fazlasını yükler.
-- Grafik, panodaki diğer grafiklerle uyumludur: aynı grafik kütüphanesi, açık ve koyu modda markanın renkleri ve aynı ipuçları.
-- Eski ve yeni tüm birim testler bu bilgisayarda bir saniyenin altında çalışır; çünkü CI çok daha yavaş bir makinede çalışır.
-- Plan gerekçelendirmediği sürece yeni bağımlılık eklenmez.
+- Everything here is read only. Entries can't be changed from these pages.
+- Debits and credits show the way an accountant expects: in two columns, with each entry's totals equal.
+- The Journal and every ledger stay fast with all the entries in the sample data, loading more as you scroll or page.
+- The chart matches the dashboard's other charts: the same chart library, the brand's colours in light and dark mode, and the same tooltips.
+- All unit tests, old and new, run in under a second on this machine, because CI runs on a much slower one.
+- No new dependency unless the plan justifies it.
 
-## Bu değişikliğin kapsamı dışında kalanlar
+## Not in this change
 
-- Yevmiye kaydı girme veya düzenleme.
-- Yevmiye defterini dışa aktarma.
+- Entering or editing journal entries.
+- Exporting the journal.
 
-## Başarı ölçütleri
+## Success criteria
 
-1. `npm run check` geçer.
-2. Fatura, ödeme veya gider pusulasındaki Muhasebe paneli, ters kayıtlar dâhil oluşturduğu kayıtları eksiksiz gösterir.
-3. Her büyük defterin yürüyen bakiyesi, defterdeki hesap bakiyesinde sonlanır.
-4. Filtreler ve arama doğru kayıtları bulur.
-5. Örnek veriye sahip temiz bir kopyada Yevmiye defteri, büyük defterler ve paneller doludur ve uygulamaya ait görünür.
+1. `npm run check` passes.
+2. The Accounting panel on an invoice, payment or bill shows every entry it made, reversing entries included.
+3. Each ledger's running balance ends at the account's balance in the books.
+4. The filters and search find the right entries.
+5. On a fresh copy with sample data, the Journal, the ledgers and the panels are filled and look like part of the app.

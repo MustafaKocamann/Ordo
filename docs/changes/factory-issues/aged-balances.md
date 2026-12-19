@@ -1,30 +1,30 @@
-# Amaç: yaşlandırılmış bakiyeler
+# Intent: aged balances
 
-## Sorun
+## Problem
 
-Pano toplamda ne kadar vadesi geçmiş tutar olduğunu gösteriyor ama kimin ne kadar süredir borçlu olduğunu göstermiyor. Aynı durum tedarikçilere olan borçlarımız için de geçerli.
+The dashboard shows how much is overdue in total, but not who owes it or for how long. The same goes for what we owe suppliers.
 
-## Hedeflenen sonuç
+## Outcome
 
-Muhasebe altındaki Yaşlandırılmış bakiyeler sayfasının iki görünümü vardır: müşterilerin bize borcu ve tedarikçilere borcumuz. Her biri, ödenmemiş tutarı bulunan kuruluşları listeler; borcu vadesi gelmemiş, 1-30, 31-60, 61-90 ve 90 günden fazla gecikmiş dilimlere ayırır. Her kuruluşun bu parçalardan oluşan yatay bir çubuğu vardır; renkler sakinden alarma doğru gider ve liste en eski ödenmemiş borcu olanla başlar. En altta toplam satırı yer alır. Bir kuruluşa tıklandığında açık faturaları veya gider pusulaları görünür; bir tarih seçici ise bakiyeleri önceki bir gündeki durumuyla gösterir.
+The Aged balances page under Accounting has two views: what customers owe us and what we owe suppliers. Each lists the organizations with an unpaid amount and splits what they owe into buckets: not yet due, 1-30, 31-60, 61-90 and more than 90 days overdue. Each organization has a horizontal bar made of these parts, with colours going from calm to alarm, and the list starts with whoever has the oldest unpaid debt. A total row sits at the bottom. Clicking an organization shows its open invoices or bills, and a date picker shows the balances as they stood on an earlier day.
 
-## Kısıtlar
+## Constraints
 
-- Tutarlar vade tarihine göre yaşlandırılır.
-- Toplamlar defterlerle uyuşur: seçilen tarihte müşterilerin borcu Alacaklar'a, bizim borcumuz Borçlar'a eşittir.
-- Dilimler, panonun Para bölümündeki gecikmiş alacak/borç grafiğiyle aynı renkleri kullanır.
-- Çubuklar panodaki grafiklerle uyumludur: aynı grafik kütüphanesi, açık ve koyu modda markanın renkleri ve aynı ipuçları.
-- Eski ve yeni tüm birim testler bu bilgisayarda bir saniyenin altında çalışır; çünkü CI çok daha yavaş bir makinede çalışır.
-- Plan gerekçelendirmediği sürece yeni bağımlılık eklenmez.
+- Amounts are aged by due date.
+- The totals agree with the books: on the chosen date, what customers owe equals Receivable and what we owe equals Payable.
+- The buckets use the same colours as the overdue receivables and payables chart in the dashboard's Money section.
+- The bars match the dashboard's charts: the same chart library, the brand's colours in light and dark mode, and the same tooltips.
+- All unit tests, old and new, run in under a second on this machine, because CI runs on a much slower one.
+- No new dependency unless the plan justifies it.
 
-## Bu değişikliğin kapsamı dışında kalanlar
+## Not in this change
 
-- Ekstre veya hatırlatma gönderme.
-- Raporu dışa aktarma veya yazdırma.
+- Sending statements or reminders.
+- Exporting or printing the report.
 
-## Başarı ölçütleri
+## Success criteria
 
-1. `npm run check` geçer.
-2. Her kuruluşun dilimleri borcuna eklenir ve toplamlar seçilen tarihte defterdeki Alacaklar ve Borçlar ile eşleşir.
-3. Sabit tarihlerle yapılan testler, sınır günleri dâhil her fatura ve gider pusulasının hangi dilime düştüğünü kanıtlar.
-4. Örnek veriye sahip temiz bir kopyada her iki görünümde de her dilimde müşteri ve tedarikçiler bulunur ve sayfa uygulamaya ait görünür.
+1. `npm run check` passes.
+2. Each organization's buckets add up to what it owes, and the totals match Receivable and Payable in the books on the chosen date.
+3. Tests with fixed dates prove which bucket every invoice and bill falls into, the boundary days included.
+4. On a fresh copy with sample data, both views have customers and suppliers in every bucket, and the page looks like part of the app.
