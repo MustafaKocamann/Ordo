@@ -1,15 +1,19 @@
-26.11.2026
+19.12.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Copilot (in progress, 19 Dec 2026)
+## Copilot (built, 19 Dec 2026)
 
-Branch `ordo-copilot`, folder [changes/ordo-copilot/](changes/ordo-copilot/), spec [specs/copilot.md](specs/copilot.md). Not built yet: the plan is written ([plan.md](changes/ordo-copilot/plan.md), 19 Dec 2026), no code.
+Branch `ordo-copilot`, folder [changes/ordo-copilot/](changes/ordo-copilot/), spec [specs/copilot.md](specs/copilot.md). Steps 1 to 7 of [plan.md](changes/ordo-copilot/plan.md) are built and committed; the push, CI, step 9's build, the pass by hand, `ui-check` and the review are still to come.
 
-- The intent is agreed. The spec on this branch already describes Ordo with Copilot in it: a new area file, `copilot.md`, and Copilot added to `spec.md` (the summary, the outside services, the constraints, Not in Ordo yet, Quality bar item 13 and the index), `architecture.md`, `interface.md`, `visual-design.md`, `languages.md`, `accounts.md` and `testing.md`. Until the code is built, the spec on this branch is ahead of the code, so the branch isn't merged before then.
-- Design choices the spec makes that the intent left open, confirmed by the person on 19 Dec 2026 and recorded in the plan: the tools run in the browser with the person's session; one model request per step with no streaming, at most 10 steps; the tool list in `shared/copilot-tools.json`; list tools give at most 50 rows with a count and a sum; `urllib.request` for the call, with no new dependency; `OPENROUTER_BASE_URL` with the test guard and a fake OpenRouter on port 8002 for the end-to-end run; the new error codes.
+- **Settings and the tool list:** `shared/copilot-tools.json` (16 reading tools, 10 changing ones); `openrouter()` in `settings.py`, which in test mode refuses an address that isn't on this computer; the key passed through in `dev.mjs` local mode, `render.yaml` and the image (`COPY shared shared`).
+- **Backend:** `ordo/copilot.py`, `GET /api/copilot` and `POST /api/copilot/step` (system prompt with the glossary, `provider: {require_parameters: true}`, 100 messages or 256 KB at most, the model that answered logged, every error raised with Ordo's own message and never the key). A new gitleaks rule catches OpenRouter keys (`sk-or-v1-`).
+- **Frontend:** `copilot/` — the tools (`tools.ts`, a parity test against the JSON file), the cards (`cards.ts`, `ChangeCard.tsx`), the conversation (`useConversation.ts`: a tool message for every call, one card at a time, Stop, New conversation, the 10-step stop, Try again), and the panel (`CopilotPanel.tsx`, `ToolLine.tsx`, `Answer.tsx`) with the button in the top bar. About 60 Turkish entries.
+- **End to end:** `e2e/fake-openrouter.ts`, a scripted OpenRouter on port 8002 the run starts; `copilot.spec.ts`; the panel in the console, keyboard, dark-mode and Turkish walks. The Windows light-mode baselines were remade and each compared pixel by pixel with the old one: only the top bar's right side changed, apart from a few anti-aliased corner pixels on the dashboard that changed shade without moving. New: `copilot-empty.png`. The Linux set wasn't remade.
+- **Spec brought in line with the build:** the tool lines' wording ("Listed deals · Won · 1 Dec 2026 – 31 Dec 2026: 4", a failure as "Read deal 999: This deal doesn't exist."), the 50-row note, `null` arguments, numbers through the form's rules, a change that changes nothing refused before a card; how the end-to-end run is set up; Copilot's 429, 502 and 503 not counted as console errors.
+- `npm run check` on 19 Dec 2026: lint, types, gitleaks, backend 606 tests (99%), frontend 567 tests (96.9% of statements), end to end 190 of 190. A stale, git-ignored `__pycache__` file still held the test key from before it was renamed and tripped the working-tree scan once; it was deleted.
 
 ## Quotes, bills and invoices (18 Dec 2026)
 

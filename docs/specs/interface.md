@@ -148,7 +148,7 @@ The browser console stays free of errors on every screen and in every flow. This
   - `console.error` calls, including React's own warnings, such as a missing `key` or an update on an unmounted component.
   - Uncaught exceptions and unhandled promise rejections.
   - Failed requests for the app's own files.
-- **Expected API failures:** the frontend handles these (401 for an ended session or a wrong password, 404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 401, 404, 409 or 422 API response the screen handled. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
+- **Expected API failures:** the frontend handles these (401 for an ended session or a wrong password, 404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 401, 404, 409 or 422 API response the screen handled, nor for a 429, 502 or 503 from `/api/copilot/`, which the Copilot panel shows with Try again. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
 - **The one exception:** the "backend can't be reached" state. There, the browser itself reports the failed network requests. Ordo's code still logs nothing.
 - **Warnings:** `console.warn` output is fixed, but doesn't fail a test.
 

@@ -23,7 +23,7 @@ A panel beside any page where someone asks a question or asks for a change in th
 - **Under the box,** in 12px `ink-muted`: "Copilot sends what it reads to an outside model through OpenRouter. Check its answers before you rely on them."
 - **The conversation**, oldest first, scrolling on its own and keeping the newest in view:
   - The person's message, on the right, on `mist-tint`.
-  - Each tool Copilot uses, as a short line in 14px `ink-muted` with an icon, worded by Ordo from the tool and its arguments, never by the model: "Searched for "acme"", "Listed won deals closing 1–31 Dec 2026: 4", "Read deal Acme reorder", "Moved Acme reorder to Negotiation". A line that names one record links to its page. While a tool runs, its line has a small spinner; a tool that failed shows its message, such as "Couldn't read deal 999: This deal doesn't exist.".
+  - Each tool Copilot uses, as a short line in 14px `ink-muted` with an icon, worded by Ordo from the tool and its arguments, never by the model: "Searched for “acme”", "Listed deals · Won · 1 Dec 2026 – 31 Dec 2026: 4", "Read deal Acme reorder", "Moved Acme reorder to Negotiation". A list line names its filters after " · " and ends with how many matched. A line that names one record links to its page. While a tool runs, its line has a small spinner; a tool that failed adds its message in `raspberry-strong`, such as "Read deal 999: This deal doesn't exist.".
   - A change waiting for the person's answer, as a card (see [Confirming a change](#confirming-a-change)).
   - The answer, on the left, in `ink` (see [Answers](#answers)).
   - "Working…" while a step is on its way.
@@ -54,7 +54,7 @@ A question takes at most 10 steps. After that it stops with "Copilot stopped aft
 
 Every tool is listed once, in `shared/copilot-tools.json`: its name, an English description for the model, the JSON schema of its arguments, and whether it reads or changes. The backend reads it when it starts, and won't start without it, naming the missing file; it sends that list to the model; the frontend has one function per tool, in `frontend/src/copilot/tools.ts`. A test fails if either side has a tool the other lacks.
 
-**Reading tools** call the API and run straight away. List tools filter the list the API returns, in the browser, and give the model at most 50 rows, with how many matched in all and, for deals and billing documents, the sum of their values, worked out by Ordo so the model never adds up figures itself. Money goes to the model in dollars with its cents and `USD`, made from the stored cents; dates as `YYYY-MM-DD`.
+**Reading tools** call the API and run straight away. List tools filter the list the API returns, in the browser, and give the model at most 50 rows, with how many matched in all (and, past 50, the note "Only the first 50 rows are listed.") and, for deals and billing documents, the sum of their values, worked out by Ordo so the model never adds up figures itself. Money goes to the model in dollars with its cents and `USD`, made from the stored cents; dates as `YYYY-MM-DD`.
 
 | Tool | Arguments | API |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ Every tool is listed once, in `shared/copilot-tools.json`: its name, an English 
 | `update_organization` | `id`, and any of `name`, `website`, `industry`, `notes` | the same, on `/api/organizations/{id}` |
 | `create_organization`, `create_contact`, `create_deal`, `create_product` | the fields of the record's form | `POST` on its list's endpoint |
 
-A deal's stage changes through `move_deal` only, never `update_deal`. A tool call with an unknown name, or with arguments that don't fit its schema or the record's Zod schema, runs nothing: the model gets back what was wrong. A change the API refuses (a 404, 409 or 422) comes back to the model with the API's message and fields, so it can say what went wrong.
+A deal's stage changes through `move_deal` only, never `update_deal`. A tool call with an unknown name, or with arguments that don't fit its schema or the record's Zod schema, runs nothing: the model gets back what was wrong. An argument sent as `null` counts as left out. A number, such as a deal's value, goes through the record's form rules as if it had been typed, so it's rounded as the form rounds it, and text such as `"12,500"` is refused rather than guessed at. A change that would leave the record as it is gets no card: the model is told "Nothing would change: the record already has these values." A change the API refuses (a 404, 409 or 422) comes back to the model with the API's message and fields, so it can say what went wrong.
 
 ## Confirming a change
 
