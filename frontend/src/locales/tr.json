@@ -512,5 +512,17 @@
   "Marked follow-up done: {{description}}": "Takip tamamlandı: {{description}}",
   "The model gave no answer. Try again.": "Model bir yanıt vermedi. Yeniden deneyin.",
   "Copilot stopped after 10 steps without an answer. Try a narrower question.": "Copilot 10 adımda bir yanıta ulaşamadığı için durdu. Daha dar bir soru deneyin.",
-  "Stopped.": "Durduruldu."
+  "Stopped.": "Durduruldu.",
+  "Copilot": "Copilot",
+  "Ask Copilot": "Copilot'a sorun",
+  "New conversation": "Yeni sohbet",
+  "Close Copilot": "Copilot'u kapat",
+  "Send": "Gönder",
+  "Stop": "Durdur",
+  "Working…": "Çalışıyor…",
+  "Ask about your deals, contacts, organizations and billing, or ask for a change.": "Fırsatlarınızı, kişilerinizi, kuruluşlarınızı ve faturalarınızı sorun ya da bir değişiklik isteyin.",
+  "Which deals closed this month?": "Bu ay hangi fırsatlar kapandı?",
+  "Which follow-ups are overdue?": "Hangi takipler gecikti?",
+  "Which open deals are late?": "Hangi açık fırsatlar gecikmiş?",
+  "Copilot sends what it reads to an outside model through OpenRouter. Check its answers before you rely on them.": "Copilot okuduklarını OpenRouter üzerinden dışarıdaki bir modele gönderir. Yanıtlarına güvenmeden önce kontrol edin."
 }

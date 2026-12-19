@@ -12,6 +12,8 @@ import {
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { Toaster } from "sonner";
+import { CopilotButton, CopilotPanel } from "../copilot/CopilotPanel";
+import { CopilotProvider, useCopilot } from "../copilot/CopilotContext";
 import { SearchBox } from "../crm/search/SearchBox";
 import { lang, setLanguage, t, type Lang } from "../i18n";
 import { useTheme } from "../theme";
@@ -45,13 +47,24 @@ function useFocusHeading() {
 }
 
 export function AppLayout() {
+  return (
+    <CopilotProvider>
+      <Layout />
+    </CopilotProvider>
+  );
+}
+
+function Layout() {
   const { pathname } = useLocation();
   useFocusHeading();
   const wide = pathname === "/pipeline";
   const theme = useTheme();
+  const { open } = useCopilot();
 
   return (
-    <div className="grid grid-cols-[232px_minmax(0,1fr)] min-h-screen">
+    <div
+      className={`grid min-h-screen ${open ? "grid-cols-[232px_minmax(0,1fr)_400px]" : "grid-cols-[232px_minmax(0,1fr)]"}`}
+    >
       <a
         href="#main"
         // Focus moves without changing the address: a #main entry in the history would be a
@@ -120,6 +133,7 @@ export function AppLayout() {
             <SearchBox />
           </div>
           <div data-testid="top-bar-right" className="flex shrink-0 items-center">
+            <CopilotButton />
             <UserMenu />
           </div>
         </div>
@@ -129,6 +143,14 @@ export function AppLayout() {
           </Suspense>
         </ErrorBoundary>
       </main>
+      {open && (
+        // From under the top bar to the bottom of the window, with the page's own gap at the edge.
+        <div className="sticky top-0 h-screen pt-16 pr-8 pb-6">
+          <Suspense fallback={null}>
+            <CopilotPanel />
+          </Suspense>
+        </div>
+      )}
       <Toaster theme={theme} position="bottom-right" toastOptions={{ className: "!font-sans" }} />
     </div>
   );

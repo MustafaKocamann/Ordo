@@ -260,6 +260,7 @@ export function localSignIn({ body }: Pick<FakeRequest, "body">) {
  */
 export const REPLIES: Record<string, unknown> = {
   "GET /health": { ok: true, today: "2026-11-18", auth: { mode: "local" } },
+  "GET /copilot": { available: true, model: "openrouter/free" },
   "POST /local/sign-in": localSignIn,
   "GET /stages": STAGES,
   "GET /deals": DEALS,
