@@ -91,6 +91,14 @@ describe("a call the model makes", () => {
     expect(requests).toEqual([]);
   });
 
+  it("to a name every object has, such as constructor, is unknown too", () => {
+    for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"])
+      expect(prepareCall(name, "{}"), name).toEqual({
+        kind: "problem",
+        problem: { error: `There is no tool named ${name}. Use only the tools listed.` },
+      });
+  });
+
   it("whose arguments don't parse runs nothing", () => {
     const requests = fakeServer();
     expect(prepareCall("get_deal", "{id: 101")).toEqual({
@@ -510,7 +518,7 @@ describe("the changing tools at Confirm", () => {
     expect(requests).toEqual([]);
   });
 
-  it("update_deal rounds the value as the deal form does", async () => {
+  it("update_deal checks the value as the deal form does, refusing what it refuses", async () => {
     // The deal form's cases whose text is a plain number, as the model sends one.
     const numeric = cases.rules.filter(
       (r) =>

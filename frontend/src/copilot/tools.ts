@@ -1286,7 +1286,8 @@ export function prepareCall(
   name: string,
   argumentsText: string,
 ): ReadCall | ChangeCall | CallProblem {
-  const tool = TOOLS[name];
+  // Own keys only: "constructor" or "toString" is a name the model can send, not a tool.
+  const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : undefined;
   if (!tool) return problem(`There is no tool named ${name}. Use only the tools listed.`);
   let raw: unknown;
   try {

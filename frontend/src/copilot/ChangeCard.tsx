@@ -30,11 +30,21 @@ export function ChangeCard({
 }) {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const group = useRef<HTMLDivElement>(null);
   useEffect(() => heading.current?.focus(), []);
+  // Confirm and Cancel go away once used, which would drop the focus to the page. It stays on the
+  // card instead, unless it's already elsewhere (a new message cancels a card from the box).
+  useEffect(() => {
+    if (state === "waiting") return;
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || group.current?.contains(focused))
+      heading.current?.focus();
+  }, [state]);
   const open = state === "waiting" || state === "running";
 
   return (
     <div
+      ref={group}
       role="group"
       aria-labelledby={headingId}
       className="rounded-xl bg-cerulean-tint p-4 text-[14px] text-ink"

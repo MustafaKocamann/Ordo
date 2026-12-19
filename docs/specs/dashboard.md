@@ -39,7 +39,7 @@ The period selector (Last 12 months, Last 6 months, This year) is a segmented co
 **Layout** (draft A, Ledger, in `design/dashboard/draft-a-ledger.html`):
 
 - The revenue chart runs full width at the top.
-- Below it is a row of four figure panels: win rate, open pipeline with its stage bar, expected revenue, and overdue follow-ups.
+- Below it is a row of four figure panels: win rate, open pipeline with its stage bar, expected revenue, and overdue follow-ups. Where the row is narrower than 56rem (896px), as beside the [Copilot panel](copilot.md#the-panel), they go two across, so a figure such as "$1,937,600" always fits its panel.
 - Then the funnel sits beside the won-and-lost chart, and follow-ups sit beside recent activity.
 
 ## API

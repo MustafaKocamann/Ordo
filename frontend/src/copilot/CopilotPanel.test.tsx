@@ -200,6 +200,25 @@ describe("the panel", () => {
     ).toBeInTheDocument();
   });
 
+  for (const button of ["Confirm", "Cancel"])
+    it(`after ${button} by keyboard, focus stays on the card, not the page`, async () => {
+      const { panel } = await openPanel("/nowhere", [
+        { calls: [{ name: "move_deal", args: { deal_id: 101, stage: "negotiation" } }] },
+        { content: "All right." },
+      ]);
+      await user.type(
+        within(panel).getByRole("textbox", { name: "Ask Copilot" }),
+        "Move it{Enter}",
+      );
+      const heading = await within(panel).findByRole("heading", { name: "Move this deal?" });
+      await waitFor(() => expect(heading).toHaveFocus());
+      within(panel).getByRole("button", { name: button }).focus();
+      await user.keyboard("{Enter}");
+      await within(panel).findByText(button === "Confirm" ? "Confirmed" : "Cancelled");
+      await within(panel).findByText("All right.");
+      expect(heading).toHaveFocus();
+    });
+
   it("announces each tool line, card and answer in a live region", async () => {
     const { panel } = await openPanel("/nowhere", [
       { calls: [{ name: "search", args: { q: "alpha" } }] },

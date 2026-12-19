@@ -101,7 +101,7 @@ What the tests below cover but a reviewer should look at hardest, most likely to
 1. **A reply with several tool calls,** reading and changing mixed, some cancelled: every call gets exactly one tool message, in order, and the next step isn't refused. Test: `conversation.test.tsx`, "answers every tool call of a mixed reply, cancelled ones included".
 2. **A record changed between its card and Confirm:** `update_*` reads the record again at Confirm and changes only the asked fields, so a teammate's change to another field isn't lost. Test: `tools.test.ts`, "update_deal keeps a field changed after the card was shown".
 3. **Arguments that aren't JSON,** or a number as text such as `"12,500"`: nothing runs, and the model is told what was wrong. Tests: `tools.test.ts`, "a call whose arguments don't parse runs nothing", and "update_deal refuses a value that isn't a number".
-4. **Money and dates to and from the model:** values go out as dollars with cents and `USD` from the stored cents, and a value coming in is rounded as a deal's form rounds it (`shared/cases.json`). Test: `tools.test.ts`, "update_deal rounds the value as the deal form does".
+4. **Money and dates to and from the model:** values go out as dollars with cents and `USD` from the stored cents, and a value coming in is checked as a deal's form checks it (`shared/cases.json`): as built, more than two decimals are refused, as the form refuses them (review I3, 19 Dec 2026). Test: `tools.test.ts`, "update_deal checks the value as the deal form does, refusing what it refuses".
 5. **Esc and focus with a dialog open on the page:** Esc closes the dialog, not the panel, and focus never lands on Confirm. Test: `CopilotPanel.test.tsx`, "Esc in a page's dialog leaves the panel open".
 
 ## Evidence

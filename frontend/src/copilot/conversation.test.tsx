@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY, DEALS, fakeServer, STAGES, status } from "../crm/testing";
 import { scriptModel, toolMessages, type Scripted } from "./testing";
+import { TOOLS } from "./tools";
 import { MAX_STEPS, useConversation, type Entry } from "./useConversation";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -119,6 +120,41 @@ describe("a question", () => {
       ["call_1_0", { error: "There is no tool named delete_deal. Use only the tools listed." }],
       ["call_1_1", { error: "The arguments aren't valid JSON. Nothing was done." }],
     ]);
+  });
+});
+
+describe("a call that can't run", () => {
+  it("named toString gets its tool message, and the question goes on", async () => {
+    const { result, steps } = start([
+      { calls: [{ name: "toString", args: {} }] },
+      { content: "Sorry, no such tool." },
+    ]);
+    act(() => result.current.ask("Hi"));
+    await waitFor(() => expect(ofType(result.current.entries, "answer")).toHaveLength(1));
+    expect(toolMessages(steps[1])).toEqual([
+      ["call_1_0", { error: "There is no tool named toString. Use only the tools listed." }],
+    ]);
+    expect(result.current.working).toBe(false);
+  });
+
+  it("whose tool throws where it shouldn't still gets a tool message, and the question goes on", async () => {
+    const ready = vi.spyOn(TOOLS.get_deal, "ready").mockImplementation(() => {
+      throw new Error("boom");
+    });
+    try {
+      const { result, steps } = start([
+        { calls: [{ name: "get_deal", args: { id: 101 } }] },
+        { content: "That didn't work." },
+      ]);
+      act(() => result.current.ask("Read the Alpha order"));
+      await waitFor(() => expect(ofType(result.current.entries, "answer")).toHaveLength(1));
+      expect(toolMessages(steps[1])).toEqual([
+        ["call_1_0", { error: "The tool failed. Nothing was done." }],
+      ]);
+      expect(result.current.working).toBe(false);
+    } finally {
+      ready.mockRestore();
+    }
   });
 });
 

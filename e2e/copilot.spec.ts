@@ -153,3 +153,18 @@ test.describe("in Turkish", () => {
     await expect(panel.getByText(new RegExp(`· Kapanmış · 1 Kas 2026 – 30 Kas 2026: ${closed.length}$`))).toBeVisible();
   });
 });
+
+test("with the panel open in a 1280px window, every dashboard figure fits its panel", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPanel(page);
+  for (const id of ["win-rate", "open-pipeline", "expected-revenue", "overdue-count"]) {
+    const figure = page.getByTestId(id);
+    await expect(figure).toBeVisible();
+    const [figureRight, panelRight] = await figure.evaluate((el) => {
+      const panel = el.closest(".panel")!;
+      const padding = parseFloat(getComputedStyle(panel).paddingRight);
+      return [el.getBoundingClientRect().left + el.scrollWidth, panel.getBoundingClientRect().right - padding];
+    });
+    expect(figureRight, id).toBeLessThanOrEqual(panelRight + 0.5);
+  }
+});

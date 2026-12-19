@@ -157,6 +157,36 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
 
+### 19 Dec 2026: Ordo Copilot
+
+- **Range:** `e3190fd..2fbb46b`, 12 commits on `ordo-copilot` (the code in `f1f7b0b`..`9f8aecf`). Planned in [changes/ordo-copilot/plan.md](changes/ordo-copilot/plan.md). `npm run check` passed on `2fbb46b` (backend 606 tests, 99%; frontend 567, 96.9%; end to end 190 of 190), and step 9's build passed (the frontend build has no `sk-or-`; the image builds and imports `ordo.copilot` with its 26 tools). CI not yet run: the person pushes the branch.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only. `ui-check` couldn't run: the Playwright MCP server didn't connect. In its place the author walked the panel in Chrome through the Playwright library, against a seeded copy of the local data and the end-to-end run's fake OpenRouter: empty state, an answer with its tool line, a move card cancelled, the 429 with Try again, the pipeline beside the panel and the no-key state, in light and dark, English and Turkish, at 1440 and 1280. No console errors apart from Chrome's own line for the 429. The pass by hand with a real key is still to come.
+- **Verdict:** ready with fixes. No Critical findings.
+- **Fixed before merge** (in the commit after `2fbb46b`, each with a test that failed first, except documents):
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | Focus fell to the page after Confirm or Cancel, since the card's buttons go away | The focus goes back to the card's heading, unless it's already elsewhere; `CopilotPanel.test.tsx` "after Confirm/Cancel by keyboard, focus stays on the card", and a card walk in `keyboard.spec.ts` (which fails on the old card) |
+| I2 | Important | A tool named `constructor`, `toString` or `__proto__` was found on the tool object's prototype and threw: an unhandled rejection, and "Working…" for good | `Object.hasOwn` in `prepareCall`, and a call that throws while being prepared is answered with "The tool failed. Nothing was done."; `tools.test.ts` and two tests in `conversation.test.tsx` |
+| I3 | Important | `copilot.md` and Review Focus 4 said a number is rounded as the form rounds it; the code refuses more than two decimals, as the form does | Spec and plan wording, and the test's name |
+| U1 | Important | Found in the walk: at 1280 with the panel open, the dashboard's Open pipeline figure ran out of its panel ("$1,937,60…") | The figure row goes two across where it's narrower than 56rem (a container query); `copilot.spec.ts` "with the panel open in a 1280px window, every dashboard figure fits its panel"; `copilot-empty.png` remade, no other baseline changed; `dashboard.md` |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `backend/ordo/copilot.py`, `send_to_model` | A failed OpenRouter call writes no log line | A 404 under `require_parameters` reads "can't reach its model" and leaves nothing in the log |
+| M2 | Minor | `CopilotPanel.tsx`, the error block | `copilot_too_long` shows a Try again that can't work | A long question past 256 KB |
+| M3 | Minor | `copilot.py`, `_check_length` | The size limit counts Turkish letters as 6 bytes (`ensure_ascii`) | A Turkish conversation reaches the limit sooner |
+| M4 | Minor | `CopilotPanel.tsx`, `announcement` | The error, "Working…" and notices aren't in the live region | A screen-reader user hears nothing on a 429 |
+| M5 | Minor | `ui/contrast.test.ts` | `ink-muted`, `sea-green-text` and `raspberry-strong` on `cerulean-tint` (the cards) aren't tested | Light `ink-muted` on that tint is about 4.59:1, with no guard |
+| M6 | Minor | `copilot/tools.ts` | 1,330 lines, past the 400-line guide | A split into reading and changing tools |
+| M7 | Minor | `useConversation.ts` | No test for Stop while a change saves; a question in flight isn't stopped on sign-out | – |
+| M8 | Minor | `tools.ts`, `ChangeCard.tsx`, `keyboard.spec.ts` | A move to the current stage shows "X → X"; timelines cut at 50 without a note; a value starting with a digit is set in mono; the Turkish label of the arrow is "→"; the panel's Tab walk stops on `BODY` instead of failing | – |
+| M9 | Minor | `e2e/fixtures.ts` | Copilot's 429, 502 and 503 are accepted in every test | An unexpected 502 elsewhere isn't flagged by the console check |
+| M10 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/` | The Linux baselines weren't remade | Nothing compares them |
+| U2 | Minor | `CopilotPanel.tsx`, `CopilotButton` | The open Copilot button's `mist-tint` hardly shows on the light page | Open and closed look almost the same in light mode |
+
 ### 18 Dec 2026: billing (quotes, invoices and bills)
 
 - **Range:** `694ca10..d216cf1`, 5 commits on `billing`, merged into `main` as `d789991` before this review, so the fixes are a follow-up commit on `main`. `npm run check` passed on `d216cf1`, and the person reports CI passed on `d789991`.

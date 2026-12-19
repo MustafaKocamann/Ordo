@@ -225,57 +225,60 @@ function KeyFigures({
   nothingClosed: boolean;
 }) {
   return (
-    <section className="mb-4 grid grid-cols-4 gap-4" aria-label={t("Key figures")}>
-      <Figure
-        label={t("Win rate")}
-        value={d.win_rate_percent === null ? "–" : percent(d.win_rate_percent)}
-        testId="win-rate"
-      >
-        <span>
-          {nothingClosed
-            ? t("No deals closed in this period")
-            : t("{{won}} won, {{lost}} lost", { won: d.deals_won, lost: d.deals_lost })}
-        </span>
-        {!nothingClosed && (
-          <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
-            <span
-              className="block h-full bg-sea-green"
-              style={{ width: `${d.win_rate_percent}%` }}
-            />
-            <span className="block h-full flex-1 bg-raspberry" />
-          </div>
-        )}
-      </Figure>
-      <Figure label={t("Open pipeline")} value={money(d.open.value_cents)} testId="open-pipeline">
-        <span>
-          {d.open.late_count > 0
-            ? t("{{count}} open deals, {{late}} running late", {
-                count: d.open.count,
-                late: d.open.late_count,
-              })
-            : t("{{count}} open deals", { count: d.open.count })}
-        </span>
-        <StageBar stages={d.open.by_stage} names={names} />
-      </Figure>
-      <Figure
-        label={t("Expected revenue")}
-        value={money(d.open.expected_cents)}
-        testId="expected-revenue"
-      >
-        <span>{t("Open deals, value × probability")}</span>
-      </Figure>
-      <Figure
-        label={t("Overdue follow-ups")}
-        value={String(d.overdue_count)}
-        alert={d.overdue_count > 0}
-        testId="overdue-count"
-      >
-        <span>
-          {d.follow_ups.today.length
-            ? t("{{count}} more due today", { count: d.follow_ups.today.length })
-            : t("None due today")}
-        </span>
-      </Figure>
+    // Four across when the row has room, two when it's narrow, as beside the Copilot panel.
+    <section className="@container mb-4" aria-label={t("Key figures")}>
+      <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-4">
+        <Figure
+          label={t("Win rate")}
+          value={d.win_rate_percent === null ? "–" : percent(d.win_rate_percent)}
+          testId="win-rate"
+        >
+          <span>
+            {nothingClosed
+              ? t("No deals closed in this period")
+              : t("{{won}} won, {{lost}} lost", { won: d.deals_won, lost: d.deals_lost })}
+          </span>
+          {!nothingClosed && (
+            <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+              <span
+                className="block h-full bg-sea-green"
+                style={{ width: `${d.win_rate_percent}%` }}
+              />
+              <span className="block h-full flex-1 bg-raspberry" />
+            </div>
+          )}
+        </Figure>
+        <Figure label={t("Open pipeline")} value={money(d.open.value_cents)} testId="open-pipeline">
+          <span>
+            {d.open.late_count > 0
+              ? t("{{count}} open deals, {{late}} running late", {
+                  count: d.open.count,
+                  late: d.open.late_count,
+                })
+              : t("{{count}} open deals", { count: d.open.count })}
+          </span>
+          <StageBar stages={d.open.by_stage} names={names} />
+        </Figure>
+        <Figure
+          label={t("Expected revenue")}
+          value={money(d.open.expected_cents)}
+          testId="expected-revenue"
+        >
+          <span>{t("Open deals, value × probability")}</span>
+        </Figure>
+        <Figure
+          label={t("Overdue follow-ups")}
+          value={String(d.overdue_count)}
+          alert={d.overdue_count > 0}
+          testId="overdue-count"
+        >
+          <span>
+            {d.follow_ups.today.length
+              ? t("{{count}} more due today", { count: d.follow_ups.today.length })
+              : t("None due today")}
+          </span>
+        </Figure>
+      </div>
     </section>
   );
 }

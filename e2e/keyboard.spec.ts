@@ -83,6 +83,35 @@ test("Copilot opens, answers and closes with the keyboard alone, each control wi
   await expect(page.getByRole("button", { name: "Copilot", exact: true })).toBeFocused();
 });
 
+test("a Copilot card is answered with the keyboard, and focus stays on the card", async ({ page }) => {
+  const org = await apiPost<{ id: number }>(page, "/organizations", { name: unique("Keys Co") });
+  const deal = await apiPost<{ id: number; name: string }>(page, "/deals", {
+    name: unique("Keys deal"), organization_id: org.id, stage: "qualified", value_cents: 100000, probability: 30, close_date: "2027-01-20",
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await page.locator("body").focus();
+  await tabTo(page, (f) => f.tag === "BUTTON" && f.text === "Copilot");
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("complementary", { name: "Copilot" });
+  for (const [answer, done] of [["Cancel", "Cancelled"], ["Confirm", "Confirmed"]]) {
+    await page.keyboard.type(`Move ${deal.name} to Negotiation`);
+    await page.keyboard.press("Enter");
+    const heading = panel.getByRole("heading", { name: "Move this deal?" }).last();
+    await expect(heading).toBeFocused();
+    // Tab from the heading: Confirm, then Cancel.
+    await page.keyboard.press("Tab");
+    if (answer === "Cancel") await page.keyboard.press("Tab");
+    expect((await focused(page)).text).toBe(answer);
+    expect((await focused(page)).ring).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect(panel.getByText(done).last()).toBeVisible();
+    await expect(heading).toBeFocused();
+    await panel.getByRole("textbox", { name: "Ask Copilot" }).focus();
+  }
+  await expect(panel.getByText("It's in Negotiation now.")).toBeVisible();
+});
+
 test("the skip link jumps to the content, and a route change moves focus to the heading", async ({ page }) => {
   await page.goto("/");
   // The sign-in gate shows "Loading…" until it knows who is signed in; the skip link comes with the app.

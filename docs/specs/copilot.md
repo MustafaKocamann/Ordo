@@ -83,7 +83,7 @@ Every tool is listed once, in `shared/copilot-tools.json`: its name, an English 
 | `update_organization` | `id`, and any of `name`, `website`, `industry`, `notes` | the same, on `/api/organizations/{id}` |
 | `create_organization`, `create_contact`, `create_deal`, `create_product` | the fields of the record's form | `POST` on its list's endpoint |
 
-A deal's stage changes through `move_deal` only, never `update_deal`. A tool call with an unknown name, or with arguments that don't fit its schema or the record's Zod schema, runs nothing: the model gets back what was wrong. An argument sent as `null` counts as left out. A number, such as a deal's value, goes through the record's form rules as if it had been typed, so it's rounded as the form rounds it, and text such as `"12,500"` is refused rather than guessed at. A change that would leave the record as it is gets no card: the model is told "Nothing would change: the record already has these values." A change the API refuses (a 404, 409 or 422) comes back to the model with the API's message and fields, so it can say what went wrong.
+A deal's stage changes through `move_deal` only, never `update_deal`. A tool call with an unknown name, or with arguments that don't fit its schema or the record's Zod schema, runs nothing: the model gets back what was wrong. An argument sent as `null` counts as left out. A number, such as a deal's value, goes through the record's form rules as if it had been typed: one with more than two decimals is refused, as the form refuses it, and so is text such as `"12,500"`, rather than guessed at. A name such as `constructor` or `toString` is unknown like any other, and a tool that fails in a way it shouldn't still tells the model "The tool failed. Nothing was done." and the question goes on. A change that would leave the record as it is gets no card: the model is told "Nothing would change: the record already has these values." A change the API refuses (a 404, 409 or 422) comes back to the model with the API's message and fields, so it can say what went wrong.
 
 ## Confirming a change
 
@@ -95,7 +95,7 @@ A deal's stage changes through `move_deal` only, never `update_deal`. A tool cal
 - Two buttons: **Confirm** (primary) and **Cancel** (secondary). After either, the buttons give way to "Confirmed" or "Cancelled", and the card stays in the conversation.
 - **Confirm** makes the call. The queries it affects refresh, as after saving a form, so the pipeline, the tables and the record pages show the change at once. **Cancel** makes no call and tells the model the person said no.
 - Closing the panel leaves a card waiting. "New conversation", sending a new message or Stop cancels it.
-- A card's heading takes the focus when it appears, not its Confirm button, so a stray Enter confirms nothing.
+- A card's heading takes the focus when it appears, not its Confirm button, so a stray Enter confirms nothing. After Confirm or Cancel, the buttons go and the focus goes back to the card's heading, so it stays in the panel.
 
 ## Stored text is data
 

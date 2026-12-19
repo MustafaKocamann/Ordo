@@ -140,7 +140,14 @@ export function createConversation(io: Io) {
   }
 
   async function runCall(call: ToolCall, mine: number) {
-    const ready = prepareCall(call.function.name, call.function.arguments);
+    // A tool that throws where it shouldn't still gets its one tool message, and the question
+    // goes on, rather than stopping on "Working…" with an unhandled rejection.
+    let ready: ReturnType<typeof prepareCall>;
+    try {
+      ready = prepareCall(call.function.name, call.function.arguments);
+    } catch (err) {
+      return answer(call.id, failure(err));
+    }
     if (ready.kind === "problem") return answer(call.id, ready.problem);
     if (ready.kind === "read") return runRead(call.id, ready, mine);
     return runChange(call.id, ready, mine);
