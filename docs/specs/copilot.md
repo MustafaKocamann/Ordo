@@ -52,7 +52,7 @@ A question takes at most 10 steps. After that it stops with "Copilot stopped aft
 
 ## Tools
 
-Every tool is listed once, in `shared/copilot-tools.json`: its name, an English description for the model, the JSON schema of its arguments, and whether it reads or changes. The backend sends that list to the model; the frontend has one function per tool, in `frontend/src/copilot/tools.ts`. A test fails if either side has a tool the other lacks.
+Every tool is listed once, in `shared/copilot-tools.json`: its name, an English description for the model, the JSON schema of its arguments, and whether it reads or changes. The backend reads it when it starts, and won't start without it, naming the missing file; it sends that list to the model; the frontend has one function per tool, in `frontend/src/copilot/tools.ts`. A test fails if either side has a tool the other lacks.
 
 **Reading tools** call the API and run straight away. List tools filter the list the API returns, in the browser, and give the model at most 50 rows, with how many matched in all and, for deals and billing documents, the sum of their values, worked out by Ordo so the model never adds up figures itself. Money goes to the model in dollars with its cents and `USD`, made from the stored cents; dates as `YYYY-MM-DD`.
 
@@ -115,6 +115,8 @@ Anyone who can write a note, a contact, a deal or any other record may have writ
 
 - The model comes from OpenRouter. The key is `OPENROUTER_API_KEY`; the model is `OPENROUTER_MODEL`, `openrouter/free` by default, OpenRouter's router across its free models (see [Running it](architecture.md#running-it) and [Deploying](architecture.md#deploying)).
 - With no key, `GET /api/copilot` says so, and the panel shows, in place of the box: "Copilot isn't set up. Add OPENROUTER_API_KEY to the server's settings." The rest of Ordo works as before.
+- Every request asks OpenRouter for `provider: {require_parameters: true}`, so it routes only to providers that take every field sent, tools included.
+- Each step writes one log line with the model OpenRouter says answered, when its reply names one, and how many tool calls it asked for. If the router still picks models that ignore the tools, `OPENROUTER_MODEL` names one free model OpenRouter lists as supporting tools, with no code change.
 - A free key has limits on requests a minute and a day, and each step of a question is one request.
 - The key stays on the server. No response, log line or error message contains it.
 
@@ -152,4 +154,5 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **No deletes and no billing changes.** Deleting can't be undone, and a quote's or an invoice's status is sent to customers. Both stay on their own screens for now.
 - **Conversations aren't kept.** Keeping them would mean storing what the model said about the team's data, with its own rules for who can see it. A conversation lives in the tab.
 - **`openrouter/free` by default, and the panel says data goes out.** It costs nothing, which suits a small team on free plans. On Render, what Copilot reads from the team's data goes to whichever model OpenRouter routes the request to, so the line under the box says so.
+- **Ask OpenRouter for providers that take tools, and log the model that answered.** `openrouter/free` picks among free models, and not all of them call tools; OpenRouter doesn't say the router leaves those out. `require_parameters` asks it to, and the log line shows what it actually picked, so a wrong pick is seen and fixed with `OPENROUTER_MODEL` rather than guessed at.
 - **A change made through Copilot is the person's.** They confirmed it, so it's added or changed by them, with no separate mark. Who changed what stays as simple as it is on every screen.

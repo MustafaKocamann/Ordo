@@ -116,7 +116,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 ## Deploying
 
 - Ordo runs on Render's free plan as one web service, described in `render.yaml`: `runtime: docker`, `plan: free`, health check on `/api/health`. It answers at its onrender.com address.
-- The `Dockerfile` has two stages. The first, on `node:24-slim`, builds the frontend. The second, on `python:3.13-slim` with `tzdata` and a pinned `uv`, installs the backend's packages without the dev ones, copies the backend and the built frontend, and runs uvicorn on `$PORT`.
+- The `Dockerfile` has two stages. The first, on `node:24-slim`, builds the frontend. The second, on `python:3.13-slim` with `tzdata` and a pinned `uv`, installs the backend's packages without the dev ones, copies the backend, `shared/` (Copilot's tool list, which the backend reads when it starts) and the built frontend, and runs uvicorn on `$PORT`.
 - FastAPI serves the built frontend and the API from the same address. Files under `/assets` are served as they are. Any other GET outside `/api/` returns `index.html`, so reloading `/deals/12` opens that deal. An unknown `/api/...` path still gets the JSON 404.
 - `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `OPENROUTER_API_KEY` are entered in Render's dashboard, never written in `render.yaml` (`sync: false`). `OPENROUTER_MODEL` is set there only to use another model than `openrouter/free`. `DATABASE_URL` is the Supabase **session pooler** address, because the direct database host is IPv6 only and Render reaches it over IPv4.
 - `TZ` is `Europe/Istanbul`, so the server's "today" is the team's.
