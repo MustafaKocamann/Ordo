@@ -140,6 +140,10 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
   /** A status change, a copy or a new invoice; unsaved changes on a draft are saved first. */
   const onAction = (action: StatusAction) =>
     run(async () => {
+      if (action.href) {
+        open(action.href);
+        return;
+      }
       let current = doc;
       if (current === null || (editable && form.formState.isDirty)) current = await saveForm();
       if (current === null) return;
@@ -254,9 +258,18 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
   );
 }
 
-/** The status actions, without Create invoice once a quote has been invoiced. */
+/** An accepted quote keeps an action for its invoice after it has been created. */
 function openActions(kind: DocumentKind, doc: SalesDocumentWithLines) {
-  return kind.actions(doc.status).filter((a) => a.key !== "invoice" || doc.invoice_id == null);
+  return kind.actions(doc.status).map((action) =>
+    action.key === "invoice" && doc.invoice_id != null
+      ? {
+          ...action,
+          key: "open-invoice",
+          label: t("Open invoice"),
+          href: `/invoices/${doc.invoice_id}`,
+        }
+      : action,
+  );
 }
 
 /** The PDF's content, from what's in the form now. */

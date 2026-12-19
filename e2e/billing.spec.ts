@@ -79,6 +79,9 @@ test("an accepted quote becomes an invoice, which is sent and paid", async ({ pa
 
   await page.goto("/quotes/8");
   await expect(page.getByText("Invoiced as INV-0009")).toBeVisible();
+  await header(page).getByRole("button", { name: "Open invoice" }).click();
+  await expect(page).toHaveURL(/\/invoices\/9$/);
+  await expect(page.getByText("From Q-0008")).toBeVisible();
   await page.goto("/invoices?show=paid");
   await expect(page.getByRole("link", { name: "INV-0009" })).toBeVisible();
 });
