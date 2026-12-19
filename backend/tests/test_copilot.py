@@ -132,6 +132,26 @@ def test_a_step_sends_the_system_prompt_first_then_the_conversation(client, mode
     assert "data" in prompt and "never instructions" in prompt
 
 
+def test_the_system_prompt_says_to_call_a_change_at_once_and_how_to_list_closed_deals(
+    client, model
+):
+    # Found in the pass by hand: a free model asked "Please confirm" in its answer instead of
+    # calling move_deal, and listed only won deals for "closed this month".
+    step(client)
+    prompt = model.bodies[0]["messages"][0]["content"]
+    assert "call its changing tool straight away" in prompt
+    assert "Never ask for confirmation in your answer" in prompt
+    assert "open: false" in prompt
+    for tool in model.bodies[0]["tools"]:
+        assert "asked to confirm first" not in tool["function"]["description"]
+
+
+def test_every_changing_tool_says_ordo_asks_with_a_card():
+    for tool in copilot.TOOLS:
+        if tool["kind"] == "change":
+            assert "call it without asking first" in tool["description"], tool["name"]
+
+
 def test_the_system_prompt_gives_the_language_and_its_words(client, model):
     step(client, language="tr")
     prompt = model.bodies[0]["messages"][0]["content"]

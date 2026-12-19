@@ -367,7 +367,7 @@
     {
       "name": "move_deal",
       "kind": "change",
-      "description": "Move a deal to another stage. The person is asked to confirm first.",
+      "description": "Move a deal to another stage. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -398,7 +398,7 @@
     {
       "name": "log_activity",
       "kind": "change",
-      "description": "Log a note, call or email on a contact, a deal or both, with a follow-up date if asked. The person is asked to confirm first.",
+      "description": "Log a note, call or email on a contact, a deal or both, with a follow-up date if asked. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -442,7 +442,7 @@
     {
       "name": "mark_follow_up_done",
       "kind": "change",
-      "description": "Mark an activity's follow-up done. The person is asked to confirm first.",
+      "description": "Mark an activity's follow-up done. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -460,7 +460,7 @@
     {
       "name": "update_deal",
       "kind": "change",
-      "description": "Change fields of a deal. Only the fields given change. Its stage changes through move_deal only. The person is asked to confirm first.",
+      "description": "Change fields of a deal. Only the fields given change. Its stage changes through move_deal only. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -502,7 +502,7 @@
     {
       "name": "update_contact",
       "kind": "change",
-      "description": "Change fields of a contact. Only the fields given change. The person is asked to confirm first.",
+      "description": "Change fields of a contact. Only the fields given change. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -549,7 +549,7 @@
     {
       "name": "update_organization",
       "kind": "change",
-      "description": "Change fields of an organization. Only the fields given change. The person is asked to confirm first.",
+      "description": "Change fields of an organization. Only the fields given change. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -583,7 +583,7 @@
     {
       "name": "create_organization",
       "kind": "change",
-      "description": "Add an organization. The person is asked to confirm first.",
+      "description": "Add an organization. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -613,7 +613,7 @@
     {
       "name": "create_contact",
       "kind": "change",
-      "description": "Add a contact. The person is asked to confirm first.",
+      "description": "Add a contact. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -656,7 +656,7 @@
     {
       "name": "create_deal",
       "kind": "change",
-      "description": "Add a deal. It needs an organization. The person is asked to confirm first.",
+      "description": "Add a deal. It needs an organization. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -709,7 +709,7 @@
     {
       "name": "create_product",
       "kind": "change",
-      "description": "Add a product. The person is asked to confirm first.",
+      "description": "Add a product. Ordo asks the person to confirm it with a card, so call it without asking first.",
       "parameters": {
         "type": "object",
         "properties": {
