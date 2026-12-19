@@ -4,12 +4,52 @@
 import { z } from "zod";
 import { api, ApiError } from "../api";
 import { numberLabel } from "../billing/documents/api";
-import type { Activity } from "../crm/activities/api";
+import {
+  activitySchema,
+  activityToApi,
+  KIND_LABEL,
+  KINDS,
+  type Activity,
+} from "../crm/activities/api";
+import {
+  contactSchema,
+  contactToForm,
+  emptyContact,
+  STATUSES,
+  type Contact,
+  type ContactForm,
+} from "../crm/contacts/api";
 import type { Dashboard } from "../crm/dashboard/api";
-import { isValidDate, type Deal } from "../crm/deals/api";
+import {
+  dealSchema,
+  dealToApi,
+  dealToForm,
+  isValidDate,
+  moveDeal as moveDealTo,
+  type Deal,
+  type DealForm,
+  type Stage,
+} from "../crm/deals/api";
+import {
+  emptyOrganization,
+  organizationSchema,
+  organizationToForm,
+  type Organization,
+  type OrganizationForm,
+} from "../crm/organizations/api";
+import { productSchema, productToApi, type ProductForm } from "../crm/products/api";
 import type { SearchResults } from "../crm/search/api";
-import { dateLabel, fold } from "../format";
+import { dateLabel, fold, nowInput, percent, price, toCents } from "../format";
 import { t } from "../i18n";
+import { STATUS_LABEL as CONTACT_STATUS } from "../ui/badges";
+import {
+  changedRows,
+  moveCard,
+  savedRows,
+  type Card,
+  type CardRow,
+  type FieldShown,
+} from "./cards";
 
 /** A line in the panel for one tool call, with a link when it names one record. */
 export type ToolLine = { text: string; to?: string };
@@ -257,8 +297,8 @@ export type ReadCall = {
 export type ToolEntry = {
   kind: "read" | "change";
   schema: z.ZodType;
-  /** Binds arguments the schema has already accepted. */
-  ready: (args: unknown) => ReadCall;
+  /** Binds arguments that fit the schema to the tool's functions. */
+  ready: (args: unknown) => ReadCall | ChangeCall;
 };
 
 function readTool<S extends z.ZodType, R>(definition: ReadDefinition<S, R>): ToolEntry {
@@ -662,6 +702,550 @@ const getBill = readTool({
   }),
 });
 
+// The changing tools. Each one shows a card first and runs only after the person confirms it.
+
+/** A change the record's rules refuse, before any card: the model gets the message and fields. */
+export class ToolRefused extends Error {
+  readonly fields: Record<string, string>;
+  constructor(message: string, fields: Record<string, string> = {}) {
+    super(message);
+    this.name = "ToolRefused";
+    this.fields = fields;
+  }
+}
+
+/** A changing call whose arguments fit, waiting for its card and the person's answer. */
+export type ChangeCall = {
+  kind: "change";
+  /** The card, from the record as it is now. Throws when the change can't be made. */
+  prepare: (words: Words) => Promise<Card>;
+  /** At Confirm: reads the record again, changes only what was asked, and saves it. */
+  apply: (words: Words) => Promise<{ result: unknown; line: ToolLine }>;
+};
+
+type ChangeDefinition<S extends z.ZodType> = {
+  schema: S;
+  prepare: (args: z.infer<S>, words: Words) => Promise<Card>;
+  apply: (args: z.infer<S>, words: Words) => Promise<{ result: unknown; line: ToolLine }>;
+};
+
+function changeTool<S extends z.ZodType>(definition: ChangeDefinition<S>): ToolEntry {
+  return {
+    kind: "change",
+    schema: definition.schema,
+    ready: (raw) => {
+      const args = definition.schema.parse(raw);
+      return {
+        kind: "change",
+        prepare: (words) => definition.prepare(args, words),
+        apply: (words) => definition.apply(args, words),
+      };
+    },
+  };
+}
+
+/** The form after a change: the form now, with each asked field replaced. */
+function withChanges<F extends object>(form: F, changes: Partial<F>): F {
+  const out = { ...form };
+  for (const key of Object.keys(changes) as (keyof F)[]) {
+    const value = changes[key];
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
+/** A form checked by its record's own Zod schema, as the form on screen checks it. */
+function checked<S extends z.ZodType>(schema: S, form: z.input<S>): z.output<S> {
+  const parsed = schema.safeParse(form);
+  if (!parsed.success)
+    throw new ToolRefused("Check the highlighted fields.", fieldsOf(parsed.error));
+  return parsed.data;
+}
+
+/** A number the model sent, as the text a person would type in the form, so the form's money and
+ *  probability rules (and its rounding) apply to it unchanged. */
+const typed = (n: number | undefined) => (n === undefined ? undefined : String(n));
+
+const nameOf = async (path: string) => (await api.get<{ name: string }>(path)).name;
+
+/** The names of the organization and contact a form links to, for its card. */
+async function linkNames(form: { organization_id: number | null; contact_id?: number | null }) {
+  const [organization, contact] = await Promise.all([
+    form.organization_id === null ? "" : nameOf(`/organizations/${form.organization_id}`),
+    form.contact_id == null ? "" : nameOf(`/contacts/${form.contact_id}`),
+  ]);
+  return { organization, contact };
+}
+
+type Names = { organization: string; contact: string };
+
+const dealFields = (names: Names, current?: Deal): FieldShown<DealForm>[] => {
+  const linked = (id: number | null, now: number | null, nowName: string | null, after: string) =>
+    id === null ? "" : id === now ? (nowName ?? "") : after;
+  return [
+    { key: "name", label: "Name", show: (f) => f.name },
+    {
+      key: "organization_id",
+      label: "Organization",
+      show: (f) =>
+        linked(
+          f.organization_id,
+          current?.organization_id ?? null,
+          current?.organization_name ?? null,
+          names.organization,
+        ),
+    },
+    {
+      key: "contact_id",
+      label: "Main contact",
+      show: (f) =>
+        linked(
+          f.contact_id,
+          current?.contact_id ?? null,
+          current?.contact_name ?? null,
+          names.contact,
+        ),
+    },
+    { key: "value", label: "Value", show: (f) => price(toCents(f.value)) },
+    { key: "probability", label: "Probability", show: (f) => percent(Number(f.probability)) },
+    { key: "close_date", label: "Close date", show: (f) => dateLabel(f.close_date) },
+  ];
+};
+
+const contactFields = (organization: string, current?: Contact): FieldShown<ContactForm>[] => [
+  { key: "name", label: "Name", show: (f) => f.name },
+  { key: "email", label: "Email", show: (f) => f.email },
+  { key: "phone", label: "Phone", show: (f) => f.phone },
+  { key: "job_title", label: "Job title", show: (f) => f.job_title },
+  {
+    key: "organization_id",
+    label: "Organization",
+    show: (f) =>
+      f.organization_id === null
+        ? ""
+        : f.organization_id === current?.organization_id
+          ? (current.organization_name ?? "")
+          : organization,
+  },
+  { key: "status", label: "Status", show: (f) => t(CONTACT_STATUS[f.status]) },
+];
+
+const organizationFields: FieldShown<OrganizationForm>[] = [
+  { key: "name", label: "Name", show: (f) => f.name },
+  { key: "website", label: "Website", show: (f) => f.website },
+  { key: "industry", label: "Industry", show: (f) => f.industry },
+  { key: "notes", label: "Notes", show: (f) => f.notes },
+];
+
+const productFields: FieldShown<ProductForm>[] = [
+  { key: "name", label: "Name", show: (f) => f.name },
+  { key: "description", label: "Description", show: (f) => f.description },
+  { key: "unit_price", label: "Unit price", show: (f) => price(toCents(f.unit_price)) },
+];
+
+/** A change card that would change nothing isn't shown: the model is told so instead. */
+function changeCard(heading: string, rows: CardRow[]): Card {
+  if (!rows.length)
+    throw new ToolRefused("Nothing would change: the record already has these values.");
+  return { heading, rows };
+}
+
+const done = (record: object) => ({ done: true, ...record });
+
+const contactRow = (c: ContactRow) => ({
+  id: c.id,
+  name: c.name,
+  email: c.email,
+  phone: c.phone,
+  job_title: c.job_title,
+  status: c.status,
+  organization: c.organization_name,
+  organization_id: c.organization_id,
+});
+
+const STAGE_KEYS = ["new", "qualified", "proposal", "negotiation", "won", "lost"] as const;
+
+const moveDeal = changeTool({
+  schema: z.object({ deal_id: id, stage: z.enum(STAGE_KEYS) }),
+  prepare: async ({ deal_id, stage }) => {
+    const deal = await api.get<Deal>(`/deals/${deal_id}`);
+    return moveCard(deal.name, deal.stage, stage);
+  },
+  apply: async ({ deal_id, stage }, words) => {
+    // The top of the new column, as the stage selector on the deal's page puts it.
+    const { deal } = await moveDealTo(deal_id, stage, 0);
+    return {
+      result: done({ deal: dealRow(deal) }),
+      line: {
+        text: t("Moved {{deal}} to {{stage}}", { deal: deal.name, stage: words.stage(stage) }),
+        to: `/deals/${deal_id}`,
+      },
+    };
+  },
+});
+
+const updateDealArgs = z.object({
+  id,
+  name: z.string().optional(),
+  organization_id: id.optional(),
+  contact_id: id.optional(),
+  value: z.number().optional(),
+  probability: z.int().optional(),
+  close_date: z.string().optional(),
+});
+
+function dealChanges(deal: Deal, a: z.infer<typeof updateDealArgs>): DealForm {
+  return withChanges(dealToForm(deal), {
+    name: a.name,
+    organization_id: a.organization_id,
+    contact_id: a.contact_id,
+    value: typed(a.value),
+    probability: typed(a.probability),
+    close_date: a.close_date,
+  });
+}
+
+const updateDeal = changeTool({
+  schema: updateDealArgs,
+  prepare: async (a) => {
+    const deal = await api.get<Deal>(`/deals/${a.id}`);
+    const after = checked(dealSchema, dealChanges(deal, a));
+    const names = await linkNames({
+      organization_id: a.organization_id ?? null,
+      contact_id: a.contact_id ?? null,
+    });
+    return changeCard(
+      t("Change this deal?"),
+      changedRows(dealFields(names, deal), dealToForm(deal), after),
+    );
+  },
+  apply: async (a) => {
+    // Read again: a teammate may have changed another field since the card was shown.
+    const deal = await api.get<Deal>(`/deals/${a.id}`);
+    const saved = await api.put<Deal>(
+      `/deals/${a.id}`,
+      dealToApi(checked(dealSchema, dealChanges(deal, a))),
+    );
+    return {
+      result: done({ deal: dealRow(saved) }),
+      line: { text: t("Changed deal {{name}}", { name: saved.name }), to: `/deals/${a.id}` },
+    };
+  },
+});
+
+const contactArgs = {
+  name: z.string().optional(),
+  email: z.string().optional(),
+  phone: z.string().optional(),
+  job_title: z.string().optional(),
+  organization_id: id.optional(),
+  status: z.enum(STATUSES).optional(),
+};
+const updateContactArgs = z.object({ id, ...contactArgs });
+
+const contactChanges = (contact: Contact, a: z.infer<typeof updateContactArgs>) =>
+  withChanges(contactToForm(contact), {
+    name: a.name,
+    email: a.email,
+    phone: a.phone,
+    job_title: a.job_title,
+    organization_id: a.organization_id,
+    status: a.status,
+  });
+
+const updateContact = changeTool({
+  schema: updateContactArgs,
+  prepare: async (a) => {
+    const contact = await api.get<Contact>(`/contacts/${a.id}`);
+    const after = checked(contactSchema, contactChanges(contact, a));
+    const { organization } = await linkNames({ organization_id: a.organization_id ?? null });
+    return changeCard(
+      t("Change this contact?"),
+      changedRows(contactFields(organization, contact), contactToForm(contact), after),
+    );
+  },
+  apply: async (a) => {
+    const contact = await api.get<Contact>(`/contacts/${a.id}`);
+    const saved = await api.put<Contact>(
+      `/contacts/${a.id}`,
+      checked(contactSchema, contactChanges(contact, a)),
+    );
+    return {
+      result: done({ contact: contactRow(saved) }),
+      line: { text: t("Changed contact {{name}}", { name: saved.name }), to: `/contacts/${a.id}` },
+    };
+  },
+});
+
+const organizationArgs = {
+  name: z.string().optional(),
+  website: z.string().optional(),
+  industry: z.string().optional(),
+  notes: z.string().optional(),
+};
+const updateOrganizationArgs = z.object({ id, ...organizationArgs });
+
+const organizationChanges = (o: Organization, a: z.infer<typeof updateOrganizationArgs>) =>
+  withChanges(organizationToForm(o), {
+    name: a.name,
+    website: a.website,
+    industry: a.industry,
+    notes: a.notes,
+  });
+
+const updateOrganization = changeTool({
+  schema: updateOrganizationArgs,
+  prepare: async (a) => {
+    const organization = await api.get<Organization>(`/organizations/${a.id}`);
+    const after = checked(organizationSchema, organizationChanges(organization, a));
+    return changeCard(
+      t("Change this organization?"),
+      changedRows(organizationFields, organizationToForm(organization), after),
+    );
+  },
+  apply: async (a) => {
+    const organization = await api.get<Organization>(`/organizations/${a.id}`);
+    const saved = await api.put<Organization>(
+      `/organizations/${a.id}`,
+      checked(organizationSchema, organizationChanges(organization, a)),
+    );
+    return {
+      result: done({ organization: { id: saved.id, name: saved.name } }),
+      line: {
+        text: t("Changed organization {{name}}", { name: saved.name }),
+        to: `/organizations/${a.id}`,
+      },
+    };
+  },
+});
+
+const createOrganizationArgs = z.object({ ...organizationArgs, name: z.string() });
+const newOrganization = (a: z.infer<typeof createOrganizationArgs>) =>
+  checked(organizationSchema, withChanges(emptyOrganization, a));
+
+const createOrganization = changeTool({
+  schema: createOrganizationArgs,
+  prepare: async (a) => ({
+    heading: t("Add this organization?"),
+    rows: savedRows(organizationFields, newOrganization(a)),
+  }),
+  apply: async (a) => {
+    const saved = await api.post<Organization>("/organizations", newOrganization(a));
+    return {
+      result: done({ organization: { id: saved.id, name: saved.name } }),
+      line: {
+        text: t("Added organization {{name}}", { name: saved.name }),
+        to: `/organizations/${saved.id}`,
+      },
+    };
+  },
+});
+
+const createContactArgs = z.object({ ...contactArgs, name: z.string() });
+const newContact = (a: z.infer<typeof createContactArgs>) =>
+  checked(contactSchema, withChanges(emptyContact, a));
+
+const createContact = changeTool({
+  schema: createContactArgs,
+  prepare: async (a) => {
+    const form = newContact(a);
+    const { organization } = await linkNames(form);
+    return { heading: t("Add this contact?"), rows: savedRows(contactFields(organization), form) };
+  },
+  apply: async (a) => {
+    const saved = await api.post<Contact>("/contacts", newContact(a));
+    return {
+      result: done({ contact: contactRow(saved) }),
+      line: {
+        text: t("Added contact {{name}}", { name: saved.name }),
+        to: `/contacts/${saved.id}`,
+      },
+    };
+  },
+});
+
+const createDealArgs = z.object({
+  name: z.string(),
+  organization_id: id,
+  contact_id: id.optional(),
+  stage: z.enum(STAGE_KEYS).optional(),
+  value: z.number(),
+  probability: z.int().optional(),
+  close_date: z.string(),
+});
+
+/** A new deal at its stage (New if none), with that stage's probability unless one was asked. */
+async function newDeal(a: z.infer<typeof createDealArgs>): Promise<DealForm> {
+  const stage = a.stage ?? "new";
+  const stages = await api.get<Stage[]>("/stages");
+  const probability = a.probability ?? stages.find((s) => s.key === stage)?.probability ?? 0;
+  return checked(dealSchema, {
+    name: a.name,
+    organization_id: a.organization_id,
+    contact_id: a.contact_id ?? null,
+    stage,
+    value: String(a.value),
+    probability: String(probability),
+    close_date: a.close_date,
+  });
+}
+
+const createDeal = changeTool({
+  schema: createDealArgs,
+  prepare: async (a) => {
+    const form = await newDeal(a);
+    const names = await linkNames(form);
+    const rows = savedRows(dealFields(names), form);
+    // The stage goes before the value, as in the deal form.
+    const value = rows.findIndex((r) => r.label === t("Value"));
+    rows.splice(value, 0, { label: t("Stage"), after: form.stage, stage: true });
+    return { heading: t("Add this deal?"), rows };
+  },
+  apply: async (a) => {
+    const saved = await api.post<Deal>("/deals", dealToApi(await newDeal(a)));
+    return {
+      result: done({ deal: dealRow(saved) }),
+      line: { text: t("Added deal {{name}}", { name: saved.name }), to: `/deals/${saved.id}` },
+    };
+  },
+});
+
+const createProductArgs = z.object({
+  name: z.string(),
+  description: z.string().optional(),
+  unit_price: z.number(),
+});
+const newProduct = (a: z.infer<typeof createProductArgs>) =>
+  checked(productSchema, {
+    name: a.name,
+    description: a.description ?? "",
+    unit_price: String(a.unit_price),
+    archived: false,
+  });
+
+const createProduct = changeTool({
+  schema: createProductArgs,
+  prepare: async (a) => ({
+    heading: t("Add this product?"),
+    rows: savedRows(productFields, newProduct(a)),
+  }),
+  apply: async (a) => {
+    const saved = await api.post<ProductRow>("/products", productToApi(newProduct(a)));
+    return {
+      result: done({
+        product: { id: saved.id, name: saved.name, unit_price: usd(saved.unit_price_cents) },
+      }),
+      line: {
+        text: t("Added product {{name}}", { name: saved.name }),
+        to: `/products/${saved.id}`,
+      },
+    };
+  },
+});
+
+const logActivityArgs = z.object({
+  kind: z.enum(KINDS),
+  description: z.string(),
+  contact_id: id.optional(),
+  deal_id: id.optional(),
+  happened_at: z.string().optional(),
+  follow_up_date: z.string().optional(),
+});
+
+/** The activity to save, now if no time was given, checked by the activity form's rules. */
+const newActivity = (a: z.infer<typeof logActivityArgs>, now: string) =>
+  checked(activitySchema, {
+    kind: a.kind,
+    description: a.description,
+    happened_at: (a.happened_at ?? now).slice(0, 16),
+    contact_id: a.contact_id ?? null,
+    deal_id: a.deal_id ?? null,
+    follow_up_date: a.follow_up_date ?? "",
+    follow_up_done: false,
+  });
+
+const activityLink = (a: { deal_id: number | null; contact_id: number | null }) =>
+  a.deal_id !== null ? `/deals/${a.deal_id}` : `/contacts/${a.contact_id}`;
+
+function logActivityTool() {
+  // "Now" is when the model asked, so the card and the saved activity say the same time.
+  const asked = new WeakMap<object, string>();
+  const at = (a: object) => {
+    if (!asked.has(a)) asked.set(a, nowInput());
+    return asked.get(a) ?? nowInput();
+  };
+  return changeTool({
+    schema: logActivityArgs,
+    prepare: async (a) => {
+      const form = newActivity(a, at(a));
+      const [contact, deal] = await Promise.all([
+        form.contact_id === null ? "" : nameOf(`/contacts/${form.contact_id}`),
+        form.deal_id === null ? "" : nameOf(`/deals/${form.deal_id}`),
+      ]);
+      const rows: CardRow[] = [
+        { label: t("Type"), after: t(KIND_LABEL[form.kind]) },
+        { label: t("Description"), after: form.description },
+        {
+          label: t("When it happened"),
+          after: `${dateLabel(form.happened_at)} ${form.happened_at.slice(11, 16)}`,
+        },
+        { label: t("Contact"), after: contact },
+        { label: t("Deal"), after: deal },
+        {
+          label: t("Follow-up date"),
+          after: form.follow_up_date && dateLabel(form.follow_up_date),
+        },
+      ];
+      return { heading: t("Log this activity?"), rows: rows.filter((r) => r.after !== "") };
+    },
+    apply: async (a) => {
+      const saved = await api.post<Activity>("/activities", activityToApi(newActivity(a, at(a))));
+      return {
+        result: done({ activity: activityRow(saved) }),
+        line: {
+          text: t("Logged an activity: {{description}}", { description: saved.description }),
+          to: activityLink(saved),
+        },
+      };
+    },
+  });
+}
+
+async function followUp(activityId: number): Promise<Activity> {
+  const activity = (await api.get<Activity[]>("/activities")).find((a) => a.id === activityId);
+  if (!activity) throw new ToolRefused("This activity doesn't exist. It may have been deleted.");
+  if (!activity.follow_up_date) throw new ToolRefused("Add a follow-up date first");
+  return activity;
+}
+
+const markFollowUpDone = changeTool({
+  schema: z.object({ activity_id: id }),
+  prepare: async ({ activity_id }) => {
+    const activity = await followUp(activity_id);
+    const linked = [activity.contact_name, activity.deal_name].filter(Boolean).join(" · ");
+    return {
+      heading: t("Mark this follow-up done?"),
+      rows: [
+        { label: t("Description"), after: activity.description },
+        { label: t("Follow-up date"), after: dateLabel(activity.follow_up_date ?? "") },
+        ...(linked ? [{ label: t("Linked to"), after: linked }] : []),
+      ],
+    };
+  },
+  apply: async ({ activity_id }) => {
+    const saved = await api.patch<Activity>(`/activities/${activity_id}/follow-up`, {
+      done: true,
+    });
+    return {
+      result: done({ activity: activityRow(saved) }),
+      line: {
+        text: t("Marked follow-up done: {{description}}", { description: saved.description }),
+        to: activityLink(saved),
+      },
+    };
+  },
+});
+
 export const TOOLS: Record<string, ToolEntry> = {
   search,
   list_deals: listDeals,
@@ -679,6 +1263,16 @@ export const TOOLS: Record<string, ToolEntry> = {
   get_quote: getQuote,
   get_invoice: getInvoice,
   get_bill: getBill,
+  move_deal: moveDeal,
+  log_activity: logActivityTool(),
+  mark_follow_up_done: markFollowUpDone,
+  update_deal: updateDeal,
+  update_contact: updateContact,
+  update_organization: updateOrganization,
+  create_organization: createOrganization,
+  create_contact: createContact,
+  create_deal: createDeal,
+  create_product: createProduct,
 };
 
 /** What was wrong with a call, for the model: nothing ran. */
@@ -688,7 +1282,10 @@ export type CallProblem = {
 };
 
 /** A call from the model, checked: its tool must exist and its arguments must fit. */
-export function prepareCall(name: string, argumentsText: string): ReadCall | CallProblem {
+export function prepareCall(
+  name: string,
+  argumentsText: string,
+): ReadCall | ChangeCall | CallProblem {
   const tool = TOOLS[name];
   if (!tool) return problem(`There is no tool named ${name}. Use only the tools listed.`);
   let raw: unknown;
@@ -720,7 +1317,7 @@ export function fieldsOf(error: z.ZodError): Record<string, string> {
 
 /** A failed call's result for the model: the API's message and fields, or a plain one. */
 export function failure(err: unknown) {
-  if (err instanceof ApiError)
+  if (err instanceof ApiError || err instanceof ToolRefused)
     return {
       error: err.message,
       ...(Object.keys(err.fields).length ? { fields: err.fields } : {}),

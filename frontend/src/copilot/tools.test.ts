@@ -2,9 +2,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import toolList from "../../../shared/copilot-tools.json";
 import { BILLING_REPLIES, invoice, quoteWithLines } from "../billing/testing";
-import { ACTIVITY, DASHBOARD, DEALS, fakeServer, STAGES, status } from "../crm/testing";
+import cases from "../../../shared/cases.json";
+import {
+  ACTIVITY,
+  DASHBOARD,
+  DEALS,
+  fakeServer,
+  STAGES,
+  status,
+  type FakeRequest,
+} from "../crm/testing";
 import { applyLanguage } from "../i18n";
-import { MAX_ROWS, prepareCall, TOOLS, usd, type ReadCall, type Words } from "./tools";
+import {
+  failure,
+  MAX_ROWS,
+  prepareCall,
+  TOOLS,
+  usd,
+  type ChangeCall,
+  type ReadCall,
+  type Words,
+} from "./tools";
 
 const WORDS: Words = { stage: (key) => STAGES.find((s) => s.key === key)?.name ?? key };
 
@@ -49,10 +67,13 @@ function argumentsOf(schema: unknown) {
 }
 
 describe("the tool list", () => {
-  it("names the same reading tools as shared/copilot-tools.json, with the same arguments", () => {
-    const listed = toolList.tools.filter((tool) => tool.kind === "read");
-    const here = Object.entries(TOOLS).filter(([, tool]) => tool.kind === "read");
-    expect(here.map(([name]) => name).sort()).toEqual(listed.map((tool) => tool.name).sort());
+  it("names the same tools as shared/copilot-tools.json, each reading or changing, with the same arguments", () => {
+    const listed = toolList.tools;
+    expect(
+      Object.entries(TOOLS)
+        .map(([name, tool]) => [name, tool.kind])
+        .sort(),
+    ).toEqual(listed.map((tool) => [tool.name, tool.kind]).sort());
     for (const tool of listed)
       expect(argumentsOf(z.toJSONSchema(TOOLS[tool.name].schema)), tool.name).toEqual(
         argumentsOf(tool.parameters),
@@ -420,5 +441,237 @@ describe("in Turkish", () => {
     expect(ready.line(turkish, await ready.run()).text).toBe(
       "Fırsatlar listelendi · Kazanıldı · 1 Kas 2026 – 30 Kas 2026: 2",
     );
+  });
+});
+
+function change(name: string, args: object): ChangeCall {
+  const ready = prepareCall(name, JSON.stringify(args));
+  if (ready.kind !== "change") throw new Error(`${name} isn't a change: ${JSON.stringify(ready)}`);
+  return ready;
+}
+
+const writes = (requests: FakeRequest[]) => requests.filter((r) => r.method !== "GET");
+const DEAL = { ...DEALS[0], contact_name: "Ann Alpha" };
+
+describe("the changing tools at Confirm", () => {
+  it("move_deal posts the move to the top of the new column, and says what it did", async () => {
+    const requests = fakeServer({
+      "POST /deals/101/move": { deal: { ...DEAL, stage: "negotiation" }, columns: {} },
+    });
+    const { result, line } = await change("move_deal", {
+      deal_id: 101,
+      stage: "negotiation",
+    }).apply(WORDS);
+    expect(writes(requests)).toEqual([
+      expect.objectContaining({
+        method: "POST",
+        path: "/deals/101/move",
+        body: { stage: "negotiation", index: 0 },
+      }),
+    ]);
+    expect(result).toMatchObject({ done: true, deal: { id: 101, stage: "negotiation" } });
+    expect(line).toEqual({ text: "Moved Alpha order to Negotiation", to: "/deals/101" });
+  });
+
+  it("update_deal keeps a field changed after the card was shown", async () => {
+    let now: object = DEAL;
+    const requests = fakeServer({
+      "GET /deals/101": () => now,
+      "PUT /deals/101": { ...DEAL, value_cents: 250000 },
+    });
+    const call = change("update_deal", { id: 101, value: 2500 });
+    await call.prepare(WORDS);
+    // A teammate renames the deal and moves its close date while the card waits.
+    now = { ...DEAL, close_date: "2027-03-01", name: "Alpha reorder" };
+    await call.apply(WORDS);
+    expect(writes(requests)).toEqual([
+      expect.objectContaining({
+        method: "PUT",
+        path: "/deals/101",
+        body: {
+          name: "Alpha reorder",
+          organization_id: 1,
+          contact_id: 11,
+          stage: "new",
+          value_cents: 250000,
+          probability: 10,
+          close_date: "2027-03-01",
+        },
+      }),
+    ]);
+  });
+
+  it("update_deal refuses a value that isn't a number", () => {
+    const requests = fakeServer();
+    expect(prepareCall("update_deal", '{"id": 101, "value": "12,500"}')).toMatchObject({
+      kind: "problem",
+      problem: { fields: { value: expect.any(String) } },
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it("update_deal rounds the value as the deal form does", async () => {
+    // The deal form's cases whose text is a plain number, as the model sends one.
+    const numeric = cases.rules.filter(
+      (r) =>
+        r.schema === "deal" &&
+        r.field === "value" &&
+        typeof r.form === "string" &&
+        r.form !== "" &&
+        String(Number(r.form)) === r.form,
+    );
+    expect(numeric.length).toBeGreaterThanOrEqual(4);
+    for (const rule of numeric) {
+      const requests = fakeServer({ "PUT /deals/101": DEAL });
+      const call = change("update_deal", { id: 101, value: Number(rule.form) });
+      if (rule.message === null) {
+        await call.apply(WORDS);
+        expect(writes(requests)[0].body, String(rule.form)).toMatchObject({
+          value_cents: rule.api,
+        });
+      } else {
+        await expect(call.apply(WORDS), String(rule.form)).rejects.toMatchObject({
+          fields: { value: rule.message },
+        });
+        expect(writes(requests)).toEqual([]);
+      }
+    }
+    const requests = fakeServer({ "PUT /deals/101": DEAL });
+    await change("update_deal", { id: 101, value: 0.29 }).apply(WORDS);
+    expect(writes(requests)[0].body).toMatchObject({ value_cents: 29 });
+  });
+
+  it("update_contact and update_organization put the whole record with only the asked fields changed", async () => {
+    const requests = fakeServer({
+      "PUT /contacts/11": { id: 11, name: "Ann Alpha" },
+      "PUT /organizations/1": { id: 1, name: "Alpha Supply" },
+    });
+    const contact = await change("update_contact", { id: 11, status: "customer" }).apply(WORDS);
+    await change("update_organization", { id: 1, industry: "Retail" }).apply(WORDS);
+    expect(writes(requests).map((r) => r.body)).toEqual([
+      {
+        name: "Ann Alpha",
+        email: "ann@alpha.test",
+        phone: "+90 555 0000",
+        job_title: "Buyer",
+        organization_id: 1,
+        status: "customer",
+      },
+      { name: "Alpha Supply", website: "", industry: "Retail", notes: "Pays on time" },
+    ]);
+    expect(contact.line).toEqual({ text: "Changed contact Ann Alpha", to: "/contacts/11" });
+  });
+
+  it("the ways to add a record post the record's form and link to the new one", async () => {
+    const requests = fakeServer({
+      "POST /organizations": { id: 7, name: "Gamma Ltd" },
+      "POST /contacts": { id: 8, name: "Cem Gamma" },
+      "POST /deals": { ...DEAL, id: 9, name: "Gamma order" },
+      "POST /products": { id: 10, name: "Bolts", unit_price_cents: 25 },
+    });
+    const lines = [
+      (await change("create_organization", { name: "Gamma Ltd" }).apply(WORDS)).line,
+      (await change("create_contact", { name: "Cem Gamma" }).apply(WORDS)).line,
+      (
+        await change("create_deal", {
+          name: "Gamma order",
+          organization_id: 1,
+          stage: "proposal",
+          value: 1250.5,
+          close_date: "2027-02-01",
+        }).apply(WORDS)
+      ).line,
+      (await change("create_product", { name: "Bolts", unit_price: 0.25 }).apply(WORDS)).line,
+    ];
+    expect(writes(requests).map((r) => [r.path, r.body])).toEqual([
+      ["/organizations", { name: "Gamma Ltd", website: "", industry: "", notes: "" }],
+      [
+        "/contacts",
+        {
+          name: "Cem Gamma",
+          email: "",
+          phone: "",
+          job_title: "",
+          organization_id: null,
+          status: "lead",
+        },
+      ],
+      [
+        "/deals",
+        {
+          name: "Gamma order",
+          organization_id: 1,
+          contact_id: null,
+          stage: "proposal",
+          value_cents: 125050,
+          probability: 60,
+          close_date: "2027-02-01",
+        },
+      ],
+      ["/products", { name: "Bolts", description: "", unit_price_cents: 25, archived: false }],
+    ]);
+    expect(lines.map((l) => l.to)).toEqual([
+      "/organizations/7",
+      "/contacts/8",
+      "/deals/9",
+      "/products/10",
+    ]);
+    expect(lines[2].text).toBe("Added deal Gamma order");
+  });
+
+  it("log_activity posts the activity as the form would, and mark_follow_up_done patches it", async () => {
+    const requests = fakeServer({
+      "POST /activities": { ...ACTIVITY, id: 40, description: "Agreed the reorder" },
+      "GET /activities": [{ ...ACTIVITY, id: 2, follow_up_date: "2026-11-10" }],
+      "PATCH /activities/2/follow-up": { ...ACTIVITY, id: 2, follow_up_done: true },
+    });
+    const logged = await change("log_activity", {
+      kind: "call",
+      description: "Agreed the reorder",
+      deal_id: 101,
+      happened_at: "2026-11-17T15:30",
+    }).apply(WORDS);
+    const marked = await change("mark_follow_up_done", { activity_id: 2 }).apply(WORDS);
+    expect(writes(requests).map((r) => [r.method, r.path, r.body])).toEqual([
+      [
+        "POST",
+        "/activities",
+        {
+          kind: "call",
+          description: "Agreed the reorder",
+          happened_at: "2026-11-17T15:30",
+          contact_id: null,
+          deal_id: 101,
+          follow_up_date: null,
+          follow_up_done: false,
+        },
+      ],
+      ["PATCH", "/activities/2/follow-up", { done: true }],
+    ]);
+    expect(logged.line).toEqual({
+      text: "Logged an activity: Agreed the reorder",
+      to: "/deals/101",
+    });
+    expect(marked.line.text).toBe("Marked follow-up done: Called about pricing");
+  });
+
+  it("a change the API refuses comes back with the API's message and fields", async () => {
+    fakeServer({
+      "POST /contacts": status(409, {
+        error: {
+          code: "conflict",
+          message: "Another contact already uses this email",
+          fields: { email: "Another contact already uses this email" },
+        },
+      }),
+    });
+    const err = await change("create_contact", { name: "Ann", email: "ann@alpha.test" })
+      .apply(WORDS)
+      .catch((e: unknown) => e);
+    expect(failure(err)).toEqual({
+      error: "Another contact already uses this email",
+      fields: { email: "Another contact already uses this email" },
+    });
+    expect(failure(new Error("boom"))).toEqual({ error: "The tool failed. Nothing was done." });
   });
 });
