@@ -9,6 +9,13 @@ description = "Anything that starts like an OpenAI key (sk-proj-, sk-svcacct-, s
 regex = '''sk-(?:proj|svcacct|admin)-[^\s'"`]{20,}'''
 keywords = ["sk-proj-", "sk-svcacct-", "sk-admin-"]
 
+# Copilot's OpenRouter key sits in the same settings file as the database's.
+[[rules]]
+id = "openrouter-key-prefix"
+description = "Anything that starts like an OpenRouter key (sk-or-v1-)"
+regex = '''sk-or-v1-[^\s'"`]{20,}'''
+keywords = ["sk-or-v1-"]
+
 # The directory scan reads files git ignores too; skip installed packages and local output.
 [allowlist]
 description = "Installed packages, build and test output, the end-to-end tests' saved local session, and the local database"

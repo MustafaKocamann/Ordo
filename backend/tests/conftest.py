@@ -14,6 +14,9 @@ TODAY = "2026-11-18"
 os.environ["ORDO_ENV"] = "test"
 os.environ["ORDO_DB_PATH"] = str(TEST_DB)
 os.environ["ORDO_TODAY"] = TODAY
+# A developer's own OpenRouter settings never reach a test: each Copilot test sets its own.
+for name in ("OPENROUTER_API_KEY", "OPENROUTER_MODEL", "OPENROUTER_BASE_URL"):
+    os.environ.pop(name, None)
 
 from ordo import settings
 

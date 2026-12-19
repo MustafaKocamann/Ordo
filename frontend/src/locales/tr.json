@@ -456,5 +456,11 @@
   "Only a paid invoice can be marked as unpaid.": "Yalnızca ödenmiş fatura ödenmedi olarak işaretlenebilir.",
   "This bill is already paid.": "Bu gider faturası zaten ödendi.",
   "This bill isn't paid yet.": "Bu gider faturası henüz ödenmedi.",
-  "This supplier already has a bill with this number": "Bu tedarikçinin bu numarada bir faturası zaten var"
+  "This supplier already has a bill with this number": "Bu tedarikçinin bu numarada bir faturası zaten var",
+  "Copilot isn't set up. Add OPENROUTER_API_KEY to the server's settings.": "Copilot kurulmamış. Sunucunun ayarlarına OPENROUTER_API_KEY ekleyin.",
+  "This conversation is too long. Start a new one.": "Bu sohbet çok uzun. Yeni bir sohbet başlatın.",
+  "Copilot has reached the model's request limit. Wait a minute and try again. If it keeps happening, today's limit is used up.": "Copilot, modelin istek sınırına ulaştı. Bir dakika bekleyip yeniden deneyin. Böyle sürerse bugünkü sınır dolmuştur.",
+  "OpenRouter refused Copilot's key. Check OPENROUTER_API_KEY.": "OpenRouter, Copilot'un anahtarını reddetti. OPENROUTER_API_KEY ayarını kontrol edin.",
+  "OpenRouter needs credit on its account before Copilot can go on.": "Copilot'un devam edebilmesi için OpenRouter hesabında kredi olması gerekiyor.",
+  "Copilot can't reach its model right now. Try again in a moment.": "Copilot şu anda modeline ulaşamıyor. Birazdan yeniden deneyin."
 }

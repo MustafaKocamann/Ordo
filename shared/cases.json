@@ -69,7 +69,13 @@
     "Only a paid invoice can be marked as unpaid.",
     "This bill is already paid.",
     "This bill isn't paid yet.",
-    "This supplier already has a bill with this number"
+    "This supplier already has a bill with this number",
+    "Copilot isn't set up. Add OPENROUTER_API_KEY to the server's settings.",
+    "This conversation is too long. Start a new one.",
+    "Copilot has reached the model's request limit. Wait a minute and try again. If it keeps happening, today's limit is used up.",
+    "OpenRouter refused Copilot's key. Check OPENROUTER_API_KEY.",
+    "OpenRouter needs credit on its account before Copilot can go on.",
+    "Copilot can't reach its model right now. Try again in a moment."
   ],
   "bill_categories": [
     { "key": "inventory", "label": "Inventory" },
