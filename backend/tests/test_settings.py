@@ -9,6 +9,7 @@ from ordo.settings import (
     LocalModeOnRender,
     MissingSetting,
     UnsafeDatabase,
+    UnsafeOpenRouter,
     WrongProject,
     check_db_path,
 )
@@ -230,3 +231,56 @@ def test_today_comes_from_ordo_today(monkeypatch):
     monkeypatch.setenv("ORDO_TODAY", "2025-03-04")
     assert settings.today() == date(2025, 3, 4)
     assert settings.now().date() == date(2025, 3, 4)
+
+
+def _clear_openrouter(monkeypatch):
+    for name in ("OPENROUTER_API_KEY", "OPENROUTER_MODEL", "OPENROUTER_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.mark.parametrize("key", [None, "", "  "])
+def test_openrouter_is_off_without_a_key(monkeypatch, key):
+    _clear_openrouter(monkeypatch)
+    if key is not None:
+        monkeypatch.setenv("OPENROUTER_API_KEY", key)
+    assert settings.openrouter() is None
+
+
+def test_openrouter_defaults_outside_test_mode(monkeypatch, outside_local_mode):
+    _clear_openrouter(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", " sk-test ")
+    assert settings.openrouter() == settings.OpenRouter(
+        key="sk-test", model="openrouter/free", base_url="https://openrouter.ai/api/v1"
+    )
+
+
+def test_openrouter_takes_the_model_and_the_address(monkeypatch, outside_local_mode):
+    _clear_openrouter(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    monkeypatch.setenv("OPENROUTER_MODEL", "some/model:free")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", "https://example.com/v1/")
+    config = settings.openrouter()
+    assert config is not None
+    assert (config.model, config.base_url) == ("some/model:free", "https://example.com/v1")
+
+
+@pytest.mark.parametrize(
+    "url", [None, "https://openrouter.ai/api/v1", "http://127.0.0.1.example.com:8002", "nonsense"]
+)
+def test_test_mode_refuses_an_openrouter_address_off_this_computer(monkeypatch, url):
+    _clear_openrouter(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    if url is not None:
+        monkeypatch.setenv("OPENROUTER_BASE_URL", url)
+    with pytest.raises(UnsafeOpenRouter):
+        settings.openrouter()
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1:8002", "http://localhost:8002"])
+def test_test_mode_accepts_an_openrouter_address_on_this_computer(monkeypatch, url):
+    _clear_openrouter(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "e2e-fake-key")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", url)
+    config = settings.openrouter()
+    assert config is not None
+    assert config.base_url == url

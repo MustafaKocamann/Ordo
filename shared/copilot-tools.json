@@ -1,0 +1,737 @@
+{
+  "about": "Copilot's tools, each once: its name, an English description for the model, the JSON schema of its arguments, and whether it reads or changes. The backend sends them to the model; frontend/src/copilot/tools.ts has one function per tool, and a test keeps the two the same.",
+  "tools": [
+    {
+      "name": "search",
+      "kind": "read",
+      "description": "Find organizations, contacts and deals by part of their name. Use it to find a record's id from its name.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Part of a name."
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_deals",
+      "kind": "read",
+      "description": "List deals, filtered by any of the arguments. Gives at most 50 rows, how many matched in all, and the total value of all matching deals. A closed deal is Won or Lost; an open deal is in any other stage. Late means open with a close date before today.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "description": "Only deals in this stage."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "true for open deals only, false for closed (won or lost) deals only."
+          },
+          "late": {
+            "type": "boolean",
+            "description": "true for late deals only: open, with a close date before today."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The organization's id."
+          },
+          "contact_id": {
+            "type": "integer",
+            "description": "The main contact's id."
+          },
+          "close_from": {
+            "type": "string",
+            "description": "Close date on or after this day. A date as YYYY-MM-DD."
+          },
+          "close_to": {
+            "type": "string",
+            "description": "Close date on or before this day. A date as YYYY-MM-DD."
+          },
+          "name": {
+            "type": "string",
+            "description": "Part of the deal's name."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_deal",
+      "kind": "read",
+      "description": "Read one deal, with its timeline of activities.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The deal's id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_contacts",
+      "kind": "read",
+      "description": "List contacts, filtered by any of the arguments. Gives at most 50 rows and how many matched in all.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "qualified",
+              "customer"
+            ],
+            "description": "Only contacts with this status."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The organization's id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Part of the contact's name."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_contact",
+      "kind": "read",
+      "description": "Read one contact, with their deals and their timeline of activities.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The contact's id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_organizations",
+      "kind": "read",
+      "description": "List organizations, filtered by any of the arguments. Gives at most 50 rows and how many matched in all.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Part of the organization's name."
+          },
+          "industry": {
+            "type": "string",
+            "description": "Part of the industry's name."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_organization",
+      "kind": "read",
+      "description": "Read one organization, with its contacts and deals.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The organization's id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_products",
+      "kind": "read",
+      "description": "List products. Gives at most 50 rows and how many matched in all.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "show": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived",
+              "all"
+            ],
+            "description": "Which products: active (the default), archived or all."
+          },
+          "name": {
+            "type": "string",
+            "description": "Part of the product's name."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_follow_ups",
+      "kind": "read",
+      "description": "List follow-ups not done yet: overdue (before today), due today, and upcoming (in the next 14 days).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "overdue",
+              "today",
+              "upcoming"
+            ],
+            "description": "Only follow-ups in this state."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_dashboard",
+      "kind": "read",
+      "description": "Read the dashboard's figures for a period: revenue won and deals won and lost by month, the win rate, and the open pipeline by stage.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "last_12_months",
+              "last_6_months",
+              "calendar_year"
+            ],
+            "description": "The period of the monthly figures; last_12_months by default."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_quotes",
+      "kind": "read",
+      "description": "List quotes. Gives at most 50 rows, how many matched in all, and their total. An expired quote is one sent and past its valid-until date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "expired",
+              "accepted",
+              "declined"
+            ],
+            "description": "Only quotes with this status."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The organization's id."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_invoices",
+      "kind": "read",
+      "description": "List invoices. Gives at most 50 rows, how many matched in all, and their total. Unpaid holds sent and overdue invoices; overdue means sent and past its due date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "unpaid",
+              "overdue",
+              "paid"
+            ],
+            "description": "Only invoices with this status."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The organization's id."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_bills",
+      "kind": "read",
+      "description": "List bills from suppliers. Gives at most 50 rows, how many matched in all, and their total. Unpaid holds overdue bills too.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "unpaid",
+              "overdue",
+              "paid"
+            ],
+            "description": "Only bills with this status."
+          },
+          "supplier": {
+            "type": "string",
+            "description": "Part of the supplier's name."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_quote",
+      "kind": "read",
+      "description": "Read one quote, with its lines.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The quote's id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_invoice",
+      "kind": "read",
+      "description": "Read one invoice, with its lines.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The invoice's id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_bill",
+      "kind": "read",
+      "description": "Read one bill from a supplier.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The bill's id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "move_deal",
+      "kind": "change",
+      "description": "Move a deal to another stage. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "deal_id": {
+            "type": "integer",
+            "description": "The deal's id."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "description": "The new stage."
+          }
+        },
+        "required": [
+          "deal_id",
+          "stage"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_activity",
+      "kind": "change",
+      "description": "Log a note, call or email on a contact, a deal or both, with a follow-up date if asked. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "note",
+              "call",
+              "email"
+            ],
+            "description": "The type of activity."
+          },
+          "description": {
+            "type": "string",
+            "description": "What happened, or what needs doing."
+          },
+          "contact_id": {
+            "type": "integer",
+            "description": "The contact's id."
+          },
+          "deal_id": {
+            "type": "integer",
+            "description": "The deal's id."
+          },
+          "happened_at": {
+            "type": "string",
+            "description": "When it happened, as YYYY-MM-DDTHH:MM; now if left out. Never in the future."
+          },
+          "follow_up_date": {
+            "type": "string",
+            "description": "The day to follow up. A date as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "kind",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mark_follow_up_done",
+      "kind": "change",
+      "description": "Mark an activity's follow-up done. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "activity_id": {
+            "type": "integer",
+            "description": "The activity's id."
+          }
+        },
+        "required": [
+          "activity_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_deal",
+      "kind": "change",
+      "description": "Change fields of a deal. Only the fields given change. Its stage changes through move_deal only. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The deal's id."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The new organization's id."
+          },
+          "contact_id": {
+            "type": "integer",
+            "description": "The new main contact's id."
+          },
+          "value": {
+            "type": "number",
+            "description": "The new value in US dollars, such as 12500.50."
+          },
+          "probability": {
+            "type": "integer",
+            "description": "The new probability of close, a whole number from 0 to 100."
+          },
+          "close_date": {
+            "type": "string",
+            "description": "The new close date. A date as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_contact",
+      "kind": "change",
+      "description": "Change fields of a contact. Only the fields given change. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The contact's id."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "email": {
+            "type": "string",
+            "description": "The new email address."
+          },
+          "phone": {
+            "type": "string",
+            "description": "The new phone number."
+          },
+          "job_title": {
+            "type": "string",
+            "description": "The new job title."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The new organization's id."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "qualified",
+              "customer"
+            ],
+            "description": "The new status."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_organization",
+      "kind": "change",
+      "description": "Change fields of an organization. Only the fields given change. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The organization's id."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "website": {
+            "type": "string",
+            "description": "The new web address."
+          },
+          "industry": {
+            "type": "string",
+            "description": "The new industry."
+          },
+          "notes": {
+            "type": "string",
+            "description": "The new notes."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_organization",
+      "kind": "change",
+      "description": "Add an organization. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "website": {
+            "type": "string",
+            "description": "Its web address."
+          },
+          "industry": {
+            "type": "string",
+            "description": "Its industry."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_contact",
+      "kind": "change",
+      "description": "Add a contact. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Their name."
+          },
+          "email": {
+            "type": "string",
+            "description": "Their email address."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Their phone number."
+          },
+          "job_title": {
+            "type": "string",
+            "description": "Their job title."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The organization they belong to's id."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "qualified",
+              "customer"
+            ],
+            "description": "Their status; lead by default."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_deal",
+      "kind": "change",
+      "description": "Add a deal. It needs an organization. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The organization's id."
+          },
+          "contact_id": {
+            "type": "integer",
+            "description": "The main contact's id."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "description": "Its stage; new by default."
+          },
+          "value": {
+            "type": "number",
+            "description": "Its value in US dollars, such as 12500.50."
+          },
+          "probability": {
+            "type": "integer",
+            "description": "Its probability of close, a whole number from 0 to 100; the stage's by default."
+          },
+          "close_date": {
+            "type": "string",
+            "description": "Its expected close date. A date as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "name",
+          "organization_id",
+          "value",
+          "close_date"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_product",
+      "kind": "change",
+      "description": "Add a product. The person is asked to confirm first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "description": {
+            "type": "string",
+            "description": "Its description."
+          },
+          "unit_price": {
+            "type": "number",
+            "description": "Its unit price in US dollars, such as 4.99."
+          }
+        },
+        "required": [
+          "name",
+          "unit_price"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

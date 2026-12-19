@@ -38,6 +38,8 @@ RUN uv sync --locked --no-dev --no-install-project
 # Installed as the project (editable, the default), so settings.ROOT is /app and the app finds
 # frontend/dist and its migrations where they are in the repo.
 COPY backend/ordo backend/ordo
+# Copilot's tool list, which the backend reads when it starts and won't start without.
+COPY shared shared
 RUN uv sync --locked --no-dev
 COPY --from=frontend /app/frontend/dist frontend/dist
 # UV_COMPILE_BYTECODE covers the packages, not the editable backend. Compiled here, as root, so

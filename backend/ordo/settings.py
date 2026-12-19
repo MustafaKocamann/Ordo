@@ -1,10 +1,12 @@
-"""Settings from the environment: the database, Supabase, local mode, "today", and the test guard."""
+"""Settings from the environment: the database, Supabase, OpenRouter, local mode, "today", and the
+test guard."""
 
 import os
 import tempfile
 from datetime import date, datetime
 from fnmatch import fnmatch
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -12,6 +14,11 @@ DATA_DIR = ROOT / "data"
 LOCAL_DB = DATA_DIR / "ordo-local.db"
 
 POSTGRES_PREFIXES = ("postgres://", "postgresql://")
+
+OPENROUTER_MODEL = "openrouter/free"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+# The only hosts test mode lets Copilot reach: the tests' own fake OpenRouter.
+TEST_OPENROUTER_HOSTS = ("127.0.0.1", "localhost")
 
 
 class UnsafeDatabase(RuntimeError):
@@ -28,6 +35,16 @@ class WrongProject(RuntimeError):
 
 class LocalModeOnRender(RuntimeError):
     """Raised when local mode is asked for on Render, where it would accept the local password."""
+
+
+class UnsafeOpenRouter(RuntimeError):
+    """Raised when a test run points Copilot at a model off this computer."""
+
+
+class OpenRouter(NamedTuple):
+    key: str
+    model: str
+    base_url: str
 
 
 def _norm(path: Path) -> str:
@@ -97,6 +114,25 @@ def supabase() -> tuple[str, str]:
     if is_local():
         raise UnsafeDatabase("Local mode and the tests sign in locally, never through Supabase")
     return _required("SUPABASE_URL").rstrip("/"), _required("SUPABASE_PUBLISHABLE_KEY")
+
+
+def openrouter() -> OpenRouter | None:
+    """Copilot's key, model and address, or None with no key, which turns Copilot off.
+
+    In test mode the address must be on this computer, so no test can reach a real model.
+    """
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not key:
+        return None
+    model = os.environ.get("OPENROUTER_MODEL", "").strip() or OPENROUTER_MODEL
+    base_url = (os.environ.get("OPENROUTER_BASE_URL", "").strip() or OPENROUTER_BASE_URL).rstrip(
+        "/"
+    )
+    if _is_test() and urlsplit(base_url).hostname not in TEST_OPENROUTER_HOSTS:
+        raise UnsafeOpenRouter(
+            f"Tests may reach only a fake OpenRouter on this computer, not {base_url}"
+        )
+    return OpenRouter(key, model, base_url)
 
 
 def project_ref(db_user: str | None, db_host: str | None) -> str:
