@@ -40,6 +40,7 @@ export default defineConfig({
         "src/test-setup.ts",
         "src/crm/testing.tsx",
         "src/billing/testing.tsx",
+        "src/copilot/testing.tsx",
         "src/**/*.test.{ts,tsx}",
       ],
       reporter: ["text-summary"],

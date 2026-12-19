@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 // The one way the frontend talks to the backend. Expected failures (404, 409, 422, server
 // down) become an ApiError that the screens show; nothing here logs to the console.
@@ -95,10 +95,13 @@ export function errorMessage(err: unknown): string {
 }
 
 /** Every save or delete can change counts on other screens, so everything is refreshed. */
+export function refreshAll(qc: QueryClient) {
+  return qc.invalidateQueries({
+    predicate: (q) => q.queryKey[0] !== "stages" && q.queryKey[0] !== "health",
+  });
+}
+
 export function useRefreshAll() {
   const qc = useQueryClient();
-  return () =>
-    qc.invalidateQueries({
-      predicate: (q) => q.queryKey[0] !== "stages" && q.queryKey[0] !== "health",
-    });
+  return () => refreshAll(qc);
 }

@@ -509,5 +509,8 @@
   "Added deal {{name}}": "Fırsat eklendi: {{name}}",
   "Added product {{name}}": "Ürün eklendi: {{name}}",
   "Logged an activity: {{description}}": "Etkinlik eklendi: {{description}}",
-  "Marked follow-up done: {{description}}": "Takip tamamlandı: {{description}}"
+  "Marked follow-up done: {{description}}": "Takip tamamlandı: {{description}}",
+  "The model gave no answer. Try again.": "Model bir yanıt vermedi. Yeniden deneyin.",
+  "Copilot stopped after 10 steps without an answer. Try a narrower question.": "Copilot 10 adımda bir yanıta ulaşamadığı için durdu. Daha dar bir soru deneyin.",
+  "Stopped.": "Durduruldu."
 }
