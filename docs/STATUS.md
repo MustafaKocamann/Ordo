@@ -6,10 +6,10 @@ Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. 
 
 ## Copilot (in progress, 19 Dec 2026)
 
-Branch `ordo-copilot`, folder [changes/ordo-copilot/](changes/ordo-copilot/), spec [specs/copilot.md](specs/copilot.md). Not built yet: no code, no `plan.md`.
+Branch `ordo-copilot`, folder [changes/ordo-copilot/](changes/ordo-copilot/), spec [specs/copilot.md](specs/copilot.md). Not built yet: the plan is written ([plan.md](changes/ordo-copilot/plan.md), 19 Dec 2026), no code.
 
 - The intent is agreed. The spec on this branch already describes Ordo with Copilot in it: a new area file, `copilot.md`, and Copilot added to `spec.md` (the summary, the outside services, the constraints, Not in Ordo yet, Quality bar item 13 and the index), `architecture.md`, `interface.md`, `visual-design.md`, `languages.md`, `accounts.md` and `testing.md`. Until the code is built, the spec on this branch is ahead of the code, so the branch isn't merged before then.
-- Design choices the spec makes that the intent left open, for the plan to confirm or change: the tools run in the browser with the person's session; one model request per step with no streaming, at most 10 steps; the tool list in `shared/copilot-tools.json`; list tools give at most 50 rows with a count and a sum; `urllib.request` for the call, with no new dependency; `OPENROUTER_BASE_URL` with the test guard and a fake OpenRouter on port 8002 for the end-to-end run; the new error codes.
+- Design choices the spec makes that the intent left open, confirmed by the person on 19 Dec 2026 and recorded in the plan: the tools run in the browser with the person's session; one model request per step with no streaming, at most 10 steps; the tool list in `shared/copilot-tools.json`; list tools give at most 50 rows with a count and a sum; `urllib.request` for the call, with no new dependency; `OPENROUTER_BASE_URL` with the test guard and a fake OpenRouter on port 8002 for the end-to-end run; the new error codes.
 
 ## Quotes, bills and invoices (18 Dec 2026)
 
