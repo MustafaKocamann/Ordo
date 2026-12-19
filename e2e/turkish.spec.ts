@@ -145,6 +145,19 @@ test("a new deal in Turkish shows Turkish money and dates", async ({ page }) => 
   await expect(row).toContainText("15 Ara 2026");
 });
 
+test("the Copilot panel reads in Turkish and answers a Turkish question", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Copilot", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Copilot" });
+  await expect(panel.getByRole("button", { name: "Yeni sohbet" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Copilot'u kapat" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Gönder" })).toBeVisible();
+  await panel.getByRole("textbox", { name: "Copilot'a sorun" }).fill("Bu ay hangi fırsatlar kapandı?");
+  await page.keyboard.press("Enter");
+  await expect(panel.getByText(/^Bu ay \d+ fırsat kapandı\.$/)).toBeVisible();
+  await expect(panel.getByText(/^Fırsatlar listelendi · Kapanmış · /)).toBeVisible();
+});
+
 test("search finds İstanbul with a plain i", async ({ page }) => {
   const org = await apiPost<{ name: string }>(page, "/organizations", { name: unique("İstanbul Lojistik") });
   await page.goto("/organizations");

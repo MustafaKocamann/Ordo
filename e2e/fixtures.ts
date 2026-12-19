@@ -67,6 +67,8 @@ export const test = base.extend<Fixtures>({
     const handled = new Set<string>();
     page.on("response", (res) => {
       if (res.url().includes("/api/") && [401, 404, 409, 422].includes(res.status())) handled.add(res.url());
+      // Copilot shows the model's limit and outages in its panel, with Try again.
+      if (res.url().includes("/api/copilot/") && [429, 502, 503].includes(res.status())) handled.add(res.url());
     });
     page.on("console", (msg) => {
       if (msg.type() !== "error") return;

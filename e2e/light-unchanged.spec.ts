@@ -142,6 +142,14 @@ test("the sidebar's own parts: a hovered section and the language switch", async
   await shotOf(page.getByRole("radiogroup", { name: "Language" }), "sidebar-language");
 });
 
+test("the open Copilot panel's empty state", async ({ page }) => {
+  await page.goto("/");
+  await settle(page);
+  await page.getByRole("button", { name: "Copilot", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "Copilot" })).toBeVisible();
+  await shot(page, "copilot-empty");
+});
+
 test("the account menu", async ({ page }) => {
   await page.goto("/");
   await settle(page);

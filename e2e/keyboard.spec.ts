@@ -55,6 +55,34 @@ for (const mode of ["light", "dark"])
   });
 }
 
+test("Copilot opens, answers and closes with the keyboard alone, each control with a focus ring", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await page.locator("body").focus();
+  const button = await tabTo(page, (f) => f.tag === "BUTTON" && f.text === "Copilot");
+  expect(button.ring, "focus ring on the Copilot button").toBe(true);
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("complementary", { name: "Copilot" });
+  const box = panel.getByRole("textbox", { name: "Ask Copilot" });
+  await expect(box).toBeFocused();
+  await page.keyboard.type("Which deals closed this month?");
+  await page.keyboard.press("Enter");
+  await expect(panel.getByText(/deals closed this month\.$/)).toBeVisible();
+  // Every control in the panel is reached with Tab and shows its ring.
+  await page.getByRole("button", { name: "New conversation" }).focus();
+  for (let i = 0; i < 6; i++) {
+    const f = await focused(page);
+    if (f.tag === "BODY") break;
+    expect(f.ring, `focus ring in the panel: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+    await page.keyboard.press("Tab");
+  }
+  // Esc from inside the panel closes it.
+  await box.focus();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("button", { name: "Copilot", exact: true })).toBeFocused();
+});
+
 test("the skip link jumps to the content, and a route change moves focus to the heading", async ({ page }) => {
   await page.goto("/");
   // The sign-in gate shows "Loading…" until it knows who is signed in; the skip link comes with the app.
