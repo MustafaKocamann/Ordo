@@ -6,7 +6,7 @@ Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. 
 
 ## STATUS after Copilot's merge (20 Dec 2026)
 
-Branch `docs/status-merged` (one line: PR #15 merged, CI #36 passed on `5821494`) was merged into `main` as PR #16 (`c5a50c9`) before its review, so the review fixes and the [IMPROVE.md](IMPROVE.md) pass are on `docs/improve-status-merged`, from `main` (range `5821494..fd05737`). No change folder: a documents-only follow-up. CI on `fd05737` and `c5a50c9` isn't confirmed yet: the person reads it on GitHub.
+Branch `docs/status-merged` (one line: PR #15 merged, CI #36 passed on `5821494`) was merged into `main` as PR #16 (`c5a50c9`) before its review, so the review fixes and the [IMPROVE.md](IMPROVE.md) pass are on `docs/improve-status-merged`, from `main` (range `5821494..fd05737`). No change folder: a documents-only follow-up. CI passed on `1b976bc`, the last commit of `docs/improve-status-merged`, and on `c5a50c9`; that branch was merged as PR #17, and CI #40 passed on its merge commit `e7b1281` (as the person reports, 20 Dec 2026).
 
 - **Review** ([REVIEW.md](REVIEW.md#20-dec-2026-status-after-copilots-merge)): the `reviewer` found no Critical or Important findings, and three Minor ones, all fixed: the Copilot review entry still said "CI not yet run", the Copilot section here said the Linux set wasn't remade, and this file's date was 19 Dec.
 - **Harness ([IMPROVE.md](IMPROVE.md)):**
