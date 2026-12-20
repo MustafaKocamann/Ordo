@@ -88,6 +88,9 @@ test("an empty search", async ({ page }) => {
 });
 
 test("a form dialog, its combobox list and the discard question", async ({ page }) => {
+  // Three whole-page shots of the 4,000px deals page: on a busy machine, or in a fresh container,
+  // they took more than the 30 seconds a test gets (three times on 20 Dec 2026).
+  test.slow();
   await page.goto("/deals");
   await settle(page);
   await page.getByRole("button", { name: "New deal", exact: true }).click();
