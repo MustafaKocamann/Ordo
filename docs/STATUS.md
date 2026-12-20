@@ -4,6 +4,10 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The books and the reports: intents only (20 Dec 2026)
+
+Folder [changes/factory-issues/](changes/factory-issues/): six intents and no plan yet. [intent.md](changes/factory-issues/intent.md) is the books (double-entry journal entries in the background, and an Accounting section with four placeholder pages), and the other five (profit and loss, balance sheet, journal, aged balances, quote to invoice) come after it. They were merged into `main` at the person's request as `9c82c94`, without a review, since they're documents only and no code. CI passed on `9c82c94` (as the person reports, 20 Dec 2026). The work goes on on the `factory-issues` branch, starting with the books' `plan.md`.
+
 ## STATUS after Copilot's merge (20 Dec 2026)
 
 Branch `docs/status-merged` (one line: PR #15 merged, CI #36 passed on `5821494`) was merged into `main` as PR #16 (`c5a50c9`) before its review, so the review fixes and the [IMPROVE.md](IMPROVE.md) pass are on `docs/improve-status-merged`, from `main` (range `5821494..fd05737`). No change folder: a documents-only follow-up. CI passed on `1b976bc`, the last commit of `docs/improve-status-merged`, and on `c5a50c9`; that branch was merged as PR #17, and CI #40 passed on its merge commit `e7b1281` (as the person reports, 20 Dec 2026).
