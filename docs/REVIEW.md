@@ -160,7 +160,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 20 Dec 2026: STATUS after Copilot's merge
 
-- **Range:** `5821494..fd05737`, 1 commit on `docs/status-merged` (one line of `docs/STATUS.md`: PR #15 merged, CI #36 passed on `5821494`), merged into `main` as PR #16 (`c5a50c9`) before this review, so the fixes and the [IMPROVE.md](IMPROVE.md) pass are follow-up commits on `docs/improve-status-merged`, from `main`. No change folder: a documents-only follow-up to Ordo Copilot. CI on `fd05737` and `c5a50c9`: not confirmed, since the repo is private and `gh` isn't installed here.
+- **Range:** `5821494..fd05737`, 1 commit on `docs/status-merged` (one line of `docs/STATUS.md`: PR #15 merged, CI #36 passed on `5821494`), merged into `main` as PR #16 (`c5a50c9`) before this review, so the fixes and the [IMPROVE.md](IMPROVE.md) pass are follow-up commits on `docs/improve-status-merged`, from `main`. No change folder: a documents-only follow-up to Ordo Copilot. CI passed on `1b976bc`, the last commit of `docs/improve-status-merged`, and on `c5a50c9`; that branch was merged as PR #17, and CI #40 passed on its merge commit `e7b1281` (as the person reports, 20 Dec 2026).
 - **Reviewer:** the `reviewer` subagent, reading documents and git only. No tests needed for a documents change; `npm run check` ran after the fixes.
 - **Verdict:** ready to merge. No Critical or Important findings. The hashes the line names (`5821494`, `0455f70`) exist and match the history.
 - **Fixed after merge**, on `docs/improve-status-merged`:
