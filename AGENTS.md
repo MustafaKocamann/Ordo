@@ -42,7 +42,7 @@ Rules:
 
 ## Checks and testing
 
-`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. A pass here isn't enough for a change: push its branch and wait for CI to pass on its last commit before you ask for a review. CI runs `npm run check:quick` and the secrets scan only, so the tests have to pass here. The repo is private and the GitHub CLI isn't installed here, so an agent can't read a run: ask the person for the result of the last commit's run (or for `gh` to be installed and signed in), and don't report CI as passed until they say so. In order:
+`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. A pass here isn't enough for a change: push its branch and wait for CI to pass on its last commit before you ask for a review. CI runs `npm run check:quick` and the secrets scan only, so the tests have to pass here. The repo is private and the GitHub CLI isn't installed here, so an agent can't read a run: ask the person for the result of the last commit's run (or for `gh` to be installed and signed in), and don't report CI as passed until they say so. When they do, write the result in the change's entry in `docs/REVIEW.md`'s Review log and in `docs/STATUS.md`, in the same commit (see the Review log's intro). In order:
 
 | Script | What it checks |
 | --- | --- |

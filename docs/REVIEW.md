@@ -156,7 +156,7 @@ Things that went wrong before and are easy to bring back:
 
 ## Review log
 
-Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
+Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change any "CI not yet run" in either file: for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
 ### 20 Dec 2026: STATUS after Copilot's merge
 
@@ -167,7 +167,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Finding | Fix |
 | --- | --- | --- | --- |
-| M1 | Minor | The Copilot entry above still said "CI not yet run: the person pushes the branch." while STATUS said CI #36 passed | The entry names the CI runs; the rule that let it slip is in [IMPROVE.md](IMPROVE.md)'s pass (STATUS.md) |
+| M1 | Minor | The Copilot entry below still said "CI not yet run: the person pushes the branch." while STATUS said CI #36 passed | The entry names the CI runs; the [Review log](#review-log)'s intro now says a reported CI result goes into both files in the same commit |
 | M2 | Minor | STATUS's Copilot section said "The Linux set wasn't remade." and, lower down, that it was | The line points to the 20 Dec remake |
 | M3 | Minor | STATUS's date was 19.12.2026, with 20 Dec work in it | 20.12.2026 |
 
