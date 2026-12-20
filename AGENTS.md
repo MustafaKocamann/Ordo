@@ -35,6 +35,7 @@ Rules:
 - **No folder for your branch means no change is in progress.** Work from the spec alone: `docs/spec.md` and the area files your task touches. A new change starts with a new branch and a folder with its `intent.md`, which names the area files the change touches.
 - **When a change is done, the spec describes the product with the change in it.** In the same branch, update every area file the change affects, and `docs/spec.md` too if the summary or the index no longer holds, so the spec is never behind the code. New detail goes in the area file it belongs to, and a new decision under that file's Decisions. A new area gets its own file and a row in the index. Record the work in `docs/STATUS.md`.
 - Where the change's intent and the spec disagree while the work is going on, the intent says what the change should do. Once it's done, the spec is the only source.
+- **A choice made while building that departs from the spec or the plan goes into the area file in the same commit,** not at the end. Twice the review found the spec still saying what the code no longer did (see the Known traps in `docs/REVIEW.md`).
 - **Deploy stage: after the review fixes and before the merge, follow [docs/IMPROVE.md](docs/IMPROVE.md).**
 
 `docs/changes/mvp/` holds the first build: its intent, its plan, and the plan for the Turkish interface.
