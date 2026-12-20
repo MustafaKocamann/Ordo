@@ -10,7 +10,13 @@ test.beforeAll(() => reseed());
 
 async function wholePage(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.getByTitle("PDF preview")] });
+  // More than the 7 seconds an expect gets: in Playwright's Linux image the 4,000px deals page with
+  // a dialog open took longer to shoot twice the same (20 Dec 2026).
+  await expect(page).toHaveScreenshot(`${name}.png`, {
+    fullPage: true,
+    mask: [page.getByTitle("PDF preview")],
+    timeout: 20_000,
+  });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -88,8 +94,8 @@ test("an empty search", async ({ page }) => {
 });
 
 test("a form dialog, its combobox list and the discard question", async ({ page }) => {
-  // Three whole-page shots of the 4,000px deals page: on a busy machine, or in a fresh container,
-  // they took more than the 30 seconds a test gets (three times on 20 Dec 2026).
+  // Three whole-page shots of the 4,000px deals page: on a busy machine, or in Playwright's Linux
+  // image, they took more than the 30 seconds a test gets (three times on 20 Dec 2026).
   test.slow();
   await page.goto("/deals");
   await settle(page);
