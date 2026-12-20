@@ -168,3 +168,15 @@ test("with the panel open in a 1280px window, every dashboard figure fits its pa
     expect(figureRight, id).toBeLessThanOrEqual(panelRight + 0.5);
   }
 });
+
+test("with the panel open, the sales funnel keeps its labels readable", async ({ page }) => {
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openPanel(page);
+    const funnel = page.getByTestId("funnel");
+    await expect(funnel).toBeVisible();
+    // The SVG is drawn 560 wide; below 90% of that its 13px labels go under 12px.
+    const scale = await funnel.evaluate((el) => el.getBoundingClientRect().width / 560);
+    expect(scale, `${width}px`).toBeGreaterThanOrEqual(0.9);
+  }
+});

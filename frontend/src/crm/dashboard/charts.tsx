@@ -345,7 +345,8 @@ export function Funnel({
       <svg
         aria-hidden="true"
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
+        // Never drawn wider than its own size, so a full-width row doesn't blow it up.
+        className="mx-auto h-auto w-full max-w-[560px]"
         data-testid="funnel"
       >
         {bands.map((b, i) => {

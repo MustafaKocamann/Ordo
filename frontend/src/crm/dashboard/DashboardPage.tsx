@@ -138,75 +138,82 @@ export function DashboardPage() {
 
       <KeyFigures d={d} names={names} nothingClosed={nothingClosed} />
 
-      <div className="grid grid-cols-2 gap-4">
-        <section className="panel" aria-labelledby="funnel-heading">
-          <div className="mb-3">
-            <h2 id="funnel-heading">{t("Sales funnel")}</h2>
-            <p className="text-[13px] text-ink-muted">
-              {t("Deals created in this period, and how many moved on")}
-            </p>
-          </div>
-          <Funnel stages={d.funnel} names={names} />
-        </section>
+      {/* Side by side when the row has room, one above the other beside the Copilot panel. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2">
+          <section className="panel" aria-labelledby="funnel-heading">
+            <div className="mb-3">
+              <h2 id="funnel-heading">{t("Sales funnel")}</h2>
+              <p className="text-[13px] text-ink-muted">
+                {t("Deals created in this period, and how many moved on")}
+              </p>
+            </div>
+            <Funnel stages={d.funnel} names={names} />
+          </section>
 
-        <section className="panel" aria-labelledby="wonlost-heading">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="wonlost-heading">{t("Deals won and lost")}</h2>
-            <div className="flex gap-3 text-xs text-ink-muted" aria-hidden="true">
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2 w-2 rounded-full bg-sea-green" />
-                {t("Won")}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2 w-2 rounded-full bg-raspberry" />
-                {t("Lost")}
+          <section className="panel" aria-labelledby="wonlost-heading">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 id="wonlost-heading">{t("Deals won and lost")}</h2>
+              <div className="flex gap-3 text-xs text-ink-muted" aria-hidden="true">
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="h-2 w-2 rounded-full bg-sea-green" />
+                  {t("Won")}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="h-2 w-2 rounded-full bg-raspberry" />
+                  {t("Lost")}
+                </span>
+              </div>
+            </div>
+            <WonLostChart months={d.months} />
+          </section>
+
+          <section className="panel" aria-labelledby="followups-heading">
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 id="followups-heading">{t("Follow-ups")}</h2>
+              <span className="text-[13px] text-ink-muted">
+                {t("{{count}} open in the next 14 days", { count: followUpCount })}
               </span>
             </div>
-          </div>
-          <WonLostChart months={d.months} />
-        </section>
-
-        <section className="panel" aria-labelledby="followups-heading">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h2 id="followups-heading">{t("Follow-ups")}</h2>
-            <span className="text-[13px] text-ink-muted">
-              {t("{{count}} open in the next 14 days", { count: followUpCount })}
-            </span>
-          </div>
-          {followUpCount === 0 ? (
-            <EmptyState
-              compact
-              icon={CalendarCheck}
-              message={t("No follow-ups due. You're up to date.")}
-            />
-          ) : (
-            <div className="flex flex-col gap-1">
-              <FollowUpGroup
-                title={t("Overdue")}
-                items={d.follow_ups.overdue}
-                today={d.today}
-                alert
+            {followUpCount === 0 ? (
+              <EmptyState
+                compact
+                icon={CalendarCheck}
+                message={t("No follow-ups due. You're up to date.")}
               />
-              <FollowUpGroup title={t("Due today")} items={d.follow_ups.today} today={d.today} />
-              <FollowUpGroup title={t("Upcoming")} items={d.follow_ups.upcoming} today={d.today} />
-            </div>
-          )}
-        </section>
+            ) : (
+              <div className="flex flex-col gap-1">
+                <FollowUpGroup
+                  title={t("Overdue")}
+                  items={d.follow_ups.overdue}
+                  today={d.today}
+                  alert
+                />
+                <FollowUpGroup title={t("Due today")} items={d.follow_ups.today} today={d.today} />
+                <FollowUpGroup
+                  title={t("Upcoming")}
+                  items={d.follow_ups.upcoming}
+                  today={d.today}
+                />
+              </div>
+            )}
+          </section>
 
-        <section className="panel" aria-labelledby="recent-heading">
-          <h2 id="recent-heading" className="mb-2">
-            {t("Recent activity")}
-          </h2>
-          {d.recent.length === 0 ? (
-            <EmptyState compact icon={CalendarCheck} message={t("Nothing logged yet.")} />
-          ) : (
-            <ol>
-              {d.recent.map((a) => (
-                <RecentItem key={a.id} activity={a} />
-              ))}
-            </ol>
-          )}
-        </section>
+          <section className="panel" aria-labelledby="recent-heading">
+            <h2 id="recent-heading" className="mb-2">
+              {t("Recent activity")}
+            </h2>
+            {d.recent.length === 0 ? (
+              <EmptyState compact icon={CalendarCheck} message={t("Nothing logged yet.")} />
+            ) : (
+              <ol>
+                {d.recent.map((a) => (
+                  <RecentItem key={a.id} activity={a} />
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
       </div>
 
       <DealForm open={adding} onClose={() => setAdding(false)} />
