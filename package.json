@@ -20,6 +20,7 @@
     "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test --workspace frontend",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "baselines:linux": "node scripts/linux-baselines.mjs",
     "prepare": "lefthook install"
   },
   "devDependencies": {
