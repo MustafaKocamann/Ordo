@@ -158,9 +158,24 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit.
 
+### 20 Dec 2026: STATUS after Copilot's merge
+
+- **Range:** `5821494..fd05737`, 1 commit on `docs/status-merged` (one line of `docs/STATUS.md`: PR #15 merged, CI #36 passed on `5821494`), merged into `main` as PR #16 (`c5a50c9`) before this review, so the fixes and the [IMPROVE.md](IMPROVE.md) pass are follow-up commits on `docs/improve-status-merged`, from `main`. No change folder: a documents-only follow-up to Ordo Copilot. CI on `fd05737` and `c5a50c9`: not confirmed, since the repo is private and `gh` isn't installed here.
+- **Reviewer:** the `reviewer` subagent, reading documents and git only. No tests needed for a documents change; `npm run check` ran after the fixes.
+- **Verdict:** ready to merge. No Critical or Important findings. The hashes the line names (`5821494`, `0455f70`) exist and match the history.
+- **Fixed after merge**, on `docs/improve-status-merged`:
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| M1 | Minor | The Copilot entry above still said "CI not yet run: the person pushes the branch." while STATUS said CI #36 passed | The entry names the CI runs; the rule that let it slip is in [IMPROVE.md](IMPROVE.md)'s pass (STATUS.md) |
+| M2 | Minor | STATUS's Copilot section said "The Linux set wasn't remade." and, lower down, that it was | The line points to the 20 Dec remake |
+| M3 | Minor | STATUS's date was 19.12.2026, with 20 Dec work in it | 20.12.2026 |
+
+- **Open:** none.
+
 ### 19 Dec 2026: Ordo Copilot
 
-- **Range:** `e3190fd..2fbb46b`, 12 commits on `ordo-copilot` (the code in `f1f7b0b`..`9f8aecf`). Planned in [changes/ordo-copilot/plan.md](changes/ordo-copilot/plan.md). `npm run check` passed on `2fbb46b` (backend 606 tests, 99%; frontend 567, 96.9%; end to end 190 of 190), and step 9's build passed (the frontend build has no `sk-or-`; the image builds and imports `ordo.copilot` with its 26 tools). CI not yet run: the person pushes the branch.
+- **Range:** `e3190fd..2fbb46b`, 12 commits on `ordo-copilot` (the code in `f1f7b0b`..`9f8aecf`). Planned in [changes/ordo-copilot/plan.md](changes/ordo-copilot/plan.md). `npm run check` passed on `2fbb46b` (backend 606 tests, 99%; frontend 567, 96.9%; end to end 190 of 190), and step 9's build passed (the frontend build has no `sk-or-`; the image builds and imports `ordo.copilot` with its 26 tools). CI passed on `0455f70`, and after the push and merge (PR #15) CI #36 passed on the merge commit `5821494`, which merged the branch's last commit `aed0c0a` straight in (as the person reports, 20 Dec 2026).
 - **Reviewer:** the `reviewer` subagent, reading code and documents only. `ui-check` couldn't run: the Playwright MCP server didn't connect. In its place the author walked the panel in Chrome through the Playwright library, against a seeded copy of the local data and the end-to-end run's fake OpenRouter: empty state, an answer with its tool line, a move card cancelled, the 429 with Try again, the pipeline beside the panel and the no-key state, in light and dark, English and Turkish, at 1440 and 1280. No console errors apart from Chrome's own line for the 429. Then the pass by hand with a real key (`openrouter/free`, `npm run dev:local`): see [STATUS.md](STATUS.md). On 20 Dec 2026, in a new session, the Playwright MCP server connected and `ui-check` ran against `npm run dev:local` with the real model (both themes, both languages, 1440 and 1280, three questions, Cancel only): no console errors or warnings; the button, the keys, the focus rings, the card (its heading focused after Cancel), the tool lines, the answers and Turkish as the spec says. Its findings are U3 to U10 below.
 - **Verdict:** ready with fixes. No Critical findings.
 - **Fixed before merge** (I1 to I3 and U1 in `7c56b63`, P1 in `0455f70`, U3 and U4 after `ui-check` on 20 Dec 2026, M10 in `707f95b`; each with a test that failed first, except documents):
