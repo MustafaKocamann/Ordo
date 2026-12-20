@@ -4,6 +4,17 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## STATUS after Copilot's merge (20 Dec 2026)
+
+Branch `docs/status-merged` (one line: PR #15 merged, CI #36 passed on `5821494`) was merged into `main` as PR #16 (`c5a50c9`) before its review, so the review fixes and the [IMPROVE.md](IMPROVE.md) pass are on `docs/improve-status-merged`, from `main` (range `5821494..fd05737`). No change folder: a documents-only follow-up. CI on `fd05737` and `c5a50c9` isn't confirmed yet: the person reads it on GitHub.
+
+- **Review** ([REVIEW.md](REVIEW.md#20-dec-2026-status-after-copilots-merge)): the `reviewer` found no Critical or Important findings, and three Minor ones, all fixed: the Copilot review entry still said "CI not yet run", the Copilot section here said the Linux set wasn't remade, and this file's date was 19 Dec.
+- **Harness ([IMPROVE.md](IMPROVE.md)):**
+  - Twice a CI result the person reported reached this file but not the change's review log entry: billing's fixes (`72fa39c`), and Copilot, whose entry still said CI hadn't run. No tool can read CI from here, so it's a rule: `AGENTS.md`'s CI paragraph and REVIEW.md's Review log intro say to write it in both, in the same commit.
+  - No rule already written slipped again. Every file name `AGENTS.md`, `IMPROVE.md`, `CODE_STANDARDS.md` and REVIEW.md's checks and traps give still exists.
+  - Once only, so no rule: the first copy of the STATUS line went onto the local `ordo-copilot` branch (`ddf6866`, never pushed to `main`) before it was made again on `docs/status-merged`; and the local `main` was behind `origin/main`.
+  - `IMPROVE.md` now says where to do the pass for a change that's already merged (a new branch from an up-to-date `main`, not `main` itself), and to fetch first.
+
 ## Copilot (built, 19 Dec 2026)
 
 Branch `ordo-copilot`, folder [changes/ordo-copilot/](changes/ordo-copilot/), spec [specs/copilot.md](specs/copilot.md). Steps 1 to 9 of [plan.md](changes/ordo-copilot/plan.md), the review and the pass by hand with a real key are done, and the person pushed and merged them: PR #15 is merged, and CI #36 passed on the merge commit `5821494` (as the person reports, 20 Dec 2026). CI passed on `0455f70` before that. After it, `ui-check` ran, the Linux baselines were remade and the harness was improved ([IMPROVE.md](IMPROVE.md)), below.
