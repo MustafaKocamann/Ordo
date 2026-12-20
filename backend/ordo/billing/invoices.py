@@ -1,11 +1,14 @@
 """Invoices: what we bill an organization, their statuses and routes."""
 
+from collections.abc import Callable
+
 from fastapi import APIRouter, Response
 from pydantic import ValidationInfo, field_validator
 from sqlalchemy import Connection
 from sqlalchemy.orm import aliased
 
 from ordo import db, errors, settings
+from ordo.accounting import journal
 from ordo.auth import CurrentUser, User
 from ordo.billing.documents import (
     LOCKED,
@@ -104,29 +107,53 @@ def update_invoice(invoice_id: int, body: InvoiceIn, user: CurrentUser):
         return _get(conn, invoice_id)
 
 
-def _change(invoice_id: int, user: User, allowed: set[str], message: str, **values) -> dict:
+JournalAction = Callable[[Connection, dict, str | None], None]
+
+
+def _change(
+    invoice_id: int, user: User, allowed: set[str], message: str, entry: JournalAction, **values
+) -> dict:
+    """Change the status, and write the change's entry in the same transaction."""
     with db.write() as conn:
         require_status(_get(conn, invoice_id), allowed, message)
         INVOICES.set_status(conn, user, invoice_id, **values)
-        return _get(conn, invoice_id)
+        invoice = _get(conn, invoice_id)
+        entry(conn, invoice, user.id)
+        return invoice
 
 
 @router.post("/{invoice_id}/send")
 def send_invoice(invoice_id: int, user: CurrentUser):
-    return _change(invoice_id, user, {"draft"}, SEND_DRAFTS_ONLY, status="sent")
+    return _change(
+        invoice_id, user, {"draft"}, SEND_DRAFTS_ONLY, journal.invoice_issued, status="sent"
+    )
 
 
 @router.post("/{invoice_id}/pay")
 def pay_invoice(invoice_id: int, user: CurrentUser):
     today = settings.today().isoformat()
     return _change(
-        invoice_id, user, {"sent", "overdue"}, PAY_SENT_ONLY, status="paid", paid_on=today
+        invoice_id,
+        user,
+        {"sent", "overdue"},
+        PAY_SENT_ONLY,
+        journal.invoice_paid,
+        status="paid",
+        paid_on=today,
     )
 
 
 @router.post("/{invoice_id}/unpay")
 def unpay_invoice(invoice_id: int, user: CurrentUser):
-    return _change(invoice_id, user, {"paid"}, UNPAY_PAID_ONLY, status="sent", paid_on=None)
+    return _change(
+        invoice_id,
+        user,
+        {"paid"},
+        UNPAY_PAID_ONLY,
+        journal.invoice_unpaid,
+        status="sent",
+        paid_on=None,
+    )
 
 
 @router.post("/{invoice_id}/copy", status_code=201)
@@ -145,8 +172,9 @@ def copy_invoice(invoice_id: int, user: CurrentUser):
 
 
 @router.delete("/{invoice_id}", status_code=204)
-def delete_invoice(invoice_id: int):
+def delete_invoice(invoice_id: int, user: CurrentUser):
     with db.write() as conn:
-        _get(conn, invoice_id)
+        invoice = _get(conn, invoice_id)
         INVOICES.delete(conn, invoice_id)
+        journal.invoice_deleted(conn, invoice, user.id)
     return Response(status_code=204)
