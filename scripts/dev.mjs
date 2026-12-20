@@ -1,15 +1,19 @@
 // One command to start Ordo: installs packages on a fresh clone, loads .env (or, with --local,
-// leaves the Supabase settings out), then runs the backend on port 8000 and the frontend on
+// leaves the Supabase settings out and keeps only Copilot's from .env), then runs the backend on port 8000 and the frontend on
 // port 5173, and opens the browser.
 // If a port is taken, uvicorn and Vite (strictPort) stop with a message naming it.
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const local = process.argv.includes("--local");
 const REQUIRED_SETTINGS = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
+// Copilot's settings, the only ones local mode takes from .env. Without them Copilot is off.
+const COPILOT_SETTINGS = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"];
+const envFile = join(root, ".env");
 
 if (!existsSync(join(root, "node_modules"))) {
   console.log("Ordo: installing packages (first run only, needs internet)...");
@@ -25,8 +29,11 @@ if (local) {
     const upper = name.toUpperCase();
     if (upper === "DATABASE_URL" || upper.startsWith("SUPABASE_")) delete process.env[name];
   }
+  if (existsSync(envFile)) {
+    const fromFile = parseEnv(readFileSync(envFile, "utf8"));
+    for (const name of COPILOT_SETTINGS) if (fromFile[name]) process.env[name] = fromFile[name];
+  }
 } else {
-  const envFile = join(root, ".env");
   if (existsSync(envFile)) process.loadEnvFile(envFile);
   if (REQUIRED_SETTINGS.some((name) => !process.env[name]?.trim())) {
     console.error(

@@ -12,6 +12,7 @@ Ordo speaks English and Turkish.
 - **Status badges:** a quote's, an invoice's or a bill's status is looked up with the `status` context first, so Turkish can word one record differently from a list: "Overdue" is "Gecikti" on a badge (`Overdue_status`) and "Gecikenler" as a filter or a dashboard heading.
 - **Formats:** money stays in US dollars, written the Turkish way in Turkish: `$12.500`, a unit price with its cents as `$1.250,00`, and `$1,2 Mn` / `$80 B` on chart axes. Dates read `18 Kas 2026`, percentages `%69`. Rounding happens before formatting, as in [Money and rounding](deals.md#money-and-rounding).
 - **Data is shown as typed.** The sample data is in English.
+- **Copilot** understands a question in English or Turkish, and answers in the language Ordo is shown in, with the glossary's words; the system prompt gives it the language and the glossary. Its panel, its tool lines, its cards and its messages go through `t()`. The model's own answers are its text, like data, so the catalog checks don't cover them (see [Answers](copilot.md#answers)).
 - **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left; text that is the same in both catalogs, like the "Ctrl K" hint, doesn't count.
 
 **Glossary** (the Turkish words used everywhere):
@@ -40,9 +41,13 @@ Ordo speaks English and Turkish.
 | Draft / Sent / Expired | Taslak / Gönderildi / Süresi doldu | Accepted / Declined | Kabul edildi / Reddedildi |
 | Paid / Unpaid | Ödendi / Ödenmedi | Valid until / Due date | Geçerlilik tarihi / Son ödeme tarihi |
 | Bill number / Category | Fatura numarası / Kategori | Copy to new draft | Yeni taslağa kopyala |
+| Copilot | Copilot | Ask Copilot | Copilot'a sorun |
+| New conversation | Yeni sohbet | Confirm | Onayla |
+| Send / Stop | Gönder / Durdur | Try again | Yeniden dene |
 
 ## Decisions
 
 Choices that shape the behaviour in this file, with the reason for each.
 
+- **Copilot answers in the interface's language.** Someone who reads Ordo in Turkish should read its answers in Turkish too, with the same words for stages and statuses as the screens, even when they type a question in English or paste an English name.
 - **Languages.** A Turkish browser opens Ordo in Turkish; any other opens it in English. The sample data stays in English, since it's data, not interface. Money stays in US dollars, written the Turkish way in Turkish. English text is the key to its translation, so it changes only on purpose, and every English test checks it.

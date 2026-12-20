@@ -18,3 +18,6 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # Copilot's key. OPENROUTER_MODEL isn't written: its default is openrouter/free.
+      - key: OPENROUTER_API_KEY
+        sync: false

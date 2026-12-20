@@ -39,6 +39,21 @@ test("the menu turns the page, a panel, a dialog and a chart dark, and back", as
   await expect(page.locator(".recharts-cartesian-grid-horizontal line").first()).toHaveAttribute("stroke", "#e3eaec");
 });
 
+test("the Copilot panel is dark in dark mode, with light text", async ({ page }) => {
+  await page.goto("/");
+  await chooseTheme(page, "Dark");
+  await page.getByRole("button", { name: "Copilot", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Copilot" });
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(DARK.panel);
+  await panel.getByRole("textbox", { name: "Ask Copilot" }).fill("Which deals closed this month?");
+  await page.keyboard.press("Enter");
+  await expect(panel.getByText(/deals closed this month\.$/)).toBeVisible();
+  // The answer's text is light on the black panel.
+  const ink = await panel.getByText(/deals closed this month\.$/).evaluate((el) => getComputedStyle(el).color);
+  expect(ink).not.toBe("rgb(7, 59, 76)");
+});
+
 test("after a reload the page is dark before the app's own script runs, and a new page opens dark", async ({ page, context }) => {
   await page.goto("/deals");
   await chooseTheme(page, "Dark");

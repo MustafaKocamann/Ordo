@@ -12,14 +12,16 @@ uv.lock
 Dockerfile            builds the frontend, then the image Render runs
 render.yaml           the Render web service, without the Supabase settings
 shared/cases.json     validation, rounding, formatting and folding cases that both test suites check
+shared/copilot-tools.json  Copilot's tools: names, descriptions, argument schemas, reading or changing
 backend/
   ordo/
     main.py           app factory: routers, error handler, first start, the built frontend
-    settings.py       settings from env (database URL, Supabase, local mode, "today", test guard)
+    settings.py       settings from env (database URL, Supabase, OpenRouter, local mode, "today", test guard)
     errors.py         ApiError and the error shape
     db.py             engine for Postgres or SQLite, metadata and the users table, write lock, migrations, first start, reset
     auth.py           checking tokens, writing people's rows, who added what, local sign-in
     seed.py           sample data and the reset command
+    copilot.py        Copilot's two routes, its system prompt and the call to OpenRouter
     migrations/       Alembic: env.py and versions/
     crm/              the sales CRM, Ordo's first business area
       tables.py       every CRM table (SQLAlchemy Core)
@@ -37,6 +39,7 @@ frontend/
     auth.ts           the session: Supabase or local sign-in, the account, initials
     format.ts         money, date and text formatting, search folding and sorting
     i18n.ts           the interface language and t()
+    copilot/          the Copilot panel, its conversation, its confirmation cards and tools.ts (one function per tool)
     theme.ts          light, dark or system: read, save, follow the device, put on <html>; index.html sets it before the first paint
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
@@ -50,7 +53,7 @@ e2e/                  Playwright tests
 design/               the dashboard design drafts
 docs/                 this spec (spec.md and specs/), TECH_STACK, STATUS, REVIEW, and changes/<branch>/
 data/                 ordo-local.db for local mode and its backups, and the old ordo.db, left untouched (git-ignored)
-.env                  DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (git-ignored)
+.env                  DATABASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and OPENROUTER_API_KEY and OPENROUTER_MODEL for Copilot (git-ignored)
 ```
 
 The root [README](../../README.md) introduces Ordo in Turkish and includes diagrams, local startup, shared setup, deployment and checks.
@@ -60,7 +63,7 @@ The root [README](../../README.md) introduces Ordo in Turkish and includes diagr
 - **Grouped by business area, not by technical layer.** Everything about deals lives in `crm/deals.py` on the backend and `crm/deals/` on the frontend: its models, rules, queries, routes, screens and form.
 - **No service, repository or helper layers.** A route runs its queries directly. A function moves to a shared place only when a second area needs it.
 - **Files are split when they become hard to read** (roughly 400 lines), not in advance.
-- **Code that belongs to no area stays at the top level:** `settings`, `db` and `errors` on the backend; `api`, `format`, `i18n` and `ui` on the frontend.
+- **Code that belongs to no area stays at the top level:** `settings`, `db`, `errors` and `copilot` on the backend; `api`, `format`, `i18n`, `ui` and `copilot` on the frontend. Copilot reaches every area, but only through the API, so it imports nothing from `crm/` or `billing/` on the backend.
 - **Growth:**
   - A new business area, such as inventory or invoicing for the ERP, is a new folder next to `crm/` on both sides. It brings its own tables, routes and screens, plus a sidebar entry. Nothing in `crm/` has to move.
   - The same queries run on Postgres and SQLite, because they're SQLAlchemy Core. What differs between the two (PRAGMAs and `BEGIN IMMEDIATE` on SQLite; the write lock, sequences and migrations on Postgres) is kept in `db.py`.
@@ -88,6 +91,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 | Fonts, bundled | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` |
 | Sign-in and session in the browser | `@supabase/supabase-js` |
 | Backend | Python 3.13 with FastAPI, uvicorn, Pydantic, SQLAlchemy Core, `email-validator` |
+| Copilot's call to OpenRouter | Python's own `urllib.request`, run in a worker thread; no new library |
 | Postgres driver | `psycopg` 3 |
 | Migrations | Alembic |
 | Checking sign-in tokens | PyJWT, with its crypto extra |
@@ -100,21 +104,21 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Installs packages on a fresh clone. Loads `.env`, starts the backend on port 8000 against the shared Supabase database and the frontend on port 5173, and opens the browser at the sign-in screen. |
-| `npm run dev:local` | The same, in [local mode](accounts.md#local-mode): SQLite at `data/ordo-local.db` and the local accounts. It ignores the Supabase settings and needs no internet once the packages are installed. |
+| `npm run dev:local` | The same, in [local mode](accounts.md#local-mode): SQLite at `data/ordo-local.db` and the local accounts. It ignores the Supabase settings and needs no internet once the packages are installed, except for Copilot. |
 | `npm run seed` | Resets the shared Supabase database to the sample data, for everyone, after it checks that `DATABASE_URL` and `SUPABASE_URL` name the same Supabase project and the person types that project's ID. Keeps no file backup. Works whether the app is running or not; a refresh shows the reset data. |
 | `npm run seed:local` | Backs up `data/ordo-local.db`, then resets it to the sample data, without asking. |
 | `npm test` | Runs the backend, frontend and end-to-end tests, in that order. Fails if any test fails. |
 
-- `scripts/dev.mjs` uses only Node's built-ins. It runs `npm install` if `node_modules` is missing. Without `--local`, it loads `.env` if there is one, and stops with "Ordo: set DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in .env, or run npm run dev:local." if a setting is missing. With `--local`, it starts both with `ORDO_LOCAL=1` and without the Supabase settings. It then starts `uv run uvicorn ordo.main:app --port 8000` and `vite --open` with `concurrently`. `uv run` installs the Python packages itself.
+- `scripts/dev.mjs` uses only Node's built-ins. It runs `npm install` if `node_modules` is missing. Without `--local`, it loads `.env` if there is one, and stops with "Ordo: set DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in .env, or run npm run dev:local." if a setting is missing. With `--local`, it starts both with `ORDO_LOCAL=1` and without the Supabase settings, taking only `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from `.env` if it has them. In both modes a missing OpenRouter key isn't an error: Ordo starts, and the [Copilot panel](copilot.md) says it isn't set up. It then starts `uv run uvicorn ordo.main:app --port 8000` and `vite --open` with `concurrently`. `uv run` installs the Python packages itself.
 - In dev, Vite proxies `/api` to the backend, so the browser only talks to one address.
 - If a port is taken, startup stops with a message naming the port. Uvicorn does this itself, and Vite does too with `strictPort`.
 
 ## Deploying
 
 - Ordo runs on Render's free plan as one web service, described in `render.yaml`: `runtime: docker`, `plan: free`, health check on `/api/health`. It answers at its onrender.com address.
-- The `Dockerfile` has two stages. The first, on `node:24-slim`, builds the frontend. The second, on `python:3.13-slim` with `tzdata` and a pinned `uv`, installs the backend's packages without the dev ones, copies the backend and the built frontend, and runs uvicorn on `$PORT`.
+- The `Dockerfile` has two stages. The first, on `node:24-slim`, builds the frontend. The second, on `python:3.13-slim` with `tzdata` and a pinned `uv`, installs the backend's packages without the dev ones, copies the backend, `shared/` (Copilot's tool list, which the backend reads when it starts) and the built frontend, and runs uvicorn on `$PORT`.
 - FastAPI serves the built frontend and the API from the same address. Files under `/assets` are served as they are. Any other GET outside `/api/` returns `index.html`, so reloading `/deals/12` opens that deal. An unknown `/api/...` path still gets the JSON 404.
-- `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are entered in Render's dashboard, never written in `render.yaml` (`sync: false`). `DATABASE_URL` is the Supabase **session pooler** address, because the direct database host is IPv6 only and Render reaches it over IPv4.
+- `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `OPENROUTER_API_KEY` are entered in Render's dashboard, never written in `render.yaml` (`sync: false`). `OPENROUTER_MODEL` is set there only to use another model than `openrouter/free`. `DATABASE_URL` is the Supabase **session pooler** address, because the direct database host is IPv6 only and Render reaches it over IPv4.
 - `TZ` is `Europe/Istanbul`, so the server's "today" is the team's.
 - Each time the service starts, it first checks the sign-in settings, then runs the migrations, then the first start if the database is new (see [Data storage](#data-storage)). A missing setting stops the start before anything is written to the database.
 - On the free plan the service sleeps after about 15 minutes with no requests, and the first request after that waits about a minute while it wakes. A Supabase project on the free plan pauses after a week with no activity, and has to be resumed in Supabase's dashboard.
@@ -141,7 +145,8 @@ Popular, well-supported libraries are used for anything a mature one does well. 
   - Then it asks: "This replaces all data in Supabase project {ID} with the sample data, for everyone. Type the project ID to go on: ". A wrong answer, an empty one or no answer prints "Nothing was changed." and changes nothing. Case and spaces around the answer don't matter. It keeps no file backup.
   - Only someone with the database password in `DATABASE_URL` can run it: Postgres refuses the connection otherwise.
   - In local mode, `npm run seed:local` first copies the database to `data/backups/ordo-local-YYYYMMDD-HHMMSS.db`, keeping the last five copies, and doesn't ask.
-- **Test guard.** Test runs set `ORDO_ENV=test`. With that set, the backend uses SQLite and the local sign-in whatever the other settings say, and refuses to start or reset unless `ORDO_DB_PATH` points into the system temp folder at a file named `ordo-test-*.db`. Tests can never open a file in `data/` or reach Supabase.
+- **OpenRouter settings.** `OPENROUTER_API_KEY` (none by default), `OPENROUTER_MODEL` (`openrouter/free` by default) and `OPENROUTER_BASE_URL` (`https://openrouter.ai/api/v1` by default). Copilot's requests go only to `{OPENROUTER_BASE_URL}/chat/completions`. No setting is checked at start: without a key, Copilot is off and everything else works.
+- **Test guard.** Test runs set `ORDO_ENV=test`. With that set, the backend uses SQLite and the local sign-in whatever the other settings say, refuses an `OPENROUTER_BASE_URL` that isn't on `127.0.0.1` or `localhost`, so no test can reach a real model, and refuses to start or reset unless `ORDO_DB_PATH` points into the system temp folder at a file named `ordo-test-*.db`. Tests can never open a file in `data/` or reach Supabase.
 - "Today" is the date where the server runs: on Render, the `TZ` zone. `ORDO_TODAY=YYYY-MM-DD` overrides it for tests. Every rule that mentions today goes through one function, and the frontend uses the server's today.
 
 ## API
@@ -170,6 +175,10 @@ Money goes over the wire as integer cents (`value_cents`, `expected_cents`), alr
 | 401 | `wrong_password` | local sign-in with a wrong pair: "Wrong email or password." |
 | 404 | `not_found` | the record doesn't exist |
 | 403 | `read_only` | editing or deleting a `stage_change` |
+| 422 | `copilot_too_long` | a Copilot conversation over 100 messages or 256 KB |
+| 503 | `copilot_off` | Copilot has no OpenRouter key |
+| 429 | `copilot_limit` | OpenRouter says the key's limit is reached |
+| 502 | `copilot_key_refused`, `copilot_no_credit`, `copilot_unreachable` | OpenRouter refuses the key (401, 403), wants credit (402), or can't be reached, takes over 60 seconds or sends something else |
 | 500 | `server_error` | anything else; the message never includes a stack trace |
 
 Every message the API can send is listed in `shared/cases.json` and translated in `tr.json`. A backend test fails on a new message that isn't listed.
@@ -186,6 +195,8 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **`value_cents` is a 64-bit integer.** `INTEGER` is 32-bit on Postgres, which stops at $21,474,836.47, and values go up to $100 billion. Sums are cast back to it, since Postgres sums 64-bit integers as `numeric`.
 - **Writes take turns on Postgres too.** SQLite's `BEGIN IMMEDIATE` makes writes wait for each other, which the renumbering of pipeline columns relies on. Postgres takes no such lock, so every write takes one advisory lock first. At a small team's pace the wait is too short to notice.
 - **Row level security is on, and Supabase's Data API gets no rights.** Supabase publishes every table in `public` through its REST API, which answers anyone holding the publishable key, and the key is public. Ordo never uses that API: the backend reaches Postgres directly. So the first migration turns row level security on for every table, with no policies, and takes the `anon` and `authenticated` roles' rights away, now and for tables made later, where those roles exist.
+- **Copilot calls OpenRouter with Python's own `urllib.request`.** It's one JSON request per step, with no streaming, so a client library would add nothing but a dependency. `httpx` stays a test-only package. The call runs in a worker thread with a 60-second timeout, so a slow model doesn't hold up the rest of the API.
+- **The test guard covers the model too.** The tests must never call a real model or spend the key's limits, so test mode accepts only an OpenRouter address on this computer, where the tests run their own fake.
 - **One web service.** FastAPI serves the built frontend as well as the API, so there's one address, no cross-origin setup, and one free Render service.
 - **`TZ` is Europe/Istanbul.** Render's servers run in UTC, which would make "today" (late deals, overdue follow-ups, the dashboard's months) turn over three hours late for the team.
 - **The reset asks for the project ID and keeps no backup on Supabase.** It replaces everyone's data, so it asks for something that can't be typed by habit and names the one project it will change: the Supabase project ID. It used to ask for the host, but the session pooler's host is shared by every project in a region, so typing it named no project. The ID is checked against both `DATABASE_URL` and `SUPABASE_URL` first, so a `.env` that mixes two projects is refused before anyone is asked. A file backup of a shared database on one developer's computer would be a copy of the team's data in the wrong place. Fonts are bundled with `@fontsource` packages, because they can't come from Google Fonts at run time. `npm run dev` installs missing packages by itself on the first run (see [Running it](#running-it)).

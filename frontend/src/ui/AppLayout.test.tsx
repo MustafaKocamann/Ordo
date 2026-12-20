@@ -107,7 +107,7 @@ describe("AppLayout", () => {
     expect(await within(right).findByRole("button", { name: "Account menu" })).toBeInTheDocument();
   });
 
-  it("goes skip link, sidebar, search, account menu, then the page with Tab", async () => {
+  it("goes skip link, sidebar, search, Copilot, account menu, then the page with Tab", async () => {
     fakeServer();
     renderApp("/nowhere");
     await screen.findByRole("heading", { level: 1, name: "Page not found" });
@@ -116,6 +116,7 @@ describe("AppLayout", () => {
       name: "Search organizations, contacts and deals",
     });
     const menu = await screen.findByRole("button", { name: "Account menu" });
+    const copilot = screen.getByRole("button", { name: "Copilot" });
     const pageLink = screen.getByRole("link", { name: "Go to the dashboard" });
     document.body.focus();
     const stops: Element[] = [];
@@ -128,7 +129,8 @@ describe("AppLayout", () => {
     const lastInSidebar = Math.max(...stops.map((el, i) => (sidebar.contains(el) ? i : -1)));
     expect(lastInSidebar).toBeGreaterThan(0);
     expect(at(search)).toBe(lastInSidebar + 1);
-    expect(at(menu)).toBe(at(search) + 1);
+    expect(at(copilot)).toBe(at(search) + 1);
+    expect(at(menu)).toBe(at(copilot) + 1);
     expect(at(pageLink)).toBe(at(menu) + 1);
   });
 

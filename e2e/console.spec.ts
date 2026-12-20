@@ -41,6 +41,15 @@ for (const mode of ["light", "dark"]) {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
       for (const p of ["Last 6 months", "This year", "Last 12 months"]) await page.getByRole("radio", { name: p }).click();
+      // The Copilot panel: a question answered with a tool, a new conversation, and closed.
+      await page.getByRole("button", { name: "Copilot", exact: true }).click();
+      const copilot = page.getByRole("complementary", { name: "Copilot" });
+      await copilot.getByRole("textbox", { name: "Ask Copilot" }).fill("Which deals closed this month?");
+      await page.keyboard.press("Enter");
+      await expect(copilot.getByText(/deals closed this month\.$/)).toBeVisible();
+      await copilot.getByRole("button", { name: "New conversation" }).click();
+      await copilot.getByRole("button", { name: "Close Copilot" }).click();
+      await expect(copilot).toBeHidden();
 
       await page.goto("/pipeline");
       await openAndClose(page, "New deal", "New deal");

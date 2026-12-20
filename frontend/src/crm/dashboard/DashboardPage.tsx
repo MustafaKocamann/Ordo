@@ -138,75 +138,82 @@ export function DashboardPage() {
 
       <KeyFigures d={d} names={names} nothingClosed={nothingClosed} />
 
-      <div className="grid grid-cols-2 gap-4">
-        <section className="panel" aria-labelledby="funnel-heading">
-          <div className="mb-3">
-            <h2 id="funnel-heading">{t("Sales funnel")}</h2>
-            <p className="text-[13px] text-ink-muted">
-              {t("Deals created in this period, and how many moved on")}
-            </p>
-          </div>
-          <Funnel stages={d.funnel} names={names} />
-        </section>
+      {/* Side by side when the row has room, one above the other beside the Copilot panel. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2">
+          <section className="panel" aria-labelledby="funnel-heading">
+            <div className="mb-3">
+              <h2 id="funnel-heading">{t("Sales funnel")}</h2>
+              <p className="text-[13px] text-ink-muted">
+                {t("Deals created in this period, and how many moved on")}
+              </p>
+            </div>
+            <Funnel stages={d.funnel} names={names} />
+          </section>
 
-        <section className="panel" aria-labelledby="wonlost-heading">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="wonlost-heading">{t("Deals won and lost")}</h2>
-            <div className="flex gap-3 text-xs text-ink-muted" aria-hidden="true">
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2 w-2 rounded-full bg-sea-green" />
-                {t("Won")}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2 w-2 rounded-full bg-raspberry" />
-                {t("Lost")}
+          <section className="panel" aria-labelledby="wonlost-heading">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 id="wonlost-heading">{t("Deals won and lost")}</h2>
+              <div className="flex gap-3 text-xs text-ink-muted" aria-hidden="true">
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="h-2 w-2 rounded-full bg-sea-green" />
+                  {t("Won")}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="h-2 w-2 rounded-full bg-raspberry" />
+                  {t("Lost")}
+                </span>
+              </div>
+            </div>
+            <WonLostChart months={d.months} />
+          </section>
+
+          <section className="panel" aria-labelledby="followups-heading">
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 id="followups-heading">{t("Follow-ups")}</h2>
+              <span className="text-[13px] text-ink-muted">
+                {t("{{count}} open in the next 14 days", { count: followUpCount })}
               </span>
             </div>
-          </div>
-          <WonLostChart months={d.months} />
-        </section>
-
-        <section className="panel" aria-labelledby="followups-heading">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h2 id="followups-heading">{t("Follow-ups")}</h2>
-            <span className="text-[13px] text-ink-muted">
-              {t("{{count}} open in the next 14 days", { count: followUpCount })}
-            </span>
-          </div>
-          {followUpCount === 0 ? (
-            <EmptyState
-              compact
-              icon={CalendarCheck}
-              message={t("No follow-ups due. You're up to date.")}
-            />
-          ) : (
-            <div className="flex flex-col gap-1">
-              <FollowUpGroup
-                title={t("Overdue")}
-                items={d.follow_ups.overdue}
-                today={d.today}
-                alert
+            {followUpCount === 0 ? (
+              <EmptyState
+                compact
+                icon={CalendarCheck}
+                message={t("No follow-ups due. You're up to date.")}
               />
-              <FollowUpGroup title={t("Due today")} items={d.follow_ups.today} today={d.today} />
-              <FollowUpGroup title={t("Upcoming")} items={d.follow_ups.upcoming} today={d.today} />
-            </div>
-          )}
-        </section>
+            ) : (
+              <div className="flex flex-col gap-1">
+                <FollowUpGroup
+                  title={t("Overdue")}
+                  items={d.follow_ups.overdue}
+                  today={d.today}
+                  alert
+                />
+                <FollowUpGroup title={t("Due today")} items={d.follow_ups.today} today={d.today} />
+                <FollowUpGroup
+                  title={t("Upcoming")}
+                  items={d.follow_ups.upcoming}
+                  today={d.today}
+                />
+              </div>
+            )}
+          </section>
 
-        <section className="panel" aria-labelledby="recent-heading">
-          <h2 id="recent-heading" className="mb-2">
-            {t("Recent activity")}
-          </h2>
-          {d.recent.length === 0 ? (
-            <EmptyState compact icon={CalendarCheck} message={t("Nothing logged yet.")} />
-          ) : (
-            <ol>
-              {d.recent.map((a) => (
-                <RecentItem key={a.id} activity={a} />
-              ))}
-            </ol>
-          )}
-        </section>
+          <section className="panel" aria-labelledby="recent-heading">
+            <h2 id="recent-heading" className="mb-2">
+              {t("Recent activity")}
+            </h2>
+            {d.recent.length === 0 ? (
+              <EmptyState compact icon={CalendarCheck} message={t("Nothing logged yet.")} />
+            ) : (
+              <ol>
+                {d.recent.map((a) => (
+                  <RecentItem key={a.id} activity={a} />
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
       </div>
 
       <DealForm open={adding} onClose={() => setAdding(false)} />
@@ -225,57 +232,60 @@ function KeyFigures({
   nothingClosed: boolean;
 }) {
   return (
-    <section className="mb-4 grid grid-cols-4 gap-4" aria-label={t("Key figures")}>
-      <Figure
-        label={t("Win rate")}
-        value={d.win_rate_percent === null ? "–" : percent(d.win_rate_percent)}
-        testId="win-rate"
-      >
-        <span>
-          {nothingClosed
-            ? t("No deals closed in this period")
-            : t("{{won}} won, {{lost}} lost", { won: d.deals_won, lost: d.deals_lost })}
-        </span>
-        {!nothingClosed && (
-          <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
-            <span
-              className="block h-full bg-sea-green"
-              style={{ width: `${d.win_rate_percent}%` }}
-            />
-            <span className="block h-full flex-1 bg-raspberry" />
-          </div>
-        )}
-      </Figure>
-      <Figure label={t("Open pipeline")} value={money(d.open.value_cents)} testId="open-pipeline">
-        <span>
-          {d.open.late_count > 0
-            ? t("{{count}} open deals, {{late}} running late", {
-                count: d.open.count,
-                late: d.open.late_count,
-              })
-            : t("{{count}} open deals", { count: d.open.count })}
-        </span>
-        <StageBar stages={d.open.by_stage} names={names} />
-      </Figure>
-      <Figure
-        label={t("Expected revenue")}
-        value={money(d.open.expected_cents)}
-        testId="expected-revenue"
-      >
-        <span>{t("Open deals, value × probability")}</span>
-      </Figure>
-      <Figure
-        label={t("Overdue follow-ups")}
-        value={String(d.overdue_count)}
-        alert={d.overdue_count > 0}
-        testId="overdue-count"
-      >
-        <span>
-          {d.follow_ups.today.length
-            ? t("{{count}} more due today", { count: d.follow_ups.today.length })
-            : t("None due today")}
-        </span>
-      </Figure>
+    // Four across when the row has room, two when it's narrow, as beside the Copilot panel.
+    <section className="@container mb-4" aria-label={t("Key figures")}>
+      <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-4">
+        <Figure
+          label={t("Win rate")}
+          value={d.win_rate_percent === null ? "–" : percent(d.win_rate_percent)}
+          testId="win-rate"
+        >
+          <span>
+            {nothingClosed
+              ? t("No deals closed in this period")
+              : t("{{won}} won, {{lost}} lost", { won: d.deals_won, lost: d.deals_lost })}
+          </span>
+          {!nothingClosed && (
+            <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+              <span
+                className="block h-full bg-sea-green"
+                style={{ width: `${d.win_rate_percent}%` }}
+              />
+              <span className="block h-full flex-1 bg-raspberry" />
+            </div>
+          )}
+        </Figure>
+        <Figure label={t("Open pipeline")} value={money(d.open.value_cents)} testId="open-pipeline">
+          <span>
+            {d.open.late_count > 0
+              ? t("{{count}} open deals, {{late}} running late", {
+                  count: d.open.count,
+                  late: d.open.late_count,
+                })
+              : t("{{count}} open deals", { count: d.open.count })}
+          </span>
+          <StageBar stages={d.open.by_stage} names={names} />
+        </Figure>
+        <Figure
+          label={t("Expected revenue")}
+          value={money(d.open.expected_cents)}
+          testId="expected-revenue"
+        >
+          <span>{t("Open deals, value × probability")}</span>
+        </Figure>
+        <Figure
+          label={t("Overdue follow-ups")}
+          value={String(d.overdue_count)}
+          alert={d.overdue_count > 0}
+          testId="overdue-count"
+        >
+          <span>
+            {d.follow_ups.today.length
+              ? t("{{count}} more due today", { count: d.follow_ups.today.length })
+              : t("None due today")}
+          </span>
+        </Figure>
+      </div>
     </section>
   );
 }

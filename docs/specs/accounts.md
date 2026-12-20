@@ -42,6 +42,7 @@ It also has `created_at` and `updated_at`, like every table.
 
 - Every organization, contact, deal and activity has `created_by` and `updated_by` (see [Data model](records.md#data-model)). Adding a record sets both to the person signed in. Any change sets `updated_by`, including the unlinks a delete makes. Moving a card doesn't count as a change to the cards it moves past.
 - A stage-change entry is by the person who changed the stage.
+- A record added or changed through [Copilot](copilot.md) is by the person who confirmed it, since Copilot calls the API with their session. Nothing marks it as Copilot's.
 - Read responses carry `created_by_name`: the creator's name, or their email if they have none, and `null` for the sample data. Responses built from a whole record (a read or a save of one record, and the deal list and timelines) also carry the `created_by` and `updated_by` ids; the screens don't use them.
 - **On screen:**
   - Each record page shows a line under its title, in `ink-muted`: "Added by Ayşe Demir on 18 Nov 2026", or "Added with the sample data on 18 Nov 2026".

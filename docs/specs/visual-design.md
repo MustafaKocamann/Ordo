@@ -66,6 +66,20 @@ The contrast figures are approximate. In both modes every text pair reaches 4.5:
 - **Spacing:** a 4px scale. Tables have comfortable 48px rows.
 - **Focus:** a visible 2px `cerulean-strong` ring on every interactive element (see [Keyboard and focus](interface.md#keyboard-and-focus)).
 
+## Copilot panel
+
+The [Copilot panel](copilot.md#the-panel) uses only the tokens above; it brings no colour of its own.
+
+- **The panel:** `panel`, 16px radius, no outline, the light-mode panel shadow, with the same gap from the window's edges as the page's own panels. Its heading is 20px.
+- **The Copilot button:** a secondary button in the top bar with a message icon and "Copilot", on `mist-tint` while the panel is open. No sparkles and no gradient.
+- **The person's messages:** on the right, on `mist-tint` with `ink` text, 12px radius, at most 85% of the panel's width.
+- **Answers:** on the left, straight on the panel, in 16px `ink`, with no bubble.
+- **Tool lines:** 14px `ink-muted`, each with a 16px icon. A running tool's spinner is `cerulean-strong`, a finished one's tick `sea-green-text`, and a failed one's mark and message `raspberry-strong`. Record links on them are `cerulean-strong`.
+- **Confirmation cards:** on `cerulean-tint`, Cerulean being the brand's colour for information, 12px radius. The heading is 14px semibold `ink`, the fields are label and value pairs, with money, dates and numbers in JetBrains Mono, and a change reads "now → new". A stage shows as its stage badge. Confirm is the primary button, Cancel the secondary one.
+- **Errors:** the message in `raspberry-strong` with a small alert icon, and "Try again" as a secondary button.
+- **The line under the box:** 12px `ink-muted`.
+- Everything follows the mode, like the rest of Ordo.
+
 ## Wording
 
 - Plain business English, with short labels and no exclamation marks.
@@ -80,7 +94,7 @@ The contrast figures are approximate. In both modes every text pair reaches 4.5:
 - **Everything follows:** every section, dialog, menu, toast, empty and error state, chart and chart tooltip, and the not-found and error pages. `<html>` carries the mode and the matching `color-scheme`, so the browser's own parts follow too: date pickers, scrollbars and autofill.
 - **Charts** take their colours from `tokens.ts` for the current mode and redraw when it changes. Gridlines use `grid`, axis text `ink-muted`, and the series keep their brand colours. The revenue tooltip uses `tooltip` / `tooltip-ink`; the won-and-lost tooltip sits on `raised`, and in dark mode its rows are in `ink`, since Raspberry text on `raised` would be too faint.
 - **Toasts** follow the mode, and in dark mode sit on `raised` with `ink` text.
-- **Light mode** looks as it did before dark mode existed, apart from what sign-in brought: the top bar with the search box and the user menu, and a sidebar foot with only the language switch. The end-to-end light-mode screenshots are taken from that.
+- **Light mode** looks as it did before dark mode existed, apart from what sign-in brought: the top bar with the search box and the user menu, and a sidebar foot with only the language switch; and the Copilot button, which joined the top bar with Copilot. The end-to-end light-mode screenshots are taken from that.
 
 ## Decisions
 

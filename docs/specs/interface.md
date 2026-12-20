@@ -5,8 +5,9 @@ What every screen shares. Each area's own table columns, record page and form fi
 ## Layout and navigation
 
 - A left sidebar holds the Ordo wordmark and the nine sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations, Products, Quotes, Bills, Invoices. The current section is highlighted. At its foot is the **Language / Dil** switch.
-- The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and the [user menu](accounts.md#user-menu) on the right. It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
+- The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and, on the right, the **Copilot** button and then the [user menu](accounts.md#user-menu). It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
 - Below it, a page header with the title on the left and the primary action ("New deal" etc.) on the right.
+- The **Copilot** button opens the [Copilot panel](copilot.md#the-panel) on the right of the main area, in a column 400px wide with its right margin, from under the top bar to the bottom of the window. The page beside it narrows and keeps working, and what no longer fits scrolls sideways inside its own panel. The panel stays open across pages until it's closed or the page is refreshed.
 - It's designed for 1440px wide and works down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
 
 | Route | Screen |
@@ -70,6 +71,7 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | Follow-ups | "No follow-ups due. You're up to date." | none |
 | Dashboard with no deals | Charts show their axes with a short line instead of bars ("No deals closed in this period") | "New deal" |
 | Top-bar search with no hits | "No matches for "smith"." | none |
+| Copilot panel with no conversation | "Ask about your deals, contacts, organizations and billing, or ask for a change." | Three example questions |
 
 ## Error states
 
@@ -85,6 +87,7 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | Wrong email or password | "Wrong email or password." above the Sign in button. |
 | Supabase can't be reached while signing in | "Ordo can't reach the sign-in service. Check your connection and try again." above the Sign in button. |
 | Supabase refuses a sign-in for too many tries (429) | "Too many sign-in tries. Wait a minute, then try again." above the Sign in button. |
+| Copilot has no key, has reached its limit, or can't reach its model | Its message inside the panel, with "Try again" where trying again can help (see [The model and its limits](copilot.md#the-model-and-its-limits)). The page beside it isn't touched. |
 
 No raw error text, stack trace or blank screen is ever shown.
 
@@ -104,8 +107,8 @@ Every control can be reached and used with the keyboard alone, and the focused c
 - The order follows the visual order, top to bottom and left to right. No positive `tabindex` is used.
 - The first stop is a "Skip to content" link, visible when focused. It moves focus to the page without changing the address, so it never sets off the unsaved-changes question.
 - After a route change, focus moves to the page's heading, so keyboard and screen-reader users start at the top of the new page. So does signing in. Focus moves as soon as the page draws its heading, however long its data takes; one function (`ui/focusHeading.ts`) does it for both. If the person moves focus somewhere while the page loads, such as into the search box, it stays there.
-- After the skip link and the sidebar come the top bar's search box and user menu, then the page.
-- The only place focus is trapped is an open dialog. Nowhere else can it get stuck.
+- After the skip link and the sidebar come the top bar's search box, the Copilot button and the user menu, then the page, then the Copilot panel when it's open.
+- The only place focus is trapped is an open dialog. Nowhere else can it get stuck, the Copilot panel included.
 
 **How each control works:**
 
@@ -115,6 +118,8 @@ Every control can be reached and used with the keyboard alone, and the focused c
 | Table search | `/` from anywhere on a table page |
 | Top-bar search | Ctrl+K (⌘K on a Mac) from anywhere, unless a dialog is open. Arrow keys move through the results across their groups, Enter opens the highlighted record and clears the box, Esc closes the results, and a second Esc clears the box. |
 | User menu | Enter or Space on the initials opens it, arrow keys move, Enter or Space chooses (a theme keeps it open), Esc closes it, and focus goes back to the initials |
+| Copilot button | Enter or Space opens the panel and moves focus to its box; pressed again, it closes the panel |
+| Copilot panel | Enter sends, Shift+Enter starts a new line. Tab reaches the tool lines' record links, each card's Confirm and Cancel, Try again, New conversation and Close. When a card appears, focus goes to its heading, never to Confirm. Esc anywhere in the panel closes it, and focus goes back to the Copilot button. |
 | Table rows | The record's name is a link: Enter opens it. The "⋯" button opens the row menu. |
 | Row menu, selects, comboboxes | Arrow keys to move, Enter to choose, Esc to close, typing to filter (comboboxes) |
 | Segmented controls (status filter, period, activity type, language) | One tab stop as a radio group; arrow keys to change |
@@ -143,7 +148,7 @@ The browser console stays free of errors on every screen and in every flow. This
   - `console.error` calls, including React's own warnings, such as a missing `key` or an update on an unmounted component.
   - Uncaught exceptions and unhandled promise rejections.
   - Failed requests for the app's own files.
-- **Expected API failures:** the frontend handles these (401 for an ended session or a wrong password, 404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 401, 404, 409 or 422 API response the screen handled. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
+- **Expected API failures:** the frontend handles these (401 for an ended session or a wrong password, 404 for a missing record, 422 for invalid data, 409 for a conflict) and shows them in the UI. It never logs them as errors. Chrome itself prints a "Failed to load resource" line for every 4xx response, and a page can't turn that off. That browser line is not counted for a 401, 404, 409 or 422 API response the screen handled, nor for a 429, 502 or 503 from `/api/copilot/`, which the Copilot panel shows with Try again. Ordo avoids needless ones, for example by not refetching a record it has just deleted.
 - **The one exception:** the "backend can't be reached" state. There, the browser itself reports the failed network requests. Ordo's code still logs nothing.
 - **Warnings:** `console.warn` output is fixed, but doesn't fail a test.
 
@@ -154,4 +159,5 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **The sample-data note left the sidebar.** The data is shared and real now, and the reset command replaces it for everyone, so the sidebar no longer invites anyone to run it. The command is in [Running it](architecture.md#running-it).
 - **Two search shortcuts.** `/` stays the table's own search, as before. The top-bar search takes Ctrl+K (⌘K on a Mac), which works anywhere and doesn't clash with typing a `/` in a field.
 - **The "can't reach" panel has no sidebar, and shows only before Ordo has loaded.** The sidebar sits behind the sign-in gate, and until `/api/health` answers, Ordo doesn't know how to sign anyone in, so there's no session to show a sidebar for. Once it has answered, a failed check (on the way back to the tab, say) leaves the page alone: replacing it would throw away an open form, and the screens show their own errors.
+- **The Copilot panel sits beside the page, not over it.** People ask about what they're looking at and then check the answer on the page, so both stay in view and usable. It isn't a dialog, so it traps no focus and the page stays reachable with Tab.
 - **Refresh and closing the tab use the browser's own dialog.** Browsers only allow their generic "Leave site?" dialog for those. Ordo's own dialog is used everywhere else.
