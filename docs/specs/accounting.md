@@ -6,7 +6,7 @@ Nobody enters an entry by hand: each one is made by an action on an invoice or a
 
 ## Chart of accounts
 
-Fixed in code (`ACCOUNTS` in `journal.py`), in this order. An account's key is what the API and the entries use; the English name is the key of its translation. No screen shows an account's name yet, so the catalogs get the names with the first report that does.
+Fixed in code (`ACCOUNTS` in `journal.py`, and the same list in `frontend/src/accounting/words.ts`), in this order. An account's key is what the API and the entries use; the English name is the key of its translation. `accountName(key)` gives the name in the chosen language: the six named ones from the catalog, and an expense account as its bill category's own name, so no name is translated twice.
 
 | Key | Name | Turkish |
 | --- | --- | --- |
@@ -145,6 +145,20 @@ Each page is its name as the heading, a row of four links to the pages (a `nav` 
 | Journal | Coming soon: every entry in the books, newest first, each linked to its invoice or bill. | Yakında: defterdeki her kayıt, en yenisi önce, her biri kendi faturasına bağlı. |
 | Aged balances | Coming soon: what customers owe us and what we owe suppliers, by how long it has been due. | Yakında: müşterilerin bize ve bizim tedarikçilere olan borcu, vadesinden bu yana geçen süreye göre. |
 
+### How an entry reads
+
+Each entry is shown as one whole sentence for its event (`describe(entry)` in `words.ts`), with the source's label in it, so Turkish can word each one its own way. A reversing entry's sentence is the reversed one's after "Reversed:", so a search for "paid" finds a payment and its reversal alike.
+
+| Event | English | Turkish |
+| --- | --- | --- |
+| `invoice_issued` | Invoice {{label}} issued | {{label}} nolu fatura kesildi |
+| `invoice_paid` | Invoice {{label}} paid | {{label}} nolu fatura ödendi |
+| `bill_added` | Bill {{label}} added | {{label}} gider faturası eklendi |
+| `bill_paid` | Bill {{label}} paid | {{label}} gider faturası ödendi |
+| `<event>_reversed` | Reversed: invoice {{label}} issued, and so on | Geri alındı: {{label}} nolu fatura kesildi, and so on |
+
+Under the sentence: the date, "Entry {{id}}" (Kayıt {{id}}), the source as a link (its label in muted text once it's deleted), and on a reversing entry a "Reversing" mark (Ters kayıt) and "Reverses entry {{id}}" ({{id}} nolu kaydı geri alır), a link to that entry on the same page. The lines are a table with Account (Hesap), Debit (Borç) and Credit (Alacak) columns, each account's name linked to its ledger, and a Total (Toplam) row whose two sums are equal.
+
 ## The checks the books must pass
 
 `backend/tests/test_books_checks.py` holds seven checks over a database's entries, and a test for each situation that runs all seven: the sample data, a database opened by `open_books` (with a draft, a sent, a paid and a future-dated invoice, and an unpaid and a paid bill), and the database after each action in [the table above](#the-entries-each-action-makes), through the API.
@@ -178,4 +192,5 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **Seven frozen checks.** An accountant's tests of the books are written once and can't be loosened by the change they'd catch out: a check a change could edit would prove nothing. The three added after the first four (Cash, Revenue and each expense) were approved with one new hash on 21 Dec 2026, and the file now depends on the API's bodies, the status strings, a record in each status in the seed and the fixture names, so a change to any of those needs the person to approve a new hash.
 - **The reports read in one read transaction.** The balances are sixteen queries; on Postgres, each on its own would see its own moment, and a payment saved between the Cash and the Receivable queries would show debits that don't equal credits. Like the dashboard's figures (architecture.md, "Reads from one moment"), all three routes use `db.read()`, and a test checks it for each.
 - **On SQLite a deleted record's id can come back.** Local mode and the tests use SQLite, which can give a deleted invoice's or bill's id to a new record, so an old entry's `exists` can turn true for a different record. Postgres sequences never reuse an id, so the team's data can't do this. It's recorded, not changed.
+- **A reversal reads "Reversed:" before the sentence it reverses.** The plan had "Invoice {{label}} issue reversed" and "Payment on {{label}} reversed"; those hide the reversed event's own word, so a search for "paid" wouldn't find the reversal of a payment. A bill is "gider faturası" in Turkish, as in the glossary, where the plan had "faturası".
 - **The reports' queries read the journal, not the records.** A balance is a sum of lines on or before a day, and a month's figures are two sums, so the same entries give both without looking at invoices and bills again.

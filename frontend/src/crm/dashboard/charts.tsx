@@ -16,60 +16,13 @@ import { money, moneyShort, monthLabel, monthYear, percent } from "../../format"
 import { t } from "../../i18n";
 import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
-import { FIXED, useColors, type Colors } from "../../ui/tokens";
+import { axis, TextAlternative } from "../../ui/chartParts";
+import { FIXED, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
 const SEA = FIXED.seaGreen;
 const MARIGOLD = FIXED.marigold;
 const RASPBERRY = FIXED.raspberry;
-const axis = (c: Colors) => ({
-  fontFamily: "JetBrains Mono, monospace",
-  fontSize: 11,
-  fill: c.inkMuted,
-});
-
-function TextAlternative({
-  summary,
-  head,
-  rows,
-}: {
-  summary: string;
-  head: string[];
-  rows: (string | number)[][];
-}) {
-  return (
-    <div className="sr-only">
-      <p>{summary}</p>
-      <table>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h} scope="col">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={String(r[0])}>
-              {r.map((c, i) =>
-                i === 0 ? (
-                  <th key={i} scope="row">
-                    {c}
-                  </th>
-                ) : (
-                  <td key={i}>{c}</td>
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function NoData({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center">

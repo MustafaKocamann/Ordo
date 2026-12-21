@@ -1,0 +1,100 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { api } from "../api";
+
+export type Line = { account: string; debit_cents: number; credit_cents: number };
+
+/** The invoice or bill an entry came from; `exists` is false once it's deleted. */
+export type Source = { kind: "invoice" | "bill"; id: number; label: string; exists: boolean };
+
+export type Entry = {
+  id: number;
+  entry_date: string;
+  event: string;
+  reverses_id: number | null;
+  created_at: string;
+  created_by: string | null;
+  lines: Line[];
+  source: Source;
+};
+
+export type JournalPage = { total: number; entries: Entry[] };
+
+/** One line of a ledger, with its entry's details and the account's balance after it. */
+export type LedgerLine = Pick<Entry, "id" | "entry_date" | "event" | "reverses_id" | "source"> & {
+  debit_cents: number;
+  credit_cents: number;
+  balance_cents: number;
+};
+
+export type Ledger = {
+  account: string;
+  on: string;
+  balance_cents: number;
+  months: { month: string; balance_cents: number }[];
+  total: number;
+  lines: LedgerLine[];
+};
+
+/** The Journal's filters; an empty one keeps every entry. `events` widens a search. */
+export type JournalFilters = {
+  account: string;
+  from: string;
+  to: string;
+  q: string;
+  events: string[];
+};
+
+/** The query string, leaving out what's empty. */
+function query(params: Record<string, string | number>) {
+  const kept = Object.entries(params).filter(([, v]) => v !== "");
+  return new URLSearchParams(kept.map(([k, v]) => [k, String(v)])).toString();
+}
+
+/** Each page has `total`; the next one starts where the loaded ones end. */
+function nextOffset<P extends { total: number }>(count: (page: P) => number) {
+  return (last: P, all: P[]) => {
+    const loaded = all.reduce((n, page) => n + count(page), 0);
+    return loaded < last.total ? loaded : undefined;
+  };
+}
+
+/** The Journal, 50 entries at a time: fetchNextPage() adds the next 50. */
+export function useJournal(filters: JournalFilters) {
+  return useInfiniteQuery({
+    queryKey: ["accounting", "journal", filters],
+    queryFn: ({ pageParam }) =>
+      api.get<JournalPage>(
+        `/accounting/journal?${query({
+          account: filters.account,
+          from: filters.from,
+          to: filters.to,
+          q: filters.q.trim(),
+          events: filters.q.trim() ? filters.events.join(",") : "",
+          offset: pageParam,
+        })}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextOffset((page: JournalPage) => page.entries.length),
+  });
+}
+
+/** An account's ledger up to today, 50 lines at a time. */
+export function useLedger(account: string) {
+  return useInfiniteQuery({
+    queryKey: ["accounting", "ledger", account],
+    queryFn: ({ pageParam }) =>
+      api.get<Ledger>(
+        `/accounting/accounts/${encodeURIComponent(account)}/ledger?${query({ offset: pageParam })}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextOffset((page: Ledger) => page.lines.length),
+  });
+}
+
+/** Every entry one invoice or bill made, newest first. */
+export function useSourceEntries(kind: Source["kind"], id: number) {
+  return useQuery({
+    queryKey: ["accounting", "source", kind, id],
+    queryFn: () => api.get<JournalPage>(`/accounting/journal?${query({ kind, id, limit: 100 })}`),
+  });
+}

@@ -49,8 +49,9 @@ Ordo speaks English and Turkish.
 | Aged balances | Yaşlandırılmış bakiyeler | Coming soon | Yakında |
 | Cash / Receivable / Payable | Kasa / Alacaklar / Borçlar | Revenue | Gelir |
 | Tax payable | Ödenecek vergi | Owner's equity | Özkaynak |
+| Debit / Credit | Borç / Alacak | Account | Hesap |
 
-The account names (Cash to Owner's equity, and each expense account's category name) are in the glossary for the reports to come. No screen shows an account yet, and the catalog check fails on a Turkish entry nothing uses, so they join `tr.json` with the first report that shows them.
+The account names (Cash to Owner's equity) are in `tr.json`; an expense account is named as its bill category, whose Turkish is already there. The books' sentences and their other words are in [accounting.md](accounting.md#how-an-entry-reads).
 
 ## Decisions
 
