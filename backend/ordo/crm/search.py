@@ -49,7 +49,7 @@ def search(q: str = "") -> dict[str, list[dict]]:
     query = fold(q.strip())
     if not query:
         return {kind: [] for kind in _kinds()}
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         return {
             kind: _matches([dict(r._mapping) for r in conn.execute(names)], query)
             for kind, names in _kinds().items()

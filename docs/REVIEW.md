@@ -79,7 +79,7 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 - [ ] **No route takes the user from the request.** Who is acting comes from `CurrentUser`, the checked token, never from a body, a query string or a header other than `Authorization`. A new `/api` route sits behind sign-in, and `test_main.py` proves it refuses a request with no token. *(specs/accounts.md: Signing in)*
 - [ ] A write stamps `created_by` and `updated_by` through `created()` and `changed()`. *(specs/accounts.md: Who added each record)*
 - [ ] A new foreign key into an existing table is unlinked by that table's delete route itself, stamped through `changed()`, counted by its delete-impact and named in the dialog when it's something the person sees, with a row in `records.md`'s Deleting table. The `SET NULL` is only a safety net. *(Missed three times on billing: a quote's invoice, a contact's and a product's documents.)*
-- [ ] **A read of more than one query runs in `db.read()`.** On a plain connection each Postgres query sees its own moment. `test_reads_one_moment.py` calls every GET route and fails otherwise; a new route that needs a query string is added to its `QUERIES`, or it fails instead of being checked. *(Missed twice: the dashboard, 26 Nov, and the accounting routes, 21 Dec 2026; seven older routes were found and fixed then.)*
+- [ ] **A read of more than one query runs in `db.read()`.** On a plain connection each Postgres query sees its own moment. `test_reads_one_moment.py` calls every GET route and fails when its queries aren't all in one `db.read()`. A route that needs a query string to answer, or whose queries only run for some query strings (search returns at once for an empty `q`), goes into the test's `QUERIES`: a missing required one fails the test, a missing optional one lets the route pass unchecked. *(Missed twice: the dashboard, 26 Nov, and the accounting routes, 21 Dec 2026; eight older routes were found and fixed then, search among them.)*
 - [ ] Every change that writes more than one row runs in one transaction: stage change with its `stage_change` entry, moves with renumbering, deletes with their unlinks. *(specs/deals.md: Changing a deal's stage; specs/pipeline.md: Pipeline order; specs/records.md: Deleting)*
 - [ ] **Money is integer cents everywhere.** No floats, no Python `round()`. Expected revenue goes through `expected_cents()` and nowhere else. *(specs/deals.md: Money and rounding)*
 - [ ] Rules that need "today" call the one today function, so `ORDO_TODAY` controls them in tests.
@@ -159,6 +159,25 @@ Things that went wrong before and are easy to bring back:
 ## Review log
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change any "CI not yet run" in either file: for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
+
+### 21 Dec 2026: IMPROVE pass after the books, and the reads-from-one-moment guard
+
+- **Range:** `eb62d51..` the commit that holds this entry, on `docs/improve-books`, from `main` after PR #19 (the books, merged by the person). No change folder: the [IMPROVE.md](IMPROVE.md) pass, and one code change the person approved: `test_reads_one_moment.py`, and the routes it found moved into `db.read()`. **CI: not run yet** on this branch.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only, on `eb62d51..cb48356`.
+- **Verdict:** ready to merge, with fixes. No Critical findings. One Important (I1), small and local, now fixed.
+- **Fixed before merge:**
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | `/api/search` ran three queries on a plain connection, and the guard called it with an empty `q`, which returns before any query, so it passed unchecked | `search` reads in `db.read()`; the guard calls it with `q=a` (it failed first: `ran [3] queries`); REVIEW.md, `testing.md` and `architecture.md` say a route whose queries depend on a query string goes into `QUERIES`; each `QUERIES` entry must name a real route |
+| M1 | Minor | The guard counted per connection, so a read split over two plain connections, or one in `db.read()` and one plain, passed | A route's queries, the sign-in's `db.write()` left out, must all be on one `db.read()` connection when there are two or more |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M2 | Minor | `test_reads_one_moment.py` | The route count is only asserted to be over 20 (there are 27) | Routes could drop out of the schema with the test green |
+| M3 | Minor | `test_reads_one_moment.py` | Every route is called for id 1 only | A `_get` that runs an extra query only for some records isn't seen |
 
 ### 21 Dec 2026: the books (double-entry journal) and the Accounting pages
 
