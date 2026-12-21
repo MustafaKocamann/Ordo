@@ -163,14 +163,15 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 ### 21 Dec 2026: IMPROVE pass after the books, and the reads-from-one-moment guard
 
 - **Range:** `eb62d51..` the commit that holds this entry, on `docs/improve-books`, from `main` after PR #19 (the books, merged by the person). No change folder: the [IMPROVE.md](IMPROVE.md) pass, and one code change the person approved: `test_reads_one_moment.py`, and the routes it found moved into `db.read()`. **CI: not run yet** on this branch.
-- **Reviewer:** the `reviewer` subagent, reading code and documents only, on `eb62d51..cb48356`.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only, on `eb62d51..cb48356`, then a scoped re-review of `cb48356..ae5200f`, which found the fixes addressed and no false positive on any current GET route. `npm run check` passed on `ae5200f`: backend 709 tests, 99.04%; frontend 592, 96.93%; end to end 231 of 231 in 10.6 minutes.
 - **Verdict:** ready to merge, with fixes. No Critical findings. One Important (I1), small and local, now fixed.
 - **Fixed before merge:**
 
 | # | Severity | Finding | Fix and test |
 | --- | --- | --- | --- |
 | I1 | Important | `/api/search` ran three queries on a plain connection, and the guard called it with an empty `q`, which returns before any query, so it passed unchecked | `search` reads in `db.read()`; the guard calls it with `q=a` (it failed first: `ran [3] queries`); REVIEW.md, `testing.md` and `architecture.md` say a route whose queries depend on a query string goes into `QUERIES`; each `QUERIES` entry must name a real route |
-| M1 | Minor | The guard counted per connection, so a read split over two plain connections, or one in `db.read()` and one plain, passed | A route's queries, the sign-in's `db.write()` left out, must all be on one `db.read()` connection when there are two or more |
+| M1 | Minor | The guard counted per connection, so a read split over two plain connections, or one in `db.read()` and one plain, passed | A route's queries, any `db.write()` left out, must all be on one `db.read()` connection when there are two or more. Checked by hand: with `read_organization`'s first query moved to a plain connection, its case failed; the change was then undone |
+| M5 | Minor | Nothing showed a `QUERIES` route ran any query, so an entry that stopped one running (a `q` that folds to empty) would pass it unchecked again | Each `QUERIES` route must run at least one query; `r` in the check renamed, as it hid the response |
 
 - **Open:**
 

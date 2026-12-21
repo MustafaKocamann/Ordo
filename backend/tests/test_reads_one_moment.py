@@ -75,8 +75,10 @@ def test_a_read_of_more_than_one_query_runs_in_db_read(client, monkeypatch, path
     assert r.status_code == 200, f"{path} must answer 200 to be checked (add its query to QUERIES)"
     # The route's own queries: everything but the write transactions (sign-in's included).
     own = [(conn, n) for conn, n in selects.values() if all(conn is not w for w in writes)]
+    if path in QUERIES:
+        assert own, f"{path} ran no query with its QUERIES entry, so it wasn't checked"
     if sum(n for _, n in own) > 1:
         connections = [conn for conn, _ in own]
-        assert len(connections) == 1 and any(connections[0] is r for r in reads), (
+        assert len(connections) == 1 and any(connections[0] is opened for opened in reads), (
             f"{path} ran {[n for _, n in own]} queries outside one db.read()"
         )
