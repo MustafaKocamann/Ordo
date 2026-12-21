@@ -9,6 +9,7 @@ import { OrganizationPage } from "./crm/organizations/OrganizationPage";
 import { OrganizationsPage } from "./crm/organizations/OrganizationsPage";
 import { ProductPage } from "./crm/products/ProductPage";
 import { ProductsPage } from "./crm/products/ProductsPage";
+import { LedgerPage } from "./accounting/LedgerPage";
 import { AccountingPage } from "./accounting/pages";
 import { BillPage } from "./billing/bills/BillPage";
 import { BillsPage } from "./billing/bills/BillsPage";
@@ -59,6 +60,7 @@ export const routes: RouteObject[] = [
           { path: "accounting/balance-sheet", element: <AccountingPage report="balance-sheet" /> },
           { path: "accounting/journal", element: <AccountingPage report="journal" /> },
           { path: "accounting/aged-balances", element: <AccountingPage report="aged-balances" /> },
+          { path: "accounting/accounts/:account", element: <LedgerPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

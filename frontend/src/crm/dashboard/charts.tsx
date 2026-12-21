@@ -16,7 +16,7 @@ import { money, moneyShort, monthLabel, monthYear, percent } from "../../format"
 import { t } from "../../i18n";
 import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
-import { axis, TextAlternative } from "../../ui/chartParts";
+import { axis, MoneyTooltip, TextAlternative } from "../../ui/chartParts";
 import { FIXED, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
@@ -27,30 +27,6 @@ function NoData({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
       <p className="rounded-lg bg-panel/90 px-3 py-1.5 text-sm text-ink-muted">{text}</p>
-    </div>
-  );
-}
-
-function MoneyTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: { name: string; value: number | null; color: string }[];
-  label?: string;
-}) {
-  if (!active || !payload?.length || !label) return null;
-  return (
-    <div className="rounded-[10px] bg-tooltip px-3 py-2 text-xs text-tooltip-ink shadow-lg">
-      <p className="mb-1 font-semibold">{monthYear(label)}</p>
-      {payload
-        .filter((p) => p.value !== null && p.value !== undefined)
-        .map((p) => (
-          <p key={p.name} className="num">
-            {p.name}: {money(p.value as number)}
-          </p>
-        ))}
     </div>
   );
 }

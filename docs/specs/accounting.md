@@ -153,6 +153,15 @@ Each page is its name as the heading, a row of four links to the pages (a `nav` 
 - Under the list, "Showing 50 of 214" ({{total}} kaydın {{shown}} tanesi gösteriliyor) and a **Show more** button (Daha fazla göster) that adds the next 50; the first new entry then takes focus, so the keyboard carries on from it. The button is gone once every entry is shown.
 - With no entries: "No entries yet." (Henüz kayıt yok.); with filters that leave none: "No entries match these filters." (Bu filtrelere uyan kayıt yok.).
 
+### An account's ledger
+
+`/accounting/accounts/:account` (an account's key, such as `cash` or `expense_rent`) is the account's ledger. Every account's name on an entry links to it. A key that isn't in the chart shows "Page not found" without asking the server.
+
+- The heading is the account's name, with "Back to the journal" (Yevmiye defterine dön) under it.
+- A panel with **Balance today** (Bugünkü bakiye), the account's balance on today, and a chart of **Last 12 months** (Son 12 ay): the balance at the end of each month, the last one today, as an area in Sea Green with the dashboard's grid, axes and tooltip (`ui/chartParts.tsx`). The chart is hidden from screen readers and paired with a hidden summary ("{{account}} at the end of each month from {{from}} to {{to}}.") and a table of the 12 months named "Last 12 months".
+- A table named **Ledger** (Defter-i kebir) of the lines dated up to today, newest first: Date, Entry (the entry's sentence, linked to its invoice or bill while it exists), Debit, Credit and **Running balance** (Yürüyen bakiye), the account's balance after that line. Its first row's running balance is the balance today. "Showing 50 of 214" and **Show more** work as on the Journal, and the first new row takes focus.
+- With no lines yet: "No entries yet."
+
 ### How an entry reads
 
 Each entry is shown as one whole sentence for its event (`describe(entry)` in `words.ts`), with the source's label in it, so Turkish can word each one its own way. A reversing entry's sentence is the reversed one's after "Reversed:", so a search for "paid" finds a payment and its reversal alike.

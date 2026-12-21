@@ -566,5 +566,12 @@
   "No entries yet.": "Henüz kayıt yok.",
   "No entries match these filters.": "Bu filtrelere uyan kayıt yok.",
   "Showing {{shown}} of {{total}}": "{{total}} kaydın {{shown}} tanesi gösteriliyor",
-  "Show more": "Daha fazla göster"
+  "Show more": "Daha fazla göster",
+  "Balance": "Bakiye",
+  "Balance today": "Bugünkü bakiye",
+  "Ledger": "Defter-i kebir",
+  "Entry": "Kayıt",
+  "Running balance": "Yürüyen bakiye",
+  "Back to the journal": "Yevmiye defterine dön",
+  "{{account}} at the end of each month from {{from}} to {{to}}.": "{{from}} – {{to}} arası her ay sonunda {{account}} bakiyesi."
 }

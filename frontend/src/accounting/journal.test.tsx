@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
@@ -14,7 +14,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Entry n, newest first: entry 60 is the newest. */
+/** Entry n, newest first: entry 8 is the newest. */
 const entry = (n: number): Entry => ({
   id: n,
   entry_date: `2026-${String(Math.ceil(n / 6)).padStart(2, "0")}-01`,
@@ -38,7 +38,9 @@ const entry = (n: number): Entry => ({
       : { kind: "bill", id: n, label: `Allied Steel Mills ASM-${n}`, exists: true },
 });
 
-const ALL = Array.from({ length: 60 }, (_, i) => entry(60 - i));
+const ALL = Array.from({ length: 8 }, (_, i) => entry(8 - i));
+/** The server's page is 50 entries; here 5, so a test draws few. The page shows what it's sent. */
+const PAGE = 5;
 
 const params = (r: FakeRequest) => new URL(r.path, "http://ordo.test").searchParams;
 const journalRequests = (requests: FakeRequest[]) =>
@@ -51,7 +53,7 @@ function serveJournal(matching: (q: URLSearchParams) => Entry[] = () => ALL) {
       const q = params(r);
       const kept = matching(q);
       const offset = Number(q.get("offset") ?? 0);
-      return { total: kept.length, entries: kept.slice(offset, offset + 50) };
+      return { total: kept.length, entries: kept.slice(offset, offset + PAGE) };
     },
   });
 }
@@ -59,20 +61,20 @@ function serveJournal(matching: (q: URLSearchParams) => Entry[] = () => ALL) {
 const entries = () => screen.getAllByRole("article");
 
 describe("the Journal", () => {
-  it("lists the entries newest first, 50 at a time, and Show more adds the next ones", async () => {
+  it("lists the entries newest first, a page at a time, and Show more adds the next ones", async () => {
     const requests = serveJournal();
     renderApp("/accounting/journal");
-    expect(await screen.findByText("Showing 50 of 60")).toBeInTheDocument();
-    expect(entries()).toHaveLength(50);
-    expect(entries()[0]).toHaveAccessibleName("Bill Allied Steel Mills ASM-60 paid");
-    expect(entries()[1]).toHaveAccessibleName("Invoice INV-0059 issued");
+    expect(await screen.findByText("Showing 5 of 8")).toBeInTheDocument();
+    expect(entries()).toHaveLength(5);
+    expect(entries()[0]).toHaveAccessibleName("Bill Allied Steel Mills ASM-8 paid");
+    expect(entries()[1]).toHaveAccessibleName("Invoice INV-0007 issued");
     await userEvent.click(screen.getByRole("button", { name: "Show more" }));
-    expect(await screen.findByText("Showing 60 of 60")).toBeInTheDocument();
-    expect(entries()).toHaveLength(60);
+    expect(await screen.findByText("Showing 8 of 8")).toBeInTheDocument();
+    expect(entries()).toHaveLength(8);
     expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
-    expect(journalRequests(requests).map((q) => q.get("offset"))).toEqual(["0", "50"]);
+    expect(journalRequests(requests).map((q) => q.get("offset"))).toEqual(["0", "5"]);
     // The first of the new entries takes focus, so the keyboard carries on from there.
-    expect(entries()[50]).toHaveFocus();
+    expect(entries()[5]).toHaveFocus();
   });
 
   it("sends the account, the dates and the search, and keeps them in the address", async () => {
@@ -80,8 +82,9 @@ describe("the Journal", () => {
     const router = renderApp("/accounting/journal");
     await screen.findByText("Showing 3 of 3");
     await userEvent.selectOptions(screen.getByLabelText("Account"), "Cash");
-    await userEvent.type(screen.getByLabelText("From"), "2026-10-01");
-    await userEvent.type(screen.getByLabelText("To"), "2026-10-31");
+    // A date is picked whole, as the browser's date picker sets it.
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-10-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-10-31" } });
     await waitFor(() => {
       const last = journalRequests(requests).at(-1);
       expect(last?.get("account")).toBe("cash");
@@ -94,7 +97,7 @@ describe("the Journal", () => {
   it("opens with the filters in the address", async () => {
     const requests = serveJournal();
     renderApp("/accounting/journal?account=expense_rent&q=allied");
-    await screen.findByText("Showing 50 of 60");
+    await screen.findByText("Showing 5 of 8");
     expect(screen.getByLabelText("Account")).toHaveValue("expense_rent");
     expect(screen.getByRole("searchbox", { name: "Search the journal" })).toHaveValue("allied");
     const [first] = journalRequests(requests);
@@ -121,7 +124,7 @@ describe("the Journal", () => {
   it("says when no entry matches the filters", async () => {
     serveJournal((q) => (q.get("account") === "tax_payable" ? [] : ALL));
     renderApp("/accounting/journal");
-    await screen.findByText("Showing 50 of 60");
+    await screen.findByText("Showing 5 of 8");
     await userEvent.selectOptions(screen.getByLabelText("Account"), "Tax payable");
     expect(await screen.findByText("No entries match these filters.")).toBeInTheDocument();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
@@ -136,7 +139,7 @@ describe("the Journal", () => {
   it("names the accounts in the chart's order", async () => {
     serveJournal();
     renderApp("/accounting/journal");
-    await screen.findByText("Showing 50 of 60");
+    await screen.findByText("Showing 5 of 8");
     const options = within(screen.getByLabelText("Account")).getAllByRole("option");
     expect(options).toHaveLength(17);
     expect(options.slice(0, 4).map((o) => o.textContent)).toEqual([
@@ -151,8 +154,8 @@ describe("the Journal", () => {
     applyLanguage("tr");
     serveJournal();
     renderApp("/accounting/journal");
-    expect(await screen.findByText("60 kaydın 50 tanesi gösteriliyor")).toBeInTheDocument();
-    expect(entries()[1]).toHaveAccessibleName("INV-0059 nolu fatura kesildi");
+    expect(await screen.findByText("8 kaydın 5 tanesi gösteriliyor")).toBeInTheDocument();
+    expect(entries()[1]).toHaveAccessibleName("INV-0007 nolu fatura kesildi");
     expect(screen.getByRole("searchbox", { name: "Yevmiye defterinde ara" })).toBeInTheDocument();
     expect(screen.getByLabelText("Hesap")).toHaveDisplayValue("Tüm hesaplar");
     expect(screen.getByLabelText("Başlangıç")).toBeInTheDocument();
