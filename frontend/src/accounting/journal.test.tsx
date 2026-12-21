@@ -140,7 +140,10 @@ describe("the Journal", () => {
     serveJournal();
     renderApp("/accounting/journal");
     await screen.findByText("Showing 5 of 8");
-    const options = within(screen.getByLabelText("Account")).getAllByRole("option");
+    // The select is named by its label alone, not by the option it shows.
+    const options = within(screen.getByRole("combobox", { name: "Account" })).getAllByRole(
+      "option",
+    );
     expect(options).toHaveLength(17);
     expect(options.slice(0, 4).map((o) => o.textContent)).toEqual([
       "All accounts",

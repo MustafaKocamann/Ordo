@@ -35,10 +35,10 @@ export function EntryTable({ entry }: { entry: Entry }) {
             <span className="chip bg-marigold-tint text-marigold-text">{t("Reversing")}</span>
           )}
         </p>
-        <p className="text-sm text-ink-muted">
+        <p className="flex gap-2 text-sm text-ink-muted">
           <span className="num">{dateLabel(entry.entry_date)}</span>
-          <span aria-hidden="true"> · </span>
-          <span className="num">{t("Entry {{id}}", { id: entry.id })}</span>
+          <span aria-hidden="true">·</span>
+          <span>{t("Entry {{id}}", { id: entry.id })}</span>
         </p>
       </div>
       <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm">

@@ -2,7 +2,9 @@
 // in the sidebar: Accounting, after Invoices (the screenshots were remade for it). Every screen, the
 // sign-in screen, and one of each kind of dialog, menu, tooltip and message, is compared with
 // screenshots taken then: the top bar with the search box and the account menu, the ten sections,
-// and the sidebar foot with only Language. The PDF preview is masked: Chrome draws it.
+// and the sidebar foot with only Language. The PDF preview is masked: Chrome draws it. The Journal,
+// the Cash ledger and the Accounting panel on a bill came with the journal change (21 Dec 2026):
+// journal.png and ledger.png were added and bill.png remade then.
 import type { Locator, Page } from "@playwright/test";
 import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 import { SIGNED_OUT } from "./global-setup";
@@ -69,6 +71,8 @@ const SCREENS: [string, (deal: Deal) => string][] = [
   ["bills", () => "/bills"],
   ["bill", () => "/bills/1"],
   ["accounting", () => "/accounting/profit-and-loss"],
+  ["journal", () => "/accounting/journal"],
+  ["ledger", () => "/accounting/accounts/cash"],
   ["deal", (d) => `/deals/${d.id}`],
   ["contact", (d) => `/contacts/${d.contact_id}`],
   ["organization", (d) => `/organizations/${d.organization_id}`],
@@ -79,7 +83,9 @@ const SCREENS: [string, (deal: Deal) => string][] = [
 for (const [name, path] of SCREENS) {
   test(`the ${name} screen`, async ({ page }) => {
     await page.goto(path(await firstLinkedDeal(page)));
-    if (name === "dashboard") await expect(page.locator(".recharts-surface").first()).toBeVisible();
+    if (name === "dashboard" || name === "ledger") await expect(page.locator(".recharts-surface").first()).toBeVisible();
+    if (name === "journal") await expect(page.getByRole("article").first()).toBeVisible();
+    if (name === "bill") await expect(page.getByRole("region", { name: "Accounting" }).getByRole("article").first()).toBeVisible();
     if (name === "pipeline") await expect(page.getByTestId("deal-card").first()).toBeVisible();
     if (["deals", "contacts", "organizations", "products", "quotes", "invoices", "bills"].includes(name)) await expect(page.locator("tbody tr").first()).toBeVisible();
     // On a fresh server the first preview can take several seconds to draw.

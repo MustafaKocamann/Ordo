@@ -61,9 +61,11 @@ export function price(cents: number, l: Lang = lang): string {
 export function moneyShort(cents: number, l: Lang = lang): string {
   const d = cents / 100;
   if (l === "tr") return dollarsShortTr.format(d);
-  if (Math.abs(d) >= 1_000_000) return `$${trim(d / 1_000_000)}M`;
-  if (Math.abs(d) >= 1_000) return `$${trim(d / 1_000)}k`;
-  return `$${Math.round(d)}`;
+  const sign = d < 0 ? "-" : "";
+  const size = Math.abs(d);
+  if (size >= 1_000_000) return `${sign}$${trim(size / 1_000_000)}M`;
+  if (size >= 1_000) return `${sign}$${trim(size / 1_000)}k`;
+  return `${sign}$${Math.round(size)}`;
 }
 
 function trim(n: number) {

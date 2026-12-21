@@ -92,6 +92,10 @@ describe("money", () => {
     expect(moneyShort(120_000_000)).toBe("$1.2M");
     expect(moneyShort(25_000_000)).toBe("$250k");
     expect(moneyShort(0)).toBe("$0");
+    // A credit balance on a ledger's axis: the sign before the dollar, as money is written.
+    expect(moneyShort(-300_000)).toBe("-$3k");
+    expect(moneyShort(-120_000_000)).toBe("-$1.2M");
+    expect(moneyShort(-4_200)).toBe("-$42");
   });
 
   it("turns typed dollars into exact cents and back", () => {

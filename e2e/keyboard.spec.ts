@@ -26,7 +26,7 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
 }
 
 // One test per screen and theme, so each stays well inside the 30-second test limit.
-const screens = ["/", "/pipeline", "/deals", "/contacts", "/organizations", "/deals/:deal", "/organizations/1", "/quotes", "/quotes/10", "/bills", "/invoices", "/accounting/profit-and-loss", "/accounting/balance-sheet", "/accounting/journal", "/accounting/aged-balances"];
+const screens = ["/", "/pipeline", "/deals", "/contacts", "/organizations", "/deals/:deal", "/organizations/1", "/quotes", "/quotes/10", "/bills", "/invoices", "/accounting/profit-and-loss", "/accounting/balance-sheet", "/accounting/journal", "/accounting/aged-balances", "/accounting/accounts/cash"];
 
 for (const mode of ["light", "dark"])
   for (const screen of screens) {

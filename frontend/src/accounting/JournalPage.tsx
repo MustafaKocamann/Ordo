@@ -1,5 +1,5 @@
 import { BookOpen, Search } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { t } from "../i18n";
 import { EmptyState, LoadError, Loading } from "../ui/states";
@@ -42,6 +42,18 @@ function useFilters() {
   return [filters, set] as const;
 }
 
+/** A filter with its label above it; the label holds only its own words, so they are the field's name. */
+function Labelled({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-[13px] font-medium text-ink-muted">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
 export function JournalPage() {
   const [filters, set] = useFilters();
   const [search, setSearch] = useSettledSearch(filters.q, (q) => set("q", q));
@@ -72,9 +84,9 @@ export function JournalPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <label className="flex flex-col gap-1 text-[13px] font-medium text-ink-muted">
-          {t("Account")}
+        <Labelled id={`${id}-account`} label={t("Account")}>
           <select
+            id={`${id}-account`}
             className="input !w-56 !text-[15px]"
             value={filters.account}
             onChange={(e) => set("account", e.target.value)}
@@ -86,12 +98,8 @@ export function JournalPage() {
               </option>
             ))}
           </select>
-        </label>
-        <label
-          htmlFor={`${id}-from`}
-          className="flex flex-col gap-1 text-[13px] font-medium text-ink-muted"
-        >
-          {t("From")}
+        </Labelled>
+        <Labelled id={`${id}-from`} label={t("From")}>
           <input
             id={`${id}-from`}
             type="date"
@@ -99,12 +107,8 @@ export function JournalPage() {
             value={filters.from}
             onChange={(e) => set("from", e.target.value)}
           />
-        </label>
-        <label
-          htmlFor={`${id}-to`}
-          className="flex flex-col gap-1 text-[13px] font-medium text-ink-muted"
-        >
-          {t("To")}
+        </Labelled>
+        <Labelled id={`${id}-to`} label={t("To")}>
           <input
             id={`${id}-to`}
             type="date"
@@ -112,7 +116,7 @@ export function JournalPage() {
             value={filters.to}
             onChange={(e) => set("to", e.target.value)}
           />
-        </label>
+        </Labelled>
       </section>
 
       {journal.isPending ? (

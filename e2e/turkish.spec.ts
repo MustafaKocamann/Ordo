@@ -82,6 +82,7 @@ const SCREENS = [
   ["/accounting/balance-sheet", "Bilanço"],
   ["/accounting/journal", "Yevmiye defteri"],
   ["/accounting/aged-balances", "Yaşlandırılmış bakiyeler"],
+  ["/accounting/accounts/cash", "Kasa"],
   ["/deals/:deal", ":deal"],
   ["/organizations/1", null],
 ] as const;
