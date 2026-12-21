@@ -158,6 +158,34 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change any "CI not yet run" in either file: for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 21 Dec 2026: the books (double-entry journal) and the Accounting pages
+
+- **Range:** `9c82c94..c305974`, plus the commit that holds this entry, on `factory-issues`. Planned in [changes/factory-issues/plan.md](changes/factory-issues/plan.md). `npm run check` passed on `c305974` (21 Dec 2026): lint, types and gitleaks; backend 681 tests, 99.04%; frontend 592 tests, 96.93% of statements; end to end 231 of 231 in 14.1 minutes, the first full run that passed. `light-unchanged.spec.ts` passed in that run and again alone (29 of 29), so the dialog-delete baseline's noise (M7) didn't show. **CI: not run yet**: the branch hasn't been pushed.
+- **Reviewer:** the `reviewer` subagent, and `ui-check` through the Playwright MCP server, which found nothing: the Turkish link row fits at 1440, 1280, 1024 and 768 in light and dark, with Copilot open too; the keyboard path and the focus on the heading work; no console errors.
+- **Verdict:** ready to merge, with fixes. No Critical findings.
+- **Fixed before merge**, each with a test that failed first except where it says:
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | No clean full run: the dev server compiles a route on its first request, a cold `/deals` took 25 s, and two tests hit the 30-second limit | `auth.setup.ts` visits every screen the specs open before saving the session, with its own time limit for that step; no other timeout was raised (`c305974`). The full run then passed, 231 of 231 (no new test: the run is the check) |
+| I2 | Important | The three accounting routes read on a plain connection, so on Postgres the 16 balance queries each saw their own moment and a payment between two of them could show debits that don't equal credits | All three read in `db.read()` (`0f2205f`); `test_every_accounting_read_runs_in_one_read_transaction` for each route (it failed with no read transaction opened before the fix) |
+| M1 | Minor | Nothing tested that a deleted invoice's entries say `exists: false`; the live-invoice test could pass by luck, as an invoice and a bill can share an id | `test_a_deleted_invoices_entries_say_it_is_gone`, and the live test now uses an invoice whose id no bill has (`0f2205f`). The code was right, so they passed at once; with `exists` always true the first fails, and with the invoice lookup pointed at the bills table the second does |
+| M5 | Minor | Nothing guarded that only `db._write_all` updates or deletes the books | `test_books_append_only.py` scans `ordo/**/*.py` for `update(`, `delete(` and SQL text on the journal tables (`58d185e`); it failed with one such line added, which was then removed |
+
+- **Also, in the same commits:** the Cash test's date is conftest's `TODAY`; `accounting.md` says each route reads in one read transaction and records that SQLite can reuse a deleted id; `testing.md` describes the warm-up, lists `states.spec.ts` among the walks that open the Accounting pages, and says item 14's books half is held by the frozen checks and its pages half by `accounting.spec.ts`; STATUS says what to do at the first deploy.
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M2 | Minor | SQLite only (local mode, tests) | A deleted record's id can be given to a new record, so an old entry's `exists` turns true for another record | Recorded in `accounting.md` Decisions, not changed; Postgres sequences never reuse an id |
+| M3 | Minor | `keyboard.spec.ts` | The Tab walk's 25-stop window is one stop shorter, because of the new sidebar item | A control near the end of a page may fall outside the window |
+| M4 | Minor | The first deploy to Render | The old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries | For the person at [IMPROVE.md](IMPROVE.md) time: change no invoice or bill during the deploy, and run the frozen checks' queries on the real data afterwards (STATUS) |
+| M6 | Minor | The Turkish link row | Might overflow on a narrow screen | Settled: `ui-check` saw it fit at 1280, 1024 and 768 |
+| M7 | Minor | `light-unchanged.spec.ts` | The dialog-delete baseline has 44 pixels of render noise baked in | Passed in the full run and again alone |
+| M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | – |
+
+- **Open for the person:** push the branch and read CI; M4 at the deploy.
+
 ### 20 Dec 2026: STATUS after Copilot's merge
 
 - **Range:** `5821494..fd05737`, 1 commit on `docs/status-merged` (one line of `docs/STATUS.md`: PR #15 merged, CI #36 passed on `5821494`), merged into `main` as PR #16 (`c5a50c9`) before this review, so the fixes and the [IMPROVE.md](IMPROVE.md) pass are follow-up commits on `docs/improve-status-merged`, from `main`. No change folder: a documents-only follow-up to Ordo Copilot. CI passed on `1b976bc`, the last commit of `docs/improve-status-merged`, and on `c5a50c9`; that branch was merged as PR #17, and CI #40 passed on its merge commit `e7b1281` (as the person reports, 20 Dec 2026).
