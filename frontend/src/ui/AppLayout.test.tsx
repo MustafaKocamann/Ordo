@@ -43,6 +43,20 @@ describe("AppLayout", () => {
     expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent("Contacts");
   });
 
+  it("lists Accounting after Invoices and opens its first report", async () => {
+    fakeServer();
+    renderApp("/nowhere");
+    const nav = await screen.findByRole("navigation", { name: "Sections" });
+    const names = within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    expect(names.indexOf("Accounting")).toBe(names.indexOf("Invoices") + 1);
+    await userEvent.click(within(nav).getByRole("link", { name: "Accounting" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Profit and loss" }),
+    ).toBeInTheDocument();
+  });
+
   it("moves focus to the new page's heading after a route change", async () => {
     fakeServer();
     renderApp("/nowhere");

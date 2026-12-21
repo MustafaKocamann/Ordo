@@ -206,7 +206,8 @@
     background: var(--color-mist-tint);
     box-shadow: none;
   }
-  .seg [role="radio"] {
+  .seg [role="radio"],
+  .seg a {
     font-size: 13px;
     font-weight: 500;
     color: var(--color-ink-muted);
@@ -216,7 +217,8 @@
     gap: 6px;
     align-items: center;
   }
-  .seg [role="radio"][aria-checked="true"] {
+  .seg [role="radio"][aria-checked="true"],
+  .seg a[aria-current="page"] {
     background: var(--color-ink);
     color: var(--color-panel);
   }
