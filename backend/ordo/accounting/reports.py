@@ -1,18 +1,20 @@
-"""What the reports read: an account's balance, its months and its entries, and their routes."""
+"""What the reports read: balances, months, entries and the journal, and their routes."""
 
 import re
-from typing import Annotated
+from collections.abc import Sequence
+from typing import Annotated, Literal, NamedTuple
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
-from sqlalchemy import Connection, func, select
+from sqlalchemy import ColumnElement, Connection, RowMapping, func, select
 
 from ordo import db, settings
 from ordo.accounting.journal import ACCOUNTS
 from ordo.accounting.tables import journal_entries, journal_lines
 from ordo.billing.documents import iso_date, not_before
 from ordo.billing.tables import bills, invoices
-from ordo.errors import ApiError, Text
+from ordo.crm.search import fold
+from ordo.errors import ApiError, Text, invalid
 
 router = APIRouter(prefix="/accounting")
 
@@ -20,8 +22,10 @@ UNKNOWN_ACCOUNT = "This account doesn't exist."
 MAX_MONTHS = 120
 TOO_MANY_MONTHS = "Choose at most 120 months"
 SOURCE_TABLES = {"invoice": invoices, "bill": bills}
+INVALID = "This value isn't valid"
 
 entry, line = journal_entries, journal_lines
+NEWEST_FIRST = (entry.c.entry_date.desc(), entry.c.id.desc())
 
 
 def balance(conn: Connection, account: str, on: str) -> int:
@@ -70,21 +74,25 @@ def monthly(conn: Connection, account: str, start: str, end: str) -> list[dict]:
 
 
 def entries(conn: Connection, account: str, start: str, end: str) -> list[dict]:
-    """The entries with a line on the account, dated start to end, newest first.
-
-    Each has all of its lines and its source, with `exists` saying whether that invoice or bill is
-    still there. The lines and the sources are read in one query each, however many entries.
-    """
+    """The entries with a line on the account, dated start to end, newest first, shaped by _shape."""
     on_account = select(line.c.entry_id).where(line.c.account == account)
     rows = (
         conn.execute(
             select(entry)
             .where(entry.c.id.in_(on_account), entry.c.entry_date.between(start, end))
-            .order_by(entry.c.entry_date.desc(), entry.c.id.desc())
+            .order_by(*NEWEST_FIRST)
         )
         .mappings()
         .all()
     )
+    return _shape(conn, rows)
+
+
+def _shape(conn: Connection, rows: Sequence[RowMapping]) -> list[dict]:
+    """Each entry row with all of its lines and its source, `exists` saying whether it's still there.
+
+    The lines and the sources are read in one query each, however many entries.
+    """
     lines_of: dict[int, list[dict]] = {row["id"]: [] for row in rows}
     for r in conn.execute(
         select(line.c.entry_id, line.c.account, line.c.debit_cents, line.c.credit_cents)
@@ -122,6 +130,60 @@ def entries(conn: Connection, account: str, start: str, end: str) -> list[dict]:
         }
         for r in rows
     ]
+
+
+class JournalFilters(NamedTuple):
+    """Which entries the journal keeps; each one left as None keeps them all."""
+
+    account: str | None = None
+    start: str | None = None
+    end: str | None = None
+    source: tuple[str, int] | None = None
+
+
+def _filters(f: JournalFilters) -> list[ColumnElement[bool]]:
+    where: list[ColumnElement[bool]] = []
+    if f.account is not None:
+        where.append(entry.c.id.in_(select(line.c.entry_id).where(line.c.account == f.account)))
+    if f.start is not None:
+        where.append(entry.c.entry_date >= f.start)
+    if f.end is not None:
+        where.append(entry.c.entry_date <= f.end)
+    if f.source is not None:
+        where += [entry.c.source_kind == f.source[0], entry.c.source_id == f.source[1]]
+    return where
+
+
+def journal(
+    conn: Connection,
+    filters: JournalFilters,
+    search: str = "",
+    events: frozenset[str] = frozenset(),
+    limit: int = 50,
+    offset: int = 0,
+) -> dict:
+    """The entries that match, newest first, `limit` of them from `offset`, and how many match.
+
+    A search keeps the entries whose folded source label holds it, and those whose event is one of
+    `events` (the page names them from its own words). It is matched here, not in SQL, so it folds
+    the same way on SQLite and Postgres; only each candidate's id, label and event are read for it.
+    """
+    where = _filters(filters)
+    query = fold(search.strip())
+    if query:
+        candidates = conn.execute(
+            select(entry.c.id, entry.c.source_label, entry.c.event)
+            .where(*where)
+            .order_by(*NEWEST_FIRST)
+        )
+        matches = [r.id for r in candidates if query in fold(r.source_label) or r.event in events]
+        total = len(matches)
+        page = select(entry).where(entry.c.id.in_(matches[offset : offset + limit]))
+    else:
+        total = conn.execute(select(func.count()).select_from(entry).where(*where)).scalar_one()
+        page = select(entry).where(*where).limit(limit).offset(offset)
+    rows = conn.execute(page.order_by(*NEWEST_FIRST)).mappings().all()
+    return {"total": total, "entries": _shape(conn, rows)}
 
 
 def _month(v: str | None) -> str:
@@ -182,6 +244,45 @@ class EntriesQuery(BaseModel):
         return not_before(v, info, "start", "Choose a date on or after the start date")
 
 
+def _optional_date(v: str | None) -> str | None:
+    return None if v is None else iso_date(v, "Choose a date")
+
+
+class JournalQuery(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    account: Text = None
+    start: Text = Field(None, alias="from")
+    end: Text = Field(None, alias="to")
+    q: Text = None
+    events: Text = None
+    kind: Literal["invoice", "bill"] | None = None
+    source_id: int | None = Field(None, alias="id")
+    limit: int = Field(50, ge=1, le=100)
+    offset: int = Field(0, ge=0)
+
+    @field_validator("start")
+    @classmethod
+    def _start(cls, v):
+        return _optional_date(v)
+
+    @field_validator("end")
+    @classmethod
+    def _end(cls, v, info: ValidationInfo):
+        v = _optional_date(v)
+        if v is None:
+            return v
+        return not_before(v, info, "start", "Choose a date on or after the start date")
+
+    def source(self) -> tuple[str, int] | None:
+        """The one invoice or bill asked for: kind and id come together or not at all."""
+        if self.kind is None and self.source_id is None:
+            return None
+        if self.kind is None or self.source_id is None:
+            raise invalid({"kind" if self.kind is None else "id": INVALID})
+        return (self.kind, self.source_id)
+
+
 def _known(account: str) -> str:
     if account not in ACCOUNTS:
         raise ApiError(404, "not_found", UNKNOWN_ACCOUNT)
@@ -209,3 +310,16 @@ def account_entries(q: Annotated[EntriesQuery, Query()]):
     _known(q.account)
     with db.read() as conn:
         return entries(conn, q.account, str(q.start), str(q.end))
+
+
+@router.get("/journal")
+def journal_entries_page(q: Annotated[JournalQuery, Query()]):
+    filters = JournalFilters(
+        account=None if q.account is None else _known(q.account),
+        start=q.start,
+        end=q.end,
+        source=q.source(),
+    )
+    events = frozenset(name for name in (q.events or "").split(",") if name)
+    with db.read() as conn:
+        return journal(conn, filters, q.q or "", events, q.limit, q.offset)

@@ -23,6 +23,7 @@ QUERIES = {
     "/api/search": {"q": "a"},
     "/api/accounting/accounts/{account}/months": {"from": "2026-10", "to": "2026-11"},
     "/api/accounting/entries": {"account": "cash", "from": "2026-11-01", "to": "2026-11-30"},
+    "/api/accounting/journal": {"q": "a"},
 }
 
 
