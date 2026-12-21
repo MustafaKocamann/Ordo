@@ -1,4 +1,4 @@
-21.12.2026
+22.12.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
@@ -30,12 +30,11 @@ Checks so far:
 
 To do, in order:
 
-1. [ ] **Linux baselines.** Start Docker Desktop, commit first, then run `npm run baselines:linux`. Only `bill.png`, `journal.png` and `ledger.png` in `e2e/__screenshots__/` should differ or be new; look at each one, then commit. Stop Docker Desktop afterwards. Starting it also starts another project's containers (nexabank-*), and one of them holds port 8000. The first run was stopped part way on 21 Dec 2026 and changed no file.
-2. [ ] **Durations.** With nothing else running, run `uv run pytest backend/tests --durations=10`. Write down here any test over 1 s and whether it was already slow before this branch.
-   - The run on 21 Dec 2026, while Docker was making baselines, is not a fair measure: the quotes and products fixtures took 1.6 to 4.7 s.
-   - The run before that, with nothing else running, had only the Copilot `test_openrouters_answers_give_ordos_codes_and_never_the_key[...]` tests over 1 s (1.0 to 1.42 s). They were slow before this branch.
+1. [x] **Linux baselines** (`13c76da`, 22 Dec 2026). Only `bill.png` changed and `journal.png` and `ledger.png` are new, as expected; each was looked at. Two runs failed in the container's `npm ci` with `ECONNRESET` (the network gave about 1 MB/s). A third, with `npm ci` given `--maxsockets=3` and more retries in a copy of the script (the script in the repo is unchanged), made them. Its second pass ran 30 of 31: only "the products screen" ran out of its 30 s on a loaded machine, and that screen isn't touched by this branch, so its image stayed as committed. Docker Desktop is still running: another project's session (ElseForm) started its own containers in it during the run.
+2. [x] **Durations** (22 Dec 2026). Two full runs of `uv run pytest backend/tests --durations=10`. In each, four to six tests went just over 1 s (1.0 to 1.8 s), and a different set each time: the first had three of this branch's (`test_a_source_filter_gives_one_documents_entries`, `test_the_months_are_twelve_month_ends_ending_at_on`, `test_the_queries_dont_grow_with_the_lines`), plus `test_main` and Copilot; the second had none of this branch's, only migrations, products and Copilot. The journal and ledger files run alone took 0.71 s at most. So it's the machine's load, not a slow test. Changing nothing.
    - Frontend: in the full parallel run, quotes (1.9 to 2.4 s) and the deals, contacts, bills and invoices lists (about 1.03 to 1.09 s) go over 1 s. They do the same with this branch's changes stashed. Every accounting test is under 1 s.
 3. [ ] **`npm run check`**, until it passes in one run. Write the counts and coverage here.
+   - 22 Dec 2026, on `13c76da`: lint, types, gitleaks passed; backend 733 tests at 99.04%; frontend 642 tests in 49 files, 97.11% of statements (so the full frontend suite passes after the `moneyShort` and EntryTable fix). End to end was stopped part way: after 30 passed, five console tests ran out of their 30 s, with 54 MB of 7.6 GB memory free while Docker's VM and another project's containers ran. Run it again with Docker Desktop stopped.
 4. [ ] **Push** `feat/journal` and ask the person for CI on its last commit. Don't call it passed yourself. When they answer, write the result in this section and in `docs/REVIEW.md`'s Review log, in the same commit.
 5. [ ] **Review.** Run the `reviewer` and `ui-check` agents (with `npm run dev:local`), fix what they find with a failing test first, then follow [IMPROVE.md](IMPROVE.md). Don't merge.
 6. [ ] A small point seen on `ledger.png`: the "-$12k" Y-axis label sits close to the "Dec" X-axis label at the bottom left. Not fixed; show it to `ui-check`.
