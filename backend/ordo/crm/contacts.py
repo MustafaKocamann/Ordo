@@ -143,7 +143,7 @@ def create_contact(body: ContactIn, user: CurrentUser):
 
 @router.get("/{contact_id}")
 def read_contact(contact_id: int):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         out = _get(conn, contact_id)
         rows = conn.execute(
             select(deals.c.id, deals.c.name, deals.c.stage, deals.c.value_cents, deals.c.close_date)
@@ -169,7 +169,7 @@ def update_contact(contact_id: int, body: ContactIn, user: CurrentUser):
 
 @router.get("/{contact_id}/delete-impact")
 def contact_delete_impact(contact_id: int):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         _get(conn, contact_id)
         n_deals = conn.execute(
             select(func.count()).where(deals.c.contact_id == contact_id)

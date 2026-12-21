@@ -93,7 +93,7 @@ def create_invoice(body: InvoiceIn, user: CurrentUser):
 
 @router.get("/{invoice_id}")
 def read_invoice(invoice_id: int):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         return _get(conn, invoice_id)
 
 

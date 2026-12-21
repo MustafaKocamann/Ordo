@@ -79,6 +79,7 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 - [ ] **No route takes the user from the request.** Who is acting comes from `CurrentUser`, the checked token, never from a body, a query string or a header other than `Authorization`. A new `/api` route sits behind sign-in, and `test_main.py` proves it refuses a request with no token. *(specs/accounts.md: Signing in)*
 - [ ] A write stamps `created_by` and `updated_by` through `created()` and `changed()`. *(specs/accounts.md: Who added each record)*
 - [ ] A new foreign key into an existing table is unlinked by that table's delete route itself, stamped through `changed()`, counted by its delete-impact and named in the dialog when it's something the person sees, with a row in `records.md`'s Deleting table. The `SET NULL` is only a safety net. *(Missed three times on billing: a quote's invoice, a contact's and a product's documents.)*
+- [ ] **A read of more than one query runs in `db.read()`.** On a plain connection each Postgres query sees its own moment. `test_reads_one_moment.py` calls every GET route and fails when its queries aren't all in one `db.read()`. A route that needs a query string to answer, or whose queries only run for some query strings (search returns at once for an empty `q`), goes into the test's `QUERIES`: a missing required one fails the test, a missing optional one lets the route pass unchecked. *(Missed twice: the dashboard, 26 Nov, and the accounting routes, 21 Dec 2026; eight older routes were found and fixed then, search among them.)*
 - [ ] Every change that writes more than one row runs in one transaction: stage change with its `stage_change` entry, moves with renumbering, deletes with their unlinks. *(specs/deals.md: Changing a deal's stage; specs/pipeline.md: Pipeline order; specs/records.md: Deleting)*
 - [ ] **Money is integer cents everywhere.** No floats, no Python `round()`. Expected revenue goes through `expected_cents()` and nowhere else. *(specs/deals.md: Money and rounding)*
 - [ ] Rules that need "today" call the one today function, so `ORDO_TODAY` controls them in tests.
@@ -150,17 +151,38 @@ Things that went wrong before and are easy to bring back:
 | **Charts stuck in light mode** | Recharts sets fills as SVG attributes, where `var(--color-…)` does nothing, so a chart coloured from CSS stays light. | Charts take colours from `useColors()` in `ui/tokens.ts`, which redraws them when the mode changes. |
 | **Linux baselines left behind** | Products and billing both remade the Windows light-mode baselines and not the Linux ones (for billing, Docker Desktop wasn't running). Nothing on CI compares the Linux set, so nothing failed, and it fell two changes behind. | A change that remakes the Windows set remakes the Linux set too: commit, start Docker Desktop, and run `npm run baselines:linux`, which makes it in Playwright's Docker image from the last commit. Only if Docker can't run, the set is listed as open in `docs/STATUS.md` and in this review's open findings. It fell behind a third time with Copilot, until 20 Dec 2026. |
 | **The spec left behind by a ruling** | A choice made while building that departed from the spec stayed out of it until the review found it: billing's products and the Deleting table (I4, 18 Dec 2026), and Copilot's "rounded" numbers (I3, 19 Dec 2026). | `AGENTS.md`, Changes: a ruling that changes what the spec says goes into the area file in the same commit. |
-| **A big library imported on demand** | Vite's dev server finds a library a dynamic `import()` needs only when it runs, then bundles it and reloads the page, so the first end-to-end test to open that screen fails under load. `@react-pdf/renderer` did this. | `optimizeDeps.include` in `frontend/vite.config.ts`. |
+| **The dev server's first compile** | Vite's dev server compiles a screen's modules on its first request, and finds a library a dynamic `import()` needs only when it runs, then bundles it and reloads the page. So the first end-to-end test to open a screen pays for it and can time out under load: `@react-pdf/renderer` did this, and on the books a cold `/deals` took 25 s and two tests hit the 30-second limit in a full run. | `optimizeDeps.include` in `frontend/vite.config.ts` for a big library, and `e2e/auth.setup.ts` visits every screen the specs open before the tests start. A new screen goes into its `SCREENS` list. |
 | **Supabase's direct database host** | It answers on IPv6 only, and Render reaches the internet over IPv4, so a `DATABASE_URL` with the direct host (`db.<project>.supabase.co`) can't connect from Render. | `DATABASE_URL` is the session pooler's address, as `docs/specs/architecture.md` says. |
+| **Reads without a common moment** | On Postgres (READ COMMITTED) each query on a plain connection sees its own moment, so a save between two queries of one read shows in one and not the other. SQLite hides it. The dashboard did it (26 Nov 2026), then the accounting routes, whose balances could stop adding up (21 Dec 2026). | `db.read()`, and `test_reads_one_moment.py` for every GET route (see Backend above). |
 | **Green here, red on GitHub** | The keyboard race on the CI branch, and the end-to-end failure on `dark-mode`, passed on this machine and failed on the first GitHub run. On `multi-user`, `ruff check` passed here from its cache and failed on CI, which has none (I001 in four test files). | The CI check in [Before asking for a review](#before-asking-for-a-review); `npm run lint` runs ruff with `--no-cache`. |
 
 ## Review log
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change any "CI not yet run" in either file: for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 21 Dec 2026: IMPROVE pass after the books, and the reads-from-one-moment guard
+
+- **Range:** `eb62d51..` the commit that holds this entry, on `docs/improve-books`, from `main` after PR #19 (the books, merged by the person). No change folder: the [IMPROVE.md](IMPROVE.md) pass, and one code change the person approved: `test_reads_one_moment.py`, and the routes it found moved into `db.read()`. **CI: not run yet** on this branch.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only, on `eb62d51..cb48356`, then a scoped re-review of `cb48356..ae5200f`, which found the fixes addressed and no false positive on any current GET route. `npm run check` passed on `ae5200f`: backend 709 tests, 99.04%; frontend 592, 96.93%; end to end 231 of 231 in 10.6 minutes.
+- **Verdict:** ready to merge, with fixes. No Critical findings. One Important (I1), small and local, now fixed.
+- **Fixed before merge:**
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | `/api/search` ran three queries on a plain connection, and the guard called it with an empty `q`, which returns before any query, so it passed unchecked | `search` reads in `db.read()`; the guard calls it with `q=a` (it failed first: `ran [3] queries`); REVIEW.md, `testing.md` and `architecture.md` say a route whose queries depend on a query string goes into `QUERIES`; each `QUERIES` entry must name a real route |
+| M1 | Minor | The guard counted per connection, so a read split over two plain connections, or one in `db.read()` and one plain, passed | A route's queries, any `db.write()` left out, must all be on one `db.read()` connection when there are two or more. Checked by hand: with `read_organization`'s first query moved to a plain connection, its case failed; the change was then undone |
+| M5 | Minor | Nothing showed a `QUERIES` route ran any query, so an entry that stopped one running (a `q` that folds to empty) would pass it unchecked again | Each `QUERIES` route must run at least one query; `r` in the check renamed, as it hid the response |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M2 | Minor | `test_reads_one_moment.py` | The route count is only asserted to be over 20 (there are 27) | Routes could drop out of the schema with the test green |
+| M3 | Minor | `test_reads_one_moment.py` | Every route is called for id 1 only | A `_get` that runs an extra query only for some records isn't seen |
+
 ### 21 Dec 2026: the books (double-entry journal) and the Accounting pages
 
-- **Range:** `9c82c94..c305974`, plus the commit that holds this entry, on `factory-issues`. Planned in [changes/factory-issues/plan.md](changes/factory-issues/plan.md). `npm run check` passed on `c305974` (21 Dec 2026): lint, types and gitleaks; backend 681 tests, 99.04%; frontend 592 tests, 96.93% of statements; end to end 231 of 231 in 14.1 minutes, the first full run that passed. `light-unchanged.spec.ts` passed in that run and again alone (29 of 29), so the dialog-delete baseline's noise (M7) didn't show. **CI: not run yet**: the branch hasn't been pushed.
+- **Range:** `9c82c94..c305974`, plus the commit that holds this entry, on `factory-issues`. Planned in [changes/factory-issues/plan.md](changes/factory-issues/plan.md). `npm run check` passed on `c305974` (21 Dec 2026): lint, types and gitleaks; backend 681 tests, 99.04%; frontend 592 tests, 96.93% of statements; end to end 231 of 231 in 14.1 minutes, the first full run that passed. `light-unchanged.spec.ts` passed in that run and again alone (29 of 29), so the dialog-delete baseline's noise (M7) didn't show. It passed again on `0e43385`, the branch's last commit, with nothing else running: backend 681, frontend 592, end to end 231 of 231 in 15.9 minutes. **CI passed on `0e43385`** after the push (as the person reports, 21 Dec 2026).
 - **Reviewer:** the `reviewer` subagent, and `ui-check` through the Playwright MCP server, which found nothing: the Turkish link row fits at 1440, 1280, 1024 and 768 in light and dark, with Copilot open too; the keyboard path and the focus on the heading work; no console errors.
 - **Verdict:** ready to merge, with fixes. No Critical findings.
 - **Fixed before merge**, each with a test that failed first except where it says:
@@ -184,7 +206,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M7 | Minor | `light-unchanged.spec.ts` | The dialog-delete baseline has 44 pixels of render noise baked in | Passed in the full run and again alone |
 | M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | – |
 
-- **Open for the person:** push the branch and read CI; M4 at the deploy.
+- **Open for the person:** M4 at the deploy. The branch was pushed on 21 Dec 2026 and CI passed on `0e43385`.
 
 ### 20 Dec 2026: STATUS after Copilot's merge
 
