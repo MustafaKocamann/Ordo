@@ -328,7 +328,7 @@ def move_deal(deal_id: int, body: MoveIn, user: CurrentUser):
 
 @router.get("/deals/{deal_id}/delete-impact")
 def deal_delete_impact(deal_id: int):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         _get(conn, deal_id)
         linked = activities.c.deal_id == deal_id
         n = conn.execute(select(func.count()).where(linked)).scalar_one()

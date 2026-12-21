@@ -38,6 +38,7 @@ A rule is switched off only where it is wrong for this code, with a comment that
    - Every dashboard figure against hand-computed values on a small fixture.
    - Each deal's next follow-up and last activity.
    - The error shapes, and that every message the API can send is listed.
+   - Reads from one moment (`test_reads_one_moment.py`): every GET route under `/api` is called on the sample data, and none may run two or more queries on a connection that didn't come from `db.read()` (or `db.write()`, which has its own lock). SQLite reads from one moment anyway, so no figure would show the bug: the test watches the connections. A new route that needs a query string to answer 200 gets one in the test's `QUERIES`.
    - The stage list is written only in `deals.py`.
    - The seed's own guarantees: every stage present, late deals, overdue follow-ups, and main contacts at their organizations; quotes, invoices and bills in every status, each document's contact at its organization.
    - Billing: every status change from every status, with its 409 message; only drafts saved again; copy, invoicing a quote once, numbering, totals, expired and overdue worked out from today; a bill's number unique for its supplier; deleting a quote keeps its invoice, deleting an organization keeps its quotes and invoices.

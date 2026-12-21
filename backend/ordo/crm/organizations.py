@@ -124,7 +124,7 @@ def list_industries():
 
 @router.get("/{org_id}")
 def read_organization(org_id: int):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         out = _get(conn, org_id)
         out["contacts"] = [
             dict(r._mapping)
@@ -163,7 +163,7 @@ def update_organization(org_id: int, body: OrganizationIn, user: CurrentUser):
 
 @router.get("/{org_id}/delete-impact")
 def organization_delete_impact(org_id: int):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         _get(conn, org_id)
         n_contacts = conn.execute(
             select(func.count()).where(contacts.c.organization_id == org_id)

@@ -94,7 +94,7 @@ def create_quote(body: QuoteIn, user: CurrentUser):
 
 @router.get("/{quote_id}")
 def read_quote(quote_id: int):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         return _get(conn, quote_id)
 
 
