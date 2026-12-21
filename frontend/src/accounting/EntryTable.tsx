@@ -27,7 +27,7 @@ export function EntryTable({ entry }: { entry: Entry }) {
   const debits = entry.lines.reduce((n, l) => n + l.debit_cents, 0);
   const credits = entry.lines.reduce((n, l) => n + l.credit_cents, 0);
   return (
-    <article id={`entry-${entry.id}`} aria-label={sentence} className="scroll-mt-6">
+    <article id={`entry-${entry.id}`} aria-label={sentence} tabIndex={-1} className="scroll-mt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="flex flex-wrap items-center gap-2 font-semibold">
           {sentence}

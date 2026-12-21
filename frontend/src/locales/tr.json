@@ -333,7 +333,6 @@
   "Aged balances": "Yaşlandırılmış bakiyeler",
   "Coming soon: what the business earned and spent each month, and the profit or loss that leaves.": "Yakında: işletmenin her ay kazandığı ve harcadığı, ve geriye kalan kâr ya da zarar.",
   "Coming soon: what the business owns and owes on any day you choose.": "Yakında: işletmenin seçtiğiniz bir günde sahip olduğu ve borçlu olduğu her şey.",
-  "Coming soon: every entry in the books, newest first, each linked to its invoice or bill.": "Yakında: defterdeki her kayıt, en yenisi önce, her biri kendi faturasına bağlı.",
   "Coming soon: what customers owe us and what we owe suppliers, by how long it has been due.": "Yakında: müşterilerin bize ve bizim tedarikçilere olan borcu, vadesinden bu yana geçen süreye göre.",
   "Quote": "Teklif",
   "Invoice": "Fatura",
@@ -558,5 +557,14 @@
   "Reversed: invoice {{label}} issued": "Geri alındı: {{label}} nolu fatura kesildi",
   "Reversed: invoice {{label}} paid": "Geri alındı: {{label}} nolu fatura ödendi",
   "Reversed: bill {{label}} added": "Geri alındı: {{label}} gider faturası eklendi",
-  "Reversed: bill {{label}} paid": "Geri alındı: {{label}} gider faturası ödendi"
+  "Reversed: bill {{label}} paid": "Geri alındı: {{label}} gider faturası ödendi",
+  "Filters": "Filtreler",
+  "Search the journal": "Yevmiye defterinde ara",
+  "All accounts": "Tüm hesaplar",
+  "From": "Başlangıç",
+  "To": "Bitiş",
+  "No entries yet.": "Henüz kayıt yok.",
+  "No entries match these filters.": "Bu filtrelere uyan kayıt yok.",
+  "Showing {{shown}} of {{total}}": "{{total}} kaydın {{shown}} tanesi gösteriliyor",
+  "Show more": "Daha fazla göster"
 }

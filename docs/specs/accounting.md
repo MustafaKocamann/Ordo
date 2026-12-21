@@ -136,14 +136,22 @@ One sidebar item, **Accounting** (Muhasebe), with the Landmark icon, after Invoi
 | `/accounting/journal` | Journal | Yevmiye defteri |
 | `/accounting/aged-balances` | Aged balances | Yaşlandırılmış bakiyeler |
 
-Each page is its name as the heading, a row of four links to the pages (a `nav` labelled "Accounting", or "Muhasebe", in the `.seg` look, with the current page's link marked `aria-current="page"` and drawn like a chosen option of a segmented control), and under it a panel with an empty state saying what the page will show. The pages fetch nothing yet.
+Each page is its name as the heading, a row of four links to the pages (a `nav` labelled "Accounting", or "Muhasebe", in the `.seg` look, with the current page's link marked `aria-current="page"` and drawn like a chosen option of a segmented control), and under it the report. The Journal is [below](#the-journal); the other three show a panel with an empty state saying what the page will show, and fetch nothing yet.
 
 | Page | Says | Turkish |
 | --- | --- | --- |
 | Profit and loss | Coming soon: what the business earned and spent each month, and the profit or loss that leaves. | Yakında: işletmenin her ay kazandığı ve harcadığı, ve geriye kalan kâr ya da zarar. |
 | Balance sheet | Coming soon: what the business owns and owes on any day you choose. | Yakında: işletmenin seçtiğiniz bir günde sahip olduğu ve borçlu olduğu her şey. |
-| Journal | Coming soon: every entry in the books, newest first, each linked to its invoice or bill. | Yakında: defterdeki her kayıt, en yenisi önce, her biri kendi faturasına bağlı. |
 | Aged balances | Coming soon: what customers owe us and what we owe suppliers, by how long it has been due. | Yakında: müşterilerin bize ve bizim tedarikçilere olan borcu, vadesinden bu yana geçen süreye göre. |
+
+### The Journal
+
+`/accounting/journal` lists every entry in the books, whatever its date, newest first (by date, then by id), 50 at a time. Above the list, in one panel: a search box ("Search the journal"), an **Account** select ("All accounts" and the sixteen accounts in the chart's order), and **From** and **To** dates, both inclusive. Each filter is kept in the address (`?account=&from=&to=&q=`), as the other lists keep theirs, so a refresh or a link keeps them.
+
+- The search waits for typing to pause (150 ms, as the top bar's does) and goes to the server, since the list is paged and a search must see every entry. It finds an entry whose source label (a document number, or a bill's supplier and number) holds the words, folded as the tables fold, and an entry whose sentence holds them: the page works out which events' sentences match in its own language and sends them as `events`.
+- Each entry is a panel with its sentence, as in [How an entry reads](#how-an-entry-reads).
+- Under the list, "Showing 50 of 214" ({{total}} kaydın {{shown}} tanesi gösteriliyor) and a **Show more** button (Daha fazla göster) that adds the next 50; the first new entry then takes focus, so the keyboard carries on from it. The button is gone once every entry is shown.
+- With no entries: "No entries yet." (Henüz kayıt yok.); with filters that leave none: "No entries match these filters." (Bu filtrelere uyan kayıt yok.).
 
 ### How an entry reads
 

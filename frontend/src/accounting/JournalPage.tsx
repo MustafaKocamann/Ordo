@@ -1,0 +1,148 @@
+import { BookOpen, Search } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { useSearchParams } from "react-router";
+import { t } from "../i18n";
+import { EmptyState, LoadError, Loading } from "../ui/states";
+import { useJournal, type JournalFilters } from "./api";
+import { EntryTable } from "./EntryTable";
+import { ShowMore } from "./ShowMore";
+import { ACCOUNTS, accountName, eventsMatching } from "./words";
+
+const WAIT_MS = 150;
+
+/** The search as typed, written to the address once typing has paused for WAIT_MS. */
+function useSettledSearch(q: string, settle: (q: string) => void) {
+  const [text, setText] = useState(q);
+  useEffect(() => {
+    if (text === q) return;
+    const timer = window.setTimeout(() => settle(text), WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [text, q, settle]);
+  return [text, setText] as const;
+}
+
+/** The Journal's filters, kept in the address so a refresh or a link keeps them. */
+function useFilters() {
+  const [params, setParams] = useSearchParams();
+  const filters = {
+    account: params.get("account") ?? "",
+    from: params.get("from") ?? "",
+    to: params.get("to") ?? "",
+    q: params.get("q") ?? "",
+  };
+  const set = (name: keyof typeof filters, value: string) =>
+    setParams(
+      (next) => {
+        if (value) next.set(name, value);
+        else next.delete(name);
+        return next;
+      },
+      { replace: true },
+    );
+  return [filters, set] as const;
+}
+
+export function JournalPage() {
+  const [filters, set] = useFilters();
+  const [search, setSearch] = useSettledSearch(filters.q, (q) => set("q", q));
+  const query: JournalFilters = { ...filters, events: eventsMatching(filters.q) };
+  const journal = useJournal(query);
+  const id = useId();
+  const filtered = Object.values(filters).some(Boolean);
+
+  const pages = journal.data?.pages ?? [];
+  const shown = pages.flatMap((page) => page.entries);
+  const total = pages[0]?.total ?? 0;
+
+  return (
+    <>
+      <section className="panel mb-4 flex flex-wrap items-end gap-3" aria-label={t("Filters")}>
+        <div className="relative w-80 max-w-full">
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+          />
+          <input
+            type="search"
+            aria-label={t("Search the journal")}
+            placeholder={t("Search the journal")}
+            className="input pl-9 !text-[15px]"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <label className="flex flex-col gap-1 text-[13px] font-medium text-ink-muted">
+          {t("Account")}
+          <select
+            className="input !w-56 !text-[15px]"
+            value={filters.account}
+            onChange={(e) => set("account", e.target.value)}
+          >
+            <option value="">{t("All accounts")}</option>
+            {ACCOUNTS.map((key) => (
+              <option key={key} value={key}>
+                {accountName(key)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label
+          htmlFor={`${id}-from`}
+          className="flex flex-col gap-1 text-[13px] font-medium text-ink-muted"
+        >
+          {t("From")}
+          <input
+            id={`${id}-from`}
+            type="date"
+            className="input !w-44 !text-[15px]"
+            value={filters.from}
+            onChange={(e) => set("from", e.target.value)}
+          />
+        </label>
+        <label
+          htmlFor={`${id}-to`}
+          className="flex flex-col gap-1 text-[13px] font-medium text-ink-muted"
+        >
+          {t("To")}
+          <input
+            id={`${id}-to`}
+            type="date"
+            className="input !w-44 !text-[15px]"
+            value={filters.to}
+            onChange={(e) => set("to", e.target.value)}
+          />
+        </label>
+      </section>
+
+      {journal.isPending ? (
+        <Loading />
+      ) : journal.isError ? (
+        <LoadError error={journal.error} />
+      ) : total === 0 ? (
+        <section className="panel">
+          <EmptyState
+            icon={filtered ? Search : BookOpen}
+            message={filtered ? t("No entries match these filters.") : t("No entries yet.")}
+          />
+        </section>
+      ) : (
+        <>
+          <ol className="flex flex-col gap-4" aria-label={t("Journal")}>
+            {shown.map((entry) => (
+              <li key={entry.id} className="panel">
+                <EntryTable entry={entry} />
+              </li>
+            ))}
+          </ol>
+          <ShowMore
+            shown={shown.length}
+            total={total}
+            loading={journal.isFetchingNextPage}
+            onMore={journal.fetchNextPage}
+          />
+        </>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,171 @@
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stopAuth } from "../auth";
+import { fakeServer, renderApp, type FakeRequest } from "../crm/testing";
+import { applyLanguage } from "../i18n";
+import type { Entry } from "./api";
+
+afterEach(() => {
+  cleanup();
+  stopAuth();
+  vi.unstubAllGlobals();
+  applyLanguage("en");
+  localStorage.clear();
+});
+
+/** Entry n, newest first: entry 60 is the newest. */
+const entry = (n: number): Entry => ({
+  id: n,
+  entry_date: `2026-${String(Math.ceil(n / 6)).padStart(2, "0")}-01`,
+  event: n % 2 ? "invoice_issued" : "bill_paid",
+  reverses_id: null,
+  created_at: "2026-11-01T10:00:00",
+  created_by: null,
+  lines:
+    n % 2
+      ? [
+          { account: "receivable", debit_cents: 10_000, credit_cents: 0 },
+          { account: "revenue", debit_cents: 0, credit_cents: 10_000 },
+        ]
+      : [
+          { account: "payable", debit_cents: 5_000, credit_cents: 0 },
+          { account: "cash", debit_cents: 0, credit_cents: 5_000 },
+        ],
+  source:
+    n % 2
+      ? { kind: "invoice", id: n, label: `INV-${String(n).padStart(4, "0")}`, exists: true }
+      : { kind: "bill", id: n, label: `Allied Steel Mills ASM-${n}`, exists: true },
+});
+
+const ALL = Array.from({ length: 60 }, (_, i) => entry(60 - i));
+
+const params = (r: FakeRequest) => new URL(r.path, "http://ordo.test").searchParams;
+const journalRequests = (requests: FakeRequest[]) =>
+  requests.filter((r) => r.path.startsWith("/accounting/journal")).map(params);
+
+/** The journal as the server pages it; `matching` stands in for its filters. */
+function serveJournal(matching: (q: URLSearchParams) => Entry[] = () => ALL) {
+  return fakeServer({
+    "GET /accounting/journal": (r: FakeRequest) => {
+      const q = params(r);
+      const kept = matching(q);
+      const offset = Number(q.get("offset") ?? 0);
+      return { total: kept.length, entries: kept.slice(offset, offset + 50) };
+    },
+  });
+}
+
+const entries = () => screen.getAllByRole("article");
+
+describe("the Journal", () => {
+  it("lists the entries newest first, 50 at a time, and Show more adds the next ones", async () => {
+    const requests = serveJournal();
+    renderApp("/accounting/journal");
+    expect(await screen.findByText("Showing 50 of 60")).toBeInTheDocument();
+    expect(entries()).toHaveLength(50);
+    expect(entries()[0]).toHaveAccessibleName("Bill Allied Steel Mills ASM-60 paid");
+    expect(entries()[1]).toHaveAccessibleName("Invoice INV-0059 issued");
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Showing 60 of 60")).toBeInTheDocument();
+    expect(entries()).toHaveLength(60);
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+    expect(journalRequests(requests).map((q) => q.get("offset"))).toEqual(["0", "50"]);
+    // The first of the new entries takes focus, so the keyboard carries on from there.
+    expect(entries()[50]).toHaveFocus();
+  });
+
+  it("sends the account, the dates and the search, and keeps them in the address", async () => {
+    const requests = serveJournal(() => ALL.slice(0, 3));
+    const router = renderApp("/accounting/journal");
+    await screen.findByText("Showing 3 of 3");
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "Cash");
+    await userEvent.type(screen.getByLabelText("From"), "2026-10-01");
+    await userEvent.type(screen.getByLabelText("To"), "2026-10-31");
+    await waitFor(() => {
+      const last = journalRequests(requests).at(-1);
+      expect(last?.get("account")).toBe("cash");
+      expect(last?.get("from")).toBe("2026-10-01");
+      expect(last?.get("to")).toBe("2026-10-31");
+    });
+    expect(router.state.location.search).toBe("?account=cash&from=2026-10-01&to=2026-10-31");
+  });
+
+  it("opens with the filters in the address", async () => {
+    const requests = serveJournal();
+    renderApp("/accounting/journal?account=expense_rent&q=allied");
+    await screen.findByText("Showing 50 of 60");
+    expect(screen.getByLabelText("Account")).toHaveValue("expense_rent");
+    expect(screen.getByRole("searchbox", { name: "Search the journal" })).toHaveValue("allied");
+    const [first] = journalRequests(requests);
+    expect(first.get("account")).toBe("expense_rent");
+    expect(first.get("q")).toBe("allied");
+  });
+
+  it("waits for typing to pause, then sends the search with the events its words name", async () => {
+    const requests = serveJournal(() => ALL.slice(0, 3));
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 3 of 3");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search the journal" }), "paid");
+    await waitFor(() => expect(journalRequests(requests).at(-1)?.get("q")).toBe("paid"));
+    const searches = journalRequests(requests).filter((q) => q.has("q"));
+    expect(searches.map((q) => q.get("q"))).toEqual(["paid"]);
+    expect(searches[0].get("events")?.split(",").sort()).toEqual([
+      "bill_paid",
+      "bill_paid_reversed",
+      "invoice_paid",
+      "invoice_paid_reversed",
+    ]);
+  });
+
+  it("says when no entry matches the filters", async () => {
+    serveJournal((q) => (q.get("account") === "tax_payable" ? [] : ALL));
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 50 of 60");
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "Tax payable");
+    expect(await screen.findByText("No entries match these filters.")).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+
+  it("says when the books have no entries yet", async () => {
+    serveJournal(() => []);
+    renderApp("/accounting/journal");
+    expect(await screen.findByText("No entries yet.")).toBeInTheDocument();
+  });
+
+  it("names the accounts in the chart's order", async () => {
+    serveJournal();
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 50 of 60");
+    const options = within(screen.getByLabelText("Account")).getAllByRole("option");
+    expect(options).toHaveLength(17);
+    expect(options.slice(0, 4).map((o) => o.textContent)).toEqual([
+      "All accounts",
+      "Cash",
+      "Receivable",
+      "Payable",
+    ]);
+  });
+
+  it("reads in Turkish", async () => {
+    applyLanguage("tr");
+    serveJournal();
+    renderApp("/accounting/journal");
+    expect(await screen.findByText("60 kaydın 50 tanesi gösteriliyor")).toBeInTheDocument();
+    expect(entries()[1]).toHaveAccessibleName("INV-0059 nolu fatura kesildi");
+    expect(screen.getByRole("searchbox", { name: "Yevmiye defterinde ara" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Hesap")).toHaveDisplayValue("Tüm hesaplar");
+    expect(screen.getByLabelText("Başlangıç")).toBeInTheDocument();
+    expect(screen.getByLabelText("Bitiş")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Daha fazla göster" })).toBeInTheDocument();
+  });
+
+  it("puts focus on its heading when reached from another page", async () => {
+    serveJournal();
+    renderApp("/accounting/profit-and-loss");
+    const nav = await screen.findByRole("navigation", { name: "Accounting" });
+    await userEvent.click(within(nav).getByRole("link", { name: "Journal" }));
+    const heading = await screen.findByRole("heading", { level: 1, name: "Journal" });
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+});
