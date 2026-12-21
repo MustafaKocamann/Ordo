@@ -190,7 +190,7 @@ def _known(account: str) -> str:
 
 @router.get("/accounts")
 def list_accounts(q: Annotated[OnQuery, Query()]):
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         return [
             {"account": account, "balance_cents": balance(conn, account, str(q.on))}
             for account in ACCOUNTS
@@ -200,12 +200,12 @@ def list_accounts(q: Annotated[OnQuery, Query()]):
 @router.get("/accounts/{account}/months")
 def account_months(account: str, q: Annotated[MonthsQuery, Query()]):
     _known(account)
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         return monthly(conn, account, str(q.start), str(q.end))
 
 
 @router.get("/entries")
 def account_entries(q: Annotated[EntriesQuery, Query()]):
     _known(q.account)
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         return entries(conn, q.account, str(q.start), str(q.end))
