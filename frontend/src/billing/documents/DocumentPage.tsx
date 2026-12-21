@@ -15,6 +15,7 @@ import { PageHeader } from "../../ui/AppLayout";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { Combobox, Field, Input } from "../../ui/fields";
 import { isNotFound, LoadError, Loading, RecordNotFound } from "../../ui/states";
+import { AccountingPanel } from "../../accounting/AccountingPanel";
 import { downloadPdf, PdfPreview } from "../pdf/PdfPreview";
 import { StatusBadge } from "../StatusBadge";
 import {
@@ -237,6 +238,7 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
           <PdfPreview data={preview} />
         </aside>
       </div>
+      <InvoiceAccounting kind={kind} doc={doc} />
 
       <LeaveGuard dirty={dirty} />
       {doc && deleting && (
@@ -256,6 +258,18 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
       )}
     </>
   );
+}
+
+/** A saved invoice's entries in the books; a quote and a new invoice have none. */
+function InvoiceAccounting({
+  kind,
+  doc,
+}: {
+  kind: DocumentKind;
+  doc: SalesDocumentWithLines | null;
+}) {
+  if (doc === null || kind.what !== "invoice") return null;
+  return <AccountingPanel kind="invoice" id={doc.id} />;
 }
 
 /** An accepted quote keeps an action for its invoice after it has been created. */

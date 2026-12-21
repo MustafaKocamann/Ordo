@@ -573,5 +573,7 @@
   "Entry": "Kayıt",
   "Running balance": "Yürüyen bakiye",
   "Back to the journal": "Yevmiye defterine dön",
-  "{{account}} at the end of each month from {{from}} to {{to}}.": "{{from}} – {{to}} arası her ay sonunda {{account}} bakiyesi."
+  "{{account}} at the end of each month from {{from}} to {{to}}.": "{{from}} – {{to}} arası her ay sonunda {{account}} bakiyesi.",
+  "Bill": "Gider faturası",
+  "Payment": "Ödeme"
 }
