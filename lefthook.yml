@@ -10,7 +10,7 @@ pre-commit:
       stage_fixed: true
     format-backend:
       glob: "backend/**/*.py"
-      run: uv run ruff format {staged_files}
+      run: uv run ruff format --force-exclude {staged_files}
       stage_fixed: true
     lint:
       run: npm run lint

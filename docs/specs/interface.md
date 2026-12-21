@@ -4,10 +4,11 @@ What every screen shares. Each area's own table columns, record page and form fi
 
 ## Layout and navigation
 
-- A left sidebar holds the Ordo wordmark and the nine sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations, Products, Quotes, Bills, Invoices. The current section is highlighted. At its foot is the **Language / Dil** switch.
+- A left sidebar holds the Ordo wordmark and the ten sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations, Products, Quotes, Bills, Invoices, Accounting (Landmark). The current section is highlighted: Accounting on each of its four pages. At its foot is the **Language / Dil** switch.
 - The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and, on the right, the **Copilot** button and then the [user menu](accounts.md#user-menu). It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
 - Below it, a page header with the title on the left and the primary action ("New deal" etc.) on the right.
 - The **Copilot** button opens the [Copilot panel](copilot.md#the-panel) on the right of the main area, in a column 400px wide with its right margin, from under the top bar to the bottom of the window. The page beside it narrows and keeps working, and what no longer fits scrolls sideways inside its own panel. The panel stays open across pages until it's closed or the page is refreshed.
+- A page that has sibling pages under one sidebar item, like Accounting's four, shows a row of links to them under its title: a `nav` labelled with the section's name, in the segmented control's look (`.seg a` in `styles.css`), with the current page's link marked `aria-current="page"` and drawn as a chosen option is. It's a row of real links, not a radio group, so each is a Tab stop and Enter opens it, and focus then goes to the new page's heading as after any route change.
 - It's designed for 1440px wide and works down to 1280px. Below that, the pipeline board scrolls sideways and nothing else breaks.
 
 | Route | Screen |
@@ -21,6 +22,8 @@ What every screen shares. Each area's own table columns, record page and form fi
 | `/quotes`, `/quotes/new`, `/quotes/:id` | Quotes table, a new quote, a quote's page (see [Billing](billing.md)) |
 | `/bills`, `/bills/:id` | Bills table, bill page |
 | `/invoices`, `/invoices/new`, `/invoices/:id` | Invoices table, a new invoice, an invoice's page |
+| `/accounting` | Redirects to `/accounting/profit-and-loss` |
+| `/accounting/profit-and-loss`, `/accounting/balance-sheet`, `/accounting/journal`, `/accounting/aged-balances` | The four Accounting pages (see [Accounting](accounting.md#pages)) |
 | `*` | Not found |
 
 Every route needs a signed-in person. Signed out, each one shows the [sign-in screen](accounts.md#sign-in-screen) at the same address, the not-found route included, and after signing in that address opens.
@@ -69,6 +72,7 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | Timeline | "Nothing logged yet." | "Log activity" |
 | Record page panel | "No contacts at this organization yet." | "New contact" |
 | Follow-ups | "No follow-ups due. You're up to date." | none |
+| An Accounting page | "Coming soon: what the business earned and spent each month, and the profit or loss that leaves." (each page its own line) | none |
 | Dashboard with no deals | Charts show their axes with a short line instead of bars ("No deals closed in this period") | "New deal" |
 | Top-bar search with no hits | "No matches for "smith"." | none |
 | Copilot panel with no conversation | "Ask about your deals, contacts, organizations and billing, or ask for a change." | Three example questions |
@@ -156,6 +160,7 @@ The browser console stays free of errors on every screen and in every flow. This
 
 Choices that shape the behaviour in this file, with the reason for each.
 
+- **Accounting is one sidebar item, not four.** The sidebar would grow from nine items to thirteen for reports that belong together. One item opens the first, and a row of links on each page reaches the others, so the sidebar stays short and the section still reads as one.
 - **The sample-data note left the sidebar.** The data is shared and real now, and the reset command replaces it for everyone, so the sidebar no longer invites anyone to run it. The command is in [Running it](architecture.md#running-it).
 - **Two search shortcuts.** `/` stays the table's own search, as before. The top-bar search takes Ctrl+K (⌘K on a Mac), which works anywhere and doesn't clash with typing a `/` in a field.
 - **The "can't reach" panel has no sidebar, and shows only before Ordo has loaded.** The sidebar sits behind the sign-in gate, and until `/api/health` answers, Ordo doesn't know how to sign anyone in, so there's no session to show a sidebar for. Once it has answered, a failed check (on the way back to the tab, say) leaves the page alone: replacing it would throw away an open form, and the screens show their own errors.

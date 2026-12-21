@@ -39,6 +39,8 @@ filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecate
 line-length = 100
 target-version = "py313"
 src = ["backend"]
+# Frozen by hash (scripts/check-frozen.mjs): a style change from ruff must never require editing it.
+extend-exclude = ["backend/tests/test_books_checks.py"]
 
 [tool.ruff.lint]
 # Ruff's default rules plus McCabe complexity.

@@ -61,27 +61,37 @@ test("a card picked up with the keyboard is announced in Turkish", async ({ page
 const CATALOG = JSON.parse(readFileSync(join(ROOT, "frontend", "src", "locales", "tr.json"), "utf8")) as Record<string, string>;
 const ENGLISH = Object.keys(CATALOG).filter((k) => !k.includes("{{") && k.trim().split(/\s+/).length >= 2 && CATALOG[k] !== k);
 
-test("every screen opens in Turkish", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
-  for (const [path, heading] of [
-    ["/", "Panel"],
-    ["/pipeline", "Satış hattı"],
-    ["/deals", "Fırsatlar"],
-    ["/contacts", "Kişiler"],
-    ["/organizations", "Kuruluşlar"],
-    ["/products?show=all", "Ürünler"],
-    ["/products/14", null],
-    ["/quotes", "Teklifler"],
-    ["/quotes/1", null],
-    ["/quotes/new", "Yeni teklif"],
-    ["/invoices", "Faturalar"],
-    ["/invoices/3", null],
-    ["/bills", "Gider faturaları"],
-    ["/bills/5", null],
-    [`/deals/${deal.id}`, deal.name],
-    ["/organizations/1", null],
-  ] as const) {
+// One test per screen, so each stays well inside the 30-second test limit. ":deal" is the first deal's page,
+// headed with the deal's name.
+const SCREENS = [
+  ["/", "Panel"],
+  ["/pipeline", "Satış hattı"],
+  ["/deals", "Fırsatlar"],
+  ["/contacts", "Kişiler"],
+  ["/organizations", "Kuruluşlar"],
+  ["/products?show=all", "Ürünler"],
+  ["/products/14", null],
+  ["/quotes", "Teklifler"],
+  ["/quotes/1", null],
+  ["/quotes/new", "Yeni teklif"],
+  ["/invoices", "Faturalar"],
+  ["/invoices/3", null],
+  ["/bills", "Gider faturaları"],
+  ["/bills/5", null],
+  ["/accounting/profit-and-loss", "Kâr ve zarar"],
+  ["/accounting/balance-sheet", "Bilanço"],
+  ["/accounting/journal", "Yevmiye defteri"],
+  ["/accounting/aged-balances", "Yaşlandırılmış bakiyeler"],
+  ["/deals/:deal", ":deal"],
+  ["/organizations/1", null],
+] as const;
+
+for (const [screen, screenHeading] of SCREENS)
+  test(`${screen} opens in Turkish`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
+    const path = screen.replace(":deal", String(deal.id));
+    const heading = screenHeading === ":deal" ? deal.name : screenHeading;
     await page.goto(path);
     if (heading) await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     else await expect(page.locator("main h1")).toBeVisible();
@@ -100,8 +110,7 @@ test("every screen opens in Turkish", async ({ page }) => {
     expect(texts.filter((x) => ENGLISH.includes(x)), `English left on ${path}`).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `sideways scroll on ${path}`).toBeLessThanOrEqual(0);
-  }
-});
+  });
 
 test("the follow-up from Recent activity can be ticked and unticked", async ({ page }) => {
   await page.goto("/");

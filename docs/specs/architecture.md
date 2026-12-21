@@ -30,6 +30,10 @@ backend/
     billing/          quotes, invoices and bills, the second business area
       tables.py       its tables; documents.py, what a quote and an invoice share
       quotes.py, invoices.py, bills.py
+    accounting/       the books, the third business area
+      tables.py       journal_entries and journal_lines
+      journal.py      the chart of accounts, post and reverse, each billing action's entries, opening the books
+      reports.py      a balance, an account's months and its entries, with their routes
   tests/              pytest, one file per module
 frontend/
   src/
@@ -49,6 +53,7 @@ frontend/
       testing.tsx     test helpers: a filled query cache, or the whole app on a fake backend
     billing/          documents/ (what a quote's and an invoice's pages and lists share), quotes/, invoices/, bills/,
                       pdf/ (the PDF, its fonts and its preview), and its own testing.tsx
+    accounting/       pages.tsx: the four Accounting pages, each with its row of links
 e2e/                  Playwright tests
 design/               the dashboard design drafts
 docs/                 this spec (spec.md and specs/), TECH_STACK, STATUS, REVIEW, and changes/<branch>/
@@ -63,7 +68,7 @@ The root [README](../../README.md) introduces Ordo in Turkish and includes diagr
 - **Grouped by business area, not by technical layer.** Everything about deals lives in `crm/deals.py` on the backend and `crm/deals/` on the frontend: its models, rules, queries, routes, screens and form.
 - **No service, repository or helper layers.** A route runs its queries directly. A function moves to a shared place only when a second area needs it.
 - **Files are split when they become hard to read** (roughly 400 lines), not in advance.
-- **Code that belongs to no area stays at the top level:** `settings`, `db`, `errors` and `copilot` on the backend; `api`, `format`, `i18n`, `ui` and `copilot` on the frontend. Copilot reaches every area, but only through the API, so it imports nothing from `crm/` or `billing/` on the backend.
+- **Code that belongs to no area stays at the top level:** `settings`, `db`, `errors` and `copilot` on the backend; `api`, `format`, `i18n`, `ui` and `copilot` on the frontend. Copilot reaches every area, but only through the API, so it imports nothing from `crm/`, `billing/` or `accounting/` on the backend. Billing calls the journal in `accounting/` on its own connection, so `billing/` imports `accounting/journal.py` and the journal can't import billing's categories at its top (its expense keys are written out, and a test keeps them equal).
 - **Growth:**
   - A new business area, such as inventory or invoicing for the ERP, is a new folder next to `crm/` on both sides. It brings its own tables, routes and screens, plus a sidebar entry. Nothing in `crm/` has to move.
   - The same queries run on Postgres and SQLite, because they're SQLAlchemy Core. What differs between the two (PRAGMAs and `BEGIN IMMEDIATE` on SQLite; the write lock, sequences and migrations on Postgres) is kept in `db.py`.
@@ -120,7 +125,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 - FastAPI serves the built frontend and the API from the same address. Files under `/assets` are served as they are. Any other GET outside `/api/` returns `index.html`, so reloading `/deals/12` opens that deal. An unknown `/api/...` path still gets the JSON 404.
 - `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `OPENROUTER_API_KEY` are entered in Render's dashboard, never written in `render.yaml` (`sync: false`). `OPENROUTER_MODEL` is set there only to use another model than `openrouter/free`. `DATABASE_URL` is the Supabase **session pooler** address, because the direct database host is IPv6 only and Render reaches it over IPv4.
 - `TZ` is `Europe/Istanbul`, so the server's "today" is the team's.
-- Each time the service starts, it first checks the sign-in settings, then runs the migrations, then the first start if the database is new (see [Data storage](#data-storage)). A missing setting stops the start before anything is written to the database.
+- Each time the service starts, it first checks the sign-in settings, then runs the migrations, then the first start if the database is new, then opens the books if they aren't opened yet (see [Data storage](#data-storage)). A missing setting stops the start before anything is written to the database.
 - On the free plan the service sleeps after about 15 minutes with no requests, and the first request after that waits about a minute while it wakes. A Supabase project on the free plan pauses after a week with no activity, and has to be resumed in Supabase's dashboard.
 - `docker run --env-file .env -e PORT=8000 -p 8000:8000 ordo` runs the same image on a developer's computer, the way Render runs it.
 
@@ -140,7 +145,8 @@ Popular, well-supported libraries are used for anything a mature one does well. 
   - On every start, the backend checks for that row. If it's missing, the first start never finished: the backend deletes any rows it left and runs the first start again.
   - If the row is there, the data is left alone, even when every table is empty because the team deleted everything. The empty states then show.
   - On Postgres, the id counters are then moved past the largest id, so the next record added gets a free id. A counter only ever moves forward (to the larger of one past the largest id and its own next value): Postgres doesn't undo a counter's move when the transaction rolls back, so a reset that failed and brought the old rows back could otherwise hand out ids already taken.
-- **Reset.** It replaces all records in one transaction, so an interrupted reset leaves the previous data as it was. People's rows in `users` are kept.
+- **Opening the books.** After the first start check, every start runs `open_books_if_new` in one write transaction (see [Opening the books](accounting.md#opening-the-books)). If there's no `books_opened_at` row in `ordo_meta`, it writes the journal entries of the invoices and bills already there and then that row; with the row, it writes nothing. A database made before the journal gets its entries once, and a start that stops partway leaves none, so the next start does it again in full. A first start's sample data comes with its books already (the seed ends with the same function), so this does nothing there.
+- **Reset.** It replaces all records in one transaction, so an interrupted reset leaves the previous data as it was. People's rows in `users` are kept. The journal's entries and lines go with the records and the seed writes the sample data's again; this is the one place entries are deleted.
   - On Supabase, `npm run seed` first finds the project the database is in: the session pooler names it in the user (`postgres.<project ID>`), a direct connection in the host (`db.<project ID>.supabase.co`). If `DATABASE_URL` names no project, or another one than `SUPABASE_URL`, it says so, prints "Nothing was changed." and asks nothing.
   - Then it asks: "This replaces all data in Supabase project {ID} with the sample data, for everyone. Type the project ID to go on: ". A wrong answer, an empty one or no answer prints "Nothing was changed." and changes nothing. Case and spaces around the answer don't matter. It keeps no file backup.
   - Only someone with the database password in `DATABASE_URL` can run it: Postgres refuses the connection otherwise.
@@ -197,6 +203,7 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **Row level security is on, and Supabase's Data API gets no rights.** Supabase publishes every table in `public` through its REST API, which answers anyone holding the publishable key, and the key is public. Ordo never uses that API: the backend reaches Postgres directly. So the first migration turns row level security on for every table, with no policies, and takes the `anon` and `authenticated` roles' rights away, now and for tables made later, where those roles exist.
 - **Copilot calls OpenRouter with Python's own `urllib.request`.** It's one JSON request per step, with no streaming, so a client library would add nothing but a dependency. `httpx` stays a test-only package. The call runs in a worker thread with a 60-second timeout, so a slow model doesn't hold up the rest of the API.
 - **The test guard covers the model too.** The tests must never call a real model or spend the key's limits, so test mode accepts only an OpenRouter address on this computer, where the tests run their own fake.
+- **The books are opened at start, in a transaction of their own.** The team's database holds invoices and bills from before the journal, and every migration so far only changes the schema: writing rows is an application step, like the first start. A marked, single transaction means the opening runs once and never half. The cost is one write transaction on every start, which at this size is too short to notice.
 - **One web service.** FastAPI serves the built frontend as well as the API, so there's one address, no cross-origin setup, and one free Render service.
 - **`TZ` is Europe/Istanbul.** Render's servers run in UTC, which would make "today" (late deals, overdue follow-ups, the dashboard's months) turn over three hours late for the team.
 - **The reset asks for the project ID and keeps no backup on Supabase.** It replaces everyone's data, so it asks for something that can't be typed by habit and names the one project it will change: the Supabase project ID. It used to ask for the host, but the session pooler's host is shared by every project in a region, so typing it named no project. The ID is checked against both `DATABASE_URL` and `SUPABASE_URL` first, so a `.env` that mixes two projects is refused before anyone is asked. A file backup of a shared database on one developer's computer would be a copy of the team's data in the wrong place. Fonts are bundled with `@fontsource` packages, because they can't come from Google Fonts at run time. `npm run dev` installs missing packages by itself on the first run (see [Running it](#running-it)).

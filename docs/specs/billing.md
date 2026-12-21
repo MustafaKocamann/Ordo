@@ -83,6 +83,23 @@ Each change is its own endpoint, refused with a 409 and its message from any oth
 
 Only a draft quote or invoice can be saved again: a change to any other is refused with "Only a draft can be changed. Copy it to a new draft to make changes." **Copy to new draft** works from any status: a new draft with the same organization, contact, lines and notes, dated today, valid for 30 days (a quote) or due in 30 days (an invoice). **Create invoice** does the same from an accepted quote, once, linking the invoice to it. A bill can be edited in any status.
 
+### Entries in the books
+
+Invoice and bill actions also write journal entries, in the same transaction as the change, so there is never a change without its entries or entries without their change. [accounting.md](accounting.md#the-entries-each-action-makes) has each entry's accounts, amounts and dates; in short:
+
+| Action | Its entries |
+| --- | --- |
+| Mark an invoice as sent | Receivable and Revenue up by the total, dated its `issue_date` |
+| Mark an invoice as paid | the total from Receivable to Cash, dated its `paid_on` |
+| Mark an invoice as unpaid | the payment's entry reversed, on the payment's date |
+| Delete a sent or paid invoice | its payment reversed if it has one, then its issue, each on its own date |
+| Add a bill | its category's expense up and Payable up by the amount, dated its `bill_date` |
+| Change a bill's amount, category or bill date | its entry reversed and written again; a paid bill's payment too when the amount changed |
+| Mark a bill as paid or unpaid | the amount from Payable to Cash, dated its `paid_on`, or that entry reversed |
+| Delete a bill | its payment reversed if it has one, then its entry |
+
+Nothing else makes an entry: a draft invoice, a quote, Copy to new draft, Create invoice, and a change to a bill's number, supplier, due date or notes make none. Deleting a record doesn't delete its entries; it reverses them.
+
 ## API
 
 | Method and path | Purpose |
@@ -169,4 +186,5 @@ Checked by each form's Zod schema and again by the backend, with the same messag
 - **Lines copy the product, not link to it.** A quote records the price it was given at; changing or archiving a product later doesn't change it.
 - **The PDF is made in the browser.** The preview and the download are the same file, it needs no server work on Render's free plan, and the browser already has the brand's fonts in the bundle. `@react-pdf/renderer` lays it out with React, as the rest of the interface is, and embeds the font, which plain PDF fonts can't do for Turkish letters.
 - **The preview fits the whole page.** Its box has an A4 page's shape, so the browser's viewer is asked to fit the page (`#view=Fit`); fitting only the width cut off the bottom and the right edge. The dark grey round the page is the viewer's own, which a page can't change.
-- **No taxes yet.** The business sells to the trade, and taxes need rules per customer that belong in their own change.
+- **No taxes yet.** The business sells to the trade, and taxes need rules per customer that belong in their own change. The books keep a Tax payable account at zero for it.
+- **The books are written by the actions, not found afterwards.** The routes call the journal on the connection they already hold, so a failure in either undoes both. Working the books out from the records afterwards would lose what a deleted or changed record once was.

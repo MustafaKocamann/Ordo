@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, ValidationInfo, field_validator
 from sqlalchemy import Connection, insert, select, update
 
 from ordo import db, errors, settings
+from ordo.accounting import journal
 from ordo.auth import CurrentUser, User, changed, created
 from ordo.billing.documents import iso_date, not_before
 from ordo.billing.tables import bills
@@ -129,7 +130,9 @@ def create_bill(body: BillIn, user: CurrentUser):
             )
             .returning(bills.c.id)
         ).scalar_one()
-        return _get(conn, new_id)
+        bill = _get(conn, new_id)
+        journal.bill_added(conn, bill, user.id)
+        return bill
 
 
 @router.get("/{bill_id}")
@@ -141,7 +144,7 @@ def read_bill(bill_id: int):
 @router.put("/{bill_id}")
 def update_bill(bill_id: int, body: BillIn, user: CurrentUser):
     with db.write() as conn:
-        _get(conn, bill_id)
+        old = _get(conn, bill_id)
         _check_number(conn, body, own_id=bill_id)
         conn.execute(
             update(bills)
@@ -150,7 +153,9 @@ def update_bill(bill_id: int, body: BillIn, user: CurrentUser):
                 **body.model_dump(), number_key=body.number_key(), **changed(user, settings.now())
             )
         )
-        return _get(conn, bill_id)
+        bill = _get(conn, bill_id)
+        journal.bill_changed(conn, old, bill, user.id)
+        return bill
 
 
 def _set_paid(bill_id: int, user: User, paid: bool) -> dict:
@@ -166,7 +171,10 @@ def _set_paid(bill_id: int, user: User, paid: bool) -> dict:
             .where(bills.c.id == bill_id)
             .values(paid_on=paid_on, **changed(user, settings.now()))
         )
-        return _get(conn, bill_id)
+        bill = _get(conn, bill_id)
+        entry = journal.bill_paid if paid else journal.bill_unpaid
+        entry(conn, bill, user.id)
+        return bill
 
 
 @router.post("/{bill_id}/pay")
@@ -180,8 +188,9 @@ def unpay_bill(bill_id: int, user: CurrentUser):
 
 
 @router.delete("/{bill_id}", status_code=204)
-def delete_bill(bill_id: int):
+def delete_bill(bill_id: int, user: CurrentUser):
     with db.write() as conn:
-        _get(conn, bill_id)
+        bill = _get(conn, bill_id)
         conn.execute(bills.delete().where(bills.c.id == bill_id))
+        journal.bill_deleted(conn, bill, user.id)
     return Response(status_code=204)

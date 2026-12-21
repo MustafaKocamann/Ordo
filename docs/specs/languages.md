@@ -44,6 +44,13 @@ Ordo speaks English and Turkish.
 | Copilot | Copilot | Ask Copilot | Copilot'a sorun |
 | New conversation | Yeni sohbet | Confirm | Onayla |
 | Send / Stop | Gönder / Durdur | Try again | Yeniden dene |
+| Accounting | Muhasebe | Profit and loss | Kâr ve zarar |
+| Balance sheet | Bilanço | Journal | Yevmiye defteri |
+| Aged balances | Yaşlandırılmış bakiyeler | Coming soon | Yakında |
+| Cash / Receivable / Payable | Kasa / Alacaklar / Borçlar | Revenue | Gelir |
+| Tax payable | Ödenecek vergi | Owner's equity | Özkaynak |
+
+The account names (Cash to Owner's equity, and each expense account's category name) are in the glossary for the reports to come. No screen shows an account yet, and the catalog check fails on a Turkish entry nothing uses, so they join `tr.json` with the first report that shows them.
 
 ## Decisions
 

@@ -12,7 +12,8 @@ from sqlalchemy import BigInteger, inspect, text
 
 from ordo import db
 
-# Put the CRM and billing tables on db.metadata.
+# Put the CRM, billing and accounting tables on db.metadata.
+from ordo.accounting import tables as accounting_tables  # noqa: F401
 from ordo.billing import tables as billing_tables  # noqa: F401
 from ordo.crm import tables  # noqa: F401
 
@@ -124,3 +125,33 @@ def test_on_postgres_every_table_is_closed_to_supabases_data_api():
         for statement in (revoke, default):
             assert block.index(statement) > block.index(ROLES_GUARD)
             assert sql.count(statement) == 1
+
+
+def test_the_accounting_migration_keeps_the_billing_records():
+    path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
+    eng = db.make_engine(f"sqlite:///{path}")
+    config = Config()
+    config.set_main_option("script_location", str(db.MIGRATIONS))
+    stamp = "'2026-12-01T10:00:00'"
+    try:
+        with eng.connect() as conn, conn.begin():
+            config.attributes["connection"] = conn
+            command.upgrade(config, "0003")
+            conn.execute(
+                text(
+                    "INSERT INTO bills (number, number_key, supplier, category, amount_cents, "
+                    "bill_date, due_date, created_at, updated_at) VALUES ('B-1', 'b-1', 'Acme', "
+                    f"'rent', 120000, '2026-12-01', '2026-12-31', {stamp}, {stamp})"
+                )
+            )
+        with eng.connect() as conn, conn.begin():
+            config.attributes["connection"] = conn
+            command.upgrade(config, "head")
+        with eng.connect() as conn:
+            assert conn.execute(text("SELECT amount_cents FROM bills")).scalar_one() == 120000
+            assert conn.execute(text("SELECT count(*) FROM journal_entries")).scalar_one() == 0
+            assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
+    finally:
+        eng.dispose()
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(path) + suffix).unlink(missing_ok=True)

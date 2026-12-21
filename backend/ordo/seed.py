@@ -17,6 +17,7 @@ from itertools import pairwise
 from sqlalchemy import Connection, insert
 
 from ordo import db, settings
+from ordo.accounting import journal
 from ordo.billing.tables import bills, invoice_lines, invoices, quote_lines, quotes
 from ordo.crm.deals import DEFAULT_PROBABILITY, OPEN_STAGES, STAGE_NAME
 from ordo.crm.tables import activities, contacts, deals, organizations, products
@@ -626,6 +627,7 @@ def build(conn: Connection) -> None:
         (quotes, quote_lines, invoices, invoice_lines, bills), billing, strict=True
     ):
         conn.execute(insert(table), rows)
+    journal.open_books(conn)
 
 
 QUESTION = (

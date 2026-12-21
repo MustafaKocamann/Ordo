@@ -39,3 +39,17 @@ A new Accounting section in the menu holds four pages for the reports to come: P
 - On the sample data, and after every kind of change, Receivable matches the invoices, Payable matches the bills, and the books balance.
 - On a fresh copy with sample data, the books' Cash balance today equals the cash balance the dashboard's cash flow chart shows for today.
 - The Accounting section appears in the menu with its four pages, and each one says what's coming.
+
+## Rulings (20 Dec 2026)
+
+The intent was written before it was checked against Ordo, which has no payment records, no taxes, no opening balance and no cash flow chart. The person ruled on each, and where these say otherwise they replace the text above:
+
+- **Payments and voids are today's actions.** Mark as sent issues an invoice (its entry on the invoice's date). Mark as paid is its payment (on `paid_on`), and Mark as unpaid reverses that payment. Deleting a sent or paid invoice voids it: its payment, if any, and its issue are reversed. A draft makes no entry.
+- **No tax lines yet.** Revenue is credited with an invoice's whole total, and a bill's whole amount is its expense. Tax payable stays in the chart at zero, for the change that brings taxes.
+- **One expense account for each of Ordo's ten bill categories**, not the six above, so every bill has its account without a lookup.
+- **No opening balance and no cash flow chart in this change.** Cash starts at zero. The last success criterion becomes: on a fresh copy with sample data, the books' Cash balance today equals the total of the paid invoices minus the total of the paid bills, each paid on or before today. The opening balance comes with the change that adds Settings.
+- **"Under a second"** is read as each unit test, old and new, taking under a second, since the whole backend suite already takes about 40 seconds. Any old test over a second is reported, not changed here.
+
+## Area files this change touches
+
+[spec.md](../../spec.md) (the sections, the index), a new [accounting.md](../../specs/accounting.md) (the books' data model, chart of accounts, the entries each action makes, the endpoints, the pages and the decisions), [billing.md](../../specs/billing.md) (each action's entries), [interface.md](../../specs/interface.md) (the sidebar and the routes), [architecture.md](../../specs/architecture.md) (the new area's folders, opening the books at start), [languages.md](../../specs/languages.md) (the glossary), [sample-data.md](../../specs/sample-data.md) and [testing.md](../../specs/testing.md) (the frozen checks file and its guard).

@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { DashboardPage } from "./crm/dashboard/DashboardPage";
 import { ContactPage } from "./crm/contacts/ContactPage";
 import { ContactsPage } from "./crm/contacts/ContactsPage";
@@ -9,6 +9,7 @@ import { OrganizationPage } from "./crm/organizations/OrganizationPage";
 import { OrganizationsPage } from "./crm/organizations/OrganizationsPage";
 import { ProductPage } from "./crm/products/ProductPage";
 import { ProductsPage } from "./crm/products/ProductsPage";
+import { AccountingPage } from "./accounting/pages";
 import { BillPage } from "./billing/bills/BillPage";
 import { BillsPage } from "./billing/bills/BillsPage";
 import { InvoicePage, InvoicesPage } from "./billing/invoices/pages";
@@ -47,6 +48,17 @@ export const routes: RouteObject[] = [
           { path: "invoices", element: <InvoicesPage /> },
           { path: "invoices/new", element: <InvoicePage /> },
           { path: "invoices/:id", element: <InvoicePage /> },
+          {
+            path: "accounting",
+            element: <Navigate to="/accounting/profit-and-loss" replace />,
+          },
+          {
+            path: "accounting/profit-and-loss",
+            element: <AccountingPage report="profit-and-loss" />,
+          },
+          { path: "accounting/balance-sheet", element: <AccountingPage report="balance-sheet" /> },
+          { path: "accounting/journal", element: <AccountingPage report="journal" /> },
+          { path: "accounting/aged-balances", element: <AccountingPage report="aged-balances" /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

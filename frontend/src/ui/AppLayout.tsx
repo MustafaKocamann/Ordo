@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   FileText,
   Kanban,
+  Landmark,
   LayoutDashboard,
   Package,
   Receipt,
@@ -32,6 +33,7 @@ const SECTIONS = [
   { to: "/quotes", label: "Quotes", icon: FileText },
   { to: "/bills", label: "Bills", icon: Wallet },
   { to: "/invoices", label: "Invoices", icon: Receipt },
+  { to: "/accounting", label: "Accounting", icon: Landmark },
 ];
 
 /** After a route change, focus moves to the new page's heading. */
