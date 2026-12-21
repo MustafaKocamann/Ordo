@@ -4,7 +4,7 @@ What every screen shares. Each area's own table columns, record page and form fi
 
 ## Layout and navigation
 
-- A left sidebar holds the Ordo wordmark and the ten sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations, Products, Quotes, Bills, Invoices, Accounting (Landmark). The current section is highlighted: Accounting on each of its four pages. At its foot is the **Language / Dil** switch.
+- A left sidebar holds the Ordo wordmark and the ten sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations, Products, Quotes, Bills, Invoices, Accounting (Landmark). The current section is highlighted: Accounting on each of its four pages and on an account's ledger. At its foot is the **Language / Dil** switch.
 - The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and, on the right, the **Copilot** button and then the [user menu](accounts.md#user-menu). It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
 - Below it, a page header with the title on the left and the primary action ("New deal" etc.) on the right.
 - The **Copilot** button opens the [Copilot panel](copilot.md#the-panel) on the right of the main area, in a column 400px wide with its right margin, from under the top bar to the bottom of the window. The page beside it narrows and keeps working, and what no longer fits scrolls sideways inside its own panel. The panel stays open across pages until it's closed or the page is refreshed.
@@ -24,6 +24,7 @@ What every screen shares. Each area's own table columns, record page and form fi
 | `/invoices`, `/invoices/new`, `/invoices/:id` | Invoices table, a new invoice, an invoice's page |
 | `/accounting` | Redirects to `/accounting/profit-and-loss` |
 | `/accounting/profit-and-loss`, `/accounting/balance-sheet`, `/accounting/journal`, `/accounting/aged-balances` | The four Accounting pages (see [Accounting](accounting.md#pages)) |
+| `/accounting/accounts/:account` | An account's ledger (see [An account's ledger](accounting.md#an-accounts-ledger)); an account outside the chart is not found |
 | `*` | Not found |
 
 Every route needs a signed-in person. Signed out, each one shows the [sign-in screen](accounts.md#sign-in-screen) at the same address, the not-found route included, and after signing in that address opens.
@@ -72,7 +73,9 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | Timeline | "Nothing logged yet." | "Log activity" |
 | Record page panel | "No contacts at this organization yet." | "New contact" |
 | Follow-ups | "No follow-ups due. You're up to date." | none |
-| An Accounting page | "Coming soon: what the business earned and spent each month, and the profit or loss that leaves." (each page its own line) | none |
+| Profit and loss, Balance sheet, Aged balances | "Coming soon: what the business earned and spent each month, and the profit or loss that leaves." (each page its own line) | none |
+| Journal | "No entries yet.", or "No entries match these filters." when a filter or the search is set | none |
+| An account's ledger, the Accounting panel | "No entries yet." | none |
 | Dashboard with no deals | Charts show their axes with a short line instead of bars ("No deals closed in this period") | "New deal" |
 | Top-bar search with no hits | "No matches for "smith"." | none |
 | Copilot panel with no conversation | "Ask about your deals, contacts, organizations and billing, or ask for a change." | Three example questions |
