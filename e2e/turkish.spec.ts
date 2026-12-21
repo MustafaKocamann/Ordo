@@ -62,6 +62,9 @@ const CATALOG = JSON.parse(readFileSync(join(ROOT, "frontend", "src", "locales",
 const ENGLISH = Object.keys(CATALOG).filter((k) => !k.includes("{{") && k.trim().split(/\s+/).length >= 2 && CATALOG[k] !== k);
 
 test("every screen opens in Turkish", async ({ page }) => {
+  // Twenty screens, each loaded and read: with the four Accounting pages the walk took 24 to 26 seconds
+  // of the 30 a test gets on a busy machine (21 Dec 2026).
+  test.slow();
   await page.setViewportSize({ width: 1280, height: 900 });
   const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
   for (const [path, heading] of [
@@ -79,6 +82,10 @@ test("every screen opens in Turkish", async ({ page }) => {
     ["/invoices/3", null],
     ["/bills", "Gider faturaları"],
     ["/bills/5", null],
+    ["/accounting/profit-and-loss", "Kâr ve zarar"],
+    ["/accounting/balance-sheet", "Bilanço"],
+    ["/accounting/journal", "Yevmiye defteri"],
+    ["/accounting/aged-balances", "Yaşlandırılmış bakiyeler"],
     [`/deals/${deal.id}`, deal.name],
     ["/organizations/1", null],
   ] as const) {

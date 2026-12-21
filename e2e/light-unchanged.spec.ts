@@ -1,6 +1,7 @@
-// Light mode looks exactly as it did when Quotes, Bills and Invoices were added. Every screen, the
+// Light mode looks exactly as it did when Quotes, Bills and Invoices were added, with one new item
+// in the sidebar: Accounting, after Invoices (the screenshots were remade for it). Every screen, the
 // sign-in screen, and one of each kind of dialog, menu, tooltip and message, is compared with
-// screenshots taken then: the top bar with the search box and the account menu, the nine sections,
+// screenshots taken then: the top bar with the search box and the account menu, the ten sections,
 // and the sidebar foot with only Language. The PDF preview is masked: Chrome draws it.
 import type { Locator, Page } from "@playwright/test";
 import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
@@ -67,6 +68,7 @@ const SCREENS: [string, (deal: Deal) => string][] = [
   ["invoices", () => "/invoices"],
   ["bills", () => "/bills"],
   ["bill", () => "/bills/1"],
+  ["accounting", () => "/accounting/profit-and-loss"],
   ["deal", (d) => `/deals/${d.id}`],
   ["contact", (d) => `/contacts/${d.contact_id}`],
   ["organization", (d) => `/organizations/${d.organization_id}`],

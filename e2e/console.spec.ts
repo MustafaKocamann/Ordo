@@ -140,6 +140,18 @@ for (const mode of ["light", "dark"]) {
       if (path === "/quotes/10") await openAndClose(page, "Delete", /^Delete /, "alertdialog");
     });
 
+    test("the four Accounting pages", async ({ page }) => {
+      for (const [path, heading] of [
+        ["/accounting/profit-and-loss", "Profit and loss"],
+        ["/accounting/balance-sheet", "Balance sheet"],
+        ["/accounting/journal", "Journal"],
+        ["/accounting/aged-balances", "Aged balances"],
+      ]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      }
+    });
+
     test("the not-found pages and the discard question", async ({ page }) => {
       for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/products/99999", "/quotes/99999", "/invoices/99999", "/bills/99999", "/nowhere"]) {
         await page.goto(path);
