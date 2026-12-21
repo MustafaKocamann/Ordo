@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
@@ -92,6 +92,20 @@ describe("the Journal", () => {
       expect(last?.get("to")).toBe("2026-10-31");
     });
     expect(router.state.location.search).toBe("?account=cash&from=2026-10-01&to=2026-10-31");
+  });
+
+  it("keeps both dates when the second is picked before the page has drawn the first", async () => {
+    serveJournal();
+    const router = renderApp("/accounting/journal");
+    await screen.findByText("Showing 5 of 8");
+    // One act: no render between the two changes, as on a busy machine.
+    act(() => {
+      fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-06" } });
+      fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-14" } });
+    });
+    await waitFor(() =>
+      expect(router.state.location.search).toBe("?from=2026-11-06&to=2026-11-14"),
+    );
   });
 
   it("opens with the filters in the address", async () => {
