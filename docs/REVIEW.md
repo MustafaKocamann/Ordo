@@ -160,7 +160,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 21 Dec 2026: the books (double-entry journal) and the Accounting pages
 
-- **Range:** `9c82c94..c305974`, plus the commit that holds this entry, on `factory-issues`. Planned in [changes/factory-issues/plan.md](changes/factory-issues/plan.md). `npm run check` passed on `c305974` (21 Dec 2026): lint, types and gitleaks; backend 681 tests, 99.04%; frontend 592 tests, 96.93% of statements; end to end 231 of 231 in 14.1 minutes, the first full run that passed. `light-unchanged.spec.ts` passed in that run and again alone (29 of 29), so the dialog-delete baseline's noise (M7) didn't show. **CI: not run yet**: the branch hasn't been pushed.
+- **Range:** `9c82c94..c305974`, plus the commit that holds this entry, on `factory-issues`. Planned in [changes/factory-issues/plan.md](changes/factory-issues/plan.md). `npm run check` passed on `c305974` (21 Dec 2026): lint, types and gitleaks; backend 681 tests, 99.04%; frontend 592 tests, 96.93% of statements; end to end 231 of 231 in 14.1 minutes, the first full run that passed. `light-unchanged.spec.ts` passed in that run and again alone (29 of 29), so the dialog-delete baseline's noise (M7) didn't show. It passed again on `0e43385`, the branch's last commit, with nothing else running: backend 681, frontend 592, end to end 231 of 231 in 15.9 minutes. **CI passed on `0e43385`** after the push (as the person reports, 21 Dec 2026).
 - **Reviewer:** the `reviewer` subagent, and `ui-check` through the Playwright MCP server, which found nothing: the Turkish link row fits at 1440, 1280, 1024 and 768 in light and dark, with Copilot open too; the keyboard path and the focus on the heading work; no console errors.
 - **Verdict:** ready to merge, with fixes. No Critical findings.
 - **Fixed before merge**, each with a test that failed first except where it says:
@@ -184,7 +184,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M7 | Minor | `light-unchanged.spec.ts` | The dialog-delete baseline has 44 pixels of render noise baked in | Passed in the full run and again alone |
 | M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | – |
 
-- **Open for the person:** push the branch and read CI; M4 at the deploy.
+- **Open for the person:** M4 at the deploy. The branch was pushed on 21 Dec 2026 and CI passed on `0e43385`.
 
 ### 20 Dec 2026: STATUS after Copilot's merge
 
