@@ -4,6 +4,42 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The Journal, the ledger and the Accounting panel (in progress, 21 Dec 2026)
+
+Branch `feat/journal`, folder [changes/feat-journal/](changes/feat-journal/), spec [specs/accounting.md](specs/accounting.md). Paused at the person's request in Task 8 of [plan.md](changes/feat-journal/plan.md). Carry on from the to-do list below.
+
+Done and committed:
+
+- Task 1 `e515a43`: `GET /api/accounting/journal`, with filters, a Turkish-folded search, paging and a total.
+- Task 2 `2ecea2b`: `GET /api/accounting/accounts/{account}/ledger`, with its running balance and 12 month ends.
+- Task 3 `a6a3674`: `accounting/words.ts`, `EntryTable.tsx` and `ui/chartParts.tsx`.
+- Task 4 `25406a5`: the Journal page.
+- Task 5 `ec42abb`: an account's ledger page.
+- Task 6 `5583c5c`: the Accounting panel on every saved invoice and every bill.
+- Task 7 `fcaaf65`: `e2e/journal.spec.ts`, the console, keyboard, states, Turkish and light walks, and the Windows baselines (`bill.png` remade, plus the new `journal.png` and `ledger.png`).
+- Task 8, part one, `e75c231`: `accounting.md`, `interface.md`, `sample-data.md`, `architecture.md`, `testing.md` and `spec.md` brought in line. `billing.md` and `languages.md` were already updated in Task 6 and Task 3.
+
+Checks so far:
+
+- Backend: 733 tests at 99.04%.
+- Journal e2e: 9 of 9.
+- The accounting, console, keyboard, states and Turkish walks: 120 passed.
+- Light walk: passed after the three baselines were remade.
+- The full frontend suite passed before the last `moneyShort` and EntryTable fix (642 tests). After the fix, only the related tests have run.
+- `npm run check` has not yet been run in one go.
+
+To do, in order:
+
+1. [ ] **Linux baselines.** Start Docker Desktop, commit first, then run `npm run baselines:linux`. Only `bill.png`, `journal.png` and `ledger.png` in `e2e/__screenshots__/` should differ or be new; look at each one, then commit. Stop Docker Desktop afterwards. Starting it also starts another project's containers (nexabank-*), and one of them holds port 8000. The first run was stopped part way on 21 Dec 2026 and changed no file.
+2. [ ] **Durations.** With nothing else running, run `uv run pytest backend/tests --durations=10`. Write down here any test over 1 s and whether it was already slow before this branch.
+   - The run on 21 Dec 2026, while Docker was making baselines, is not a fair measure: the quotes and products fixtures took 1.6 to 4.7 s.
+   - The run before that, with nothing else running, had only the Copilot `test_openrouters_answers_give_ordos_codes_and_never_the_key[...]` tests over 1 s (1.0 to 1.42 s). They were slow before this branch.
+   - Frontend: in the full parallel run, quotes (1.9 to 2.4 s) and the deals, contacts, bills and invoices lists (about 1.03 to 1.09 s) go over 1 s. They do the same with this branch's changes stashed. Every accounting test is under 1 s.
+3. [ ] **`npm run check`**, until it passes in one run. Write the counts and coverage here.
+4. [ ] **Push** `feat/journal` and ask the person for CI on its last commit. Don't call it passed yourself. When they answer, write the result in this section and in `docs/REVIEW.md`'s Review log, in the same commit.
+5. [ ] **Review.** Run the `reviewer` and `ui-check` agents (with `npm run dev:local`), fix what they find with a failing test first, then follow [IMPROVE.md](IMPROVE.md). Don't merge.
+6. [ ] A small point seen on `ledger.png`: the "-$12k" Y-axis label sits close to the "Dec" X-axis label at the bottom left. Not fixed; show it to `ui-check`.
+
 ## The books (built, 21 Dec 2026)
 
 Branch `factory-issues`, folder [changes/factory-issues/](changes/factory-issues/), spec [specs/accounting.md](specs/accounting.md). Tasks 1 to 7 of [plan.md](changes/factory-issues/plan.md): double-entry books kept under the invoices and bills, and an Accounting section with four placeholder pages. The branch was pushed on 21 Dec 2026, and CI passed on its last commit, `0e43385` (as the person reports). It has been reviewed (see the fix wave below). The five other intents in the folder (profit and loss, balance sheet, journal, aged balances, quote to invoice) come after it.
