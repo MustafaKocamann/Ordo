@@ -252,3 +252,12 @@ def open_books(conn: Connection) -> None:
     conn.execute(
         insert(db.ordo_meta).values(key="books_opened_at", value=settings.now().isoformat())
     )
+
+
+def open_books_if_new(conn: Connection) -> bool:
+    """Open the books of a database from before the journal; returns whether it did."""
+    opened = select(db.ordo_meta.c.value).where(db.ordo_meta.c.key == "books_opened_at")
+    if conn.execute(opened).first() is not None:
+        return False
+    open_books(conn)
+    return True

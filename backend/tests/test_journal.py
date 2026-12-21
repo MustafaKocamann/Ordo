@@ -3,7 +3,8 @@ import uuid
 from pathlib import Path
 
 import pytest
-from sqlalchemy import insert, select
+from fastapi.testclient import TestClient
+from sqlalchemy import delete, insert, select
 from test_books_checks import check_the_books
 
 from ordo import auth, db, seed
@@ -371,6 +372,47 @@ def test_the_sample_data_has_its_books(conn):
     check_the_books(conn)
 
 
+def forget_the_books() -> None:
+    """Leave the records as a database from before the books has them: no entries, no mark."""
+    with db.write() as c:
+        c.execute(delete(journal_lines))
+        c.execute(delete(journal_entries))
+        c.execute(delete(db.ordo_meta).where(db.ordo_meta.c.key == "books_opened_at"))
+
+
+def opened_at(conn) -> list[str]:
+    stored = select(db.ordo_meta.c.value).where(db.ordo_meta.c.key == "books_opened_at")
+    return list(conn.execute(stored).scalars())
+
+
+def test_open_books_if_new_runs_once(conn):
+    add_invoice(conn, 1, "sent", "2026-10-01")
+
+    assert journal.open_books_if_new(conn) is True
+    after_the_first = entries(conn)
+    assert journal.open_books_if_new(conn) is False
+
+    assert len(after_the_first) == 1
+    assert entries(conn) == after_the_first
+    assert len(opened_at(conn)) == 1
+
+
+def test_a_start_on_a_database_from_before_opens_its_books(client):
+    forget_the_books()
+    with db.read() as c:
+        assert entries(c) == []
+        assert opened_at(c) == []
+
+    with TestClient(client.app), db.read() as c:
+        opened = entries(c)
+        assert opened != []
+        assert len(opened_at(c)) == 1
+        check_the_books(c)
+
+    with TestClient(client.app), db.read() as c:
+        assert entries(c) == opened
+
+
 # --- The entries each action makes, through the API
 
 
@@ -523,13 +565,23 @@ def test_adding_a_bill_debits_its_expense_and_credits_payable_on_its_date(client
     assert entry["source_label"] == "Allied Steel Mills ASM-1001"
 
 
-def test_changing_a_bills_amount_category_or_date_moves_its_entry(client):
+@pytest.mark.parametrize(
+    ("change", "category", "amount", "bill_date"),
+    [
+        ({"amount_cents": 99_000}, "raw_materials", 99_000, "2026-11-10"),
+        ({"category": "rent"}, "rent", 125_050, "2026-11-10"),
+        ({"bill_date": "2026-11-12"}, "raw_materials", 125_050, "2026-11-12"),
+    ],
+    ids=["amount", "category", "date"],
+)
+def test_changing_a_bills_amount_category_or_date_alone_moves_its_entry(
+    client, change, category, amount, bill_date
+):
     bill = client.post("/api/bills", json=BILL).json()
-    changed = {**BILL, "amount_cents": 99_000, "category": "rent", "bill_date": "2026-11-12"}
 
-    assert client.put(f"/api/bills/{bill['id']}", json=changed).status_code == 200
+    assert client.put(f"/api/bills/{bill['id']}", json={**BILL, **change}).status_code == 200
 
-    added, reversal, new = entries_of("bill", bill["id"])
+    added, reversal, moved = entries_of("bill", bill["id"])
     assert made(reversal) == (
         "bill_added_reversed",
         "2026-11-10",
@@ -537,7 +589,7 @@ def test_changing_a_bills_amount_category_or_date_moves_its_entry(client):
         swapped(bill_lines("raw_materials", 125_050)),
     )
     assert reversal["reverses_id"] == added["id"]
-    assert made(new) == ("bill_added", "2026-11-12", AYSE, bill_lines("rent", 99_000))
+    assert made(moved) == ("bill_added", bill_date, AYSE, bill_lines(category, amount))
 
 
 def test_changing_a_paid_bills_amount_moves_both_its_entries(client):
@@ -563,6 +615,28 @@ def test_changing_a_paid_bills_amount_moves_both_its_entries(client):
         ("bill_paid", bill["paid_on"], AYSE, bill_paid_lines(amount)),
     ]
     assert (moved[0]["reverses_id"], moved[2]["reverses_id"]) == (added["id"], paid["id"])
+
+
+def test_changing_a_paid_bills_category_alone_moves_only_its_addition(client):
+    bill = first(client, "/api/bills", "paid")
+    category = "rent" if bill["category"] != "rent" else "other"
+    body = {key: bill[key] for key in BILL} | {"category": category}
+
+    assert client.put(f"/api/bills/{bill['id']}", json=body).status_code == 200
+
+    added, paid, *moved = entries_of("bill", bill["id"])
+    amount = bill["amount_cents"]
+    assert [made(entry) for entry in moved] == [
+        (
+            "bill_added_reversed",
+            bill["bill_date"],
+            AYSE,
+            swapped(bill_lines(bill["category"], amount)),
+        ),
+        ("bill_added", bill["bill_date"], AYSE, bill_lines(category, amount)),
+    ]
+    assert moved[0]["reverses_id"] == added["id"]
+    assert made(paid) == ("bill_paid", bill["paid_on"], None, bill_paid_lines(amount))
 
 
 def test_changing_a_bills_notes_makes_no_entry(client):
@@ -622,6 +696,21 @@ def test_deleting_a_bill_reverses_its_payment_then_its_addition(client, as_user)
         ),
     ]
     assert [entry["reverses_id"] for entry in reversals] == [paid["id"], added["id"]]
+
+
+def test_deleting_an_unpaid_bill_reverses_its_addition_only(client):
+    bill = first(client, "/api/bills", "unpaid", "overdue")
+
+    assert client.delete(f"/api/bills/{bill['id']}").status_code == 204
+
+    added, reversal = entries_of("bill", bill["id"])
+    assert made(reversal) == (
+        "bill_added_reversed",
+        bill["bill_date"],
+        AYSE,
+        swapped(bill_lines(bill["category"], bill["amount_cents"])),
+    )
+    assert reversal["reverses_id"] == added["id"]
 
 
 @pytest.mark.parametrize(

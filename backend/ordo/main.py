@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.convertors import Convertor, register_url_convertor
 
 from ordo import auth, billing, copilot, crm, db, errors, seed, settings
+from ordo.accounting import journal
 
 DIST = settings.ROOT / "frontend" / "dist"
 
@@ -35,6 +36,8 @@ async def lifespan(_: FastAPI):
     auth.health_auth()
     db.upgrade()
     db.ensure_initialized(db.engine(), seed.build)
+    with db.write() as conn:
+        journal.open_books_if_new(conn)
     yield
 
 
