@@ -162,7 +162,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 21 Dec 2026: IMPROVE pass after the books, and the reads-from-one-moment guard
 
-- **Range:** `eb62d51..` the commit that holds this entry, on `docs/improve-books`, from `main` after PR #19 (the books, merged by the person). No change folder: the [IMPROVE.md](IMPROVE.md) pass, and one code change the person approved: `test_reads_one_moment.py`, and the routes it found moved into `db.read()`. **CI: not run yet** on this branch.
+- **Range:** `eb62d51..` the commit that holds this entry, on `docs/improve-books`, from `main` after PR #19 (the books, merged by the person). No change folder: the [IMPROVE.md](IMPROVE.md) pass, and one code change the person approved: `test_reads_one_moment.py`, and the routes it found moved into `db.read()`. **CI passed on `c9e7167`**, the branch's last commit before this entry's own commit, after the push (as the person reports, 21 Dec 2026).
 - **Reviewer:** the `reviewer` subagent, reading code and documents only, on `eb62d51..cb48356`, then a scoped re-review of `cb48356..ae5200f`, which found the fixes addressed and no false positive on any current GET route. `npm run check` passed on `ae5200f`: backend 709 tests, 99.04%; frontend 592, 96.93%; end to end 231 of 231 in 10.6 minutes.
 - **Verdict:** ready to merge, with fixes. No Critical findings. One Important (I1), small and local, now fixed.
 - **Fixed before merge:**
