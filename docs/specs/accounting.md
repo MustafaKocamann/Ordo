@@ -1,0 +1,178 @@
+# Accounting
+
+The business's books: a double-entry journal that Ordo keeps in the background, under the invoices and bills, and an Accounting section with four pages for the reports to come. Part of the [spec](../spec.md); the records the entries come from are in [billing.md](billing.md). Accounting is its own business area, next to the sales CRM and billing: `backend/ordo/accounting/` and `frontend/src/accounting/`. Billing's routes call the journal, so billing imports the journal; the journal reads billing's tables only to open the books, and the reports read them (and billing's date checks) for their sources and their dates.
+
+Nobody enters an entry by hand: each one is made by an action on an invoice or a bill, in the same transaction as that action. The reports themselves (profit and loss, the balance sheet, the journal and aged balances) are not built yet; the backend already answers what they will read.
+
+## Chart of accounts
+
+Fixed in code (`ACCOUNTS` in `journal.py`), in this order. An account's key is what the API and the entries use; the English name is the key of its translation. No screen shows an account's name yet, so the catalogs get the names with the first report that does.
+
+| Key | Name | Turkish |
+| --- | --- | --- |
+| `cash` | Cash | Kasa |
+| `receivable` | Receivable | Alacaklar |
+| `payable` | Payable | Borçlar |
+| `tax_payable` | Tax payable | Ödenecek vergi |
+| `owners_equity` | Owner's equity | Özkaynak |
+| `revenue` | Revenue | Gelir |
+| `expense_<category>` | the bill category's name, such as Rent | the category's Turkish name, such as Kira |
+
+There are ten expense accounts, one for each [bill category](billing.md#bills), with the category's key after `expense_`: `expense_inventory`, `expense_raw_materials`, `expense_shipping`, `expense_utilities`, `expense_rent`, `expense_software`, `expense_equipment`, `expense_professional_services`, `expense_office_supplies` and `expense_other`. A bill has its account without a lookup. `tax_payable` and `owners_equity` stay at zero: there are no taxes and no opening balance yet.
+
+## Data model
+
+### journal_entries
+
+One row for each entry. Written and never changed.
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | INTEGER | primary key |
+| entry_date | TEXT NOT NULL, indexed | YYYY-MM-DD: the date the money moved, not the day the entry was written |
+| event | TEXT NOT NULL | what happened, from the table below; a reversing entry's is the reversed one's with `_reversed` after it |
+| source_kind | TEXT NOT NULL | `invoice` or `bill` |
+| source_id | INTEGER NOT NULL | the invoice's or bill's id. No foreign key: the source may be deleted, and its entries stay |
+| source_label | TEXT NOT NULL | how the source was named when the entry was written: `INV-0007` for an invoice, `{supplier} {number}` for a bill |
+| reverses_id | INTEGER → journal_entries, UNIQUE | set on a reversing entry: the entry it cancels. Unique, so an entry is reversed at most once |
+| created_at | TEXT NOT NULL | when the entry was written |
+| created_by | TEXT → users, ON DELETE SET NULL | who made the change, or empty for the sample data and for the opening of an old record that has no author |
+
+An index on (`source_kind`, `source_id`) finds a record's entries.
+
+### journal_lines
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | INTEGER | primary key |
+| entry_id | INTEGER NOT NULL → journal_entries, ON DELETE CASCADE, indexed | |
+| account | TEXT NOT NULL, indexed | a key from the chart |
+| debit_cents | BIGINT NOT NULL | whole cents |
+| credit_cents | BIGINT NOT NULL | whole cents; one of the two is zero |
+
+On Postgres, both tables have row level security on, with no policies, like every table (see [architecture.md](architecture.md#decisions)).
+
+### The rules of an entry
+
+`post` writes an entry, and nothing else does. It refuses, with a `ValueError` and nothing written:
+
+- an account outside the chart,
+- a negative amount,
+- a line with both a debit and a credit,
+- debits that don't equal credits.
+
+An entry whose amount is zero isn't written at all (a $0.00 bill makes none). Amounts are whole cents, never floats.
+
+A **live** entry is one that no entry reverses. `reverse` finds the source's live entry for an event and writes its mirror: the same date, the same account lines with debit and credit swapped, `reverses_id` pointing at it. With no live entry it does nothing. A reversal's `created_by` is whoever made the change that caused it, and its `source_label` is the record's label at that moment.
+
+No entry or line is updated or deleted, except by `db._write_all`, which a reset and the first start use to replace everything.
+
+## The entries each action makes
+
+Each is written on the connection of the action's own transaction, with the record as it stands after the change (before it, for a delete). A failure in the journal undoes the change, and a failed change writes no entry: there is never a record without its entry or an entry without its record.
+
+| Action | Event | Date | Debit | Credit |
+| --- | --- | --- | --- | --- |
+| Mark as sent (invoice) | `invoice_issued` | `issue_date` | Receivable, the total | Revenue, the total |
+| Mark as paid (invoice) | `invoice_paid` | `paid_on` | Cash, the total | Receivable, the total |
+| Mark as unpaid (invoice) | reverses `invoice_paid` | the reversed entry's | | |
+| Delete a sent or paid invoice | reverses `invoice_paid` if it's live, then `invoice_issued` | the reversed entries' | | |
+| Add a bill | `bill_added` | `bill_date` | `expense_<category>`, the amount | Payable, the amount |
+| Change a bill's amount, category or bill date | reverses `bill_added`, then a new `bill_added` | the old one's, then the new `bill_date` | | |
+| Change a paid bill's amount | also reverses `bill_paid`, then a new `bill_paid` | the old one's, then `paid_on` | | |
+| Mark as paid (bill) | `bill_paid` | `paid_on` | Payable, the amount | Cash, the amount |
+| Mark as unpaid (bill) | reverses `bill_paid` | the reversed entry's | | |
+| Delete a bill | reverses `bill_paid` if it's live, then `bill_added` | the reversed entries' | | |
+
+Nothing else makes an entry: a draft invoice, a quote, Copy to new draft, Create invoice, and a change to a bill's number, supplier, due date or notes make none. Only a draft invoice can be changed, so an invoice's total can't change after its issue entry is written.
+
+A paid bill's payment moves with its amount, or Payable would keep the old payment and stop matching the unpaid bills.
+
+## Opening the books
+
+A database from before the journal has invoices and bills and no entries. `journal.open_books(conn)` writes what each record's actions would have written, in order of id, invoices first and then bills:
+
+- a sent or paid invoice, its `invoice_issued` on its `issue_date`, and a paid one its `invoice_paid` on its `paid_on`;
+- each bill, its `bill_added` on its `bill_date`, and a paid one its `bill_paid` on its `paid_on`.
+
+Each entry carries its record's own `created_by` (empty when the record has none). It ends by writing the `books_opened_at` row in `ordo_meta`.
+
+- `seed.build` ends with `open_books`, so the first start, `npm run seed`, `npm run seed:local` and the tests all get the sample data's books.
+- `open_books_if_new(conn)` runs at every start, in one `db.write()` transaction after the first-start check. It does nothing when `books_opened_at` is there, so the books are opened once. A start that stops partway writes nothing, and the next one does it again. Every start now opens that one write transaction, even when there's nothing to do.
+
+## API
+
+JSON under `/api/accounting`, behind sign-in like every route.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/accounting/accounts?on=YYYY-MM-DD` | Every account in the chart's order, each `{account, balance_cents}`. `on` defaults to today |
+| `GET /api/accounting/accounts/{account}/months?from=YYYY-MM&to=YYYY-MM` | The account's debits and credits in each month from `from` to `to`, both inclusive: `{month, debit_cents, credit_cents}`, with zeros for a month that has no entries. At most 120 months |
+| `GET /api/accounting/entries?account=&from=&to=` | The entries with a line on the account, dated `from` to `to` (YYYY-MM-DD, both inclusive), newest first (by date, then by id) |
+
+- A **balance** is the account's debits minus its credits over the entries dated on or before `on`, in cents. A negative one is a credit balance (Payable and Revenue, as bills and sales add to them).
+- An **entry** in the list has `id`, `entry_date`, `event`, `reverses_id`, `created_at`, `created_by`, all of its `lines` (`account`, `debit_cents`, `credit_cents`; not only the one on the account asked for) and its `source`: `kind`, `id`, `label` and `exists`. `exists` is false once the invoice or bill is deleted: the entry keeps its label, and the page has nothing to link to. The lines and the sources are read in one query each, so the number of queries doesn't depend on the number of entries.
+- An unknown account is a 404 "This account doesn't exist." A bad `on`, `from` or `to` is a 422 with the field's message; a missing `from` or `to` says "This value isn't valid", as any missing field does.
+
+| Message | Turkish | Where |
+| --- | --- | --- |
+| This account doesn't exist. | Bu hesap yok. | an account not in the chart (404) |
+| Choose a month | Bir ay seçin | `from` or `to` of the months isn't YYYY-MM |
+| Choose a month on or after the start month | Başlangıç ayında veya sonrasında bir ay seçin | `to` before `from` |
+| Choose at most 120 months | En fazla 120 ay seçin | more than 120 months from `from` to `to` |
+| Choose a date on or after the start date | Başlangıç tarihinde veya sonrasında bir tarih seçin | the entries' `to` before `from` |
+
+A bad `on`, or a bad date for the entries, says "Choose a date", as billing's dates do. All five are in `shared/cases.json` and `tr.json`.
+
+## Pages
+
+One sidebar item, **Accounting** (Muhasebe), with the Landmark icon, after Invoices. It opens `/accounting`, which redirects to `/accounting/profit-and-loss`. The item is the current one on all four pages.
+
+| Route | Page (English) | Page (Turkish) |
+| --- | --- | --- |
+| `/accounting/profit-and-loss` | Profit and loss | Kâr ve zarar |
+| `/accounting/balance-sheet` | Balance sheet | Bilanço |
+| `/accounting/journal` | Journal | Yevmiye defteri |
+| `/accounting/aged-balances` | Aged balances | Yaşlandırılmış bakiyeler |
+
+Each page is its name as the heading, a row of four links to the pages (a `nav` labelled "Accounting", or "Muhasebe", in the `.seg` look, with the current page's link marked `aria-current="page"` and drawn like a chosen option of a segmented control), and under it a panel with an empty state saying what the page will show. The pages fetch nothing yet.
+
+| Page | Says | Turkish |
+| --- | --- | --- |
+| Profit and loss | Coming soon: what the business earned and spent each month, and the profit or loss that leaves. | Yakında: işletmenin her ay kazandığı ve harcadığı, ve geriye kalan kâr ya da zarar. |
+| Balance sheet | Coming soon: what the business owns and owes on any day you choose. | Yakında: işletmenin seçtiğiniz bir günde sahip olduğu ve borçlu olduğu her şey. |
+| Journal | Coming soon: every entry in the books, newest first, each linked to its invoice or bill. | Yakında: defterdeki her kayıt, en yenisi önce, her biri kendi faturasına bağlı. |
+| Aged balances | Coming soon: what customers owe us and what we owe suppliers, by how long it has been due. | Yakında: müşterilerin bize ve bizim tedarikçilere olan borcu, vadesinden bu yana geçen süreye göre. |
+
+## The checks the books must pass
+
+`backend/tests/test_books_checks.py` holds seven checks over a database's entries, and a test for each situation that runs all seven: the sample data, a database opened by `open_books` (with a draft, a sent, a paid and a future-dated invoice, and an unpaid and a paid bill), and the database after each action in [the table above](#the-entries-each-action-makes), through the API.
+
+1. Every entry's debits equal its credits.
+2. All debits equal all credits.
+3. Receivable equals the totals of the sent invoices, overdue ones included (an overdue invoice is stored as sent).
+4. Payable, as a credit, equals the amounts of the bills not paid.
+5. Cash equals the totals of the paid invoices minus the amounts of the paid bills.
+6. Revenue, as a credit, equals the totals of the sent and paid invoices.
+7. Each expense account equals the amounts of its category's bills, paid or not; one with no bills is zero.
+
+Each check is over every entry, whatever its date, so an invoice dated in the future counts in all of them while a balance "on today" leaves its entry out: the reports choose their day, the checks don't. The file is frozen: `scripts/check-frozen.mjs` keeps its hash, and no change may edit it (see [testing.md](testing.md)). When a check fails, the code is wrong.
+
+On the sample data, Cash today equals the paid invoices' totals minus the paid bills' amounts (`test_cash_today_equals_paid_invoices_minus_paid_bills`).
+
+## Decisions
+
+Choices that shape the behaviour in this file, with the reason for each.
+
+- **The chart is fixed, in code.** Nobody adds an account in this change, and a fixed list means a bill's account is its category with a prefix, with no lookup and no table to keep right. A test keeps the ten expense keys equal to billing's categories: `journal.py` can't import them, since billing imports the journal.
+- **Entries are never changed.** An undone, deleted or changed action is cancelled by a reversing entry, so the books keep their history and a month's figures never move after the month is over. A reversal carries the **date of the entry it reverses**, not today's: the month that took the amount is the month that gives it back, so each month's figures keep matching the records as they were, and a change made today can't alter last month's total twice.
+- **A reversal takes the record's label at the time.** A bill whose supplier or number changed along with its amount gets a reversal under the new label. The label is for finding the source in a list; the source's id is what identifies it, and the old entries keep the label they were written with.
+- **An entry has no foreign key to its source.** An invoice or a bill can be deleted, and its entries (and the reversals that cancel them) must stay, so the books can still be read. The source's label and id are kept in the entry, and the entries endpoint says whether the source still exists, so a page never links to one that would show "not found".
+- **One sidebar item, four linked pages.** The sidebar already holds nine sections; four more would crowd it, and the four reports belong together. A row of links on each page reaches the others.
+- **The books are opened once, at start.** The team's Supabase database holds invoices and bills from before the journal, and the books have to cover them from the start. `open_books_if_new` runs in one transaction and is marked by a row in `ordo_meta`, so it can't run twice and a start that stops partway leaves nothing. The sample data's books are written by the seed itself, which is why the checks hold on the sample data.
+- **Each entry carries its record's author and dates.** The opening writes an old record's entries as its actions would have, dated by the record (`issue_date`, `paid_on`, `bill_date`) and by its `created_by`, so the books don't show an opening day and a person who did nothing.
+- **No tax lines yet.** Revenue is credited with an invoice's whole total, and a bill's whole amount is its expense. `tax_payable` stays in the chart at zero for the change that brings taxes.
+- **Cash starts at zero.** There's no opening balance and no cash flow chart yet, so the books' Cash is the paid invoices minus the paid bills. The opening balance comes with Settings.
+- **Payments and voids are the actions Ordo already has.** There are no payment records: Mark as paid is the payment (on `paid_on`), Mark as unpaid reverses it, and deleting a sent or paid invoice voids it.
+- **Seven frozen checks.** An accountant's tests of the books are written once and can't be loosened by the change they'd catch out: a check a change could edit would prove nothing. The three added after the first four (Cash, Revenue and each expense) were approved with one new hash on 21 Dec 2026, and the file now depends on the API's bodies, the status strings, a record in each status in the seed and the fixture names, so a change to any of those needs the person to approve a new hash.
+- **The reports' queries read the journal, not the records.** A balance is a sum of lines on or before a day, and a month's figures are two sums, so the same entries give both without looking at invoices and bills again.

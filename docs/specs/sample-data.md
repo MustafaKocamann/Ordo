@@ -17,4 +17,6 @@ Part of the [spec](../spec.md).
 
 Quotes, invoices and bills are a fixed list too, written after the products without the random generator, so adding them changed no other sample record. Each quote or invoice is for one of its organization's contacts.
 
+**The books.** `seed.build` ends with `journal.open_books`, so the sample invoices and bills come with the entries their actions would have made (see [Opening the books](accounting.md#opening-the-books)): the 7 sent, overdue and paid invoices' issue entries dated their `issue_date`, the 4 paid invoices' payments dated their `paid_on`, each of the 12 bills' entry dated its `bill_date` and the 4 paid bills' payments dated their `paid_on`. The draft invoice makes none, so the sample books hold 27 entries. Sample records have no author, so their entries have none either. The seed holds a record in each status because the frozen checks need it (see [testing.md](testing.md)), and its books pass all seven. On the sample data, Cash today equals the paid invoices' totals minus the paid bills' amounts.
+
 The sample data has no orphaned activities. They only appear after deletes.

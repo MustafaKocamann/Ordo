@@ -1,4 +1,4 @@
-// backend/tests/test_books_checks.py holds the books' four checks, and no change may edit it
+// backend/tests/test_books_checks.py holds the books' seven checks, and no change may edit it
 // (docs/specs/testing.md): a check that a change could loosen would prove nothing. Its hash is
 // written here once. Windows checks the file out with CRLF and CI with LF, so "\r" is taken
 // out before hashing.

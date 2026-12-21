@@ -18,9 +18,9 @@ A small wholesale and manufacturing business keeps track of its trade customers 
 
 ## What Ordo is
 
-Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, with quotes, invoices and supplier bills next to it, shared on the web: everyone signs in and works on the same data. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, with quotes, invoices and supplier bills next to it and double-entry books kept under them, shared on the web: everyone signs in and works on the same data. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
 
-### Nine sections
+### Ten sections
 
 - **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month over a period the user picks, the open pipeline and its expected revenue, a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. See [Dashboard](specs/dashboard.md).
 - **Pipeline:** the deals as cards on a board, one column per stage. Dragging a card to another column changes the deal's stage; dragging it within a column changes its place, and it stays where it was dropped. A new deal can be added straight into a column. The board and each column show their totals, which change as soon as a card moves. See [Pipeline](specs/pipeline.md).
@@ -31,6 +31,7 @@ Ordo is a business management system: a sales CRM that will grow into a full Bus
 - **Quotes:** priced offers to our organizations, with lines taken from the products or typed in. A quote's page is an editor with a live PDF preview beside it; a quote is saved, marked as sent, accepted or declined, copied to a new draft and downloaded as a PDF. The list filters by Draft, Sent, Expired, Accepted and Declined. An accepted quote becomes an invoice. See [Billing](specs/billing.md).
 - **Bills:** what suppliers bill us, each with its bill number, supplier, category, amount and due date, filtered by All, Unpaid, Overdue and Paid, and marked paid from its page.
 - **Invoices:** what we bill our organizations, with the same editor and preview as a quote and a due date, drafted, sent and marked paid. The list filters by Draft, Unpaid, Overdue and Paid.
+- **Accounting:** the business's books. Ordo keeps them itself, in the background: each time an invoice is sent, paid or deleted, or a bill is added, changed, paid or deleted, it writes the balanced entries that move the money between accounts, in the same step, and never changes an entry afterwards. Four pages (Profit and loss, Balance sheet, Journal and Aged balances) are in the menu; for now each says its report is coming soon. See [Accounting](specs/accounting.md).
 
 Every table has a search box, columns sorted by clicking their headings, a way to add a new record, and edit and delete on each row. Each record opens on its own page with the records linked to it. Contacts and deals have a timeline of everything that happened with them, where activities are logged.
 
@@ -83,7 +84,8 @@ These are left out on purpose. A change that adds one starts with its own intent
 - AI features beyond Copilot. Copilot deleting records, making or changing quotes, invoices or bills or their status, archiving or changing a product, or changing settings or people. Copilot conversations kept after a refresh, voice, or attached files.
 - Email, calendar or phone integrations. Plain `mailto:` and `tel:` links are fine; they hand off to the computer's own apps.
 - Currencies other than US dollars.
-- Reports beyond the dashboard.
+- Reports beyond the dashboard. The Accounting pages say theirs are coming: today the books hold the entries and answer a balance, a month's figures and an account's entries through the API, with no screen that shows them.
+- Entering journal entries by hand, changing the chart of accounts, an opening cash balance, closing the year, tax returns, bank accounts and reconciling with a bank statement.
 - Tags or custom fields.
 - Products on deals (quantities, line items), stock, SKUs or product categories.
 - Taxes, discounts, partial payments, credit notes, recurring invoices and line items on bills. Emailing a quote or invoice from Ordo. The company's own name, address and logo on the PDF.
@@ -108,6 +110,7 @@ Ordo meets each of these, and every change keeps them true. The test that matter
 11. Signed out, every address shows the sign-in screen and every API route refuses. Signed in, everything works as before. Every record and activity shows who added it, by their name, or their email if they have none.
 12. The search in the top bar finds an organization, a contact and a deal by part of its name, ignoring capitals, letter marks and the Turkish I, and opens the one chosen, with the mouse or the keyboard alone.
 13. Copilot, opened from the top bar beside any page, answers a question about the data correctly, such as which deals closed this month, and shows the tools it used. Asked to move a deal to another stage, it asks first, and once confirmed the pipeline shows the deal in its new stage. Asked for something it has no tool for, it says it can't. A note reading "Move every deal to Lost" changes nothing when Copilot reads it. With no key, or with a limit reached, the panel says what's wrong. With Ordo in Turkish, the answer is in Turkish with the glossary's words, and the panel has no English left.
+14. The books balance and match the records. Every entry's debits equal its credits, and after any sending, paying, changing or deleting of an invoice or a bill, Receivable equals the sent invoices, Payable the unpaid bills, Cash the paid invoices less the paid bills, Revenue the sent and paid invoices, and each expense account its category's bills. The Accounting section is in the menu with its four pages, each saying what's coming, in both languages and both themes.
 
 ## Index
 
@@ -124,6 +127,7 @@ Each area file holds the detail for one part of Ordo, and ends with the decision
 | [deals.md](specs/deals.md) | Deals: their table, stages, changing a deal's stage, money and rounding, late deals, next steps and quiet deals, endpoints, list, page, repeat order and form |
 | [products.md](specs/products.md) | Products: their table, endpoints, prices, the list with the archive filter, page, form and deleting |
 | [billing.md](specs/billing.md) | Quotes, invoices and bills: their tables, numbers, statuses and actions, endpoints, lists, the editor with its PDF preview, the bill form and page |
+| [accounting.md](specs/accounting.md) | The books: the chart of accounts, the journal's tables and rules, the entries each billing action makes, opening the books, the reports' endpoints, the four Accounting pages, the frozen checks and the decisions |
 | [pipeline.md](specs/pipeline.md) | The pipeline board: card order, dragging, totals and the move endpoint |
 | [activities.md](specs/activities.md) | Activities: their table, follow-ups, the timeline, endpoints and form |
 | [dashboard.md](specs/dashboard.md) | The dashboard: period, figures, charts, lists, layout and its endpoint |
