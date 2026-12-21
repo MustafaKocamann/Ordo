@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.convertors import Convertor, register_url_convertor
 
-from ordo import auth, billing, copilot, crm, db, errors, seed, settings
+from ordo import accounting, auth, billing, copilot, crm, db, errors, seed, settings
 from ordo.accounting import journal
 
 DIST = settings.ROOT / "frontend" / "dist"
@@ -64,6 +64,7 @@ def create_app(frontend: Path = DIST) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(crm.router, dependencies=[Depends(auth.current_user)])
     app.include_router(billing.router, dependencies=[Depends(auth.current_user)])
+    app.include_router(accounting.router, dependencies=[Depends(auth.current_user)])
     app.include_router(copilot.router, dependencies=[Depends(auth.current_user)])
 
     @app.get("/api/health")
