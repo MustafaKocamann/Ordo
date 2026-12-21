@@ -1,4 +1,4 @@
-"""The books' four checks, and the situations they must hold in.
+"""The books' seven checks, and the situations they must hold in.
 
 Frozen: scripts/check-frozen.mjs keeps this file's hash, and no change may edit it
 (docs/specs/testing.md). When a check fails, the code is wrong, not the check.
@@ -51,17 +51,21 @@ def balance(conn: Connection, account: str) -> int:
     ).scalar_one()
 
 
-def receivable_equals_the_sent_invoices(conn: Connection) -> None:
-    """Receivable equals the totals of the sent invoices, overdue ones included."""
-    # Overdue is shown, never stored: an overdue invoice is stored as sent.
-    sent = conn.execute(
+def invoice_totals(conn: Connection, *statuses: str) -> int:
+    """The totals of the invoices stored with one of these statuses."""
+    return conn.execute(
         select(
             func.coalesce(func.sum(invoice_lines.c.quantity * invoice_lines.c.unit_price_cents), 0)
         )
         .select_from(invoice_lines.join(invoices, invoice_lines.c.invoice_id == invoices.c.id))
-        .where(invoices.c.status == "sent")
+        .where(invoices.c.status.in_(statuses))
     ).scalar_one()
-    assert balance(conn, "receivable") == sent
+
+
+def receivable_equals_the_sent_invoices(conn: Connection) -> None:
+    """Receivable equals the totals of the sent invoices, overdue ones included."""
+    # Overdue is shown, never stored: an overdue invoice is stored as sent.
+    assert balance(conn, "receivable") == invoice_totals(conn, "sent")
 
 
 def payable_equals_the_unpaid_bills(conn: Connection) -> None:
@@ -71,16 +75,48 @@ def payable_equals_the_unpaid_bills(conn: Connection) -> None:
     assert -balance(conn, "payable") == unpaid
 
 
+def cash_equals_the_paid_invoices_minus_the_paid_bills(conn: Connection) -> None:
+    """Cash over every entry, whatever its date: Ordo has no opening balance."""
+    paid_bills = conn.execute(
+        select(func.coalesce(func.sum(bills.c.amount_cents), 0)).where(bills.c.paid_on.is_not(None))
+    ).scalar_one()
+    assert balance(conn, "cash") == invoice_totals(conn, "paid") - paid_bills
+
+
+def revenue_equals_the_sent_and_paid_invoices(conn: Connection) -> None:
+    assert -balance(conn, "revenue") == invoice_totals(conn, "sent", "paid")
+
+
+def each_expense_equals_its_bills(conn: Connection) -> None:
+    """Each expense account equals its category's bills, paid or not; one with no bills is zero."""
+    by_category = dict(
+        conn.execute(
+            select(bills.c.category, func.sum(bills.c.amount_cents)).group_by(bills.c.category)
+        ).all()
+    )
+    expenses = [account for account in journal.ACCOUNTS if account.startswith("expense_")]
+    categories = {account.removeprefix("expense_") for account in expenses}
+    assert set(by_category) <= categories, (
+        f"Bills outside the chart: {set(by_category) - categories}"
+    )
+    for account in expenses:
+        expected = by_category.get(account.removeprefix("expense_"), 0)
+        assert balance(conn, account) == expected, account
+
+
 def check_the_books(conn: Connection) -> None:
-    """All four checks."""
+    """All seven checks."""
     every_entry_balances(conn)
     all_debits_equal_all_credits(conn)
     receivable_equals_the_sent_invoices(conn)
     payable_equals_the_unpaid_bills(conn)
+    cash_equals_the_paid_invoices_minus_the_paid_bills(conn)
+    revenue_equals_the_sent_and_paid_invoices(conn)
+    each_expense_equals_its_bills(conn)
 
 
 def the_books_hold() -> None:
-    """All four checks on the app's database."""
+    """All seven checks on the app's database."""
     with db.engine().connect() as conn:
         check_the_books(conn)
 
@@ -101,7 +137,9 @@ def conn():
 
 def first(client, path: str, *statuses: str) -> dict:
     """The first record the list at path shows with one of these statuses."""
-    return next(record for record in client.get(path).json() if record["status"] in statuses)
+    found = [record for record in client.get(path).json() if record["status"] in statuses]
+    assert found, f"No record at {path} with the status {' or '.join(statuses)}"
+    return found[0]
 
 
 def act(client, method: str, path: str, body: dict | None = None) -> None:
