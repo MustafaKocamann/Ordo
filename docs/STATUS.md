@@ -13,7 +13,8 @@ Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-ad
 - Spec: `interface.md` (URL state and a decision), `accounting.md` (the Journal's decision points to it), `testing.md`, `architecture.md`.
 - Not changed: what the address holds, `DataTable`'s `flushSync`.
 - `npm run check` passed in one run on `d935909` (22 Dec 2026, PowerShell, `C:\` path, Docker Desktop running): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 650 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 10.9 min.
-- Not done yet: `npm run check` after the rebase, push, CI, `reviewer` and `ui-check`, IMPROVE.
+- After the rebase and the lint rule, `npm run check` passed in one run on `f27bb45` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 656 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 14.2 min. Pushed; CI not yet reported.
+- Not done yet: CI, `reviewer` and `ui-check`, IMPROVE.
 
 ## IMPROVE pass after the Journal (22 Dec 2026)
 
