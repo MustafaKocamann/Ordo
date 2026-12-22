@@ -36,7 +36,7 @@ To do, in order:
 3. [x] **`npm run check`**, until it passes in one run. Write the counts and coverage here.
    - 22 Dec 2026, on `d2a9c72`: **passed in one run** (PowerShell, `C:\` path, Docker Desktop running). Lint, types and gitleaks; backend 733 tests at 99.04%; frontend 643 tests in 49 files at 97.11% of statements; end to end 245 of 245 in 13.8 min.
    - 22 Dec 2026, on `13c76da`: lint, types, gitleaks passed; backend 733 tests at 99.04%; frontend 642 tests in 49 files, 97.11% of statements (so the full frontend suite passes after the `moneyShort` and EntryTable fix). End to end was stopped part way: after 30 passed, five console tests ran out of their 30 s, with 54 MB of 7.6 GB memory free while Docker's VM and another project's containers ran. Run it again with Docker Desktop stopped.
-4. [ ] **Push** `feat/journal` and ask the person for CI on its last commit. Don't call it passed yourself. When they answer, write the result in this section and in `docs/REVIEW.md`'s Review log, in the same commit.
+4. [x] **Push** (22 Dec 2026): pushed to `origin/feat/journal`. **CI passed on `23981e1`** (as the person reports, 22 Dec 2026). Written in [REVIEW.md](REVIEW.md#22-dec-2026-the-journal-the-ledger-and-the-accounting-panel) too.
 5. [ ] **Review.** Run the `reviewer` and `ui-check` agents (with `npm run dev:local`), fix what they find with a failing test first, then follow [IMPROVE.md](IMPROVE.md). Don't merge.
 6. [ ] A small point seen on `ledger.png`: the "-$12k" Y-axis label sits close to the "Dec" X-axis label at the bottom left. Not fixed; show it to `ui-check`.
 

@@ -160,6 +160,13 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change any "CI not yet run" in either file: for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 22 Dec 2026: the Journal, the ledger and the Accounting panel
+
+- **Range:** `dbd64ec..23981e1`, plus the commit that holds this entry, on `feat/journal`. Planned in [changes/feat-journal/plan.md](changes/feat-journal/plan.md). `npm run check` passed in one run on `d2a9c72` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 643 tests, 97.11% of statements; end to end 245 of 245 in 13.8 minutes. **CI passed on `23981e1`** after the push (as the person reports, 22 Dec 2026).
+- **Reviewer:** not run yet. Next: the `reviewer` subagent and `ui-check`.
+- **Verdict:** not yet given.
+- **Open:** the review.
+
 ### 21 Dec 2026: IMPROVE pass after the books, and the reads-from-one-moment guard
 
 - **Range:** `eb62d51..` the commit that holds this entry, on `docs/improve-books`, from `main` after PR #19 (the books, merged by the person). No change folder: the [IMPROVE.md](IMPROVE.md) pass, and one code change the person approved: `test_reads_one_moment.py`, and the routes it found moved into `db.read()`. **CI passed on `c9e7167`**, the branch's last commit before this entry's own commit, after the push (as the person reports, 21 Dec 2026).
