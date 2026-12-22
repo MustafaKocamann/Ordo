@@ -71,8 +71,14 @@ export const test = base.extend<Fixtures>({
       if (res.url().includes("/api/copilot/") && [429, 502, 503].includes(res.status())) handled.add(res.url());
     });
     page.on("console", (msg) => {
-      if (msg.type() !== "error") return;
       const text = msg.text();
+      // React Router keeps one blocker; a second one warns and the first stops guarding (three
+      // ui-check walks found it before this did: billing's skip link, multi-user's I2, the address's U1).
+      if (msg.type() === "warning" && text.includes("only supports one blocker")) {
+        errors.push(`console.warn: ${text} (${msg.location()?.url ?? ""})`);
+        return;
+      }
+      if (msg.type() !== "error") return;
       const url = msg.location()?.url ?? "";
       if (/^Failed to load resource/.test(text)) {
         if (handled.has(url)) return;

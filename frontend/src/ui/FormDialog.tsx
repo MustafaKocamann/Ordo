@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
-import { useBlocker } from "react-router";
+import { useBlocker, type Blocker } from "react-router";
 import { toast } from "sonner";
 import { t } from "../i18n";
 import { ApiError } from "../api";
@@ -24,6 +24,24 @@ export function useFillOnOpen(open: boolean, fill: () => void) {
     if (open && !wasOpen.current) fill();
     wasOpen.current = open;
   });
+}
+
+/**
+ * React Router's blocker, held only while a form is open. The router keeps one blocker and uses the
+ * last one registered, so a record page's closed forms each holding one warned on every link and
+ * let an open form with changes be left without asking.
+ */
+function BlockWhileOpen({
+  when,
+  onChange,
+}: {
+  when: boolean;
+  onChange: (blocker: Blocker | null) => void;
+}) {
+  const blocker = useBlocker(when);
+  useEffect(() => onChange(blocker), [blocker, onChange]);
+  useEffect(() => () => onChange(null), [onChange]);
+  return null;
 }
 
 /**
@@ -72,9 +90,9 @@ export function FormDialog<T extends FieldValues>({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  // Leaving the page inside the app.
-  const blocker = useBlocker(dirty);
-  const confirming = asking || blocker.state === "blocked";
+  // Leaving the page inside the app: held only while open (see BlockWhileOpen).
+  const [blocker, setBlocker] = useState<Blocker | null>(null);
+  const confirming = asking || blocker?.state === "blocked";
 
   // Radix returns focus only to a Dialog.Trigger; these dialogs open from code, so the opener is kept here.
   const opener = useRef<HTMLElement | null>(null);
@@ -126,6 +144,7 @@ export function FormDialog<T extends FieldValues>({
 
   return (
     <>
+      {open && <BlockWhileOpen when={dirty} onChange={setBlocker} />}
       <Dialog.Root open={open} onOpenChange={(next) => (next ? null : tryClose())}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
@@ -191,7 +210,7 @@ export function FormDialog<T extends FieldValues>({
         onOpenChange={(next) => {
           setAsking(next);
           // Keep editing or Esc: stay on this page. Discard lets the navigation go on itself.
-          if (!next && !discarding.current && blocker.state === "blocked") blocker.reset();
+          if (!next && !discarding.current && blocker?.state === "blocked") blocker.reset();
         }}
       >
         <AlertDialog.Portal>
@@ -220,7 +239,7 @@ export function FormDialog<T extends FieldValues>({
                   discarding.current = true;
                   form.reset();
                   onClose();
-                  if (blocker.state === "blocked") blocker.proceed();
+                  if (blocker?.state === "blocked") blocker.proceed();
                 }}
               >
                 {t("Discard")}
