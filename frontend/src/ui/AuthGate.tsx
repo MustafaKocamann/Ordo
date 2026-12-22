@@ -59,6 +59,7 @@ export function AuthGate() {
 
   // Only before the first answer: once Ordo has loaded, a failed check on the way back to the tab
   // keeps the page and what's typed in it, and the check runs again quietly.
+  // eslint-disable-next-line no-restricted-syntax -- with !health.data: only before the first answer
   if (health.isError && !health.data)
     return (
       <div className="mx-auto max-w-3xl px-8 py-16">
