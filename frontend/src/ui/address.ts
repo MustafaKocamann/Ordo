@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { useLocation, useSearchParams, type Location } from "react-router";
 
 type Asked = { path: string; query: string };
@@ -8,7 +9,10 @@ type Asked = { path: string; query: string };
 let asked: Asked[] = [];
 let checked: Location | null = null;
 
-/** Drops what the page has drawn. A location nobody asked for (Back, a link) drops everything. */
+/**
+ * Drops what the page has drawn. A location nobody asked for (Back, a link) drops everything.
+ * Once per location, so calling it again for the same one (Strict Mode, a page and its table) does nothing.
+ */
 function forgetDrawn(location: Location, query: string) {
   if (checked === location) return;
   checked = location;
@@ -27,9 +31,12 @@ export function useAddressParams() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
 
+  // Checked as soon as each location is drawn, not when the next change is made: by then a link
+  // may have landed on a query asked for on the way, and the changes after it would come back.
+  // A layout effect runs before the next click can.
+  useLayoutEffect(() => forgetDrawn(location, params.toString()), [location, params]);
+
   const change = (edit: (next: URLSearchParams) => void, options?: { flushSync?: boolean }) => {
-    // Checked here, when a change is made, not while drawing or in an effect: Strict Mode runs those twice.
-    forgetDrawn(location, params.toString());
     const next = new URLSearchParams(asked.at(-1)?.query ?? params);
     edit(next);
     asked.push({ path: location.pathname, query: next.toString() });
