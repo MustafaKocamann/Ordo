@@ -4,6 +4,18 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## One hook for the address (built, 22 Dec 2026)
+
+Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-address-params/), spec [specs/interface.md](specs/interface.md#decisions). Built on `feat/journal`, then rebased onto `main` after PR #24 (22 Dec 2026): the only conflicts were in `STATUS.md` and `accounting.md`, and `JournalPage.tsx` took the review's fixes (`817aa96`) by itself. After the rebase, a lint rule: only `ui/address.ts` may import `useSearchParams` (`frontend/eslint.config.js`). Given `main`'s `ContactsPage.tsx`, `DataTable.tsx` and `JournalPage.tsx`, it flags each. This is the third repeated mistake the IMPROVE pass after the Journal found.
+
+- `ui/address.ts`, `useAddressParams()`: every change to the query starts from the last query asked for until the page draws it, with one list for the whole app, so a page and its table see each other's changes. `JournalPage` (its `pending` ref), `BillsPage`, `DocumentsPage`, `ContactsPage`, `ProductsPage`, `DashboardPage` and `DataTable` (its `latest` and `seen` refs) use it; nothing else calls `useSearchParams`.
+- Failing tests first: Contacts, Products, Bills and Invoices, filter then search in one `act()`, each failed with only the search kept (`?q=…`). A first try with one list per hook still failed all four (the page and the table each kept their own), which is why the list is shared. The Journal's test from `d2a9c72` and the table's two-clicks test pass as before. `ui/address.test.tsx` covers the hook.
+- Spec: `interface.md` (URL state and a decision), `accounting.md` (the Journal's decision points to it), `testing.md`, `architecture.md`.
+- Not changed: what the address holds, `DataTable`'s `flushSync`.
+- `npm run check` passed in one run on `d935909` (22 Dec 2026, PowerShell, `C:\` path, Docker Desktop running): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 650 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 10.9 min.
+- After the rebase and the lint rule, `npm run check` passed in one run on `f27bb45` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 656 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 14.2 min. Pushed; CI not yet reported.
+- Not done yet: CI, `reviewer` and `ui-check`, IMPROVE.
+
 ## IMPROVE pass after the Journal (22 Dec 2026)
 
 Branch `docs/improve-journal`, from `main` after PR #23 (the Journal, merged by the person at `7c28ff4`). `73b4ef0`, the commit that wrote CI's pass on `7c28ff4`, wasn't pushed before the merge, so it was cherry-picked here as `da1a1af`. Following [IMPROVE.md](IMPROVE.md):
@@ -13,10 +25,10 @@ Branch `docs/improve-journal`, from `main` after PR #23 (the Journal, merged by 
   - Frontend coverage read 42% when the tests started from Git Bash (26 Nov, and again on 22 Dec). `frontend/vite.config.ts` stops a test run on a lowercase drive letter with what to do; checked from Git Bash (stops) and PowerShell (passes). The dev server isn't affected.
 - **A rule strengthened, not added:** STATUS's section kept "in progress", "Paused" and "not yet run in one go" after its own list said done (M7). The Review log's intro already said to change "CI not yet run" in both files; it now covers a section's heading and opening lines too.
 - **Known traps:** two rows, the failed reload and the Git Bash coverage. The Frontend checklist's error-states item points at the lint rule.
-- **The third repeat, the address written from the last render** (first DataTable's two quick sort clicks, then the Journal's From and To, `d2a9c72`), is caught on `fix/address-params`, where the shared hook lives: the guard that only `ui/address.ts` may import `useSearchParams` goes in that branch, which still waits to be rebased onto `main`.
+- **The third repeat, the address written from the last render** (first DataTable's two quick sort clicks, then the Journal's From and To, `d2a9c72`), is caught on `fix/address-params`, where the shared hook lives: the guard that only `ui/address.ts` may import `useSearchParams` went into that branch after its rebase onto `main` ([above](#one-hook-for-the-address-built-22-dec-2026)).
 - **Once-only, no rule:** I2 (a To before the From), the Copilot test's note dated later than the clock (`ffdfdc8`), and e2e tests out of time with 54 MB of memory free while Docker ran.
 - **IMPROVE.md:** step 2 now says to count repeats in `git log` too: the record pages' `isError` fix was only in a commit message, not in REVIEW.md or STATUS.
-- **Checks:** `npm run check` passed in one run on `a978ef2` (22 Dec 2026, PowerShell, `C:\` path): lint (with the new rule), types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 10.4 min. Pushed; CI not yet reported.
+- **Checks:** `npm run check` passed in one run on `a978ef2` (22 Dec 2026, PowerShell, `C:\` path): lint (with the new rule), types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 10.4 min. Pushed; **CI passed on `6e76a3b`** (as the person reports, 22 Dec 2026), and the person merged it as PR #24. Written here on `fix/address-params`, the next branch from `main`, as nothing else was open.
 
 ## The Journal, the ledger and the Accounting panel (merged, PR #23, 22 Dec 2026)
 

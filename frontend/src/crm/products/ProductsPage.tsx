@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Package, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
 import { price } from "../../format";
 import { t } from "../../i18n";
+import { useAddressParams } from "../../ui/address";
 import { PageHeader } from "../../ui/AppLayout";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { DataTable, type TableColumn } from "../../ui/DataTable";
@@ -49,21 +49,16 @@ export function ProductsPage() {
   const list = useProducts();
   const qc = useQueryClient();
   const refresh = useRefreshAll();
-  const [params, setParams] = useSearchParams();
+  const [params, change] = useAddressParams();
   const show = readShow(params.get("show"));
   const [editing, setEditing] = useState<Product | null | undefined>(undefined); // undefined = closed, null = new
   const [deleting, setDeleting] = useState<{ row: ProductRow; done: () => void } | null>(null);
 
   const setShow = (s: Show) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (s === "active") next.delete("show");
-        else next.set("show", s);
-        return next;
-      },
-      { replace: true },
-    );
+    change((next) => {
+      if (s === "active") next.delete("show");
+      else next.set("show", s);
+    });
 
   const rows = useMemo(() => (list.data ?? []).filter((p) => shows(p, show)), [list.data, show]);
   const tableColumns = useMemo(() => columns(show), [show]);

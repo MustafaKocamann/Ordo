@@ -27,8 +27,25 @@ export default tseslint.config(
             "A screen keeps what it shows when loading again fails (interface.md, Error states): test `data === undefined`, not `isError`.",
         },
       ],
+      // setSearchParams starts from the last render's params, so a change made before the page
+      // redraws dropped the one before it: the table's two quick sort clicks, then the Journal's
+      // From and To (22 Dec 2026). Every change to the address goes through ui/address.ts.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react-router",
+              importNames: ["useSearchParams"],
+              message:
+                "Change the address with useAddressParams from ui/address.ts (interface.md, Decisions).",
+            },
+          ],
+        },
+      ],
     },
     linterOptions: { reportUnusedDisableDirectives: "error" },
   },
+  { files: ["src/ui/address.ts"], rules: { "no-restricted-imports": "off" } },
   prettier,
 );

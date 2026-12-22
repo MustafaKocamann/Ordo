@@ -2,9 +2,9 @@ import { t } from "../../i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
+import { useAddressParams } from "../../ui/address";
 import { PageHeader } from "../../ui/AppLayout";
 import { STATUS_LABEL, StatusBadge } from "../../ui/badges";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
@@ -62,7 +62,7 @@ export function ContactsPage() {
   const list = useContacts();
   const qc = useQueryClient();
   const refresh = useRefreshAll();
-  const [params, setParams] = useSearchParams();
+  const [params, change] = useAddressParams();
   const status = (params.get("status") ?? "all") as Filter;
   const [editing, setEditing] = useState<ContactRow | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<{
@@ -72,15 +72,10 @@ export function ContactsPage() {
   } | null>(null);
 
   const setStatus = (s: Filter) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (s === "all") next.delete("status");
-        else next.set("status", s);
-        return next;
-      },
-      { replace: true },
-    );
+    change((next) => {
+      if (s === "all") next.delete("status");
+      else next.set("status", s);
+    });
 
   const rows = useMemo(
     () => (list.data ?? []).filter((c) => status === "all" || c.status === status),
