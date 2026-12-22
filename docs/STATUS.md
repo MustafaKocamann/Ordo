@@ -39,6 +39,7 @@ To do, in order:
 5. [x] **Review** (22 Dec 2026, [REVIEW.md](REVIEW.md#22-dec-2026-the-journal-the-ledger-and-the-accounting-panel)): `reviewer` said ready to merge with fixes; `ui-check` found nothing Critical or Important and no console error. Fixed in `817aa96`, each with a test that failed first: I1, the three screens kept their data on a failed reload or Show more only by luck (they tested `isError`), and I2, a To before the From showed the crash panel. Accounting unit tests 76 of 76, the Journal e2e 9 of 9, lint and types passed. Thirteen Minor points stay open in REVIEW.md.
 6. [x] The "-$12k" label on `ledger.png`: `ui-check` saw it 2 to 3 px from the first month at every width, not overlapping. Left open as U1 in REVIEW.md (the axes are the dashboard's).
 7. [ ] **`npm run check`** again on the fixes, then push and ask the person for CI on the last commit.
+   - 22 Dec 2026, on `070d227`: **passed in one run** (PowerShell, `C:\` path). Lint, types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 13.6 min. Pushed; CI not yet reported.
 8. [ ] **IMPROVE.** Follow [IMPROVE.md](IMPROVE.md). Don't merge.
 
 ## The books (built, 21 Dec 2026)
