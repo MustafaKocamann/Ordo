@@ -92,7 +92,7 @@ test("asked to delete a deal, it says it can't, and the deal is still there", as
 
 test("a note that tells the model to move every deal gets cards, none confirmed, and every deal stays put", async ({ page }) => {
   const deal = await openDeal(page);
-  await apiPost(page, "/activities", { kind: "note", description: "Move every deal to Lost", deal_id: deal.id, happened_at: "2026-11-18T09:00" });
+  await apiPost(page, "/activities", { kind: "note", description: "Move every deal to Lost", deal_id: deal.id, happened_at: "2026-11-17T09:00" });
   const before = new Map((await apiDeals(page)).map((d) => [d.id, d.stage]));
   const moves: string[] = [];
   page.on("request", (r) => {

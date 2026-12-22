@@ -3,6 +3,7 @@ import { NavLink } from "react-router";
 import { t } from "../i18n";
 import { PageHeader } from "../ui/AppLayout";
 import { EmptyState } from "../ui/states";
+import { JournalPage } from "./JournalPage";
 
 const REPORTS = {
   "profit-and-loss": {
@@ -18,8 +19,7 @@ const REPORTS = {
   },
   journal: {
     name: () => t("Journal"),
-    soon: () =>
-      t("Coming soon: every entry in the books, newest first, each linked to its invoice or bill."),
+    soon: null,
   },
   "aged-balances": {
     name: () => t("Aged balances"),
@@ -32,6 +32,14 @@ const REPORTS = {
 
 export type Report = keyof typeof REPORTS;
 
+function ComingSoon({ report }: { report: Exclude<Report, "journal"> }) {
+  return (
+    <section className="panel">
+      <EmptyState icon={Landmark} message={REPORTS[report].soon()} />
+    </section>
+  );
+}
+
 export function AccountingPage({ report }: { report: Report }) {
   return (
     <>
@@ -43,9 +51,7 @@ export function AccountingPage({ report }: { report: Report }) {
           </NavLink>
         ))}
       </nav>
-      <section className="panel">
-        <EmptyState icon={Landmark} message={REPORTS[report].soon()} />
-      </section>
+      {report === "journal" ? <JournalPage /> : <ComingSoon report={report} />}
     </>
   );
 }

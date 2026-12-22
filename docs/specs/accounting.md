@@ -1,12 +1,12 @@
 # Accounting
 
-The business's books: a double-entry journal that Ordo keeps in the background, under the invoices and bills, and an Accounting section with four pages for the reports to come. Part of the [spec](../spec.md); the records the entries come from are in [billing.md](billing.md). Accounting is its own business area, next to the sales CRM and billing: `backend/ordo/accounting/` and `frontend/src/accounting/`. Billing's routes call the journal, so billing imports the journal; the journal reads billing's tables only to open the books, and the reports read them (and billing's date checks) for their sources and their dates.
+The business's books: a double-entry journal that Ordo keeps in the background, under the invoices and bills, and an Accounting section with four report pages, each account's ledger, and an Accounting panel on every invoice and bill. Part of the [spec](../spec.md); the records the entries come from are in [billing.md](billing.md). Accounting is its own business area, next to the sales CRM and billing: `backend/ordo/accounting/` and `frontend/src/accounting/`. Billing's routes call the journal, so billing imports the journal; the journal reads billing's tables only to open the books, and the reports read them (and billing's date checks) for their sources and their dates.
 
-Nobody enters an entry by hand: each one is made by an action on an invoice or a bill, in the same transaction as that action. The reports themselves (profit and loss, the balance sheet, the journal and aged balances) are not built yet; the backend already answers what they will read.
+Nobody enters an entry by hand: each one is made by an action on an invoice or a bill, in the same transaction as that action. The Journal, the ledgers and the panels show the entries; the other three reports (profit and loss, the balance sheet and aged balances) are not built yet, and the backend already answers what they will read. Every page here only reads: nothing on them changes an entry.
 
 ## Chart of accounts
 
-Fixed in code (`ACCOUNTS` in `journal.py`), in this order. An account's key is what the API and the entries use; the English name is the key of its translation. No screen shows an account's name yet, so the catalogs get the names with the first report that does.
+Fixed in code (`ACCOUNTS` in `journal.py`, and the same list in `frontend/src/accounting/words.ts`), in this order. An account's key is what the API and the entries use; the English name is the key of its translation. `accountName(key)` gives the name in the chosen language: the six named ones from the catalog, and an expense account as its bill category's own name, so no name is translated twice.
 
 | Key | Name | Turkish |
 | --- | --- | --- |
@@ -109,11 +109,15 @@ JSON under `/api/accounting`, behind sign-in like every route.
 | `GET /api/accounting/accounts?on=YYYY-MM-DD` | Every account in the chart's order, each `{account, balance_cents}`. `on` defaults to today |
 | `GET /api/accounting/accounts/{account}/months?from=YYYY-MM&to=YYYY-MM` | The account's debits and credits in each month from `from` to `to`, both inclusive: `{month, debit_cents, credit_cents}`, with zeros for a month that has no entries. At most 120 months |
 | `GET /api/accounting/entries?account=&from=&to=` | The entries with a line on the account, dated `from` to `to` (YYYY-MM-DD, both inclusive), newest first (by date, then by id) |
+| `GET /api/accounting/journal?account=&from=&to=&q=&events=&kind=&id=&limit=&offset=` | `{total, entries}`: the entries that match, whatever their date, newest first (by date, then by id), `limit` of them (1 to 100, 50 by default) from `offset` (0 or more), and `total`, how many match. Every filter is optional. `account` keeps the entries with a line on it (and gives each all of its lines); `from` and `to` are YYYY-MM-DD, both inclusive; `kind` (`invoice` or `bill`) and `id` come together and keep one document's entries, for its panel. `q` keeps the entries whose source label holds it, folded as the tables fold (`crm/search.py`'s `fold`: case, letter marks and the Turkish I ignored), and also those whose `event` is in `events`, a comma-separated list the page works out from its own words; without `q`, `events` keeps nothing apart |
+| `GET /api/accounting/accounts/{account}/ledger?on=&limit=&offset=` | `{account, on, balance_cents, months, total, lines}`. `on` defaults to today. `lines` are the account's lines dated on or before `on`, newest first (by date, entry and line), `limit` (1 to 100, 50 by default) from `offset`; each has its entry's `id`, `entry_date`, `event`, `reverses_id` and `source` (as an entry's), its `debit_cents` and `credit_cents`, and `balance_cents`, the account's balance after that line. `balance_cents` is the account's balance on `on`, the newest line's running balance. `months` is 12 items, `{month, balance_cents}`: the balance at the end of each of the 12 months ending with `on`'s month, the last one at `on` |
 
-- Each route reads in one read transaction (`db.read()`), so a response is one moment of the books: the sixteen balances of the first route always add up to zero, even when a payment is saved while it runs.
+- Each route reads in one read transaction (`db.read()`), and is in `QUERIES` of `test_reads_one_moment.py`, so a response is one moment of the books: the sixteen balances of the first route always add up to zero, even when a payment is saved while it runs.
 - A **balance** is the account's debits minus its credits over the entries dated on or before `on`, in cents. A negative one is a credit balance (Payable and Revenue, as bills and sales add to them).
-- An **entry** in the list has `id`, `entry_date`, `event`, `reverses_id`, `created_at`, `created_by`, all of its `lines` (`account`, `debit_cents`, `credit_cents`; not only the one on the account asked for) and its `source`: `kind`, `id`, `label` and `exists`. `exists` is false once the invoice or bill is deleted: the entry keeps its label, and the page has nothing to link to. The lines and the sources are read in one query each, so the number of queries doesn't depend on the number of entries.
-- An unknown account is a 404 "This account doesn't exist." A bad `on`, `from` or `to` is a 422 with the field's message; a missing `from` or `to` says "This value isn't valid", as any missing field does.
+- An **entry** in the list has `id`, `entry_date`, `event`, `reverses_id`, `created_at`, `created_by`, all of its `lines` (`account`, `debit_cents`, `credit_cents`; not only the one on the account asked for) and its `source`: `kind`, `id`, `label` and `exists`. `exists` is false once the invoice or bill is deleted: the entry keeps its label, and the page has nothing to link to. The lines and the sources are read in one query each, so the number of queries doesn't depend on the number of entries; the journal's and the ledger's tests count them with 60 more entries.
+- A ledger's **running balance** is a window sum on the server over every line of the account up to `on`, in date, entry and line order, so a second page carries on from the real balance, not from zero.
+- The journal's **search** reads only each candidate's id, label and event, keeps the matches in Python (so it folds the same way on SQLite and Postgres), counts them, and then reads and shapes only the page it returns: a match on a later page is found, and `total` counts every match.
+- An unknown account is a 404 "This account doesn't exist." A bad `on`, `from` or `to` is a 422 with the field's message; a missing `from` or `to` of the months or the entries says "This value isn't valid", as any missing field does, and so does a `limit`, `offset`, `kind` or `id` that isn't valid, or a `kind` without an `id` (or the other way round).
 
 | Message | Turkish | Where |
 | --- | --- | --- |
@@ -136,14 +140,49 @@ One sidebar item, **Accounting** (Muhasebe), with the Landmark icon, after Invoi
 | `/accounting/journal` | Journal | Yevmiye defteri |
 | `/accounting/aged-balances` | Aged balances | Yaşlandırılmış bakiyeler |
 
-Each page is its name as the heading, a row of four links to the pages (a `nav` labelled "Accounting", or "Muhasebe", in the `.seg` look, with the current page's link marked `aria-current="page"` and drawn like a chosen option of a segmented control), and under it a panel with an empty state saying what the page will show. The pages fetch nothing yet.
+Each page is its name as the heading, a row of four links to the pages (a `nav` labelled "Accounting", or "Muhasebe", in the `.seg` look, with the current page's link marked `aria-current="page"` and drawn like a chosen option of a segmented control), and under it the report. The Journal is [below](#the-journal); the other three show a panel with an empty state saying what the page will show, and fetch nothing yet.
 
 | Page | Says | Turkish |
 | --- | --- | --- |
 | Profit and loss | Coming soon: what the business earned and spent each month, and the profit or loss that leaves. | Yakında: işletmenin her ay kazandığı ve harcadığı, ve geriye kalan kâr ya da zarar. |
 | Balance sheet | Coming soon: what the business owns and owes on any day you choose. | Yakında: işletmenin seçtiğiniz bir günde sahip olduğu ve borçlu olduğu her şey. |
-| Journal | Coming soon: every entry in the books, newest first, each linked to its invoice or bill. | Yakında: defterdeki her kayıt, en yenisi önce, her biri kendi faturasına bağlı. |
 | Aged balances | Coming soon: what customers owe us and what we owe suppliers, by how long it has been due. | Yakında: müşterilerin bize ve bizim tedarikçilere olan borcu, vadesinden bu yana geçen süreye göre. |
+
+### The Journal
+
+`/accounting/journal` lists every entry in the books, whatever its date, newest first (by date, then by id), 50 at a time. Above the list, in one panel: a search box ("Search the journal"), an **Account** select ("All accounts" and the sixteen accounts in the chart's order), and **From** and **To** dates, both inclusive. Each filter is kept in the address (`?account=&from=&to=&q=`), as the other lists keep theirs, so a refresh or a link keeps them.
+
+- The search waits for typing to pause (150 ms, as the top bar's does) and goes to the server, since the list is paged and a search must see every entry. It finds an entry whose source label (a document number, or a bill's supplier and number) holds the words, folded as the tables fold, and an entry whose sentence holds them: the page works out which events' sentences match in its own language and sends them as `events`.
+- Each entry is a panel with its sentence, as in [How an entry reads](#how-an-entry-reads).
+- Under the list, "Showing 50 of 214" ({{total}} kaydın {{shown}} tanesi gösteriliyor) and a **Show more** button (Daha fazla göster) that adds the next 50; the first new entry then takes focus, so the keyboard carries on from it. The button is gone once every entry is shown.
+- With no entries: "No entries yet." (Henüz kayıt yok.); with filters that leave none: "No entries match these filters." (Bu filtrelere uyan kayıt yok.).
+
+### An account's ledger
+
+`/accounting/accounts/:account` (an account's key, such as `cash` or `expense_rent`) is the account's ledger. Every account's name on an entry links to it. A key that isn't in the chart shows "Page not found" without asking the server.
+
+- The heading is the account's name, with "Back to the journal" (Yevmiye defterine dön) under it.
+- A panel with **Balance today** (Bugünkü bakiye), the account's balance on today, and a chart of **Last 12 months** (Son 12 ay): the balance at the end of each month, the last one today, as an area in Sea Green with the dashboard's grid, axes and tooltip (`ui/chartParts.tsx`). The chart is hidden from screen readers and paired with a hidden summary ("{{account}} at the end of each month from {{from}} to {{to}}.") and a table of the 12 months named "Last 12 months".
+- A table named **Ledger** (Defter-i kebir) of the lines dated up to today, newest first: Date, Entry (the entry's sentence, linked to its invoice or bill while it exists), Debit, Credit and **Running balance** (Yürüyen bakiye), the account's balance after that line. Its first row's running balance is the balance today. "Showing 50 of 214" and **Show more** work as on the Journal, and the first new row takes focus.
+- With no lines yet: "No entries yet."
+
+### The Accounting panel
+
+Every saved invoice and every bill has a panel titled **Accounting** (Muhasebe) under the page's last panel ([billing.md](billing.md#quote-and-invoice-pages)), with the entries that document made, newest first, read from `/api/accounting/journal?kind=&id=`. There are no payment records (Mark as paid is the payment), so the panel has two sections: the document's own, headed **Invoice** (Fatura) or **Bill** (Gider faturası), with its `invoice_issued` or `bill_added` entries and their reversals, and **Payment** (Ödeme), with its `invoice_paid` or `bill_paid` entries and their reversals. A section with no entries is left out; with none at all, "No entries yet."
+
+### How an entry reads
+
+Each entry is shown as one whole sentence for its event (`describe(entry)` in `words.ts`), with the source's label in it, so Turkish can word each one its own way. A reversing entry's sentence is the reversed one's after "Reversed:", so a search for "paid" finds a payment and its reversal alike.
+
+| Event | English | Turkish |
+| --- | --- | --- |
+| `invoice_issued` | Invoice {{label}} issued | {{label}} nolu fatura kesildi |
+| `invoice_paid` | Invoice {{label}} paid | {{label}} nolu fatura ödendi |
+| `bill_added` | Bill {{label}} added | {{label}} gider faturası eklendi |
+| `bill_paid` | Bill {{label}} paid | {{label}} gider faturası ödendi |
+| `<event>_reversed` | Reversed: invoice {{label}} issued, and so on | Geri alındı: {{label}} nolu fatura kesildi, and so on |
+
+Under the sentence: the date, "Entry {{id}}" (Kayıt {{id}}), the source as a link (its label in muted text once it's deleted), and on a reversing entry a "Reversing" mark (Ters kayıt) and "Reverses entry {{id}}" ({{id}} nolu kaydı geri alır), a link to that entry on the same page. The lines are a table with Account (Hesap), Debit (Borç) and Credit (Alacak) columns, each account's name linked to its ledger, and a Total (Toplam) row whose two sums are equal.
 
 ## The checks the books must pass
 
@@ -178,4 +217,11 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **Seven frozen checks.** An accountant's tests of the books are written once and can't be loosened by the change they'd catch out: a check a change could edit would prove nothing. The three added after the first four (Cash, Revenue and each expense) were approved with one new hash on 21 Dec 2026, and the file now depends on the API's bodies, the status strings, a record in each status in the seed and the fixture names, so a change to any of those needs the person to approve a new hash.
 - **The reports read in one read transaction.** The balances are sixteen queries; on Postgres, each on its own would see its own moment, and a payment saved between the Cash and the Receivable queries would show debits that don't equal credits. Like the dashboard's figures (architecture.md, "Reads from one moment"), all three routes use `db.read()`, and a test checks it for each.
 - **On SQLite a deleted record's id can come back.** Local mode and the tests use SQLite, which can give a deleted invoice's or bill's id to a new record, so an old entry's `exists` can turn true for a different record. Postgres sequences never reuse an id, so the team's data can't do this. It's recorded, not changed.
+- **A reversal reads "Reversed:" before the sentence it reverses.** The plan had "Invoice {{label}} issue reversed" and "Payment on {{label}} reversed"; those hide the reversed event's own word, so a search for "paid" wouldn't find the reversal of a payment. A bill is "gider faturası" in Turkish, as in the glossary, where the plan had "faturası".
+- **A ledger lists the lines up to a day, today by default.** Like every balance in the books, so its newest running balance equals the account's balance that day in `/accounts`. The Journal lists every entry whatever its date, an invoice dated in the future included.
+- **"Show more", not loading as you scroll.** The Journal and a ledger add 50 at a time with a button, which says "Showing 50 of 214". A button is a Tab stop and works with the keyboard; a list that loads by itself as you scroll would need more care to stay reachable. After it, focus goes to the first new item.
+- **The search is done on the server, folded.** The Journal is paged, so a search must see every entry, not the page already loaded. It matches labels the way the tables do, and the page names the events whose sentences match in its own language, since the server doesn't know the words.
+- **A payment's entries show in its document's panel.** There are no payment records and no payment page, so an invoice's or a bill's Accounting panel has a Payment section of its own beside the document's own entries. A real payment record with its own page is left out.
+- **The Journal's filters are kept in the address**, as the other lists keep their search and filter, so a refresh or a shared link shows the same entries. Each change starts from what was last written, not from the address the page last drew: React Router's `setSearchParams` starts from the last render's params, so on a busy machine a To picked before the page had drawn the From dropped the From (the full end-to-end run, 22 Dec 2026). A test makes both changes with no render between them.
+- **Account names are shown now.** The six named ones joined the catalog with this change; an expense account is named as its bill category, whose Turkish was already there.
 - **The reports' queries read the journal, not the records.** A balance is a sum of lines on or before a day, and a month's figures are two sums, so the same entries give both without looking at invoices and bills again.

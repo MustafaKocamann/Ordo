@@ -140,12 +140,13 @@ for (const mode of ["light", "dark"]) {
       if (path === "/quotes/10") await openAndClose(page, "Delete", /^Delete /, "alertdialog");
     });
 
-    test("the four Accounting pages", async ({ page }) => {
+    test("the four Accounting pages and a ledger", async ({ page }) => {
       for (const [path, heading] of [
         ["/accounting/profit-and-loss", "Profit and loss"],
         ["/accounting/balance-sheet", "Balance sheet"],
         ["/accounting/journal", "Journal"],
         ["/accounting/aged-balances", "Aged balances"],
+        ["/accounting/accounts/cash", "Cash"],
       ]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

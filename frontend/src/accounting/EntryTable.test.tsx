@@ -1,0 +1,133 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { renderWithData } from "../crm/testing";
+import { applyLanguage } from "../i18n";
+import type { Entry } from "./api";
+import { EntryTable } from "./EntryTable";
+
+afterEach(() => {
+  cleanup();
+  applyLanguage("en");
+});
+
+const ISSUED: Entry = {
+  id: 6,
+  entry_date: "2026-11-01",
+  event: "invoice_issued",
+  reverses_id: null,
+  created_at: "2026-11-01T10:00:00",
+  created_by: null,
+  lines: [
+    { account: "receivable", debit_cents: 37_800, credit_cents: 0 },
+    { account: "revenue", debit_cents: 0, credit_cents: 37_800 },
+  ],
+  source: { kind: "invoice", id: 4, label: "INV-0004", exists: true },
+};
+
+const REVERSED: Entry = {
+  ...ISSUED,
+  id: 9,
+  event: "invoice_issued_reversed",
+  reverses_id: 6,
+  lines: [
+    { account: "receivable", debit_cents: 0, credit_cents: 37_800 },
+    { account: "revenue", debit_cents: 37_800, credit_cents: 0 },
+  ],
+};
+
+const BILL: Entry = {
+  ...ISSUED,
+  id: 12,
+  event: "bill_added",
+  lines: [
+    { account: "expense_rent", debit_cents: 125_050, credit_cents: 0 },
+    { account: "payable", debit_cents: 0, credit_cents: 125_050 },
+  ],
+  source: { kind: "bill", id: 3, label: "Crown Property CPP-3", exists: true },
+};
+
+describe("an entry", () => {
+  it("says what happened, on which day, and links to its invoice", () => {
+    renderWithData(<EntryTable entry={ISSUED} />);
+    const entry = screen.getByRole("article", { name: "Invoice INV-0004 issued" });
+    expect(within(entry).getByText("1 Nov 2026")).toBeInTheDocument();
+    expect(within(entry).getByRole("link", { name: "INV-0004" })).toHaveAttribute(
+      "href",
+      "/invoices/4",
+    );
+    expect(within(entry).queryByText("Reversing")).not.toBeInTheDocument();
+  });
+
+  it("links a bill's entry to the bill", () => {
+    renderWithData(<EntryTable entry={BILL} />);
+    expect(screen.getByRole("link", { name: "Crown Property CPP-3" })).toHaveAttribute(
+      "href",
+      "/bills/3",
+    );
+  });
+
+  it("shows a deleted source's label as plain text, with no link to a missing page", () => {
+    renderWithData(<EntryTable entry={{ ...BILL, source: { ...BILL.source, exists: false } }} />);
+    expect(screen.getByText("Crown Property CPP-3")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Crown Property CPP-3" })).not.toBeInTheDocument();
+  });
+
+  it("marks a reversing entry and links to the entry it reverses", () => {
+    renderWithData(<EntryTable entry={REVERSED} />);
+    const entry = screen.getByRole("article", { name: "Reversed: invoice INV-0004 issued" });
+    expect(entry).toHaveAttribute("id", "entry-9");
+    expect(within(entry).getByText("Reversing")).toBeInTheDocument();
+    expect(within(entry).getByRole("link", { name: "Reverses entry 6" })).toHaveAttribute(
+      "href",
+      "#entry-6",
+    );
+  });
+
+  it("shows its lines in Debit and Credit columns, with totals that are equal", () => {
+    renderWithData(<EntryTable entry={BILL} />);
+    const table = screen.getByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Account", "Debit", "Credit"]);
+    const rows = within(table).getAllByRole("row");
+    expect(
+      rows.map((r) =>
+        within(r)
+          .queryAllByRole("cell")
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([[], ["$1,250.50", ""], ["", "$1,250.50"], ["$1,250.50", "$1,250.50"]]);
+    expect(within(rows[3]).getByRole("rowheader")).toHaveTextContent("Total");
+  });
+
+  it("links each account's name to its ledger", () => {
+    renderWithData(<EntryTable entry={BILL} />);
+    expect(screen.getByRole("link", { name: "Rent" })).toHaveAttribute(
+      "href",
+      "/accounting/accounts/expense_rent",
+    );
+    expect(screen.getByRole("link", { name: "Payable" })).toHaveAttribute(
+      "href",
+      "/accounting/accounts/payable",
+    );
+  });
+
+  it("reads in Turkish", () => {
+    applyLanguage("tr");
+    renderWithData(<EntryTable entry={REVERSED} />);
+    const entry = screen.getByRole("article", {
+      name: "Geri alındı: INV-0004 nolu fatura kesildi",
+    });
+    expect(within(entry).getByText("Ters kayıt")).toBeInTheDocument();
+    expect(within(entry).getByRole("link", { name: "6 nolu kaydı geri alır" })).toBeInTheDocument();
+    expect(
+      within(entry)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Hesap", "Borç", "Alacak"]);
+    expect(within(entry).getByRole("link", { name: "Alacaklar" })).toBeInTheDocument();
+    expect(within(entry).getByText("1 Kas 2026")).toBeInTheDocument();
+  });
+});

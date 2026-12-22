@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { AccountingPanel } from "../../accounting/AccountingPanel";
 import { api, errorMessage, useRefreshAll } from "../../api";
 import { dateLabel, price } from "../../format";
 import { t } from "../../i18n";
@@ -116,6 +117,7 @@ export function BillPage() {
           </div>
         </dl>
       </section>
+      <AccountingPanel kind="bill" id={id} />
 
       <BillForm open={editing} onClose={() => setEditing(false)} bill={b} />
       {deleting && (

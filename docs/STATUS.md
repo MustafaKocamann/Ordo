@@ -1,8 +1,44 @@
-21.12.2026
+22.12.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
+
+## The Journal, the ledger and the Accounting panel (in progress, 21 Dec 2026)
+
+Branch `feat/journal`, folder [changes/feat-journal/](changes/feat-journal/), spec [specs/accounting.md](specs/accounting.md). Paused at the person's request in Task 8 of [plan.md](changes/feat-journal/plan.md). Carry on from the to-do list below.
+
+Done and committed:
+
+- Task 1 `e515a43`: `GET /api/accounting/journal`, with filters, a Turkish-folded search, paging and a total.
+- Task 2 `2ecea2b`: `GET /api/accounting/accounts/{account}/ledger`, with its running balance and 12 month ends.
+- Task 3 `a6a3674`: `accounting/words.ts`, `EntryTable.tsx` and `ui/chartParts.tsx`.
+- Task 4 `25406a5`: the Journal page.
+- Task 5 `ec42abb`: an account's ledger page.
+- Task 6 `5583c5c`: the Accounting panel on every saved invoice and every bill.
+- Task 7 `fcaaf65`: `e2e/journal.spec.ts`, the console, keyboard, states, Turkish and light walks, and the Windows baselines (`bill.png` remade, plus the new `journal.png` and `ledger.png`).
+- Task 8, part one, `e75c231`: `accounting.md`, `interface.md`, `sample-data.md`, `architecture.md`, `testing.md` and `spec.md` brought in line. `billing.md` and `languages.md` were already updated in Task 6 and Task 3.
+
+Checks so far:
+
+- Backend: 733 tests at 99.04%.
+- Journal e2e: 9 of 9.
+- The accounting, console, keyboard, states and Turkish walks: 120 passed.
+- Light walk: passed after the three baselines were remade.
+- The full frontend suite passed before the last `moneyShort` and EntryTable fix (642 tests). After the fix, only the related tests have run.
+- `npm run check` has not yet been run in one go.
+
+To do, in order:
+
+1. [x] **Linux baselines** (`13c76da`, 22 Dec 2026). Only `bill.png` changed and `journal.png` and `ledger.png` are new, as expected; each was looked at. Two runs failed in the container's `npm ci` with `ECONNRESET` (the network gave about 1 MB/s). A third, with `npm ci` given `--maxsockets=3` and more retries in a copy of the script (the script in the repo is unchanged), made them. Its second pass ran 30 of 31: only "the products screen" ran out of its 30 s on a loaded machine, and that screen isn't touched by this branch, so its image stayed as committed. Docker Desktop is still running: another project's session (ElseForm) started its own containers in it during the run.
+2. [x] **Durations** (22 Dec 2026). Two full runs of `uv run pytest backend/tests --durations=10`. In each, four to six tests went just over 1 s (1.0 to 1.8 s), and a different set each time: the first had three of this branch's (`test_a_source_filter_gives_one_documents_entries`, `test_the_months_are_twelve_month_ends_ending_at_on`, `test_the_queries_dont_grow_with_the_lines`), plus `test_main` and Copilot; the second had none of this branch's, only migrations, products and Copilot. The journal and ledger files run alone took 0.71 s at most. So it's the machine's load, not a slow test. Changing nothing.
+   - Frontend: in the full parallel run, quotes (1.9 to 2.4 s) and the deals, contacts, bills and invoices lists (about 1.03 to 1.09 s) go over 1 s. They do the same with this branch's changes stashed. Every accounting test is under 1 s.
+3. [x] **`npm run check`**, until it passes in one run. Write the counts and coverage here.
+   - 22 Dec 2026, on `d2a9c72`: **passed in one run** (PowerShell, `C:\` path, Docker Desktop running). Lint, types and gitleaks; backend 733 tests at 99.04%; frontend 643 tests in 49 files at 97.11% of statements; end to end 245 of 245 in 13.8 min.
+   - 22 Dec 2026, on `13c76da`: lint, types, gitleaks passed; backend 733 tests at 99.04%; frontend 642 tests in 49 files, 97.11% of statements (so the full frontend suite passes after the `moneyShort` and EntryTable fix). End to end was stopped part way: after 30 passed, five console tests ran out of their 30 s, with 54 MB of 7.6 GB memory free while Docker's VM and another project's containers ran. Run it again with Docker Desktop stopped.
+4. [ ] **Push** `feat/journal` and ask the person for CI on its last commit. Don't call it passed yourself. When they answer, write the result in this section and in `docs/REVIEW.md`'s Review log, in the same commit.
+5. [ ] **Review.** Run the `reviewer` and `ui-check` agents (with `npm run dev:local`), fix what they find with a failing test first, then follow [IMPROVE.md](IMPROVE.md). Don't merge.
+6. [ ] A small point seen on `ledger.png`: the "-$12k" Y-axis label sits close to the "Dec" X-axis label at the bottom left. Not fixed; show it to `ui-check`.
 
 ## The books (built, 21 Dec 2026)
 

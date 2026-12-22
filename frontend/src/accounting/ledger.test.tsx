@@ -1,0 +1,185 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stopAuth } from "../auth";
+import { fakeServer, renderApp, type FakeRequest } from "../crm/testing";
+import { applyLanguage } from "../i18n";
+import type { Ledger, LedgerLine } from "./api";
+
+afterEach(() => {
+  cleanup();
+  stopAuth();
+  vi.unstubAllGlobals();
+  applyLanguage("en");
+  localStorage.clear();
+});
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => ({
+  month: i === 0 ? "2025-12" : `2026-${String(i).padStart(2, "0")}`,
+  balance_cents: i * 10_000,
+}));
+
+/** Line n of 9, newest first: each adds $10.00 of cash, so the balance after it is n × $10.00. */
+const line = (n: number): LedgerLine => ({
+  id: n,
+  entry_date: "2026-11-01",
+  event: n % 2 ? "invoice_paid" : "bill_paid_reversed",
+  reverses_id: n % 2 ? null : n - 1,
+  source:
+    n % 2
+      ? { kind: "invoice", id: n, label: `INV-${String(n).padStart(4, "0")}`, exists: true }
+      : { kind: "bill", id: n, label: `Allied ASM-${n}`, exists: n !== 6 },
+  debit_cents: 1_000,
+  credit_cents: 0,
+  balance_cents: n * 1_000,
+});
+
+const LINES = Array.from({ length: 9 }, (_, i) => line(9 - i));
+/** The server's page is 50 lines; here 5, so a test draws few. */
+const PAGE = 5;
+
+function serveLedger(lines: LedgerLine[] = LINES) {
+  return fakeServer({
+    "GET /accounting/accounts/cash/ledger": (r: FakeRequest) => {
+      const offset = Number(new URL(r.path, "http://ordo.test").searchParams.get("offset") ?? 0);
+      const ledger: Ledger = {
+        account: "cash",
+        on: "2026-11-18",
+        balance_cents: lines[0]?.balance_cents ?? 0,
+        months: MONTHS,
+        total: lines.length,
+        lines: lines.slice(offset, offset + PAGE),
+      };
+      return ledger;
+    },
+  });
+}
+
+const linesTable = () => screen.getByRole("table", { name: "Ledger" });
+const bodyRows = () => within(linesTable()).getAllByRole("row").slice(1);
+
+describe("an account's ledger", () => {
+  it("is headed by the account's name, with its balance today and a way back", async () => {
+    serveLedger();
+    renderApp("/accounting/accounts/cash");
+    expect(await screen.findByRole("heading", { level: 1, name: "Cash" })).toBeInTheDocument();
+    expect(screen.getByText("Balance today").nextElementSibling).toHaveTextContent("$90.00");
+    expect(screen.getByRole("link", { name: "Back to the journal" })).toHaveAttribute(
+      "href",
+      "/accounting/journal",
+    );
+  });
+
+  it("pairs its chart with a summary and a table of the 12 months", async () => {
+    serveLedger();
+    renderApp("/accounting/accounts/cash");
+    await screen.findByRole("heading", { level: 1, name: "Cash" });
+    const months = screen.getByRole("table", { name: "Last 12 months" });
+    const rows = within(months).getAllByRole("row");
+    expect(rows).toHaveLength(13);
+    expect(within(rows[1]).getByRole("rowheader")).toHaveTextContent("December 2025");
+    expect(within(rows[12]).getByRole("cell")).toHaveTextContent("$1,100.00");
+    expect(
+      screen.getByText("Cash at the end of each month from December 2025 to November 2026."),
+    ).toBeInTheDocument();
+  });
+
+  it("lists the lines newest first with a running balance that ends at the balance", async () => {
+    serveLedger();
+    renderApp("/accounting/accounts/cash");
+    await screen.findByRole("heading", { level: 1, name: "Cash" });
+    expect(
+      within(linesTable())
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Date", "Entry", "Debit", "Credit", "Running balance"]);
+    const first = within(bodyRows()[0]).getAllByRole("cell");
+    expect(first.map((c) => c.textContent)).toEqual([
+      "Invoice INV-0009 paid",
+      "$10.00",
+      "",
+      "$90.00",
+    ]);
+    expect(within(bodyRows()[0]).getByRole("rowheader")).toHaveTextContent("1 Nov 2026");
+  });
+
+  it("links a line to its source, and shows a deleted one's sentence without a link", async () => {
+    serveLedger();
+    renderApp("/accounting/accounts/cash");
+    await screen.findByRole("heading", { level: 1, name: "Cash" });
+    expect(screen.getByRole("link", { name: "Invoice INV-0009 paid" })).toHaveAttribute(
+      "href",
+      "/invoices/9",
+    );
+    expect(screen.getByRole("link", { name: "Reversed: bill Allied ASM-8 paid" })).toHaveAttribute(
+      "href",
+      "/bills/8",
+    );
+    expect(screen.getByText("Reversed: bill Allied ASM-6 paid")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Reversed: bill Allied ASM-6 paid" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("adds the next lines with Show more, their balances carrying on", async () => {
+    const requests = serveLedger();
+    renderApp("/accounting/accounts/cash");
+    expect(await screen.findByText("Showing 5 of 9")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Showing 9 of 9")).toBeInTheDocument();
+    expect(bodyRows()).toHaveLength(9);
+    expect(within(bodyRows()[8]).getAllByRole("cell").at(-1)).toHaveTextContent("$10.00");
+    expect(bodyRows()[5]).toHaveFocus();
+    const offsets = requests
+      .filter((r) => r.path.includes("/ledger"))
+      .map((r) => new URL(r.path, "http://ordo.test").searchParams.get("offset"));
+    expect(offsets).toEqual(["0", "5"]);
+  });
+
+  it("says when the account has no lines yet", async () => {
+    serveLedger([]);
+    renderApp("/accounting/accounts/cash");
+    expect(await screen.findByText("No entries yet.")).toBeInTheDocument();
+    expect(screen.getByText("Balance today").nextElementSibling).toHaveTextContent("$0.00");
+  });
+
+  it("shows Page not found for an account that isn't in the chart, without asking", async () => {
+    const requests = serveLedger();
+    renderApp("/accounting/accounts/petty_cash");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Page not found" }),
+    ).toBeInTheDocument();
+    expect(requests.some((r) => r.path.includes("/ledger"))).toBe(false);
+  });
+
+  it("names an expense account by its category", async () => {
+    fakeServer({
+      "GET /accounting/accounts/expense_rent/ledger": {
+        account: "expense_rent",
+        on: "2026-11-18",
+        balance_cents: 0,
+        months: MONTHS,
+        total: 0,
+        lines: [],
+      },
+    });
+    renderApp("/accounting/accounts/expense_rent");
+    expect(await screen.findByRole("heading", { level: 1, name: "Rent" })).toBeInTheDocument();
+  });
+
+  it("reads in Turkish", async () => {
+    applyLanguage("tr");
+    serveLedger();
+    renderApp("/accounting/accounts/cash");
+    expect(await screen.findByRole("heading", { level: 1, name: "Kasa" })).toBeInTheDocument();
+    expect(screen.getByText("Bugünkü bakiye")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Son 12 ay" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("table", { name: "Defter-i kebir" }))
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Tarih", "Kayıt", "Borç", "Alacak", "Yürüyen bakiye"]);
+    expect(screen.getByRole("link", { name: "Yevmiye defterine dön" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "INV-0009 nolu fatura ödendi" })).toBeInTheDocument();
+  });
+});

@@ -13,7 +13,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const PAGES = [
+const PAGES: {
+  path: string;
+  en: string;
+  tr: string;
+  soon: string | null;
+  soonTr: string | null;
+}[] = [
   {
     path: "/accounting/profit-and-loss",
     en: "Profit and loss",
@@ -32,8 +38,9 @@ const PAGES = [
     path: "/accounting/journal",
     en: "Journal",
     tr: "Yevmiye defteri",
-    soon: "Coming soon: every entry in the books, newest first, each linked to its invoice or bill.",
-    soonTr: "Yakında: defterdeki her kayıt, en yenisi önce, her biri kendi faturasına bağlı.",
+    // The Journal is built: its own tests are in journal.test.tsx.
+    soon: null,
+    soonTr: null,
   },
   {
     path: "/accounting/aged-balances",
@@ -46,19 +53,29 @@ const PAGES = [
 ];
 
 describe("Accounting pages", () => {
-  it.each(PAGES)("shows $en with its coming-soon line", async (page) => {
+  const COMING = PAGES.filter((p) => p.soon !== null);
+
+  it.each(COMING)("shows $en with its coming-soon line", async (page) => {
     fakeServer();
     renderApp(page.path);
     expect(await screen.findByRole("heading", { level: 1, name: page.en })).toBeInTheDocument();
-    expect(screen.getByText(page.soon)).toBeInTheDocument();
+    expect(screen.getByText(page.soon as string)).toBeInTheDocument();
   });
 
-  it.each(PAGES)("shows $tr with its coming-soon line in Turkish", async (page) => {
+  it.each(COMING)("shows $tr with its coming-soon line in Turkish", async (page) => {
     applyLanguage("tr");
     fakeServer();
     renderApp(page.path);
     expect(await screen.findByRole("heading", { level: 1, name: page.tr })).toBeInTheDocument();
-    expect(screen.getByText(page.soonTr)).toBeInTheDocument();
+    expect(screen.getByText(page.soonTr as string)).toBeInTheDocument();
+  });
+
+  it("shows the Journal in place of its coming-soon line", async () => {
+    fakeServer({ "GET /accounting/journal": { total: 0, entries: [] } });
+    renderApp("/accounting/journal");
+    expect(await screen.findByRole("heading", { level: 1, name: "Journal" })).toBeInTheDocument();
+    expect(await screen.findByText("No entries yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Coming soon/)).not.toBeInTheDocument();
   });
 
   it("lands on Profit and loss from /accounting", async () => {
