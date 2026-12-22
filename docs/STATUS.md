@@ -28,6 +28,7 @@ Branch `docs/improve-address-pass`, from `main` after PR #26 (`38f218b`). `9c129
   - Tests that failed first, in `FormDialog.test.tsx`: two closed forms on a page, then a link (the warning), and an open form with changes beside a closed one, then leaving (no "Discard changes?", the page left).
   - Spec: `interface.md` (Unsaved changes), `testing.md` (No console errors). REVIEW.md: a Known traps row, the Tests checklist, U1 marked fixed.
 - **Not made a rule:** M1 (the list brought up to date only on the next change) happened once. Merging before the review (PR #25) or before the pass (PR #19, #23, #26) is the person's call, and IMPROVE.md already says where the work goes then.
+- **IMPROVE.md:** step 2 now says to search old entries for a finding's own text (a console message) too: U1 looked new, and was I2, left open in this file.
 - **Subagents:** both ran. `ui-check` couldn't press Forward (no tool for it) or make two changes with no render between them (Playwright's calls run one at a time); the unit tests cover the second.
 
 ## IMPROVE pass after the Journal (22 Dec 2026)
