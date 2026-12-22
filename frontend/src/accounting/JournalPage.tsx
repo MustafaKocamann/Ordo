@@ -64,13 +64,11 @@ export function JournalPage() {
   const [filters, set] = useFilters();
   const [search, setSearch] = useSettledSearch(filters.q, (q) => set("q", q));
   const query: JournalFilters = { ...filters, events: eventsMatching(filters.q) };
-  const journal = useJournal(query);
+  // The server refuses a To before the From, so the page says so and asks for nothing until it's put right.
+  const backwards = filters.from !== "" && filters.to !== "" && filters.to < filters.from;
+  const journal = useJournal(query, !backwards);
   const id = useId();
   const filtered = Object.values(filters).some(Boolean);
-
-  const pages = journal.data?.pages ?? [];
-  const shown = pages.flatMap((page) => page.entries);
-  const total = pages[0]?.total ?? 0;
 
   return (
     <>
@@ -111,6 +109,7 @@ export function JournalPage() {
             type="date"
             className="input !w-44 !text-[15px]"
             value={filters.from}
+            max={filters.to || undefined}
             onChange={(e) => set("from", e.target.value)}
           />
         </Labelled>
@@ -120,39 +119,66 @@ export function JournalPage() {
             type="date"
             className="input !w-44 !text-[15px]"
             value={filters.to}
+            min={filters.from || undefined}
+            aria-invalid={backwards || undefined}
+            aria-describedby={backwards ? `${id}-to-error` : undefined}
             onChange={(e) => set("to", e.target.value)}
           />
+          {backwards && (
+            <p id={`${id}-to-error`} className="text-[13px] font-medium text-raspberry-strong">
+              {t("Choose a date on or after the From date")}
+            </p>
+          )}
         </Labelled>
       </section>
 
-      {journal.isPending ? (
-        <Loading />
-      ) : journal.isError ? (
-        <LoadError error={journal.error} />
-      ) : total === 0 ? (
+      {backwards ? (
         <section className="panel">
-          <EmptyState
-            icon={filtered ? Search : BookOpen}
-            message={filtered ? t("No entries match these filters.") : t("No entries yet.")}
-          />
+          <EmptyState icon={Search} message={t("No entries match these filters.")} />
         </section>
       ) : (
-        <>
-          <ol className="flex flex-col gap-4" aria-label={t("Journal")}>
-            {shown.map((entry) => (
-              <li key={entry.id} className="panel">
-                <EntryTable entry={entry} />
-              </li>
-            ))}
-          </ol>
-          <ShowMore
-            shown={shown.length}
-            total={total}
-            loading={journal.isFetchingNextPage}
-            onMore={journal.fetchNextPage}
-          />
-        </>
+        <Entries journal={journal} filtered={filtered} />
       )}
+    </>
+  );
+}
+
+/** The entries the filters find, a page at a time; what's shown stays when loading again fails. */
+function Entries({
+  journal,
+  filtered,
+}: {
+  journal: ReturnType<typeof useJournal>;
+  filtered: boolean;
+}) {
+  if (journal.isPending) return <Loading />;
+  if (journal.data === undefined) return <LoadError error={journal.error} />;
+  const shown = journal.data.pages.flatMap((page) => page.entries);
+  const total = journal.data.pages[0]?.total ?? 0;
+  if (total === 0)
+    return (
+      <section className="panel">
+        <EmptyState
+          icon={filtered ? Search : BookOpen}
+          message={filtered ? t("No entries match these filters.") : t("No entries yet.")}
+        />
+      </section>
+    );
+  return (
+    <>
+      <ol className="flex flex-col gap-4" aria-label={t("Journal")}>
+        {shown.map((entry) => (
+          <li key={entry.id} className="panel">
+            <EntryTable entry={entry} />
+          </li>
+        ))}
+      </ol>
+      <ShowMore
+        shown={shown.length}
+        total={total}
+        loading={journal.isFetchingNextPage}
+        onMore={journal.fetchNextPage}
+      />
     </>
   );
 }

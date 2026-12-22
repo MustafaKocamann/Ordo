@@ -144,7 +144,9 @@ function LedgerView({ account }: { account: string }) {
   const ledger = useLedger(account);
   const name = accountName(account);
   if (ledger.isPending) return <Loading />;
-  if (ledger.isError) return <LoadError error={ledger.error} notFound={<NotFoundPage />} />;
+  // A ledger already on screen stays when loading it again fails; only one that never loaded errs.
+  if (ledger.data === undefined)
+    return <LoadError error={ledger.error} notFound={<NotFoundPage />} />;
   const [first] = ledger.data.pages;
   const lines = ledger.data.pages.flatMap((page) => page.lines);
   return (

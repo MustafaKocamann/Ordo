@@ -58,10 +58,11 @@ function nextOffset<P extends { total: number }>(count: (page: P) => number) {
   };
 }
 
-/** The Journal, 50 entries at a time: fetchNextPage() adds the next 50. */
-export function useJournal(filters: JournalFilters) {
+/** The Journal, 50 entries at a time: fetchNextPage() adds the next 50. Nothing is asked while `enabled` is false. */
+export function useJournal(filters: JournalFilters, enabled = true) {
   return useInfiniteQuery({
     queryKey: ["accounting", "journal", filters],
+    enabled,
     queryFn: ({ pageParam }) =>
       api.get<JournalPage>(
         `/accounting/journal?${query({

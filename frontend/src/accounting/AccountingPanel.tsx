@@ -34,7 +34,7 @@ export function AccountingPanel({ kind, id }: { kind: Source["kind"]; id: number
       </h2>
       {entries.isPending ? (
         <Loading />
-      ) : entries.isError ? (
+      ) : entries.data === undefined ? (
         <LoadError error={entries.error} />
       ) : entries.data.entries.length === 0 ? (
         <EmptyState icon={BookOpen} message={t("No entries yet.")} compact />

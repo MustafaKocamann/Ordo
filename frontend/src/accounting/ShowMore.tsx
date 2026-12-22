@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { errorMessage } from "../api";
 import { t } from "../i18n";
 
 /**
  * "Showing 50 of 214" and the button that adds the next page. Once the page is in, the first new
  * item (the `index`-th match of `items` in the main area) takes focus, so the keyboard carries on
- * from there and isn't left on a button that's gone.
+ * from there and isn't left on a button that's gone. If the page doesn't come, a toast says so and
+ * what's shown stays, with the button there to try again.
  */
 export function ShowMore({
   shown,
@@ -16,7 +19,7 @@ export function ShowMore({
   shown: number;
   total: number;
   loading: boolean;
-  onMore: () => unknown;
+  onMore: () => Promise<{ isError: boolean; error: unknown }>;
   items?: string;
 }) {
   const focusAt = useRef<number | null>(null);
@@ -26,6 +29,14 @@ export function ShowMore({
     focusAt.current = null;
     document.querySelectorAll<HTMLElement>(items)[index]?.focus();
   }, [shown, items]);
+
+  const more = async () => {
+    focusAt.current = shown;
+    const result = await onMore();
+    if (!result.isError) return;
+    focusAt.current = null;
+    toast.error(errorMessage(result.error));
+  };
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -38,9 +49,7 @@ export function ShowMore({
           className="btn btn-secondary"
           aria-disabled={loading || undefined}
           onClick={() => {
-            if (loading) return;
-            focusAt.current = shown;
-            onMore();
+            if (!loading) void more();
           }}
         >
           {t("Show more")}

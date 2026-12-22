@@ -1,8 +1,9 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
-import { fakeServer, renderApp, type FakeRequest } from "../crm/testing";
+import { fakeServer, renderApp, status, type FakeRequest } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 import type { Ledger, LedgerLine } from "./api";
 
@@ -12,6 +13,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
   applyLanguage("en");
   localStorage.clear();
+  focusManager.setFocused(undefined);
+});
+
+const FAILED = status(500, {
+  error: { code: "server_error", message: "Something went wrong. Try again.", fields: {} },
 });
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => ({
@@ -38,10 +44,16 @@ const LINES = Array.from({ length: 9 }, (_, i) => line(9 - i));
 /** The server's page is 50 lines; here 5, so a test draws few. */
 const PAGE = 5;
 
-function serveLedger(lines: LedgerLine[] = LINES) {
+/** The ledger as the server pages it; `fails` says which requests answer 500 instead. */
+function serveLedger(
+  lines: LedgerLine[] = LINES,
+  fails: (call: number, offset: number) => boolean = () => false,
+) {
+  let calls = 0;
   return fakeServer({
     "GET /accounting/accounts/cash/ledger": (r: FakeRequest) => {
       const offset = Number(new URL(r.path, "http://ordo.test").searchParams.get("offset") ?? 0);
+      if (fails(++calls, offset)) return FAILED;
       const ledger: Ledger = {
         account: "cash",
         on: "2026-11-18",
@@ -59,6 +71,31 @@ const linesTable = () => screen.getByRole("table", { name: "Ledger" });
 const bodyRows = () => within(linesTable()).getAllByRole("row").slice(1);
 
 describe("an account's ledger", () => {
+  it("keeps the lines it shows when loading them again fails", async () => {
+    const requests = serveLedger(LINES, (call) => call > 1);
+    renderApp("/accounting/accounts/cash");
+    await screen.findByRole("heading", { level: 1, name: "Cash" });
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    const ledgerRequests = () => requests.filter((r) => r.path.includes("/ledger"));
+    await waitFor(() => expect(ledgerRequests().length).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText("Something went wrong on this page.")).toBeNull();
+    expect(bodyRows()).toHaveLength(PAGE);
+  });
+
+  it("keeps the lines it shows when Show more fails, and says so", async () => {
+    serveLedger(LINES, (_, offset) => offset > 0);
+    renderApp("/accounting/accounts/cash");
+    await screen.findByRole("heading", { level: 1, name: "Cash" });
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong on this page.")).toBeNull();
+    expect(bodyRows()).toHaveLength(PAGE);
+  });
+
   it("is headed by the account's name, with its balance today and a way back", async () => {
     serveLedger();
     renderApp("/accounting/accounts/cash");
