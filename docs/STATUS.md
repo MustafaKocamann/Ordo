@@ -12,7 +12,8 @@ Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-ad
 - Failing tests first: Contacts, Products, Bills and Invoices, filter then search in one `act()`, each failed with only the search kept (`?q=…`). A first try with one list per hook still failed all four (the page and the table each kept their own), which is why the list is shared. The Journal's test from `d2a9c72` and the table's two-clicks test pass as before. `ui/address.test.tsx` covers the hook.
 - Spec: `interface.md` (URL state and a decision), `accounting.md` (the Journal's decision points to it), `testing.md`, `architecture.md`.
 - Not changed: what the address holds, `DataTable`'s `flushSync`.
-- `npm run check`: RESULT
+- `npm run check` passed in one run on `d935909` (22 Dec 2026, PowerShell, `C:\` path, Docker Desktop running): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 650 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 10.9 min.
+- Not done yet: push, CI, `reviewer` and `ui-check`, IMPROVE. All wait for `feat/journal` to be merged and this branch rebased onto `main`.
 
 ## IMPROVE pass after the Journal (22 Dec 2026)
 
