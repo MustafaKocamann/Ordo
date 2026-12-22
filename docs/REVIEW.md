@@ -165,10 +165,10 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 22 Dec 2026: one hook for the address
 
-- **Range:** `61002ea..5eb1304`, 4 commits on `fix/address-params`. Planned in [changes/fix-address-params/plan.md](changes/fix-address-params/plan.md). `npm run check` passed in one run on `f27bb45` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 656 tests, 97.11% of statements; end to end 245 of 245 in 14.2 minutes. **CI passed on `5eb1304`** after the push (as the person reports, 22 Dec 2026). The person merged it as PR #25 (`c6cb974`) before the review; the review and its fixes are on `docs/improve-address`. On the fixes, `npm run check` passed in one run on `0c4587f` (backend 733, 99.04%; frontend 659, 97.11%; end to end 245 of 245 in 12.0 minutes); CI not yet run.
+- **Range:** `61002ea..5eb1304`, 4 commits on `fix/address-params`. Planned in [changes/fix-address-params/plan.md](changes/fix-address-params/plan.md). `npm run check` passed in one run on `f27bb45` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 656 tests, 97.11% of statements; end to end 245 of 245 in 14.2 minutes. **CI passed on `5eb1304`** after the push (as the person reports, 22 Dec 2026). The person merged it as PR #25 (`c6cb974`) before the review; the review and its fixes are on `docs/improve-address`. On the fixes, `npm run check` passed in one run on `0c4587f` (backend 733, 99.04%; frontend 659, 97.11%; end to end 245 of 245 in 12.0 minutes); they are pushed, and **CI passed on `1a18935`** (as the person reports, 22 Dec 2026).
 - **Reviewer:** the `reviewer` subagent, reading code and documents only, on `61002ea..5eb1304`. `ui-check` through the Playwright MCP server, in local mode, at 1440: Contacts, Products, Bills, Quotes, Invoices, the Journal and the Dashboard, filter then search and search then filter, with sort, reload, Back and links to records and between pages; Turkish on Products and Contacts, dark on Contacts. Every page kept its filter, search and sort in the address together and the rows matched; a change after Back started from the address; no console error.
 - **Verdict:** ready to merge. No Critical or Important findings.
-- **Fixed after merge** (on `docs/improve-address`, in the commit that fills in this entry), with a test that failed first:
+- **Fixed after merge** (on `docs/improve-address`, `0c4587f`), with a test that failed first:
 
 | # | Severity | Finding | Fix and test |
 | --- | --- | --- | --- |
