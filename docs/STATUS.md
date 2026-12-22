@@ -14,10 +14,21 @@ Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-ad
 - Not changed: what the address holds, `DataTable`'s `flushSync`.
 - `npm run check` passed in one run on `d935909` (22 Dec 2026, PowerShell, `C:\` path, Docker Desktop running): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 650 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 10.9 min.
 - After the rebase and the lint rule, `npm run check` passed in one run on `f27bb45` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 656 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 14.2 min. Pushed; **CI passed on `5eb1304`** (as the person reports, 22 Dec 2026). Written in [REVIEW.md](REVIEW.md#22-dec-2026-one-hook-for-the-address) too.
-- The person merged it as PR #25 (`c6cb974`) before the review, so the review, its fixes and the IMPROVE pass are on `docs/improve-address`, from `main`.
-- Review ([REVIEW.md](REVIEW.md#22-dec-2026-one-hook-for-the-address)): no Critical or Important findings. M1 fixed with a failing test first: the hook now brings its list up to date in a layout effect as each location is drawn, so a link to a query asked for on the way no longer brings later changes back. Tests for Back and Strict Mode added (M3). Open: M3's partial draw, M4 (the lint rule's namespace import), U1 (a blocker warning, likely older).
+- The person merged it as PR #25 (`c6cb974`) before the review, so the review and its fixes are on `docs/improve-address`, from `main`, which the person merged as PR #26 (`38f218b`).
+- Review ([REVIEW.md](REVIEW.md#22-dec-2026-one-hook-for-the-address)): no Critical or Important findings. M1 fixed with a failing test first: the hook now brings its list up to date in a layout effect as each location is drawn, so a link to a query asked for on the way no longer brings later changes back. Tests for Back and Strict Mode added (M3). U1 (a blocker warning) fixed in the [IMPROVE pass](#improve-pass-after-the-address-hook-22-dec-2026). Open: M3's partial draw, M4 (the lint rule's namespace import).
 - On the fixes, `npm run check` passed in one run on `0c4587f` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 659 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 12.0 min. Pushed; **CI passed on `1a18935`** (as the person reports, 22 Dec 2026).
-- Not done yet: IMPROVE.
+
+## IMPROVE pass after the address hook (22 Dec 2026)
+
+Branch `docs/improve-address-pass`, from `main` after PR #26 (`38f218b`). `9c12951`, the commit that wrote CI's pass on `1a18935`, wasn't pushed before the merge, so it was cherry-picked here as `cd65fb5`. Range on `main`: `61002ea..1a18935`. Following [IMPROVE.md](IMPROVE.md):
+
+- **A mistake found three times, now caught by a check** (`0b01d77`): React Router's "A router only supports one blocker at a time". The router keeps one blocker, the last registered, and every `FormDialog` registered one even while closed. So a record page with two forms warned on every link, and worse, an open form with changes could be left (Back) without asking, as a closed form's blocker decided. Found by `ui-check` each time and never by a test: billing's skip link (U-I3, 18 Dec, fixed at the symptom), multi-user's I2 (25 Nov, left open in this file) and this review's U1.
+  - The fix: `FormDialog` holds its blocker in `BlockWhileOpen`, mounted only while the form is open. `DocumentPage`'s `LeaveGuard` is the only other `useBlocker`, and that page has no form dialog.
+  - The check: the e2e fixture fails a test on the warning. Run against the old `FormDialog` first: `organizations.spec.ts`'s delete test failed on it, so the walk reaches the case; with the fix, that file and `forms.spec.ts` pass (12 of 12).
+  - Tests that failed first, in `FormDialog.test.tsx`: two closed forms on a page, then a link (the warning), and an open form with changes beside a closed one, then leaving (no "Discard changes?", the page left).
+  - Spec: `interface.md` (Unsaved changes), `testing.md` (No console errors). REVIEW.md: a Known traps row, the Tests checklist, U1 marked fixed.
+- **Not made a rule:** M1 (the list brought up to date only on the next change) happened once. Merging before the review (PR #25) or before the pass (PR #19, #23, #26) is the person's call, and IMPROVE.md already says where the work goes then.
+- **Subagents:** both ran. `ui-check` couldn't press Forward (no tool for it) or make two changes with no render between them (Playwright's calls run one at a time); the unit tests cover the second.
 
 ## IMPROVE pass after the Journal (22 Dec 2026)
 
@@ -528,7 +539,7 @@ Branch `multi-user`, see `docs/changes/multi-user/`. Phase 1 was built by an age
 - Fixed (`16ef512`), both new with this change, each with a test that failed first: the menu was modal, so opening it hid the page's scrollbar and moved everything 15 px sideways (now not modal; measured shift on the dashboard: 0 px); the search box showed the browser's spellcheck underline.
 - Left for their own change, all older than this one:
   - **I1 (Important):** in a form, clicking Save or a picker while an empty field still has focus loses the click: the blur message pushes the button down before the mouse comes up. Save then shows "1 field needs fixing" instead of every message.
-  - **I2 (Important):** "A router only supports one blocker at a time" in the console when moving between record pages by their links (organization, contact, deal). Not on a direct load.
+  - **I2 (Important):** "A router only supports one blocker at a time" in the console when moving between record pages by their links (organization, contact, deal). Not on a direct load. **Fixed** on 22 Dec 2026 (`0b01d77`, see [the IMPROVE pass after the address hook](#improve-pass-after-the-address-hook-22-dec-2026)).
   - The top bar scrolls away with a long page. `interface.md` says it "stays in place on every screen"; whether that means fixed is for the spec to say.
   - The sign-in form doesn't announce how many fields need fixing, as other forms do.
   - Chrome's date field shows the system's format ("gg.aa.yyyy") on the English screen.
