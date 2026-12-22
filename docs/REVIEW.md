@@ -162,10 +162,35 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 22 Dec 2026: the Journal, the ledger and the Accounting panel
 
-- **Range:** `dbd64ec..23981e1`, plus the commit that holds this entry, on `feat/journal`. Planned in [changes/feat-journal/plan.md](changes/feat-journal/plan.md). `npm run check` passed in one run on `d2a9c72` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 643 tests, 97.11% of statements; end to end 245 of 245 in 13.8 minutes. **CI passed on `23981e1`** after the push (as the person reports, 22 Dec 2026).
-- **Reviewer:** not run yet. Next: the `reviewer` subagent and `ui-check`.
-- **Verdict:** not yet given.
-- **Open:** the review.
+- **Range:** `dbd64ec..2a25b1d`, 16 commits on `feat/journal`, then the fixes in `817aa96` and the commit that holds this entry. Planned in [changes/feat-journal/plan.md](changes/feat-journal/plan.md). `npm run check` passed in one run on `d2a9c72` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 643 tests, 97.11% of statements; end to end 245 of 245 in 13.8 minutes. **CI passed on `23981e1`** after the push (as the person reports, 22 Dec 2026). The fixes are not pushed yet, so CI hasn't run on them.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only, on `dbd64ec..2a25b1d`. `ui-check` through the Playwright MCP server, in local mode: the Journal (filters, address, search, empty state), the Cash and Receivable ledgers, the Accounting panel on paid, sent and draft invoices and on paid and unpaid bills, and the other three pages, in light and dark, English and Turkish, at 1440, 1280 and 1024. It found nothing Critical or Important, and no console error after signing in.
+- **Verdict:** ready to merge, with fixes. No Critical findings.
+- **Fixed before merge** (`817aa96`), each with a test that failed first:
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | `JournalPage`, `LedgerPage` and `AccountingPanel` tested `isError`, so a failed refetch (coming back to the tab) or a failed Show more replaced what they showed with the crash panel (`interface.md` Error states) | They test `data === undefined`, as every screen does; a failed Show more shows a toast and keeps the button. Tests in `journal.test.tsx`, `ledger.test.tsx` and `panel.test.tsx` (five, each failed with the crash panel on screen or no toast) |
+| I2 | Important | A To before the From made the server answer 422, shown as "Something went wrong on this page."; typing a year digit by digit sent one for each step | The page marks the To invalid with "Choose a date on or after the From date", says no entries match and asks for nothing; `min` and `max` on the dates. A test in `journal.test.tsx` (it failed: no message, and a request with both dates) |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `accounting/api.ts`, `JournalPage.tsx` | Offset paging with two pages loaded can show an entry twice after a refetch | A teammate adds an entry while two pages are shown; a duplicate-key warning |
+| M2 | Minor | `JournalPage.tsx`, `useSettledSearch` | The search box doesn't follow the address | From `?q=allied`, the Journal link in the row doesn't clear the search |
+| M3 | Minor | `reports.py`, `_month_name` | A ledger with `on` before the year 1000 is a 500 | `.../cash/ledger?on=0999-05-01`; the page can't send it |
+| M4 | Minor | `accounting/api.ts`, `useSourceEntries` | The panel stops at 100 entries with no note | An invoice paid and unpaid over 50 times |
+| M5 | Minor | `words.ts`, `words.test.ts` | Nothing ties the frontend's `ACCOUNTS` to the backend's | A new backend account is missing from the filter |
+| M6 | Minor | `languages.md` | The glossary lacks Ledger, Balance, Running balance, Reversing, Payment, Entry | Plan Review Focus 7 |
+| M7 | Minor | `e2e/light-unchanged.spec.ts` | A "21 Dec 2026" date where the work is 22 Dec | – (STATUS's stale lines were fixed with this entry) |
+| M8 | Minor | `reports.py` | 430 lines, past the 400-line guide | – |
+| M9 | Minor | `EntryTable.tsx` | "Reverses entry N" can point at an entry not on screen | The original on the next page, or filtered out |
+| U1 | Minor | Ledger chart, `ui/chartParts.tsx` | The lowest Y label ("-$12k", "-$12 B" in Turkish) and the first month nearly touch, 2 to 3 px apart, at every width | `ui-check-ledger-cash-*.png` in `.playwright-mcp/`; the axes are the dashboard's, so likely older than this branch |
+| U2 | Minor | `ShowMore.tsx` | "Showing 8 of 8" is in Instrument Sans, not JetBrains Mono | The brand says counts are in mono; `accounting.md` doesn't say |
+| U3 | Minor | Ledger table under 1280 | The Entry column wraps a document number at 1024 | Below the spec's 1280 floor |
+| U4 | Minor | Invoice page, outside this branch | The PDF preview was clipped on the right in light mode on two invoices, and fit in dark | Billing's preview, in the browser's PDF viewer |
+
+- **Not checked by `ui-check`:** Show more in the running app (the sample data has 27 entries and 11 ledger lines at most; the unit and end-to-end tests cover it), the date pickers by hand, and screen-reader output.
 
 ### 21 Dec 2026: IMPROVE pass after the books, and the reads-from-one-moment guard
 
