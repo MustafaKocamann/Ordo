@@ -33,6 +33,7 @@ export function ShowMore({
   const more = async () => {
     focusAt.current = shown;
     const result = await onMore();
+    // eslint-disable-next-line no-restricted-syntax -- the result of this one fetch, not what the screen draws
     if (!result.isError) return;
     focusAt.current = null;
     toast.error(errorMessage(result.error));

@@ -17,6 +17,16 @@ export default tseslint.config(
       complexity: ["error", 15],
       // Only says where the React Compiler would skip a component; Ordo doesn't use the compiler.
       "react-hooks/incompatible-library": "off",
+      // A failed reload leaves isError true with the data still there, so a screen that tests it
+      // throws away what it shows. Twice it did: the record pages (26 Nov) and the books' (22 Dec 2026).
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "MemberExpression[property.name='isError']",
+          message:
+            "A screen keeps what it shows when loading again fails (interface.md, Error states): test `data === undefined`, not `isError`.",
+        },
+      ],
     },
     linterOptions: { reportUnusedDisableDirectives: "error" },
   },

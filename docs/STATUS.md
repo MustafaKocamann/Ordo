@@ -4,9 +4,23 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## The Journal, the ledger and the Accounting panel (built and reviewed, 22 Dec 2026)
+## IMPROVE pass after the Journal (22 Dec 2026)
 
-Branch `feat/journal`, folder [changes/feat-journal/](changes/feat-journal/), spec [specs/accounting.md](specs/accounting.md). Every task of [plan.md](changes/feat-journal/plan.md) is done; the review's fixes are in, and what's left is the to-do list below.
+Branch `docs/improve-journal`, from `main` after PR #23 (the Journal, merged by the person at `7c28ff4`). `73b4ef0`, the commit that wrote CI's pass on `7c28ff4`, wasn't pushed before the merge, so it was cherry-picked here as `da1a1af`. Following [IMPROVE.md](IMPROVE.md):
+
+- **Two mistakes made twice, each now caught by a check**, both run over the whole code first:
+  - A screen tested `isError` and threw away what it showed on a failed reload: the record pages (26 Nov, `9ef82f9`) and the books' three screens (I1). `no-restricted-syntax` in `frontend/eslint.config.js` refuses reading `isError`. Given the files as they were at `2a25b1d`, it flags all three books screens, and `DealPage.tsx` from before `9ef82f9`. In today's code it found two lines that use it rightly (one fetch's own result in `ShowMore.tsx`, the health check before its first answer in `AuthGate.tsx`); each disables it with the reason.
+  - Frontend coverage read 42% when the tests started from Git Bash (26 Nov, and again on 22 Dec). `frontend/vite.config.ts` stops a test run on a lowercase drive letter with what to do; checked from Git Bash (stops) and PowerShell (passes). The dev server isn't affected.
+- **A rule strengthened, not added:** STATUS's section kept "in progress", "Paused" and "not yet run in one go" after its own list said done (M7). The Review log's intro already said to change "CI not yet run" in both files; it now covers a section's heading and opening lines too.
+- **Known traps:** two rows, the failed reload and the Git Bash coverage. The Frontend checklist's error-states item points at the lint rule.
+- **The third repeat, the address written from the last render** (first DataTable's two quick sort clicks, then the Journal's From and To, `d2a9c72`), is caught on `fix/address-params`, where the shared hook lives: the guard that only `ui/address.ts` may import `useSearchParams` goes in that branch, which still waits to be rebased onto `main`.
+- **Once-only, no rule:** I2 (a To before the From), the Copilot test's note dated later than the clock (`ffdfdc8`), and e2e tests out of time with 54 MB of memory free while Docker ran.
+- **IMPROVE.md:** step 2 now says to count repeats in `git log` too: the record pages' `isError` fix was only in a commit message, not in REVIEW.md or STATUS.
+- **Checks:** `npm run check` passed in one run on `a978ef2` (22 Dec 2026, PowerShell, `C:\` path): lint (with the new rule), types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 10.4 min. Pushed; CI not yet reported.
+
+## The Journal, the ledger and the Accounting panel (merged, PR #23, 22 Dec 2026)
+
+Branch `feat/journal`, folder [changes/feat-journal/](changes/feat-journal/), spec [specs/accounting.md](specs/accounting.md). Every task of [plan.md](changes/feat-journal/plan.md) is done, the review's fixes are in, and the person merged it at `7c28ff4`. The IMPROVE pass is [above](#improve-pass-after-the-journal-22-dec-2026).
 
 Done and committed:
 
@@ -38,9 +52,9 @@ To do, in order:
 4. [x] **Push** (22 Dec 2026): pushed to `origin/feat/journal`. **CI passed on `23981e1`** (as the person reports, 22 Dec 2026). Written in [REVIEW.md](REVIEW.md#22-dec-2026-the-journal-the-ledger-and-the-accounting-panel) too.
 5. [x] **Review** (22 Dec 2026, [REVIEW.md](REVIEW.md#22-dec-2026-the-journal-the-ledger-and-the-accounting-panel)): `reviewer` said ready to merge with fixes; `ui-check` found nothing Critical or Important and no console error. Fixed in `817aa96`, each with a test that failed first: I1, the three screens kept their data on a failed reload or Show more only by luck (they tested `isError`), and I2, a To before the From showed the crash panel. Accounting unit tests 76 of 76, the Journal e2e 9 of 9, lint and types passed. Thirteen Minor points stay open in REVIEW.md.
 6. [x] The "-$12k" label on `ledger.png`: `ui-check` saw it 2 to 3 px from the first month at every width, not overlapping. Left open as U1 in REVIEW.md (the axes are the dashboard's).
-7. [ ] **`npm run check`** again on the fixes, then push and ask the person for CI on the last commit.
-   - 22 Dec 2026, on `070d227`: **passed in one run** (PowerShell, `C:\` path). Lint, types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 13.6 min. Pushed; CI not yet reported.
-8. [ ] **IMPROVE.** Follow [IMPROVE.md](IMPROVE.md). Don't merge.
+7. [x] **`npm run check`** again on the fixes, then push and ask the person for CI on the last commit.
+   - 22 Dec 2026, on `070d227`: **passed in one run** (PowerShell, `C:\` path). Lint, types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 13.6 min. Pushed; **CI passed on `7c28ff4`** (as the person reports, 22 Dec 2026).
+8. [x] **IMPROVE**, on `docs/improve-journal` ([above](#improve-pass-after-the-journal-22-dec-2026)).
 
 ## The books (built, 21 Dec 2026)
 
