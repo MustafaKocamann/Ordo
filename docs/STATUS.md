@@ -16,6 +16,7 @@ Branch `docs/improve-journal`, from `main` after PR #23 (the Journal, merged by 
 - **The third repeat, the address written from the last render** (first DataTable's two quick sort clicks, then the Journal's From and To, `d2a9c72`), is caught on `fix/address-params`, where the shared hook lives: the guard that only `ui/address.ts` may import `useSearchParams` goes in that branch, which still waits to be rebased onto `main`.
 - **Once-only, no rule:** I2 (a To before the From), the Copilot test's note dated later than the clock (`ffdfdc8`), and e2e tests out of time with 54 MB of memory free while Docker ran.
 - **IMPROVE.md:** step 2 now says to count repeats in `git log` too: the record pages' `isError` fix was only in a commit message, not in REVIEW.md or STATUS.
+- **Checks:** `npm run check` passed in one run on `a978ef2` (22 Dec 2026, PowerShell, `C:\` path): lint (with the new rule), types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 10.4 min. Pushed; CI not yet reported.
 
 ## The Journal, the ledger and the Accounting panel (merged, PR #23, 22 Dec 2026)
 
