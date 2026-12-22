@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
@@ -26,6 +26,20 @@ afterEach(() => vi.unstubAllGlobals());
 const filter = () => screen.getByRole("radiogroup", { name: "Show" });
 
 describe("ProductsPage", () => {
+  it("keeps the filter and the search when both change before the page redraws", async () => {
+    fakeServer();
+    const router = renderApp("/products");
+    await screen.findByRole("link", { name: "Steel shelving" });
+    // One act: no render between the two changes, as on a busy machine.
+    act(() => {
+      fireEvent.click(within(filter()).getByRole("radio", { name: "Archived 1" }));
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search products" }), {
+        target: { value: "tube" },
+      });
+    });
+    await waitFor(() => expect(router.state.location.search).toBe("?show=archived&q=tube"));
+  });
+
   it("lists the active products with their prices, linked to each", async () => {
     fakeServer();
     renderApp("/products");

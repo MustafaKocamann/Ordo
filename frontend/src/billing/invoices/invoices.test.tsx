@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
@@ -35,6 +35,20 @@ const filter = () => screen.getByRole("radiogroup", { name: "Show" });
 const header = () => screen.getByRole("heading", { level: 1 }).closest("header")!;
 
 describe("InvoicesPage", () => {
+  it("keeps the filter and the search when both change before the page redraws", async () => {
+    serve();
+    const router = renderApp("/invoices");
+    await screen.findByRole("link", { name: "INV-0001" });
+    // One act: no render between the two changes, as on a busy machine.
+    act(() => {
+      fireEvent.click(within(filter()).getByRole("radio", { name: "Unpaid 2" }));
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search invoices" }), {
+        target: { value: "0001" },
+      });
+    });
+    await waitFor(() => expect(router.state.location.search).toBe("?show=unpaid&q=0001"));
+  });
+
   it("counts unpaid invoices with the overdue ones, and shows each under its filter", async () => {
     serve();
     const router = renderApp("/invoices");

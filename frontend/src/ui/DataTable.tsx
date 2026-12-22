@@ -11,9 +11,10 @@ import {
 import { ArrowDown, ArrowUp, MoreHorizontal, Search, X, type LucideIcon } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { compareText, fold } from "../format";
 import { t } from "../i18n";
+import { useAddressParams } from "./address";
 import { EmptyState } from "./states";
 
 /** Each list's own sentences, whole, so the Turkish can be worded freely. */
@@ -108,7 +109,7 @@ export function DataTable<T extends { id: number; name: string }>({
   filtered?: boolean;
   onClearFilter?: () => void;
 }) {
-  const [params, setParams] = useSearchParams();
+  const [params, changeAddress] = useAddressParams();
   const navigate = useNavigate();
   const q = params.get("q") ?? "";
   const sortId = params.get("sort") ?? defaultSort.id;
@@ -118,19 +119,10 @@ export function DataTable<T extends { id: number; name: string }>({
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const pendingFocus = useRef<number | null>(null);
 
-  // React Router hands setParams the address of the last render, so two quick clicks would both
-  // read the same one. Each change starts from the address the previous change asked for instead.
-  const latest = useRef(params);
-  const seen = useRef(params);
-  if (seen.current !== params) seen.current = latest.current = params;
-  const change = (edit: (next: URLSearchParams) => void) => {
-    const next = new URLSearchParams(latest.current);
-    edit(next);
-    latest.current = next;
-    // Applied at once, not as a transition: the search box shows the address, and a transition
-    // held back by other renders (lists refreshing after a save) left the box and the rows a step behind.
-    setParams(next, { replace: true, flushSync: true });
-  };
+  // Applied at once, not as a transition: the search box shows the address, and a transition
+  // held back by other renders (lists refreshing after a save) left the box and the rows a step behind.
+  const change = (edit: (next: URLSearchParams) => void) =>
+    changeAddress(edit, { flushSync: true });
 
   const update = (changes: Record<string, string | null>) =>
     change((next) => {

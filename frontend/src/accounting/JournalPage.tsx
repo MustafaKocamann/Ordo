@@ -1,7 +1,7 @@
 import { BookOpen, Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { t } from "../i18n";
+import { useAddressParams } from "../ui/address";
 import { EmptyState, LoadError, Loading } from "../ui/states";
 import { useJournal, type JournalFilters } from "./api";
 import { EntryTable } from "./EntryTable";
@@ -21,30 +21,20 @@ function useSettledSearch(q: string, settle: (q: string) => void) {
   return [text, setText] as const;
 }
 
-/**
- * The Journal's filters, kept in the address so a refresh or a link keeps them.
- * setSearchParams starts from the params of the last render, so a second change made before the
- * page draws the first would drop it. What's been written waits in `pending` until the address has it.
- */
+/** The Journal's filters, kept in the address so a refresh or a link keeps them. */
 function useFilters() {
-  const [params, setParams] = useSearchParams();
-  const pending = useRef<URLSearchParams | null>(null);
-  useEffect(() => {
-    pending.current = null;
-  }, [params]);
+  const [params, change] = useAddressParams();
   const filters = {
     account: params.get("account") ?? "",
     from: params.get("from") ?? "",
     to: params.get("to") ?? "",
     q: params.get("q") ?? "",
   };
-  const set = (name: keyof typeof filters, value: string) => {
-    const next = new URLSearchParams(pending.current ?? params);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    pending.current = next;
-    setParams(next, { replace: true });
-  };
+  const set = (name: keyof typeof filters, value: string) =>
+    change((next) => {
+      if (value) next.set(name, value);
+      else next.delete(name);
+    });
   return [filters, set] as const;
 }
 

@@ -1,6 +1,6 @@
 import { CalendarCheck, Plus } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import {
   ago,
   daysBetween,
@@ -12,6 +12,7 @@ import {
   shortDay,
 } from "../../format";
 import { t } from "../../i18n";
+import { useAddressParams } from "../../ui/address";
 import { PageHeader } from "../../ui/AppLayout";
 import { Segmented } from "../../ui/fields";
 import { EmptyState, LoadError, Loading } from "../../ui/states";
@@ -23,7 +24,7 @@ import { PERIODS, useDashboard, type Dashboard, type Period } from "./api";
 import { Funnel, RevenueChart, StageBar, WonLostChart } from "./charts";
 
 export function DashboardPage() {
-  const [params, setParams] = useSearchParams();
+  const [params, change] = useAddressParams();
   const period = (
     PERIODS.some((p) => p.value === params.get("period")) ? params.get("period") : "last_12_months"
   ) as Period;
@@ -33,15 +34,10 @@ export function DashboardPage() {
   const [adding, setAdding] = useState(false);
 
   const setPeriod = (p: Period) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (p === "last_12_months") next.delete("period");
-        else next.set("period", p);
-        return next;
-      },
-      { replace: true },
-    );
+    change((next) => {
+      if (p === "last_12_months") next.delete("period");
+      else next.set("period", p);
+    });
 
   const newDeal = (
     <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>

@@ -1,9 +1,10 @@
 import { FileText, Plus, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api, useRefreshAll } from "../../api";
 import { dateLabel, price } from "../../format";
 import { t } from "../../i18n";
+import { useAddressParams } from "../../ui/address";
 import { PageHeader } from "../../ui/AppLayout";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { DataTable, type TableColumn } from "../../ui/DataTable";
@@ -82,21 +83,16 @@ export function DocumentsPage({
   const list = useDocuments(kind);
   const navigate = useNavigate();
   const refresh = useRefreshAll();
-  const [params, setParams] = useSearchParams();
+  const [params, change] = useAddressParams();
   const filters = kind.filters();
   const filter = readFilter(filters, params.get("show"));
   const [deleting, setDeleting] = useState<{ row: Row; done: () => void } | null>(null);
 
   const setFilter = (value: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value === filters[0].value) next.delete("show");
-        else next.set("show", value);
-        return next;
-      },
-      { replace: true },
-    );
+    change((next) => {
+      if (value === filters[0].value) next.delete("show");
+      else next.set("show", value);
+    });
 
   const all = useMemo(
     () => (list.data ?? []).map((d) => ({ ...d, name: numberLabel(kind.prefix, d.number) })),

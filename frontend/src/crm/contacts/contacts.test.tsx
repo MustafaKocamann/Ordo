@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
@@ -26,6 +26,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ContactsPage", () => {
+  it("keeps the status and the search when both change before the page redraws", async () => {
+    fakeServer();
+    const router = renderApp("/contacts");
+    await screen.findByRole("link", { name: "Ann Alpha" });
+    // One act: no render between the two changes, as on a busy machine.
+    act(() => {
+      fireEvent.click(screen.getByRole("radio", { name: /Customer/ }));
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), {
+        target: { value: "ann" },
+      });
+    });
+    await waitFor(() => expect(router.state.location.search).toBe("?status=customer&q=ann"));
+  });
+
   it("lists contacts and filters them by status, keeping the filter in the address", async () => {
     fakeServer({
       "GET /contacts": [

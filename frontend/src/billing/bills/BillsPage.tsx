@@ -2,11 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { CellContext } from "@tanstack/react-table";
 import { Plus, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api, errorMessage, useRefreshAll } from "../../api";
 import { dateLabel, price } from "../../format";
 import { t } from "../../i18n";
+import { useAddressParams } from "../../ui/address";
 import { PageHeader } from "../../ui/AppLayout";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { DataTable, type TableColumn } from "../../ui/DataTable";
@@ -77,21 +77,16 @@ export function BillsPage() {
   const list = useBills();
   const qc = useQueryClient();
   const refresh = useRefreshAll();
-  const [params, setParams] = useSearchParams();
+  const [params, change] = useAddressParams();
   const show = readShow(params.get("show"));
   const [editing, setEditing] = useState<Bill | null | undefined>(undefined); // undefined = closed, null = new
   const [deleting, setDeleting] = useState<{ row: Row; done: () => void } | null>(null);
 
   const setShow = (s: Show) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (s === "all") next.delete("show");
-        else next.set("show", s);
-        return next;
-      },
-      { replace: true },
-    );
+    change((next) => {
+      if (s === "all") next.delete("show");
+      else next.set("show", s);
+    });
 
   const all = useMemo(() => (list.data ?? []).map((b) => ({ ...b, name: b.number })), [list.data]);
   const rows = useMemo(() => all.filter((b) => shows(b, show)), [all, show]);

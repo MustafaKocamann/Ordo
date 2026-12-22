@@ -4,6 +4,16 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## One hook for the address (built, 22 Dec 2026)
+
+Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-address-params/), spec [specs/interface.md](specs/interface.md#decisions). **Stacked on `feat/journal`**, which isn't merged yet: once it is, rebase this branch onto `main` before pushing it.
+
+- `ui/address.ts`, `useAddressParams()`: every change to the query starts from the last query asked for until the page draws it, with one list for the whole app, so a page and its table see each other's changes. `JournalPage` (its `pending` ref), `BillsPage`, `DocumentsPage`, `ContactsPage`, `ProductsPage`, `DashboardPage` and `DataTable` (its `latest` and `seen` refs) use it; nothing else calls `useSearchParams`.
+- Failing tests first: Contacts, Products, Bills and Invoices, filter then search in one `act()`, each failed with only the search kept (`?q=…`). A first try with one list per hook still failed all four (the page and the table each kept their own), which is why the list is shared. The Journal's test from `d2a9c72` and the table's two-clicks test pass as before. `ui/address.test.tsx` covers the hook.
+- Spec: `interface.md` (URL state and a decision), `accounting.md` (the Journal's decision points to it), `testing.md`, `architecture.md`.
+- Not changed: what the address holds, `DataTable`'s `flushSync`.
+- `npm run check`: RESULT
+
 ## IMPROVE pass after the Journal (22 Dec 2026)
 
 Branch `docs/improve-journal`, from `main` after PR #23 (the Journal, merged by the person at `7c28ff4`). `73b4ef0`, the commit that wrote CI's pass on `7c28ff4`, wasn't pushed before the merge, so it was cherry-picked here as `da1a1af`. Following [IMPROVE.md](IMPROVE.md):
