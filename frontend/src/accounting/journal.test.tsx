@@ -1,8 +1,9 @@
+import { focusManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
-import { fakeServer, renderApp, type FakeRequest } from "../crm/testing";
+import { fakeServer, renderApp, status, type FakeRequest } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 import type { Entry } from "./api";
 
@@ -12,7 +13,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
   applyLanguage("en");
   localStorage.clear();
+  focusManager.setFocused(undefined);
 });
+
+const FAILED = status(500, {
+  error: { code: "server_error", message: "Something went wrong. Try again.", fields: {} },
+});
+
+async function comeBackToTheTab() {
+  await act(async () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+}
 
 /** Entry n, newest first: entry 8 is the newest. */
 const entry = (n: number): Entry => ({
@@ -106,6 +119,50 @@ describe("the Journal", () => {
     await waitFor(() =>
       expect(router.state.location.search).toBe("?from=2026-11-06&to=2026-11-14"),
     );
+  });
+
+  it("says the To must be on or after the From, and asks for nothing until it is", async () => {
+    const requests = serveJournal();
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 5 of 8");
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-30" } });
+    expect(await screen.findByText("Choose a date on or after the From date")).toBeInTheDocument();
+    expect(screen.getByLabelText("To")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("To")).toHaveAttribute("min", "2026-12-01");
+    expect(screen.getByText("No entries match these filters.")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong on this page.")).toBeNull();
+    const both = journalRequests(requests).filter((q) => q.get("from") && q.get("to"));
+    expect(both).toEqual([]);
+  });
+
+  it("keeps the entries it shows when loading them again fails", async () => {
+    let calls = 0;
+    fakeServer({
+      "GET /accounting/journal": () =>
+        ++calls === 1 ? { total: 8, entries: ALL.slice(0, PAGE) } : FAILED,
+    });
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 5 of 8");
+    await comeBackToTheTab();
+    await waitFor(() => expect(calls).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText("Something went wrong on this page.")).toBeNull();
+    expect(entries()).toHaveLength(5);
+  });
+
+  it("keeps the entries it shows when Show more fails, and says so", async () => {
+    fakeServer({
+      "GET /accounting/journal": (r: FakeRequest) =>
+        params(r).get("offset") === "0" ? { total: 8, entries: ALL.slice(0, PAGE) } : FAILED,
+    });
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 5 of 8");
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong on this page.")).toBeNull();
+    expect(entries()).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Show more" })).toBeInTheDocument();
   });
 
   it("opens with the filters in the address", async () => {

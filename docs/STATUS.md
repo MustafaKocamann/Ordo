@@ -4,9 +4,9 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## The Journal, the ledger and the Accounting panel (in progress, 21 Dec 2026)
+## The Journal, the ledger and the Accounting panel (built and reviewed, 22 Dec 2026)
 
-Branch `feat/journal`, folder [changes/feat-journal/](changes/feat-journal/), spec [specs/accounting.md](specs/accounting.md). Paused at the person's request in Task 8 of [plan.md](changes/feat-journal/plan.md). Carry on from the to-do list below.
+Branch `feat/journal`, folder [changes/feat-journal/](changes/feat-journal/), spec [specs/accounting.md](specs/accounting.md). Every task of [plan.md](changes/feat-journal/plan.md) is done; the review's fixes are in, and what's left is the to-do list below.
 
 Done and committed:
 
@@ -25,8 +25,7 @@ Checks so far:
 - Journal e2e: 9 of 9.
 - The accounting, console, keyboard, states and Turkish walks: 120 passed.
 - Light walk: passed after the three baselines were remade.
-- The full frontend suite passed before the last `moneyShort` and EntryTable fix (642 tests). After the fix, only the related tests have run.
-- `npm run check` has not yet been run in one go.
+- `npm run check` passed in one run on `d2a9c72` (item 3 below).
 
 To do, in order:
 
@@ -36,9 +35,12 @@ To do, in order:
 3. [x] **`npm run check`**, until it passes in one run. Write the counts and coverage here.
    - 22 Dec 2026, on `d2a9c72`: **passed in one run** (PowerShell, `C:\` path, Docker Desktop running). Lint, types and gitleaks; backend 733 tests at 99.04%; frontend 643 tests in 49 files at 97.11% of statements; end to end 245 of 245 in 13.8 min.
    - 22 Dec 2026, on `13c76da`: lint, types, gitleaks passed; backend 733 tests at 99.04%; frontend 642 tests in 49 files, 97.11% of statements (so the full frontend suite passes after the `moneyShort` and EntryTable fix). End to end was stopped part way: after 30 passed, five console tests ran out of their 30 s, with 54 MB of 7.6 GB memory free while Docker's VM and another project's containers ran. Run it again with Docker Desktop stopped.
-4. [ ] **Push** `feat/journal` and ask the person for CI on its last commit. Don't call it passed yourself. When they answer, write the result in this section and in `docs/REVIEW.md`'s Review log, in the same commit.
-5. [ ] **Review.** Run the `reviewer` and `ui-check` agents (with `npm run dev:local`), fix what they find with a failing test first, then follow [IMPROVE.md](IMPROVE.md). Don't merge.
-6. [ ] A small point seen on `ledger.png`: the "-$12k" Y-axis label sits close to the "Dec" X-axis label at the bottom left. Not fixed; show it to `ui-check`.
+4. [x] **Push** (22 Dec 2026): pushed to `origin/feat/journal`. **CI passed on `23981e1`** (as the person reports, 22 Dec 2026). Written in [REVIEW.md](REVIEW.md#22-dec-2026-the-journal-the-ledger-and-the-accounting-panel) too.
+5. [x] **Review** (22 Dec 2026, [REVIEW.md](REVIEW.md#22-dec-2026-the-journal-the-ledger-and-the-accounting-panel)): `reviewer` said ready to merge with fixes; `ui-check` found nothing Critical or Important and no console error. Fixed in `817aa96`, each with a test that failed first: I1, the three screens kept their data on a failed reload or Show more only by luck (they tested `isError`), and I2, a To before the From showed the crash panel. Accounting unit tests 76 of 76, the Journal e2e 9 of 9, lint and types passed. Thirteen Minor points stay open in REVIEW.md.
+6. [x] The "-$12k" label on `ledger.png`: `ui-check` saw it 2 to 3 px from the first month at every width, not overlapping. Left open as U1 in REVIEW.md (the axes are the dashboard's).
+7. [ ] **`npm run check`** again on the fixes, then push and ask the person for CI on the last commit.
+   - 22 Dec 2026, on `070d227`: **passed in one run** (PowerShell, `C:\` path). Lint, types and gitleaks; backend 733 tests at 99.04%; frontend 649 tests in 49 files at 97.12% of statements; end to end 245 of 245 in 13.6 min. Pushed; CI not yet reported.
+8. [ ] **IMPROVE.** Follow [IMPROVE.md](IMPROVE.md). Don't merge.
 
 ## The books (built, 21 Dec 2026)
 

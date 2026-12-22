@@ -1,9 +1,10 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
 import { BILLING_REPLIES, bill, invoiceWithLines, stubObjectUrls } from "../billing/testing";
-import { fakeServer, renderApp, type FakeRequest } from "../crm/testing";
+import { fakeServer, renderApp, status, type FakeRequest } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 import type { Entry } from "./api";
 
@@ -28,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   applyLanguage("en");
+  focusManager.setFocused(undefined);
 });
 
 const made = (
@@ -131,6 +133,30 @@ describe("the Accounting panel", () => {
     const asked = requests.filter((r) => r.path.startsWith("/accounting/journal"));
     expect(asked[0].path).toBe("/accounting/journal?kind=invoice&id=4&limit=100");
     expect(asked.length).toBeGreaterThan(1);
+  });
+
+  it("keeps its entries when loading them again fails", async () => {
+    const first = journalOf(() => [issued]);
+    let calls = 0;
+    const failed = status(500, {
+      error: { code: "server_error", message: "Something went wrong. Try again.", fields: {} },
+    });
+    fakeServer({
+      ...BILLING_REPLIES,
+      "GET /invoices/4": invoiceWithLines(4, "sent"),
+      "GET /accounting/journal": (r: FakeRequest) => (++calls === 1 ? first(r) : failed),
+    });
+    renderApp("/invoices/4");
+    const accounting = await screen.findByRole("region", { name: "Accounting" });
+    expect(await within(accounting).findByRole("article")).toBeInTheDocument();
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(calls).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(within(panel()).queryByText("Something went wrong on this page.")).toBeNull();
+    expect(sentences(section("Invoice"))).toEqual(["Invoice INV-0004 issued"]);
   });
 
   it("says a draft has no entries yet", async () => {

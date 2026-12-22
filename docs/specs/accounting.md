@@ -125,7 +125,7 @@ JSON under `/api/accounting`, behind sign-in like every route.
 | Choose a month | Bir ay seçin | `from` or `to` of the months isn't YYYY-MM |
 | Choose a month on or after the start month | Başlangıç ayında veya sonrasında bir ay seçin | `to` before `from` |
 | Choose at most 120 months | En fazla 120 ay seçin | more than 120 months from `from` to `to` |
-| Choose a date on or after the start date | Başlangıç tarihinde veya sonrasında bir tarih seçin | the entries' `to` before `from` |
+| Choose a date on or after the start date | Başlangıç tarihinde veya sonrasında bir tarih seçin | the entries' or the journal's `to` before `from` (the Journal page never sends one, see [The Journal](#the-journal)) |
 
 A bad `on`, or a bad date for the entries, says "Choose a date", as billing's dates do. All five are in `shared/cases.json` and `tr.json`.
 
@@ -150,11 +150,12 @@ Each page is its name as the heading, a row of four links to the pages (a `nav` 
 
 ### The Journal
 
-`/accounting/journal` lists every entry in the books, whatever its date, newest first (by date, then by id), 50 at a time. Above the list, in one panel: a search box ("Search the journal"), an **Account** select ("All accounts" and the sixteen accounts in the chart's order), and **From** and **To** dates, both inclusive. Each filter is kept in the address (`?account=&from=&to=&q=`), as the other lists keep theirs, so a refresh or a link keeps them.
+`/accounting/journal` lists every entry in the books, whatever its date, newest first (by date, then by id), 50 at a time. Above the list, in one panel: a search box ("Search the journal"), an **Account** select ("All accounts" and the sixteen accounts in the chart's order), and **From** and **To** dates, both inclusive. Each filter is kept in the address (`?account=&from=&to=&q=`), as the other lists keep theirs, so a refresh or a link keeps them. The From date can't be picked after the To, nor the To before the From (`max` and `min`). A To before the From all the same (typed, or from a link) marks the To field invalid with "Choose a date on or after the From date" (Başlangıç tarihinde veya sonrasında bir tarih seçin) under it, shows "No entries match these filters." and asks the server for nothing, which would refuse it.
 
 - The search waits for typing to pause (150 ms, as the top bar's does) and goes to the server, since the list is paged and a search must see every entry. It finds an entry whose source label (a document number, or a bill's supplier and number) holds the words, folded as the tables fold, and an entry whose sentence holds them: the page works out which events' sentences match in its own language and sends them as `events`.
 - Each entry is a panel with its sentence, as in [How an entry reads](#how-an-entry-reads).
-- Under the list, "Showing 50 of 214" ({{total}} kaydın {{shown}} tanesi gösteriliyor) and a **Show more** button (Daha fazla göster) that adds the next 50; the first new entry then takes focus, so the keyboard carries on from it. The button is gone once every entry is shown.
+- Under the list, "Showing 50 of 214" ({{total}} kaydın {{shown}} tanesi gösteriliyor) and a **Show more** button (Daha fazla göster) that adds the next 50; the first new entry then takes focus, so the keyboard carries on from it. The button is gone once every entry is shown. If the next 50 don't come, a toast says so and the entries shown stay, with the button there to try again; the ledger's Show more does the same.
+- The Journal, a ledger and the Accounting panel keep what they show when loading again fails (coming back to the tab, or after a change elsewhere), as every screen does ([interface.md](interface.md#error-states)). Only one whose data never loaded shows its error.
 - With no entries: "No entries yet." (Henüz kayıt yok.); with filters that leave none: "No entries match these filters." (Bu filtrelere uyan kayıt yok.).
 
 ### An account's ledger
@@ -222,6 +223,7 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **"Show more", not loading as you scroll.** The Journal and a ledger add 50 at a time with a button, which says "Showing 50 of 214". A button is a Tab stop and works with the keyboard; a list that loads by itself as you scroll would need more care to stay reachable. After it, focus goes to the first new item.
 - **The search is done on the server, folded.** The Journal is paged, so a search must see every entry, not the page already loaded. It matches labels the way the tables do, and the page names the events whose sentences match in its own language, since the server doesn't know the words.
 - **A payment's entries show in its document's panel.** There are no payment records and no payment page, so an invoice's or a bill's Accounting panel has a Payment section of its own beside the document's own entries. A real payment record with its own page is left out.
+- **A To before the From is said on the page, not sent to the server.** The server refuses it with a 422, which the page showed as its crash panel, and typing a year digit by digit into To (0002, 0020, 0202, 2026) sent one for each step (the review, 22 Dec 2026). The page checks the two dates itself, says what's wrong under To and asks for nothing; the server's check stays for any other caller.
 - **The Journal's filters are kept in the address**, as the other lists keep their search and filter, so a refresh or a shared link shows the same entries. Each change starts from what was last written, not from the address the page last drew: React Router's `setSearchParams` starts from the last render's params, so on a busy machine a To picked before the page had drawn the From dropped the From (the full end-to-end run, 22 Dec 2026). A test makes both changes with no render between them.
 - **Account names are shown now.** The six named ones joined the catalog with this change; an expense account is named as its bill category, whose Turkish was already there.
 - **The reports' queries read the journal, not the records.** A balance is a sum of lines on or before a day, and a month's figures are two sums, so the same entries give both without looking at invoices and bills again.
