@@ -163,6 +163,14 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 22 Dec 2026: one hook for the address
+
+- **Range:** `61002ea..5eb1304`, 4 commits on `fix/address-params`. Planned in [changes/fix-address-params/plan.md](changes/fix-address-params/plan.md). `npm run check` passed in one run on `f27bb45` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 656 tests, 97.11% of statements; end to end 245 of 245 in 14.2 minutes. **CI passed on `5eb1304`** after the push (as the person reports, 22 Dec 2026). The person merged it as PR #25 (`c6cb974`) before the review; the review and its fixes are on `docs/improve-address`.
+- **Reviewer:** not yet run.
+- **Verdict:** not yet given.
+- **Fixed after merge:** none yet.
+- **Open:** none recorded yet.
+
 ### 22 Dec 2026: the Journal, the ledger and the Accounting panel
 
 - **Range:** `dbd64ec..2a25b1d`, 16 commits on `feat/journal`, then the fixes in `817aa96` and the commit that holds this entry. Planned in [changes/feat-journal/plan.md](changes/feat-journal/plan.md). `npm run check` passed in one run on `d2a9c72` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 643 tests, 97.11% of statements; end to end 245 of 245 in 13.8 minutes. **CI passed on `23981e1`** after the push (as the person reports, 22 Dec 2026). On the fixes, `npm run check` passed in one run on `070d227` (backend 733, 99.04%; frontend 649, 97.12%; end to end 245 of 245 in 13.6 minutes); they are pushed, and **CI passed on `7c28ff4`** (as the person reports, 22 Dec 2026).

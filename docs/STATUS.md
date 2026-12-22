@@ -4,7 +4,7 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## One hook for the address (built, 22 Dec 2026)
+## One hook for the address (merged, PR #25, 22 Dec 2026)
 
 Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-address-params/), spec [specs/interface.md](specs/interface.md#decisions). Built on `feat/journal`, then rebased onto `main` after PR #24 (22 Dec 2026): the only conflicts were in `STATUS.md` and `accounting.md`, and `JournalPage.tsx` took the review's fixes (`817aa96`) by itself. After the rebase, a lint rule: only `ui/address.ts` may import `useSearchParams` (`frontend/eslint.config.js`). Given `main`'s `ContactsPage.tsx`, `DataTable.tsx` and `JournalPage.tsx`, it flags each. This is the third repeated mistake the IMPROVE pass after the Journal found.
 
@@ -13,8 +13,9 @@ Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-ad
 - Spec: `interface.md` (URL state and a decision), `accounting.md` (the Journal's decision points to it), `testing.md`, `architecture.md`.
 - Not changed: what the address holds, `DataTable`'s `flushSync`.
 - `npm run check` passed in one run on `d935909` (22 Dec 2026, PowerShell, `C:\` path, Docker Desktop running): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 650 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 10.9 min.
-- After the rebase and the lint rule, `npm run check` passed in one run on `f27bb45` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 656 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 14.2 min. Pushed; CI not yet reported.
-- Not done yet: CI, `reviewer` and `ui-check`, IMPROVE.
+- After the rebase and the lint rule, `npm run check` passed in one run on `f27bb45` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 656 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 14.2 min. Pushed; **CI passed on `5eb1304`** (as the person reports, 22 Dec 2026). Written in [REVIEW.md](REVIEW.md#22-dec-2026-one-hook-for-the-address) too.
+- The person merged it as PR #25 (`c6cb974`) before the review, so the review, its fixes and the IMPROVE pass are on `docs/improve-address`, from `main`.
+- Not done yet: `reviewer` and `ui-check`, IMPROVE.
 
 ## IMPROVE pass after the Journal (22 Dec 2026)
 
