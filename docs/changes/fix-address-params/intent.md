@@ -21,4 +21,4 @@ The full end-to-end run on a busy machine (22 Dec 2026) caught it on the Journal
 
 ## Base
 
-Branched from `feat/journal` (`d2a9c72`), which is not merged yet: the Journal's fix this replaces lives only there. Once `feat/journal` is merged into `main`, this branch is rebased onto `main` before it is pushed.
+Branched from `feat/journal` (`d2a9c72`) before it was merged, as the Journal's fix this replaces lived only there. Rebased onto `main` after PR #24 (22 Dec 2026).
