@@ -166,10 +166,25 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 ### 22 Dec 2026: one hook for the address
 
 - **Range:** `61002ea..5eb1304`, 4 commits on `fix/address-params`. Planned in [changes/fix-address-params/plan.md](changes/fix-address-params/plan.md). `npm run check` passed in one run on `f27bb45` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 656 tests, 97.11% of statements; end to end 245 of 245 in 14.2 minutes. **CI passed on `5eb1304`** after the push (as the person reports, 22 Dec 2026). The person merged it as PR #25 (`c6cb974`) before the review; the review and its fixes are on `docs/improve-address`.
-- **Reviewer:** not yet run.
-- **Verdict:** not yet given.
-- **Fixed after merge:** none yet.
-- **Open:** none recorded yet.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only, on `61002ea..5eb1304`. `ui-check` through the Playwright MCP server, in local mode, at 1440: Contacts, Products, Bills, Quotes, Invoices, the Journal and the Dashboard, filter then search and search then filter, with sort, reload, Back and links to records and between pages; Turkish on Products and Contacts, dark on Contacts. Every page kept its filter, search and sort in the address together and the rows matched; a change after Back started from the address; no console error.
+- **Verdict:** ready to merge. No Critical or Important findings.
+- **Fixed after merge** (on `docs/improve-address`, in the commit that fills in this entry), with a test that failed first:
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| M1 | Minor | `ui/address.ts` brought its list up to date only when the next change was made. Two quick changes both drawn stayed listed, so a link to the first one's query found it and the next change started from the second: Paid and Search, a link to `?show=paid`, then a sort gave `show=paid&q=rent&sort=amount` | A layout effect brings the list up to date as each location is drawn, once per location; the call in `change` is gone, so a change from an older render can't reset the list either. A test in `address.test.tsx` (it failed with `q=rent` back) |
+| M2 | Minor | The list outlives each test, so a test could start from another's leftovers | Fixed by M1: a drawn change is dropped at once, so only a change not drawn yet when a test ends could be left, and `act()` draws them all |
+| M3 | Minor | No test for Back by history or for Strict Mode | Two tests in `address.test.tsx`; they pass with and without the M1 fix, as the reviewer reasoned |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M3 | Minor | `address.test.tsx` | Still no test for a render that draws only the first of two queued changes: React draws two changes made in one act together | Reasoned only |
+| M4 | Minor | `frontend/eslint.config.js` | The rule refuses only the named import of `useSearchParams`; `import * as R from "react-router"` and `R.useSearchParams()` pass | None today (grep) |
+| U1 | Minor | `ui/FormDialog.tsx`, `billing/documents/LeaveGuard.tsx`, outside this change | "A router only supports one blocker at a time" in the console on Back from a contact or an organization to its list | `/organizations`, open the first row, Back. Neither file nor `address.ts` registers a blocker in this range, so it's likely older; not checked on `main` |
+
+- **Not checked by `ui-check`:** two changes with no render between them (Playwright's calls run one at a time; the unit tests cover it), Forward, Deals, Organizations, Pipeline and Activities' filters and sorts, Show more on the Journal (27 entries in the sample data), and 1280 wide.
 
 ### 22 Dec 2026: the Journal, the ledger and the Accounting panel
 

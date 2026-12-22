@@ -15,7 +15,8 @@ Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-ad
 - `npm run check` passed in one run on `d935909` (22 Dec 2026, PowerShell, `C:\` path, Docker Desktop running): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 650 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 10.9 min.
 - After the rebase and the lint rule, `npm run check` passed in one run on `f27bb45` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 656 tests in 50 files at 97.11% of statements; end to end 245 of 245 in 14.2 min. Pushed; **CI passed on `5eb1304`** (as the person reports, 22 Dec 2026). Written in [REVIEW.md](REVIEW.md#22-dec-2026-one-hook-for-the-address) too.
 - The person merged it as PR #25 (`c6cb974`) before the review, so the review, its fixes and the IMPROVE pass are on `docs/improve-address`, from `main`.
-- Not done yet: `reviewer` and `ui-check`, IMPROVE.
+- Review ([REVIEW.md](REVIEW.md#22-dec-2026-one-hook-for-the-address)): no Critical or Important findings. M1 fixed with a failing test first: the hook now brings its list up to date in a layout effect as each location is drawn, so a link to a query asked for on the way no longer brings later changes back. Tests for Back and Strict Mode added (M3). Open: M3's partial draw, M4 (the lint rule's namespace import), U1 (a blocker warning, likely older).
+- Not done yet: `npm run check` on the fixes, push, CI, IMPROVE.
 
 ## IMPROVE pass after the Journal (22 Dec 2026)
 
