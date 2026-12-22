@@ -58,7 +58,7 @@ Behaviour:
 - Fields are checked on blur and then on every change. Messages show under the field.
 - Save is never disabled, so it can always be reached with Tab. Pressing it, or Enter in a field, while the form is invalid saves nothing. Instead it shows every field's message, says how many fields need fixing above the buttons (read out by screen readers), and moves focus to the first invalid field. While a save is in progress, the button shows "Saving…" and ignores further presses, but keeps its focus.
 - Server errors map onto fields using `error.fields`, with `error.message` above the buttons. Nothing typed is lost.
-- **Unsaved changes:** closing a dirty form asks "Discard changes?" with "Keep editing" and "Discard". This covers Cancel, ×, Esc and clicking outside. A `beforeunload` handler covers refresh and closing the tab with the browser's own dialog (see [Decisions](#decisions)). React Router's `useBlocker` covers leaving the page while a form is dirty.
+- **Unsaved changes:** closing a dirty form asks "Discard changes?" with "Keep editing" and "Discard". This covers Cancel, ×, Esc and clicking outside. A `beforeunload` handler covers refresh and closing the tab with the browser's own dialog (see [Decisions](#decisions)). React Router's `useBlocker` covers leaving the page while a form is dirty. A form holds its blocker only while it's open: the router keeps one, the last registered, so a record page's closed forms each holding one warned in the console on every link and let an open form with changes be left without asking (22 Dec 2026).
 - After saving, the dialog closes, a short toast confirms ("Deal saved"), and the affected queries refresh.
 
 ## Empty states

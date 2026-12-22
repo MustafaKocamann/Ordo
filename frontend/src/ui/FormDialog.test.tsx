@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, Link, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ApiError } from "../api";
@@ -152,6 +152,89 @@ describe("FormDialog", () => {
     const after = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(true);
+  });
+});
+
+/** A form that stays closed, as a record page's other dialogs do. */
+function Closed() {
+  const form = useForm<Values>({ defaultValues: { name: "", email: "" } });
+  return (
+    <FormDialog
+      open={false}
+      onClose={() => undefined}
+      title="Edit contact"
+      form={form}
+      onSave={vi.fn()}
+      savedMessage="Contact saved"
+    >
+      {null}
+    </FormDialog>
+  );
+}
+
+function page(element: ReactNode) {
+  // React Router builds a Request on every navigation, and Node's Request refuses jsdom's AbortSignal.
+  vi.stubGlobal(
+    "Request",
+    class extends Request {
+      constructor(input: RequestInfo | URL, init: RequestInit = {}) {
+        super(input, { ...init, signal: undefined });
+      }
+    },
+  );
+  const router = createMemoryRouter([
+    {
+      path: "/",
+      element: (
+        <>
+          {element}
+          <Link to="/other">Elsewhere</Link>
+        </>
+      ),
+    },
+    { path: "/other", element: <p>Other page</p> },
+  ]);
+  render(<RouterProvider router={router} />);
+  return userEvent.setup({ delay: null });
+}
+
+// fireEvent, not userEvent: an open dialog makes the page under it ignore the pointer.
+const leave = () => fireEvent.click(screen.getByRole("link", { name: "Elsewhere", hidden: true }));
+
+describe("FormDialog on a page with other forms", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("leaves the page without React Router's one-blocker warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    page(
+      <>
+        <Closed />
+        <Closed />
+      </>,
+    );
+    leave();
+    expect(await screen.findByText("Other page")).toBeInTheDocument();
+    expect(warn.mock.calls.flat().filter((w) => String(w).includes("blocker"))).toEqual([]);
+  });
+
+  it("still asks before leaving the page while the open form has changes", async () => {
+    const user = page(
+      <>
+        <Harness onSave={vi.fn()} />
+        <Closed />
+      </>,
+    );
+    await fill(user, screen.getByLabelText(/^Name/), "Dana");
+    leave();
+    expect(
+      await screen.findByRole("alertdialog", { name: "Discard changes?" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Other page")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Other page")).toBeInTheDocument();
   });
 });
 

@@ -124,7 +124,7 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 - [ ] New tests sit where `npm test` finds them: `backend/tests/test_*.py`, `frontend/src/**/*.test.{ts,tsx}`, `e2e/*.spec.ts`.
 - [ ] **Tests never touch `data/` or Supabase.** The backend refuses to start in test mode without a temp `ordo-test-*.db` and ignores `DATABASE_URL` and the Supabase settings, the e2e servers never get them, and the e2e global setup checks that every file in `data/` is unchanged. None of these guards is weakened.
 - [ ] Tests that depend on the date use the fixed `ORDO_TODAY`.
-- [ ] E2E tests use the shared fixture, so a console error fails them.
+- [ ] E2E tests use the shared fixture, so a console error, or React Router's one-blocker warning, fails them.
 - [ ] A test proves the behaviour, not the implementation. A test that would still pass with the bug back in is a finding.
 - [ ] Coverage stays at 80% or more without new exclusions. A file added to a coverage `exclude`, or a test that only runs code without checking it, is a finding.
 - [ ] No lint, type or complexity rule is switched off to pass. A disable comment names its rule and says why.
@@ -157,6 +157,7 @@ Things that went wrong before and are easy to bring back:
 | **Green here, red on GitHub** | The keyboard race on the CI branch, and the end-to-end failure on `dark-mode`, passed on this machine and failed on the first GitHub run. On `multi-user`, `ruff check` passed here from its cache and failed on CI, which has none (I001 in four test files). | The CI check in [Before asking for a review](#before-asking-for-a-review); `npm run lint` runs ruff with `--no-cache`. |
 | **A failed reload throws the screen away** | TanStack Query keeps `data` when a refetch fails and sets `isError`, so a screen that tests `isError` swaps what it shows for the crash panel when coming back to the tab or a Show more fails. The record pages did it (26 Nov 2026, `9ef82f9`), then the Journal, the ledger and the Accounting panel (I1, 22 Dec 2026). | ESLint's `no-restricted-syntax` in `frontend/eslint.config.js` refuses reading `isError`: a screen tests `data === undefined`. A line that truly needs it (one fetch's own result, the health check before its first answer) disables the rule with its reason. |
 | **The address written from the last render** | React Router's `setSearchParams` starts from the params of the last render, so a change made before the page redraws drops the one before it: the table's two quick sort clicks, then the Journal's From and To on a busy machine (22 Dec 2026), and a filter followed by a search on five lists. | Every change goes through `useAddressParams` in `ui/address.ts`, which keeps one list of what's been asked; ESLint's `no-restricted-imports` lets only that file import `useSearchParams`. |
+| **Two blockers on one page** | React Router keeps one blocker and uses the last registered, so a second `useBlocker` warns on every navigation and the first stops guarding: billing's skip link (18 Dec 2026), multi-user's I2 (25 Nov 2026, left open) and the address's U1 (22 Dec 2026), each found only by `ui-check`. | `FormDialog` holds its blocker only while open; the e2e fixture fails a test on the warning. A new `useBlocker` must not sit beside an open form's. |
 | **Frontend coverage at 42%** | Started from Git Bash (`/c/…`), Node sees the folder as `c:\…`, and v8 counts every file twice, once at 0%, so coverage reads about 42% with every test passing (26 Nov and 22 Dec 2026). | `frontend/vite.config.ts` stops a test run that starts on a lowercase drive letter and says to use a `C:\` path (PowerShell or cmd). |
 
 ## Review log
@@ -165,10 +166,10 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 22 Dec 2026: one hook for the address
 
-- **Range:** `61002ea..5eb1304`, 4 commits on `fix/address-params`. Planned in [changes/fix-address-params/plan.md](changes/fix-address-params/plan.md). `npm run check` passed in one run on `f27bb45` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 656 tests, 97.11% of statements; end to end 245 of 245 in 14.2 minutes. **CI passed on `5eb1304`** after the push (as the person reports, 22 Dec 2026). The person merged it as PR #25 (`c6cb974`) before the review; the review and its fixes are on `docs/improve-address`. On the fixes, `npm run check` passed in one run on `0c4587f` (backend 733, 99.04%; frontend 659, 97.11%; end to end 245 of 245 in 12.0 minutes); CI not yet run.
+- **Range:** `61002ea..5eb1304`, 4 commits on `fix/address-params`. Planned in [changes/fix-address-params/plan.md](changes/fix-address-params/plan.md). `npm run check` passed in one run on `f27bb45` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 656 tests, 97.11% of statements; end to end 245 of 245 in 14.2 minutes. **CI passed on `5eb1304`** after the push (as the person reports, 22 Dec 2026). The person merged it as PR #25 (`c6cb974`) before the review; the review and its fixes are on `docs/improve-address`. On the fixes, `npm run check` passed in one run on `0c4587f` (backend 733, 99.04%; frontend 659, 97.11%; end to end 245 of 245 in 12.0 minutes); they are pushed, and **CI passed on `1a18935`** (as the person reports, 22 Dec 2026).
 - **Reviewer:** the `reviewer` subagent, reading code and documents only, on `61002ea..5eb1304`. `ui-check` through the Playwright MCP server, in local mode, at 1440: Contacts, Products, Bills, Quotes, Invoices, the Journal and the Dashboard, filter then search and search then filter, with sort, reload, Back and links to records and between pages; Turkish on Products and Contacts, dark on Contacts. Every page kept its filter, search and sort in the address together and the rows matched; a change after Back started from the address; no console error.
 - **Verdict:** ready to merge. No Critical or Important findings.
-- **Fixed after merge** (on `docs/improve-address`, in the commit that fills in this entry), with a test that failed first:
+- **Fixed after merge** (on `docs/improve-address`, `0c4587f`), with a test that failed first:
 
 | # | Severity | Finding | Fix and test |
 | --- | --- | --- | --- |
@@ -182,8 +183,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | --- | --- | --- | --- | --- |
 | M3 | Minor | `address.test.tsx` | Still no test for a render that draws only the first of two queued changes: React draws two changes made in one act together | Reasoned only |
 | M4 | Minor | `frontend/eslint.config.js` | The rule refuses only the named import of `useSearchParams`; `import * as R from "react-router"` and `R.useSearchParams()` pass | None today (grep) |
-| U1 | Minor | `ui/FormDialog.tsx`, `billing/documents/LeaveGuard.tsx`, outside this change | "A router only supports one blocker at a time" in the console on Back from a contact or an organization to its list | `/organizations`, open the first row, Back. Neither file nor `address.ts` registers a blocker in this range, so it's likely older; not checked on `main` |
-
+| U1 | Minor | `ui/FormDialog.tsx`, outside this change | "A router only supports one blocker at a time" in the console on Back from a contact or an organization to its list | **Fixed in the IMPROVE pass** on `docs/improve-address-pass`: older than this change (multi-user's I2), and worse than a warning, as an open form with changes could be left without asking. See [the pass](STATUS.md#improve-pass-after-the-address-hook-22-dec-2026) |
 - **Not checked by `ui-check`:** two changes with no render between them (Playwright's calls run one at a time; the unit tests cover it), Forward, Deals, Organizations, Pipeline and Activities' filters and sorts, Show more on the Journal (27 entries in the sample data), and 1280 wide.
 
 ### 22 Dec 2026: the Journal, the ledger and the Accounting panel
