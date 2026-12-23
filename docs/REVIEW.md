@@ -164,6 +164,12 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 23 Dec 2026: companies
+
+- **Range:** `68a3272..a440dbf`, 14 commits on `feat/companies`. Planned in [changes/feat-companies/plan.md](changes/feat-companies/plan.md). `npm run check` passed in one run on `2c6f7d1` (23 Dec 2026): lint, types and gitleaks; backend 966 tests, 99.23%; frontend 697 tests, 97.2% of statements; end to end 248 of 248 in 9.9 minutes. **CI passed on `a440dbf`** after the push (as the person reports, 23 Dec 2026). The person merged it as PR #29 (`b1d9822`) before the review; the review and its fixes are on `docs/improve-companies`.
+- **Reviewer:** not yet run.
+- **Verdict:** not yet given.
+
 ### 22 Dec 2026: one hook for the address
 
 - **Range:** `61002ea..5eb1304`, 4 commits on `fix/address-params`. Planned in [changes/fix-address-params/plan.md](changes/fix-address-params/plan.md). `npm run check` passed in one run on `f27bb45` (22 Dec 2026): lint, types and gitleaks; backend 733 tests, 99.04%; frontend 656 tests, 97.11% of statements; end to end 245 of 245 in 14.2 minutes. **CI passed on `5eb1304`** after the push (as the person reports, 22 Dec 2026). The person merged it as PR #25 (`c6cb974`) before the review; the review and its fixes are on `docs/improve-address`. On the fixes, `npm run check` passed in one run on `0c4587f` (backend 733, 99.04%; frontend 659, 97.11%; end to end 245 of 245 in 12.0 minutes); they are pushed, and **CI passed on `1a18935`** (as the person reports, 22 Dec 2026). The IMPROVE pass (U1's fix and the e2e check, on `docs/improve-address-pass`): `npm run check` passed in one run on `ae325af`, and **CI passed on `2225dc5`** (as the person reports, 22 Dec 2026); merged as PR #27.

@@ -4,7 +4,7 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Companies: built, checks and review next (23 Dec 2026)
+## Companies: merged, review next (23 Dec 2026)
 
 Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo serves many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) had its independent review (step 0), and the person approved it and the frozen checks' new hash (`daf8739f…`) on 23 Dec 2026. Spec: [specs/companies.md](specs/companies.md), and every area file it touches (`cc66da3`).
 
@@ -17,7 +17,8 @@ Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companie
 - Step 9 (`1053c0d`): `companies.spec.ts` (Lale sets up a company, the two Acmes, not found, the search, a rename, Sam removed and added to Lale's), the e2e fixture lets a 403 through, and `start.spec.ts`'s stray row gets a company. The light-mode set was remade on Windows (28 screens) and then on Linux with `npm run baselines:linux`: compared by eye, only the top bar's name and the account menu's new item differ.
 - Checks so far: backend 966 tests at 99.23%; frontend 697 tests in 51 files at 97.2% of statements; end to end before the fixes 222 passed and 26 failed (25 the screenshots the top bar changes, one `start.spec.ts`), then `companies.spec.ts` and `start.spec.ts` 12 of 12, and the light-mode set 31 of 31 after the remake (23 Dec 2026).
 - `npm run check` passed in one run on `2c6f7d1` (23 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 697 tests in 51 files at 97.2% of statements; end to end 248 of 248 in 9.9 min. The run before it failed two `journal.spec.ts` tests: the Turkish one ran out of its 30 s on a busy machine (2.5 s alone), and Show more then counted one entry short, as the new worker reseeded. The file passed 9 of 9 alone.
-- Next: a push by the person and CI's result, then `ui-check`, the `reviewer`, the fixes and the IMPROVE pass. The import (`feat/import`) follows once this is merged.
+- Pushed; **CI passed on `a440dbf`** (as the person reports, 23 Dec 2026), and the person merged it as PR #29 (`b1d9822`) before the review. The review, its fixes and the [IMPROVE.md](IMPROVE.md) pass are on `docs/improve-companies`, from `main`.
+- Next: `ui-check`, the `reviewer`, the fixes and the IMPROVE pass. The import (`feat/import`) follows once this is merged.
 
 ## One hook for the address (merged, PR #25, 22 Dec 2026)
 
