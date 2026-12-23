@@ -90,7 +90,7 @@ test("half-made tables from an unfinished first start are rebuilt", async () => 
   // Tables exist, with a stray row, but the first start never wrote its marker.
   execFileSync(
     "uv",
-    ["run", "python", "-c", "from ordo import db; from ordo.crm import tables; e = db.make_engine(db.settings.database_url()); c = e.connect(); t = c.begin(); db.metadata.create_all(c); c.execute(tables.organizations.insert().values(name='Half', name_key='half', created_at='x', updated_at='x')); t.commit()"],
+    ["run", "python", "-c", "from ordo import db; from ordo.companies import companies; from ordo.crm import tables; e = db.make_engine(db.settings.database_url()); c = e.connect(); t = c.begin(); db.metadata.create_all(c); c.execute(companies.insert().values(id=1, name='Half Co', created_at='x', updated_at='x')); c.execute(tables.organizations.insert().values(company_id=1, name='Half', name_key='half', created_at='x', updated_at='x')); t.commit()"],
     { cwd: ROOT, env: { ...process.env, ORDO_ENV: "test", ORDO_DB_PATH: db, ORDO_TODAY: TODAY }, stdio: "pipe" },
   );
   const backend = await startBackend(8005, db);
