@@ -80,7 +80,12 @@
     "Copilot has reached the model's request limit. Wait a minute and try again. If it keeps happening, today's limit is used up.",
     "OpenRouter refused Copilot's key. Check OPENROUTER_API_KEY.",
     "OpenRouter needs credit on its account before Copilot can go on.",
-    "Copilot can't reach its model right now. Try again in a moment."
+    "Copilot can't reach its model right now. Try again in a moment.",
+    "Set up your company to continue.",
+    "You already belong to a company.",
+    "This person already belongs to a company",
+    "You can't remove yourself.",
+    "This member doesn't exist. It may have been deleted."
   ],
   "bill_categories": [
     { "key": "inventory", "label": "Inventory" },
@@ -126,6 +131,14 @@
     "activity": {
       "form": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-17T09:00", "contact_id": null, "deal_id": "$deal", "follow_up_date": "", "follow_up_done": false },
       "api": { "kind": "note", "description": "Called about pricing", "happened_at": "2026-11-17T09:00", "deal_id": "$deal" }
+    },
+    "company": {
+      "form": { "name": "Ordo Test", "address": "", "tax_office": "", "tax_number": "", "phone": "", "email": "", "website": "" },
+      "api": { "name": "Ordo Test" }
+    },
+    "member": {
+      "form": { "email": "new.person@ordo.example" },
+      "api": { "email": "new.person@ordo.example" }
     }
   },
   "rules": [
@@ -234,7 +247,24 @@
     { "schema": "bill", "field": "amount", "api_field": "amount_cents", "form": "$1,250.50", "api": 125050, "message": null },
     { "schema": "bill", "field": "bill_date", "form": "", "api": "", "message": "Choose a date" },
     { "schema": "bill", "field": "due_date", "form": "", "api": "", "message": "Choose a due date" },
-    { "schema": "bill", "field": "due_date", "form": "2026-11-17", "api": "2026-11-17", "message": "Choose a due date on or after the bill's date" }
+    { "schema": "bill", "field": "due_date", "form": "2026-11-17", "api": "2026-11-17", "message": "Choose a due date on or after the bill's date" },
+    { "schema": "company", "field": "name", "form": "   ", "api": "   ", "message": "Enter a name" },
+    { "schema": "company", "field": "name", "form": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "api": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "message": "Use 100 characters or fewer" },
+    { "schema": "company", "field": "name", "form": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ", "api": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ", "message": null },
+    { "schema": "company", "field": "tax_number", "form": "12345", "api": "12345", "message": "Enter 10 digits, or 11 for a sole trader" },
+    { "schema": "company", "field": "tax_number", "form": "123456789012", "api": "123456789012", "message": "Enter 10 digits, or 11 for a sole trader" },
+    { "schema": "company", "field": "tax_number", "form": "12345abcde", "api": "12345abcde", "message": "Enter 10 digits, or 11 for a sole trader" },
+    { "schema": "company", "field": "tax_number", "form": "123 456 7890", "api": "123 456 7890", "message": null },
+    { "schema": "company", "field": "tax_number", "form": "12345678901", "api": "12345678901", "message": null },
+    { "schema": "company", "field": "phone", "form": "call me", "api": "call me", "message": "Use only digits, spaces and + - ( )" },
+    { "schema": "company", "field": "phone", "form": "+90 216 555 01 02", "api": "+90 216 555 01 02", "message": null },
+    { "schema": "company", "field": "email", "form": "hello@", "api": "hello@", "message": "Enter a valid email address" },
+    { "schema": "company", "field": "email", "form": "hello@ordo.example", "api": "hello@ordo.example", "message": null },
+    { "schema": "company", "field": "website", "form": "not a site", "api": "not a site", "message": "Enter a valid web address, like example.com" },
+    { "schema": "company", "field": "website", "form": "ordo.example", "api": "ordo.example", "message": null },
+    { "schema": "member", "field": "email", "form": "  ", "api": "  ", "message": "Enter an email address" },
+    { "schema": "member", "field": "email", "form": "lale@", "api": "lale@", "message": "Enter a valid email address" },
+    { "schema": "member", "field": "email", "form": "new.person@ordo.example", "api": "new.person@ordo.example", "message": null }
   ],
   "fold": [
     { "text": "İstanbul", "folded": "istanbul" },

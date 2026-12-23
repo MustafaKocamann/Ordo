@@ -91,7 +91,7 @@ Checked by the forms' Zod schemas and again by the backend, with the same messag
 | Tax number | optional; 10 or 11 digits, spaces ignored | "Enter 10 digits, or 11 for a sole trader" |
 | Phone, email, website | as in [Data rules](records.md#data-rules) | the same messages |
 | Member email | required | "Enter an email address" |
-| Member email | a valid address | "Enter a valid email address" |
+| Member email | a valid address; in local mode, a local account's address too, since email-validator refuses `.local` names | "Enter a valid email address" |
 | Member email | not already in a company | "This person already belongs to a company" (409) |
 | Removing a member | not yourself | "You can't remove yourself." (422) |
 | Setting up a company | the person belongs to none | "You already belong to a company." (409) |
@@ -107,7 +107,7 @@ Checked by the forms' Zod schemas and again by the backend, with the same messag
 | `POST /api/company/members` | `{email}`; 201 with the member |
 | `DELETE /api/company/members/{id}` | Remove a member; 204. Your own is 422, another company's 404 |
 
-These need a signed-in person only. Every other route but `GET /api/health` and `POST /api/local/sign-in` needs a company too (see [API](architecture.md#api)).
+`GET` and `POST /api/company` need a signed-in person only; the other four need a company too, and someone with none gets 403 `no_company`. Every other route but `GET /api/health` and `POST /api/local/sign-in` needs a company too (see [API](architecture.md#api)).
 
 ## Decisions
 

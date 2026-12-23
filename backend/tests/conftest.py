@@ -67,10 +67,28 @@ def client():
     yield from _signed_in_client(seed.build)
 
 
+def _empty_company(conn):
+    """An empty company with its books open, whose members are Ayşe and Sam."""
+    from sqlalchemy import insert
+
+    from ordo import auth, companies, settings
+
+    now = settings.now().isoformat()
+    conn.execute(
+        insert(companies.companies).values(
+            id=1, name="Ordo Test", books_opened_at=now, created_at=now, updated_at=now
+        )
+    )
+    conn.execute(
+        insert(companies.memberships),
+        [{"company_id": 1, "email_key": a.email, "created_at": now} for a in (auth.AYSE, auth.SAM)],
+    )
+
+
 @pytest.fixture
 def empty_client():
-    """A client on an initialized database with no records, signed in as Ayşe."""
-    yield from _signed_in_client(lambda conn: None)
+    """A client on an initialized database with an empty company, signed in as Ayşe, a member."""
+    yield from _signed_in_client(_empty_company)
 
 
 @pytest.fixture
