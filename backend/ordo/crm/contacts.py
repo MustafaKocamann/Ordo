@@ -1,13 +1,10 @@
 """Contacts: models, rules, queries and routes."""
 
-import re
-
-from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import Connection, func, insert, select, update
 
-from ordo import db, errors, settings
+from ordo import db, errors, rules, settings
 from ordo.auth import CurrentUser, changed, created
 from ordo.crm.deals import is_late
 from ordo.crm.tables import (
@@ -23,7 +20,6 @@ from ordo.errors import Text, required
 router = APIRouter(prefix="/contacts")
 
 STATUSES = ("lead", "qualified", "customer")
-PHONE = re.compile(r"^[0-9 +\-()]+$")
 EMAIL_TAKEN = "Another contact already uses this email"
 
 
@@ -45,20 +41,12 @@ class ContactIn(BaseModel):
     @field_validator("email")
     @classmethod
     def _email(cls, v):
-        if v is None:
-            return None
-        try:
-            validate_email(v, check_deliverability=False)
-        except EmailNotValidError:
-            raise ValueError("Enter a valid email address") from None
-        return v
+        return rules.email(v)
 
     @field_validator("phone")
     @classmethod
     def _phone(cls, v):
-        if v is not None and not (PHONE.match(v) and any(ch.isdigit() for ch in v)):
-            raise ValueError("Use only digits, spaces and + - ( )")
-        return v
+        return rules.phone(v)
 
     @field_validator("status")
     @classmethod

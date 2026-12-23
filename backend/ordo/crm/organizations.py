@@ -1,12 +1,10 @@
 """Organizations: models, rules, queries and routes."""
 
-import re
-
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import BigInteger, Connection, cast, func, insert, select, update
 
-from ordo import db, errors, settings
+from ordo import db, errors, rules, settings
 from ordo.auth import CurrentUser, changed, created
 from ordo.crm.deals import OPEN_STAGES, is_late
 from ordo.crm.tables import author_name, billing_documents, contacts, deals, organizations
@@ -14,10 +12,6 @@ from ordo.errors import Text, required, validated
 
 router = APIRouter(prefix="/organizations")
 
-WEBSITE = re.compile(
-    r"^https?://([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](:\d+)?([/?#]\S*)?$",
-    re.IGNORECASE,
-)
 NAME_TAKEN = "An organization with this name already exists"
 
 
@@ -37,13 +31,7 @@ class OrganizationIn(BaseModel):
     @field_validator("website")
     @classmethod
     def _website(cls, v):
-        if v is None:
-            return None
-        if not re.match(r"^[a-z][a-z0-9+.-]*://", v, re.IGNORECASE):
-            v = "https://" + v
-        if not WEBSITE.match(v):
-            raise ValueError("Enter a valid web address, like example.com")
-        return v
+        return rules.website(v)
 
 
 def name_key(name: str) -> str:

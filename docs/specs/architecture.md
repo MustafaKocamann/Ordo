@@ -19,6 +19,7 @@ backend/
     settings.py       settings from env (database URL, Supabase, OpenRouter, local mode, "today", test guard)
     errors.py         ApiError and the error shape
     db.py             engine for Postgres or SQLite, metadata and the users table, write lock, migrations, first start, reset
+    rules.py          the website, email and phone checks more than one area uses
     auth.py           checking tokens, writing people's rows, who added what, local sign-in
     companies.py      the companies and memberships tables, the company of a request, the company routes
     seed.py           sample data and the reset command
