@@ -1,12 +1,19 @@
-22.12.2026
+23.12.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Companies: started (23 Dec 2026)
+## Companies: backend built (23 Dec 2026)
 
-Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo will serve many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) is agreed with the person; it takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) had its independent review (step 0) on 23 Dec 2026: ready after changes, all taken into the plan (its Plan review table). It waits for the person's approval, including a new version of the frozen `test_books_checks.py` (step 2). No code or spec has changed yet. The import (`feat/import`) follows once this is merged.
+Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo serves many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) had its independent review (step 0), and the person approved it and the frozen checks' new hash (`daf8739f…`) on 23 Dec 2026. Spec: [specs/companies.md](specs/companies.md), and every area file it touches (`cc66da3`).
+
+- Steps 2 and 3 (`9fecadf`): `companies` and `memberships`, `company_id` on the nine record tables with per-company unique rules, migration `0005` (the team's data becomes company 1, "Ordo"), books per company, the frozen checks per company. `test_company_tables.py` guards every table.
+- Step 4 (`bfbf5ab`, `a34cf70`): the website, email and phone checks moved to `rules.py`; `current_company` finds or claims a membership in one write and answers 403 `no_company`; `/api/company` and its members; Lale, the third local account, in no company. A local account's `.local` email is accepted as a member in local mode only, since email-validator refuses it (in `companies.md`).
+- Step 5 (`fb5d406`): every query on a record table keeps to the company, links from bodies, lines and query strings included; responses leave `company_id` out, and the journal is given it apart.
+- Step 6 (`2b74c52`): `test_company_isolation.py` over every route in the OpenAPI schema, both ways round, with a snapshot of the other company and a check that no foreign key links two companies. Removing one company filter from the organizations list and one from the products check on lines made it fail, as it should.
+- Step 7 (`e6e2695`): `npm run seed` on Supabase resets one company named by the person, ids moved past those taken; SQLite resets rebuild the whole file.
+- Backend: 966 tests pass at 99.23% (`npm run test:backend`, 23 Dec 2026). The frontend (step 8) and the end-to-end tests (step 9) are next; until step 8, the screens get 403 for Lale and the setup screen isn't there. Frontend and e2e not run yet. The import (`feat/import`) follows once this is merged.
 
 ## One hook for the address (merged, PR #25, 22 Dec 2026)
 
