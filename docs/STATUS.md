@@ -6,7 +6,7 @@ Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. 
 
 ## Companies: started (23 Dec 2026)
 
-Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo will serve many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) is agreed with the person; it takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) waits for its independent review (step 0) and the person's approval of the plan as it stands after it. No code or spec has changed yet. The import (`feat/import`) follows once this is merged.
+Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo will serve many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) is agreed with the person; it takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) had its independent review (step 0) on 23 Dec 2026: ready after changes, all taken into the plan (its Plan review table). It waits for the person's approval, including a new version of the frozen `test_books_checks.py` (step 2). No code or spec has changed yet. The import (`feat/import`) follows once this is merged.
 
 ## One hook for the address (merged, PR #25, 22 Dec 2026)
 
