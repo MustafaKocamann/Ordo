@@ -46,7 +46,7 @@ Rules:
 
 | Script | What it checks |
 | --- | --- |
-| `npm run lint` | A Review Focus heading in every change's `plan.md`, Prettier and ESLint on `frontend/`, `ruff format --check` and `ruff check` on `backend/` (without ruff's cache), and a cyclomatic complexity of at most 15 per function |
+| `npm run lint` | A Review Focus heading in every change's `plan.md`, every screen in each end-to-end walk (`scripts/check-walks.mjs`), Prettier and ESLint on `frontend/`, `ruff format --check` and `ruff check` on `backend/` (without ruff's cache), and a cyclomatic complexity of at most 15 per function |
 | `npm run typecheck` | `tsc` on the frontend, `ty` on the backend |
 | `npm run secrets` | gitleaks over every commit and the uncommitted files |
 | `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |

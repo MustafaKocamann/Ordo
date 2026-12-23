@@ -111,6 +111,12 @@
     outline: 2px solid var(--color-cerulean-strong);
     outline-offset: 2px;
   }
+  /* Chrome matches no focus selector on a frame with focus inside it, so the PDF preview marks
+     its frame (billing/pdf/PdfPreview.tsx); the ring is drawn inside its edge, as its panel clips. */
+  iframe[data-focused] {
+    outline: 2px solid var(--color-cerulean-strong);
+    outline-offset: -2px;
+  }
   h1 {
     font-size: 28px;
     font-weight: 600;
