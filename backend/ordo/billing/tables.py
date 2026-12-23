@@ -1,7 +1,17 @@
 """Every billing table, in one place."""
 
-from sqlalchemy import BigInteger, Column, ForeignKey, Integer, String, Table, Text
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+)
 
+from ordo.companies import company_column
 from ordo.crm.tables import stamps
 from ordo.db import metadata
 
@@ -12,7 +22,8 @@ def _document(name: str, *columns: Column) -> Table:
         name,
         metadata,
         Column("id", Integer, primary_key=True),
-        Column("number", Integer, nullable=False, unique=True),
+        company_column(),
+        Column("number", Integer, nullable=False),
         Column(
             "organization_id",
             Integer,
@@ -25,6 +36,7 @@ def _document(name: str, *columns: Column) -> Table:
         Column("status", String, nullable=False),
         Column("notes", Text),
         *stamps(),
+        UniqueConstraint("company_id", "number", name=f"uq_{name}_company_number"),
     )
 
 
@@ -64,8 +76,9 @@ bills = Table(
     "bills",
     metadata,
     Column("id", Integer, primary_key=True),
+    company_column(),
     Column("number", String, nullable=False),
-    Column("number_key", String, nullable=False, unique=True),
+    Column("number_key", String, nullable=False),
     Column("supplier", String, nullable=False),
     Column("category", String, nullable=False),
     Column("amount_cents", BigInteger, nullable=False),
@@ -74,4 +87,5 @@ bills = Table(
     Column("paid_on", String),
     Column("notes", Text),
     *stamps(),
+    UniqueConstraint("company_id", "number_key", name="uq_bills_company_number_key"),
 )

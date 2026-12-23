@@ -2,12 +2,14 @@
 
 from sqlalchemy import BigInteger, Column, ForeignKey, Index, Integer, String, Table
 
+from ordo.companies import company_column
 from ordo.db import metadata
 
 journal_entries = Table(
     "journal_entries",
     metadata,
     Column("id", Integer, primary_key=True),
+    company_column(),
     Column("entry_date", String, nullable=False, index=True),
     Column("event", String, nullable=False),
     Column("source_kind", String, nullable=False),

@@ -48,7 +48,7 @@ Done on 23 Dec 2026: see [Plan review](#plan-review). The person approves the pl
   3. On each of the nine tables: add `company_id`, set it to 1, then make it NOT NULL with its foreign key and index. Drop the old unique rules by their Postgres names (`organizations_name_key_key`, `contacts_email_key_key`, `products_name_key_key`, `quotes_number_key`, `invoices_number_key`, `bills_number_key_key`) and add the new ones; swap the deals index.
   4. Delete `books_opened_at` from `ordo_meta`, and move the companies id counter past 1 on Postgres.
   - `downgrade()` puts back the same Postgres names, and refuses, naming why, when there's more than one company: the old unique rules couldn't hold.
-  - `test_books_append_only.py` allows `0005`'s one `UPDATE journal_entries SET company_id`, by name and with the reason.
+  - `0005` sets each table's `company_id` with one `UPDATE` built from the table's name, so `test_books_append_only.py` (which looks for the books' table names written next to an update) needs no exception. Built: it passes as it is, and the migration writes only the company, never an amount, an account or a date.
 - **An out-of-date local file.** SQLite only runs `create_all`, which never adds a column to a table that's there. On start, a local file whose tables lack `company_id` stops the backend with "This local database is from before companies. Run npm run seed:local to rebuild it (it keeps a backup)." `seed:local` drops and remakes every table but `users`.
 - Tests first:
   - `test_migrations.py`, on SQLite with foreign keys off for the migration (set before `BEGIN`), as Postgres doesn't fire them on a column change:

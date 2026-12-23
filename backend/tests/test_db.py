@@ -10,9 +10,10 @@ from pathlib import Path
 # count against the first test that takes the Postgres path.
 import alembic.command  # noqa: F401
 import pytest
-from sqlalchemy import Connection, Engine, event, func, insert, inspect, select
+from sqlalchemy import Connection, Engine, event, func, insert, inspect, select, text
 
 from ordo import db, seed
+from ordo.companies import companies
 from ordo.crm.tables import deals, organizations
 from ordo.settings import UnsafeDatabase, WrongProject
 
@@ -58,7 +59,16 @@ def one_org(name: str = "Northgate Supply", org_id: int | None = None):
     """A build that writes one organization: enough for the tests that aren't about the seed."""
 
     def build(conn):
-        row = {"name": name, "name_key": name.lower(), "created_at": STAMP, "updated_at": STAMP}
+        conn.execute(
+            insert(companies).values(id=1, name="Ordo", created_at=STAMP, updated_at=STAMP)
+        )
+        row = {
+            "company_id": 1,
+            "name": name,
+            "name_key": name.lower(),
+            "created_at": STAMP,
+            "updated_at": STAMP,
+        }
         conn.execute(insert(organizations), [row | ({"id": org_id} if org_id else {})])
 
     return build
@@ -86,8 +96,58 @@ def test_upgrade_makes_every_table_on_sqlite(eng):
     assert (
         tables(eng)
         == set(db.metadata.tables)
-        == CRM_TABLES | BILLING_TABLES | ACCOUNTING_TABLES | {"ordo_meta", "users"}
+        == CRM_TABLES
+        | BILLING_TABLES
+        | ACCOUNTING_TABLES
+        | {"ordo_meta", "users", "companies", "memberships"}
     )
+
+
+def _a_file_from_before_companies():
+    """A SQLite file whose organizations table has no company_id, as local files had."""
+    path = fresh_path()
+    e = db.make_engine(f"sqlite:///{path}")
+    with e.connect() as c, c.begin():
+        c.execute(
+            text(
+                "CREATE TABLE organizations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+                "name_key TEXT NOT NULL UNIQUE, website TEXT, industry TEXT, notes TEXT, "
+                "created_at TEXT NOT NULL, updated_at TEXT NOT NULL, created_by TEXT, "
+                "updated_by TEXT)"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO organizations VALUES (1, 'Old', 'old', NULL, NULL, NULL, 'a', 'a', NULL, NULL)"
+            )
+        )
+    return path, e
+
+
+def test_a_local_file_from_before_companies_stops_the_start_with_its_message():
+    path, e = _a_file_from_before_companies()
+    try:
+        with pytest.raises(db.OutOfDate, match="Run npm run seed:local to rebuild it"):
+            db.upgrade(e)
+        with e.connect() as c:
+            assert c.execute(text("SELECT name FROM organizations")).scalars().all() == ["Old"]
+    finally:
+        e.dispose()
+        remove(path)
+
+
+def test_a_rebuild_remakes_a_local_file_from_before_companies():
+    path, e = _a_file_from_before_companies()
+    try:
+        db.rebuild(e, one_org("New"))
+        with e.connect() as c:
+            columns = {column["name"] for column in inspect(c).get_columns("organizations")}
+            names = c.execute(select(organizations.c.name)).scalars().all()
+        assert "company_id" in columns
+        assert names == ["New"]
+    finally:
+        e.dispose()
+        remove(path)
 
 
 def test_new_database_is_seeded_and_marked_once(eng):
@@ -368,6 +428,8 @@ def test_on_postgres_the_first_start_moves_the_id_counters_past_the_largest_id(f
         "products_id_seq": 1,
         "activities_id_seq": 1,
         **{f"{t}_id_seq": 1 for t in BILLING_TABLES | ACCOUNTING_TABLES},
+        "companies_id_seq": 2,
+        "memberships_id_seq": 1,
     }
 
 

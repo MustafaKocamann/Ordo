@@ -21,6 +21,7 @@ from sqlalchemy import (
     false,
     func,
     insert,
+    inspect,
     make_url,
     select,
 )
@@ -56,8 +57,18 @@ WRITE_LOCK = 4_242_001
 _engine: Engine | None = None
 
 
+OUT_OF_DATE = (
+    "This local database is from before companies. "
+    "Run npm run seed:local to rebuild it (it keeps a backup)."
+)
+
+
 class NotConfirmed(Exception):
     """Raised when a reset of the shared database isn't confirmed with its project ID."""
+
+
+class OutOfDate(RuntimeError):
+    """Raised when a SQLite file's tables lack columns that metadata has."""
 
 
 def _sqlite_engine(url: str) -> Engine:
@@ -160,9 +171,25 @@ def migrate(conn: Connection) -> None:
     command.upgrade(config, "head")
 
 
-def upgrade(eng: Engine | None = None) -> None:
-    """Bring the schema up to date: Alembic on Postgres, create_all on SQLite."""
+def _lacks_columns(conn: Connection) -> bool:
+    """Whether a table already in the file lacks a column metadata has: create_all adds none."""
+    found = inspect(conn)
+    for table in metadata.sorted_tables:
+        if found.has_table(table.name):
+            have = {column["name"] for column in found.get_columns(table.name)}
+            if {column.name for column in table.columns} - have:
+                return True
+    return False
+
+
+def upgrade(eng: Engine | None = None, *, rebuild: bool = False) -> None:
+    """Bring the schema up to date: Alembic on Postgres, create_all on SQLite.
+
+    A SQLite file from before a column was added stops with OutOfDate, unless this is a rebuild,
+    which drops every table but users and makes them again.
+    """
     # Imported here because the tables modules import this one; they put the tables on metadata.
+    from ordo import companies  # noqa: F401
     from ordo.accounting import tables as accounting_tables  # noqa: F401
     from ordo.billing import tables as billing_tables  # noqa: F401
     from ordo.crm import tables  # noqa: F401
@@ -170,8 +197,12 @@ def upgrade(eng: Engine | None = None) -> None:
     with _transaction(eng or engine()) as conn:
         if is_postgres(conn):
             migrate(conn)
-        else:
-            metadata.create_all(conn)
+            return
+        if _lacks_columns(conn):
+            if not rebuild:
+                raise OutOfDate(OUT_OF_DATE)
+            metadata.drop_all(conn, tables=[t for t in metadata.sorted_tables if t is not users])
+        metadata.create_all(conn)
 
 
 def is_initialized(conn: Connection) -> bool:
@@ -224,7 +255,7 @@ def ensure_initialized(eng: Engine, build: Build) -> bool:
 
 def rebuild(eng: Engine, build: Build) -> None:
     """Bring the schema up to date, then replace all records in one transaction."""
-    upgrade(eng)
+    upgrade(eng, rebuild=True)
     with _transaction(eng) as conn:
         _write_all(conn, build)
 

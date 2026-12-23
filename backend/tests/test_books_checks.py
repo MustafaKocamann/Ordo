@@ -14,15 +14,21 @@ from sqlalchemy import Connection, func, insert, select
 
 from ordo import db
 from ordo.accounting import journal
-from ordo.accounting.tables import journal_lines
+from ordo.accounting.tables import journal_entries, journal_lines
 from ordo.billing.tables import bills, invoice_lines, invoices
+from ordo.companies import companies
+
+# A line has no company of its own: it's in the books of its entry's company.
+LINES = journal_lines.join(journal_entries, journal_lines.c.entry_id == journal_entries.c.id)
 
 
-def every_entry_balances(conn: Connection) -> None:
+def every_entry_balances(conn: Connection, company_id: int) -> None:
     """Each entry's debits equal its credits."""
     unbalanced = (
         conn.execute(
             select(journal_lines.c.entry_id)
+            .select_from(LINES)
+            .where(journal_entries.c.company_id == company_id)
             .group_by(journal_lines.c.entry_id)
             .having(func.sum(journal_lines.c.debit_cents) != func.sum(journal_lines.c.credit_cents))
         )
@@ -32,66 +38,77 @@ def every_entry_balances(conn: Connection) -> None:
     assert unbalanced == [], f"These entries don't balance: {unbalanced}"
 
 
-def all_debits_equal_all_credits(conn: Connection) -> None:
+def all_debits_equal_all_credits(conn: Connection, company_id: int) -> None:
     debits, credits = conn.execute(
         select(
             func.coalesce(func.sum(journal_lines.c.debit_cents), 0),
             func.coalesce(func.sum(journal_lines.c.credit_cents), 0),
         )
+        .select_from(LINES)
+        .where(journal_entries.c.company_id == company_id)
     ).one()
     assert debits == credits
 
 
-def balance(conn: Connection, account: str) -> int:
-    """The account's debits minus its credits, over every entry."""
+def balance(conn: Connection, company_id: int, account: str) -> int:
+    """The account's debits minus its credits, over every entry of the company's."""
     return conn.execute(
         select(
             func.coalesce(func.sum(journal_lines.c.debit_cents - journal_lines.c.credit_cents), 0)
-        ).where(journal_lines.c.account == account)
+        )
+        .select_from(LINES)
+        .where(journal_entries.c.company_id == company_id, journal_lines.c.account == account)
     ).scalar_one()
 
 
-def invoice_totals(conn: Connection, *statuses: str) -> int:
-    """The totals of the invoices stored with one of these statuses."""
+def invoice_totals(conn: Connection, company_id: int, *statuses: str) -> int:
+    """The totals of the company's invoices stored with one of these statuses."""
     return conn.execute(
         select(
             func.coalesce(func.sum(invoice_lines.c.quantity * invoice_lines.c.unit_price_cents), 0)
         )
         .select_from(invoice_lines.join(invoices, invoice_lines.c.invoice_id == invoices.c.id))
-        .where(invoices.c.status.in_(statuses))
+        .where(invoices.c.company_id == company_id, invoices.c.status.in_(statuses))
     ).scalar_one()
 
 
-def receivable_equals_the_sent_invoices(conn: Connection) -> None:
+def receivable_equals_the_sent_invoices(conn: Connection, company_id: int) -> None:
     """Receivable equals the totals of the sent invoices, overdue ones included."""
     # Overdue is shown, never stored: an overdue invoice is stored as sent.
-    assert balance(conn, "receivable") == invoice_totals(conn, "sent")
+    assert balance(conn, company_id, "receivable") == invoice_totals(conn, company_id, "sent")
 
 
-def payable_equals_the_unpaid_bills(conn: Connection) -> None:
+def payable_equals_the_unpaid_bills(conn: Connection, company_id: int) -> None:
     unpaid = conn.execute(
-        select(func.coalesce(func.sum(bills.c.amount_cents), 0)).where(bills.c.paid_on.is_(None))
+        select(func.coalesce(func.sum(bills.c.amount_cents), 0)).where(
+            bills.c.company_id == company_id, bills.c.paid_on.is_(None)
+        )
     ).scalar_one()
-    assert -balance(conn, "payable") == unpaid
+    assert -balance(conn, company_id, "payable") == unpaid
 
 
-def cash_equals_the_paid_invoices_minus_the_paid_bills(conn: Connection) -> None:
+def cash_equals_the_paid_invoices_minus_the_paid_bills(conn: Connection, company_id: int) -> None:
     """Cash over every entry, whatever its date: Ordo has no opening balance."""
     paid_bills = conn.execute(
-        select(func.coalesce(func.sum(bills.c.amount_cents), 0)).where(bills.c.paid_on.is_not(None))
+        select(func.coalesce(func.sum(bills.c.amount_cents), 0)).where(
+            bills.c.company_id == company_id, bills.c.paid_on.is_not(None)
+        )
     ).scalar_one()
-    assert balance(conn, "cash") == invoice_totals(conn, "paid") - paid_bills
+    paid_invoices = invoice_totals(conn, company_id, "paid")
+    assert balance(conn, company_id, "cash") == paid_invoices - paid_bills
 
 
-def revenue_equals_the_sent_and_paid_invoices(conn: Connection) -> None:
-    assert -balance(conn, "revenue") == invoice_totals(conn, "sent", "paid")
+def revenue_equals_the_sent_and_paid_invoices(conn: Connection, company_id: int) -> None:
+    assert -balance(conn, company_id, "revenue") == invoice_totals(conn, company_id, "sent", "paid")
 
 
-def each_expense_equals_its_bills(conn: Connection) -> None:
+def each_expense_equals_its_bills(conn: Connection, company_id: int) -> None:
     """Each expense account equals its category's bills, paid or not; one with no bills is zero."""
     by_category = dict(
         conn.execute(
-            select(bills.c.category, func.sum(bills.c.amount_cents)).group_by(bills.c.category)
+            select(bills.c.category, func.sum(bills.c.amount_cents))
+            .where(bills.c.company_id == company_id)
+            .group_by(bills.c.category)
         ).all()
     )
     expenses = [account for account in journal.ACCOUNTS if account.startswith("expense_")]
@@ -101,33 +118,47 @@ def each_expense_equals_its_bills(conn: Connection) -> None:
     )
     for account in expenses:
         expected = by_category.get(account.removeprefix("expense_"), 0)
-        assert balance(conn, account) == expected, account
+        assert balance(conn, company_id, account) == expected, account
 
 
-def check_the_books(conn: Connection) -> None:
-    """All seven checks."""
-    every_entry_balances(conn)
-    all_debits_equal_all_credits(conn)
-    receivable_equals_the_sent_invoices(conn)
-    payable_equals_the_unpaid_bills(conn)
-    cash_equals_the_paid_invoices_minus_the_paid_bills(conn)
-    revenue_equals_the_sent_and_paid_invoices(conn)
-    each_expense_equals_its_bills(conn)
+def check_the_books(conn: Connection, company_id: int) -> None:
+    """All seven checks, on one company's books."""
+    every_entry_balances(conn, company_id)
+    all_debits_equal_all_credits(conn, company_id)
+    receivable_equals_the_sent_invoices(conn, company_id)
+    payable_equals_the_unpaid_bills(conn, company_id)
+    cash_equals_the_paid_invoices_minus_the_paid_bills(conn, company_id)
+    revenue_equals_the_sent_and_paid_invoices(conn, company_id)
+    each_expense_equals_its_bills(conn, company_id)
 
 
 def the_books_hold() -> None:
-    """All seven checks on the app's database."""
+    """All seven checks on each company's books in the app's database."""
     with db.engine().connect() as conn:
-        check_the_books(conn)
+        company_ids = conn.execute(select(companies.c.id)).scalars().all()
+        assert company_ids, "The database has no company"
+        for company_id in company_ids:
+            check_the_books(conn, company_id)
+
+
+COMPANY = 1
 
 
 @pytest.fixture
 def conn():
-    """A connection on a temp SQLite file with every table, rolled back at the end."""
+    """A connection on a temp SQLite file with every table and one company, rolled back at the end."""
     path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
     eng = db.make_engine(f"sqlite:///{path}")
     db.upgrade(eng)
     with eng.connect() as connection, connection.begin() as transaction:
+        connection.execute(
+            insert(companies).values(
+                id=COMPANY,
+                name="Checks",
+                created_at="2026-10-01T09:00:00",
+                updated_at="2026-10-01T09:00:00",
+            )
+        )
         yield connection
         transaction.rollback()
     eng.dispose()
@@ -177,6 +208,7 @@ def test_a_database_opened_by_open_books(conn):
         conn.execute(
             insert(invoices).values(
                 id=number,
+                company_id=COMPANY,
                 number=number,
                 issue_date=issued,
                 due_date="2027-02-01",
@@ -205,6 +237,7 @@ def test_a_database_opened_by_open_books(conn):
     ):
         conn.execute(
             insert(bills).values(
+                company_id=COMPANY,
                 number=number,
                 number_key=f"supplier\n{number.lower()}",
                 supplier="Supplier",
@@ -218,9 +251,9 @@ def test_a_database_opened_by_open_books(conn):
             )
         )
 
-    journal.open_books(conn)
+    journal.open_books(conn, COMPANY)
 
-    check_the_books(conn)
+    check_the_books(conn, COMPANY)
 
 
 # --- After each action, through the API

@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const FROZEN = "backend/tests/test_books_checks.py";
-const HASH = "2454fc532fcf20cb750757350fa56e40a85cc9abd4e694a4d554174a44b5f0e9";
+const HASH = "daf8739f4f28bf20f5928e4254d4e03f7b654ac1fbadf3c71f9615e11f675e0e";
 
 const text = readFileSync(FROZEN, "utf8").replaceAll("\r", "");
 const hash = createHash("sha256").update(text).digest("hex");

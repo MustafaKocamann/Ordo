@@ -14,11 +14,12 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from itertools import pairwise
 
-from sqlalchemy import Connection, insert
+from sqlalchemy import Connection, Table, insert
 
-from ordo import db, settings
+from ordo import auth, db, settings
 from ordo.accounting import journal
 from ordo.billing.tables import bills, invoice_lines, invoices, quote_lines, quotes
+from ordo.companies import companies, memberships
 from ordo.crm.deals import DEFAULT_PROBABILITY, OPEN_STAGES, STAGE_NAME
 from ordo.crm.tables import activities, contacts, deals, organizations, products
 
@@ -601,14 +602,30 @@ def _activities(
     return rows
 
 
-def build(conn: Connection) -> None:
+SAMPLE_COMPANY = "Ordo Sample Wholesale"
+# The first start makes the sample company first, so the end-to-end tests' fixed ids hold.
+SAMPLE_COMPANY_ID = 1
+# In local mode, Ayşe and Sam belong to the sample company; Lale belongs to none.
+LOCAL_MEMBERS = (auth.AYSE.email, auth.SAM.email)
+# The tables whose rows carry their company; the lines belong to their quote or invoice.
+OWN_COMPANY = (organizations, contacts, deals, activities, products, quotes, invoices, bills)
+
+
+def build_company(conn: Connection, company_id: int) -> None:
+    """Write the sample records into one company and open its books."""
     rng = random.Random(20261118)
     today = settings.today()
-    conn.execute(insert(organizations), _organizations(rng, today))
+
+    def write(table: Table, rows: list[dict]) -> None:
+        if table in OWN_COMPANY:
+            rows = [{**row, "company_id": company_id} for row in rows]
+        conn.execute(insert(table), rows)
+
+    write(organizations, _organizations(rng, today))
     contact_rows, org_contacts = _contacts(rng, today)
-    conn.execute(insert(contacts), contact_rows)
+    write(contacts, contact_rows)
     deal_rows, history = _deals(rng, today, org_contacts)
-    conn.execute(insert(deals), deal_rows)
+    write(deals, deal_rows)
 
     all_rows = sorted(
         history + _activities(rng, today, deal_rows, contact_rows),
@@ -620,14 +637,33 @@ def build(conn: Connection) -> None:
         r["contact_deleted"] = 0
         r["deal_deleted"] = 0
         r["created_at"] = r["updated_at"] = r["happened_at"]
-    conn.execute(insert(activities), all_rows)
-    conn.execute(insert(products), _products(today))
+    write(activities, all_rows)
+    write(products, _products(today))
     billing = _billing(today)
     for table, rows in zip(
         (quotes, quote_lines, invoices, invoice_lines, bills), billing, strict=True
     ):
-        conn.execute(insert(table), rows)
-    journal.open_books(conn)
+        write(table, rows)
+    journal.open_books(conn, company_id)
+
+
+def build(conn: Connection) -> None:
+    """The first start's data: the sample company with its records, and its local members."""
+    now = settings.now().isoformat()
+    conn.execute(
+        insert(companies).values(
+            id=SAMPLE_COMPANY_ID, name=SAMPLE_COMPANY, created_at=now, updated_at=now
+        )
+    )
+    build_company(conn, SAMPLE_COMPANY_ID)
+    if settings.is_local():
+        conn.execute(
+            insert(memberships),
+            [
+                {"company_id": SAMPLE_COMPANY_ID, "email_key": email, "created_at": now}
+                for email in LOCAL_MEMBERS
+            ],
+        )
 
 
 QUESTION = (
