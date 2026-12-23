@@ -10,9 +10,12 @@ from pathlib import Path
 import alembic.command  # noqa: F401
 import pytest
 from sqlalchemy import event, insert, select
+from test_books_checks import the_books_hold
 
-from ordo import db, seed
+from conftest import company_rows, links_across_companies
+from ordo import auth, db, seed
 from ordo.billing.tables import bills, invoice_lines, invoices, quote_lines, quotes
+from ordo.companies import companies, memberships
 from ordo.crm.deals import OPEN_STAGES, STAGE_KEYS
 from ordo.crm.tables import activities, contacts, deals, organizations, products
 
@@ -120,6 +123,20 @@ def test_links_are_consistent_and_nothing_is_orphaned(data):
     assert len([o for o in d["organizations"] if o["id"] not in orgs_with_deals]) == 1
 
 
+def test_the_sample_company_and_its_local_members(data):
+    _, e = data
+    with e.connect() as conn:
+        assert conn.execute(select(companies.c.id, companies.c.name)).all() == [
+            (seed.SAMPLE_COMPANY_ID, seed.SAMPLE_COMPANY)
+        ]
+        members = conn.execute(select(memberships.c.company_id, memberships.c.email_key)).all()
+        assert sorted(members) == [(1, auth.AYSE.email), (1, auth.SAM.email)]
+        assert links_across_companies(conn) == []
+        for table in (organizations, contacts, deals, activities, products, quotes, invoices):
+            ids = conn.execute(select(table.c.company_id).distinct()).scalars().all()
+            assert ids == [seed.SAMPLE_COMPANY_ID], table.name
+
+
 def test_stage_history_matches_each_deal(data):
     d, _ = data
     for x in d["deals"]:
@@ -188,20 +205,23 @@ def test_same_today_gives_the_same_data(data):
 POOLER = "aws-0-eu-central-1.pooler.supabase.com"
 REF = "abcdefghij"
 QUESTION = (
-    f"This replaces all data in Supabase project {REF} with the sample data, for everyone. "
-    "Type the project ID to go on: "
+    f"This replaces one company's data in Supabase project {REF} with the sample data, "
+    "for everyone in it. Type the project ID to go on: "
 )
+WHICH = "Type the name of the company to reset: "
+TEAM, KAYA = "The team's company", "Kaya Tekstil"
 
 
 @pytest.fixture(scope="module")
 def template():
-    """A database holding one organization of the team's, built once through the migrations (as on
-    Postgres) and copied for each test, which is much quicker than building it each time."""
+    """A database holding two companies, the team's and Kaya's, each with a member and one
+    organization, built once through the migrations (as on Postgres) and copied for each test,
+    which is much quicker than building it each time."""
     path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
     e = db.make_engine(f"sqlite:///{path}")
     with e.connect() as conn, conn.begin():
         db.migrate(conn)
-    db.ensure_initialized(e, keep_one_org)
+    db.ensure_initialized(e, two_companies)
     e.dispose()
     yield path
     for s in ("", "-wal", "-shm"):
@@ -225,18 +245,45 @@ def own_db(template, monkeypatch):
     folder.rmdir()
 
 
-def keep_one_org(conn):
+def two_companies(conn):
     stamp = "2026-11-18T09:00:00"
+    times = {"created_at": stamp, "updated_at": stamp}
     conn.execute(
-        insert(organizations).values(
-            name="The team's own", name_key="the team's own", created_at=stamp, updated_at=stamp
-        )
+        insert(companies),
+        [
+            {"id": 1, "name": TEAM, "books_opened_at": stamp, **times},
+            {"id": 2, "name": KAYA, "books_opened_at": stamp, **times},
+        ],
+    )
+    conn.execute(
+        insert(memberships),
+        [
+            {"company_id": 1, "email_key": auth.AYSE.email, "created_at": stamp},
+            {"company_id": 2, "email_key": auth.LALE.email, "created_at": stamp},
+        ],
+    )
+    conn.execute(
+        insert(organizations),
+        [
+            {"company_id": 1, "name": "The team's own", "name_key": "the team's own", **times},
+            {"company_id": 2, "name": "Kaya's own", "name_key": "kaya's own", **times},
+        ],
     )
 
 
-def org_names():
+def org_names(company_id: int = 1):
+    q = (
+        select(organizations.c.name)
+        .where(organizations.c.company_id == company_id)
+        .order_by(organizations.c.id)
+    )
     with db.engine().connect() as c:
-        return list(c.execute(select(organizations.c.name).order_by(organizations.c.id)).scalars())
+        return list(c.execute(q).scalars())
+
+
+def kayas_rows():
+    with db.engine().connect() as c:
+        return company_rows(c, 2)
 
 
 @pytest.fixture
@@ -261,11 +308,13 @@ def on_postgres(own_db, monkeypatch):
     return own_db
 
 
-def answer(reply):
+def answer(*replies):
+    """An ask() that gives the replies in turn, raising one that's an exception."""
     asked = []
 
     def ask(question):
         asked.append(question)
+        reply = replies[len(asked) - 1]
         if isinstance(reply, BaseException):
             raise reply
         return reply
@@ -297,13 +346,46 @@ def test_on_supabase_another_project_in_supabase_url_changes_nothing_without_ask
     assert org_names() == ["The team's own"]
 
 
-def test_on_supabase_typing_the_project_id_resets_without_a_backup(on_postgres, capsys):
-    ask, asked = answer(f"  {REF.upper()}  ")
+@pytest.mark.parametrize("reply", ["", "Kaya", "Nobody", EOFError(), KeyboardInterrupt()])
+def test_on_supabase_a_name_of_no_company_changes_nothing(on_postgres, capsys, reply):
+    before = kayas_rows()
+    ask, asked = answer(REF, reply)
+    assert seed.main([], ask=ask) == 1
+    assert asked == [QUESTION, WHICH]
+    out = capsys.readouterr().out
+    assert f"  {KAYA} (1 member)\n  {TEAM} (1 member)" in out
+    assert "Nothing was changed." in out
+    assert org_names() == ["The team's own"]
+    assert kayas_rows() == before
+
+
+def test_on_supabase_two_companies_of_the_name_change_nothing(on_postgres, capsys):
+    with db.engine().begin() as conn:
+        conn.execute(companies.update().where(companies.c.id == 2).values(name=TEAM))
+    ask, _ = answer(REF, TEAM)
+    assert seed.main([], ask=ask) == 1
+    assert "Nothing was changed." in capsys.readouterr().out
+    assert org_names() == ["The team's own"]
+
+
+def test_on_supabase_typing_the_project_id_and_a_name_resets_that_company_only(on_postgres, capsys):
+    before = kayas_rows()
+    ask, asked = answer(f"  {REF.upper()}  ", "  the TEAM's company ")
     assert seed.main([], ask=ask) == 0
-    assert asked == [QUESTION]
+    assert asked == [QUESTION, WHICH]
     assert "sample data restored" in capsys.readouterr().out
     assert len(org_names()) == 20
+    assert kayas_rows() == before
     assert not (on_postgres.parent / "backups").exists()
+    with db.engine().connect() as conn:
+        # Its profile and members stay; the sample's ids are past those already taken.
+        assert conn.execute(select(companies.c.name).where(companies.c.id == 1)).scalar() == TEAM
+        members = select(memberships.c.email_key).where(memberships.c.company_id == 1)
+        assert conn.execute(members).scalars().all() == [auth.AYSE.email]
+        ids = select(organizations.c.id).where(organizations.c.company_id == 1)
+        assert min(conn.execute(ids).scalars()) > 2
+        assert links_across_companies(conn) == []
+    the_books_hold()
 
 
 def test_local_backs_up_and_resets_without_asking(own_db, monkeypatch, capsys):
@@ -316,6 +398,9 @@ def test_local_backs_up_and_resets_without_asking(own_db, monkeypatch, capsys):
     assert seed.main(["--local"], ask=ask) == 0
     out = capsys.readouterr().out
     assert len(org_names()) == 20
+    # The whole file is rebuilt: the sample company only.
+    with db.engine().connect() as conn:
+        assert conn.execute(select(companies.c.name)).scalars().all() == [seed.SAMPLE_COMPANY]
     backups = list((own_db.parent / "backups").glob("ordo-test-seed-*.db"))
     assert len(backups) == 1
     assert str(backups[0]) in out

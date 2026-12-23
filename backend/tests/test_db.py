@@ -22,6 +22,7 @@ BILLING_TABLES = {"quotes", "quote_lines", "invoices", "invoice_lines", "bills"}
 ACCOUNTING_TABLES = {"journal_entries", "journal_lines"}
 POSTGRES_URL = "postgresql+psycopg://u:p@203.0.113.1:5432/x"
 STAMP = "2026-11-18T09:00:00"
+TIMES = {"created_at": STAMP, "updated_at": STAMP}
 
 
 def fresh_path(folder: Path | None = None) -> Path:
@@ -494,7 +495,22 @@ def test_on_postgres_reset_asks_for_the_project_id_and_keeps_no_backup(fake_post
     assert org_names(e) == ["Before"]
     monkeypatch.setenv("SUPABASE_URL", "https://abcdefghij.supabase.co")
 
-    assert db.reset(one_org("After"), lambda host: True) is None
+    # Then it asks which company, and replaces that company's records only, with its ids moved.
+    listings: list = []
+
+    def choose(listing):
+        listings.append(listing)
+        return 1
+
+    def org_after(conn, company_id, offsets):
+        row = {"id": 1 + offsets["organizations"], "company_id": company_id, "name": "After"}
+        conn.execute(insert(organizations).values(**row, name_key="after", **TIMES))
+
+    assert db.reset(one_org(), lambda ref: True, choose=choose, build_company=org_after) is None
+    assert listings == [[(1, "Ordo", 0)]]
+    assert org_names(e) == ["After"]
+    with pytest.raises(db.NotConfirmed):
+        db.reset(one_org(), lambda ref: True, choose=lambda listing: None, build_company=org_after)
     assert org_names(e) == ["After"]
     path = Path(str(e.url.database))
     assert not list((path.parent / "backups").glob(f"{path.stem}-*.db"))

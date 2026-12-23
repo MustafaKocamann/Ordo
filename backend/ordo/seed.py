@@ -611,14 +611,32 @@ LOCAL_MEMBERS = (auth.AYSE.email, auth.SAM.email)
 OWN_COMPANY = (organizations, contacts, deals, activities, products, quotes, invoices, bills)
 
 
-def build_company(conn: Connection, company_id: int) -> None:
-    """Write the sample records into one company and open its books."""
+def _moved(table: Table, row: dict, offsets: dict[str, int]) -> dict:
+    """The row with its id and each link moved by the offset of the table it's in or names."""
+    out = dict(row)
+    if out.get("id") is not None:
+        out["id"] += offsets[table.name]
+    for fk in table.foreign_keys:
+        name, target = fk.parent.name, fk.column.table.name
+        if target in offsets and out.get(name) is not None:
+            out[name] += offsets[target]
+    return out
+
+
+def build_company(conn: Connection, company_id: int, offsets: dict[str, int] | None = None) -> None:
+    """Write the sample records into one company and open its books.
+
+    With offsets, as a one-company reset gives, every id and link is moved past the ids other
+    companies' rows already have; without, they're the fixed ids from 1.
+    """
     rng = random.Random(20261118)
     today = settings.today()
 
     def write(table: Table, rows: list[dict]) -> None:
         if table in OWN_COMPANY:
             rows = [{**row, "company_id": company_id} for row in rows]
+        if offsets:
+            rows = [_moved(table, row, offsets) for row in rows]
         conn.execute(insert(table), rows)
 
     write(organizations, _organizations(rng, today))
@@ -667,9 +685,28 @@ def build(conn: Connection) -> None:
 
 
 QUESTION = (
-    "This replaces all data in Supabase project {ref} with the sample data, for everyone. "
-    "Type the project ID to go on: "
+    "This replaces one company's data in Supabase project {ref} with the sample data, "
+    "for everyone in it. Type the project ID to go on: "
 )
+WHICH = "Type the name of the company to reset: "
+
+
+def _company_named(ask: Callable[[str], str]) -> Callable[[list[tuple[int, str, int]]], int | None]:
+    """The reset's second question: lists the companies, and gives the one whose name is typed.
+    Two companies with that name, like none, give None."""
+
+    def choose(listing: list[tuple[int, str, int]]) -> int | None:
+        print("The companies in this database:")
+        for _, name, members in listing:
+            print(f"  {name} ({members} {'member' if members == 1 else 'members'})")
+        try:
+            answer = ask(WHICH).strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return None
+        found = [cid for cid, name, _ in listing if name.strip().lower() == answer]
+        return found[0] if answer and len(found) == 1 else None
+
+    return choose
 
 
 def _id_typed(ask: Callable[[str], str]) -> Callable[[str], bool]:
@@ -691,7 +728,9 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
     if parser.parse_args(argv).local:
         os.environ["ORDO_LOCAL"] = "1"
     try:
-        copy = db.reset(build, _id_typed(ask))
+        copy = db.reset(
+            build, _id_typed(ask), choose=_company_named(ask), build_company=build_company
+        )
     except settings.WrongProject as wrong:
         print(wrong)
         print("Nothing was changed.")
