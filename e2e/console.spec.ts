@@ -1,7 +1,7 @@
 // Visits every route and opens every dialog, so screens no other test reaches are checked
 // for console errors too. The fixture fails the test on any console error.
 import type { Page } from "@playwright/test";
-import { API, expect, reseed, test } from "./fixtures";
+import { API, expect, reseed, signInAsLale, test } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
@@ -151,6 +151,19 @@ for (const mode of ["light", "dark"]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
       }
+    });
+
+    test("Company settings and its dialogs, and the setup screen", async ({ page }) => {
+      await page.goto("/settings/company");
+      await expect(page.getByRole("heading", { level: 1, name: "Company settings" })).toBeVisible();
+      await openAndClose(page, "Edit", "Edit company");
+      await openAndClose(page, "Add member", "Add member");
+      await openAndClose(page, "Remove sam@ordo.local", "Remove sam@ordo.local?", "alertdialog");
+
+      await signInAsLale(page);
+      await expect(page.getByRole("heading", { level: 1, name: "Set up your company" })).toBeVisible();
+      await page.getByRole("button", { name: "Create company" }).click();
+      await expect(page.getByText("Enter a name")).toBeVisible();
     });
 
     test("the not-found pages and the discard question", async ({ page }) => {

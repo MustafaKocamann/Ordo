@@ -1,7 +1,8 @@
 // Ordo in a Turkish browser. The console fixture stays on, so any React error fails a test.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { apiPost, authHeaders, chooseTheme, expect, reseed, test, unique } from "./fixtures";
+import { apiPost, authHeaders, chooseTheme, expect, reseed, signInAsLale, test, unique } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { ROOT } from "./global-setup";
 
 test.use({ locale: "tr-TR" });
@@ -85,7 +86,22 @@ const SCREENS = [
   ["/accounting/accounts/cash", "Kasa"],
   ["/deals/:deal", ":deal"],
   ["/organizations/1", null],
+  ["/settings/company", "Şirket ayarları"],
 ] as const;
+
+/** Every text on the page, its labels, placeholders and titles included. */
+const textsOn = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode.textContent?.trim();
+      if (text) out.push(text);
+    }
+    for (const el of document.querySelectorAll("[aria-label], [placeholder], [title]"))
+      for (const a of ["aria-label", "placeholder", "title"]) if (el.getAttribute(a)) out.push(el.getAttribute(a)!);
+    return out;
+  });
 
 for (const [screen, screenHeading] of SCREENS)
   test(`${screen} opens in Turkish`, async ({ page }) => {
@@ -97,21 +113,27 @@ for (const [screen, screenHeading] of SCREENS)
     if (heading) await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     else await expect(page.locator("main h1")).toBeVisible();
     await expect(page.getByText(/Yükleniyor/)).toHaveCount(0);
-    const texts = await page.evaluate(() => {
-      const out: string[] = [];
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
-        const text = walker.currentNode.textContent?.trim();
-        if (text) out.push(text);
-      }
-      for (const el of document.querySelectorAll("[aria-label], [placeholder], [title]"))
-        for (const a of ["aria-label", "placeholder", "title"]) if (el.getAttribute(a)) out.push(el.getAttribute(a)!);
-      return out;
-    });
+    const texts = await textsOn(page);
     expect(texts.filter((x) => ENGLISH.includes(x)), `English left on ${path}`).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `sideways scroll on ${path}`).toBeLessThanOrEqual(0);
   });
+
+test("the setup screen opens in Turkish, in light and in dark mode", async ({ page }) => {
+  await signInAsLale(page, { email: "E-posta", password: "Parola", button: "Giriş yap" });
+  for (const theme of ["Açık", "Koyu"]) {
+    await expect(page.getByRole("heading", { level: 1, name: "Şirketinizi kurun" })).toBeVisible();
+    expect((await textsOn(page)).filter((x) => ENGLISH.includes(x)), `English left on the setup screen (${theme})`).toEqual([]);
+    await page.getByRole("button", { name: "Şirket oluştur" }).click();
+    await expect(page.getByText("Bir ad girin")).toBeVisible();
+    if (theme === "Açık") {
+      // The setup screen has no account menu: the theme comes from what this browser saved.
+      await page.evaluate(() => localStorage.setItem("ordo.theme", "dark"));
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    }
+  }
+});
 
 test("the follow-up from Recent activity can be ticked and unticked", async ({ page }) => {
   await page.goto("/");

@@ -85,6 +85,26 @@ test("Ayşe renames her company, and the top bar shows the new name", async ({ p
   await expect(page.getByText("1234567890")).toBeVisible();
 });
 
+test("a long email and website stay in their own columns at 1280 with the Copilot panel open", async ({ page }) => {
+  const email = "info@ordosamplewholesaletradingcompany.example";
+  const website = "ordosamplewholesaletradingcompany.example";
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/settings/company");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit company" });
+  await dialog.getByLabel("Email").fill(email);
+  await dialog.getByLabel("Website").fill(website);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Copilot", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "Copilot" })).toBeVisible();
+
+  const box = async (name: string) => (await page.getByRole("link", { name, exact: true }).boundingBox())!;
+  const mail = await box(email);
+  const site = await box(website);
+  expect(mail.x + mail.width, "the email ends before the website begins").toBeLessThanOrEqual(site.x);
+});
+
 test("Ayşe removes Sam, who then sees the setup screen, and Lale adds him to hers", async ({ page, browser, baseURL }) => {
   const sam = await signedInAs(browser, baseURL!, "sam@ordo.local", "/deals");
   try {
