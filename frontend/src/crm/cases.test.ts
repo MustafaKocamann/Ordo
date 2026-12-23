@@ -12,6 +12,7 @@ import { productSchema } from "./products/api";
 import { billSchema, CATEGORIES } from "../billing/bills/api";
 import { INVOICES } from "../billing/invoices/kind";
 import { QUOTES } from "../billing/quotes/kind";
+import { companySchema, memberSchema } from "../company/api";
 
 setToday("2026-11-18");
 
@@ -24,6 +25,8 @@ const SCHEMAS: Record<string, ZodType> = {
   quote: QUOTES.schema,
   invoice: INVOICES.schema,
   bill: billSchema,
+  company: companySchema,
+  member: memberSchema,
 };
 
 const LINKS: Record<string, unknown> = { $org: 1, $deal: 1 };

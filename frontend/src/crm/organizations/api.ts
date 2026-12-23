@@ -40,15 +40,18 @@ export function withScheme(v: string) {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `https://${v}`;
 }
 
+/** An optional web address, https:// added when it's left out; the company's profile uses it too. */
+export const websiteField = z
+  .string()
+  .trim()
+  .refine(
+    (v) => v === "" || WEBSITE.test(withScheme(v)),
+    "Enter a valid web address, like example.com",
+  );
+
 export const organizationSchema = z.object({
   name: z.string().trim().min(1, "Enter a name"),
-  website: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === "" || WEBSITE.test(withScheme(v)),
-      "Enter a valid web address, like example.com",
-    ),
+  website: websiteField,
   industry: z.string(),
   notes: z.string(),
 });

@@ -27,6 +27,15 @@ export class ApiError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+const noCompanyListeners = new Set<() => void>();
+
+/** Called when the server says the person signed in now belongs to no company (they were
+ * removed from it). The sign-in gate then shows the setup screen. */
+export function onNoCompany(listener: () => void): () => void {
+  noCompanyListeners.add(listener);
+  return () => noCompanyListeners.delete(listener);
+}
+
 /** JSON when there's a body, and the signed-in person's token. */
 async function headersFor(body: unknown): Promise<Record<string, string>> {
   const headers: Record<string, string> = {};
@@ -34,6 +43,18 @@ async function headersFor(body: unknown): Promise<Record<string, string>> {
   const token = await getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
+}
+
+/**
+ * An answer that changes what the person signed in now can see. A late answer to a request from
+ * an earlier session leaves the person signed in now alone, so the caller checks the session.
+ */
+function onSessionError(status: number, code: string | undefined) {
+  // The session is over (expired, or the person was removed): back to the sign-in screen.
+  if (status === 401 && code === "unauthorized") expireSession();
+  // They were taken out of their company: the setup screen.
+  if (status === 403 && code === "no_company")
+    for (const listener of noCompanyListeners) listener();
 }
 
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
@@ -67,10 +88,7 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     if (res.status >= 500) throw new ApiError(0, "unreachable", UNREACHABLE);
     throw new ApiError(res.status, "http_error", "Something went wrong. Try again.");
   }
-  // The session is over (expired, or the person was removed): back to the sign-in screen. A late
-  // answer to a request from an earlier session leaves the person signed in now alone.
-  if (res.status === 401 && err.code === "unauthorized" && session === currentSession())
-    expireSession();
+  if (session === currentSession()) onSessionError(res.status, err.code);
   throw new ApiError(
     res.status,
     err.code ?? "error",

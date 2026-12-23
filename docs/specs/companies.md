@@ -73,7 +73,7 @@ At `/settings/company`, opened from **Company settings** in the [user menu](acco
 - **Header:** "Company settings", with **Edit** as its primary action.
 - **Profile:** Name, Address, Tax office, Tax number, Phone, Email and Website, as details. An empty one reads "Not set". The website and email are links, as on an organization's and a contact's page.
 - **Edit** opens the company form in a dialog: the seven fields, with Name required. Saving shows "Company settings saved", and the top bar's name changes at once.
-- **Members:** a list headed "Members", with **Add member** on its right. Each row shows the member's name, or their email if they have none or haven't signed in yet, then their email, and "Not signed in yet" until they have. Your own row says "You" and has no Remove. Every other row has **Remove**.
+- **Members:** a list headed "Members", with **Add member** on its right. Each row shows the member's name, or their email if they have none or haven't signed in yet. Under a name comes their email, and "Not signed in yet" until they have signed in. Your own row says "You" and has no Remove. Every other row has **Remove**.
 - **Add member** opens a dialog with one field, Email. Saving shows "Member added".
 - **Remove** asks first: "Remove {{name}}? They'll no longer see this company's data." with Remove and Cancel. Afterwards, "Member removed".
 - Using dialogs, not a form on the page, keeps one blocker at a time (see [Forms](interface.md#forms)).

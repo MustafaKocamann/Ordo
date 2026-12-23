@@ -33,19 +33,25 @@ export type Contact = ContactRow & {
 const PHONE = /^[0-9 +\-()]+$/;
 const email = z.email();
 
+/** An optional email address; the company's profile checks it the same way. */
+export const emailField = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || email.safeParse(v).success, "Enter a valid email address");
+
+/** An optional phone number: digits, spaces and + - ( ), with at least one digit. */
+export const phoneField = z
+  .string()
+  .trim()
+  .refine(
+    (v) => v === "" || (PHONE.test(v) && /\d/.test(v)),
+    "Use only digits, spaces and + - ( )",
+  );
+
 export const contactSchema = z.object({
   name: z.string().trim().min(1, "Enter a name"),
-  email: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || email.safeParse(v).success, "Enter a valid email address"),
-  phone: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === "" || (PHONE.test(v) && /\d/.test(v)),
-      "Use only digits, spaces and + - ( )",
-    ),
+  email: emailField,
+  phone: phoneField,
   job_title: z.string(),
   organization_id: z.number().nullable(),
   status: z.enum(STATUSES, "Choose a status"),

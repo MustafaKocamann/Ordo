@@ -20,7 +20,7 @@ const signInSchema = z.object({
 type Values = z.infer<typeof signInSchema>;
 
 /** The Ordo wordmark: three bars and the name. */
-function Wordmark() {
+export function Wordmark() {
   return (
     <div className="flex items-center gap-2.5 text-[22px] font-bold tracking-tight">
       <span className="inline-flex items-end gap-[3px] h-[22px]" aria-hidden="true">
