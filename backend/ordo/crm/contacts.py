@@ -1,14 +1,12 @@
 """Contacts: models, rules, queries and routes."""
 
-import re
-
-from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import Connection, func, insert, select, update
 
-from ordo import db, errors, settings
+from ordo import db, errors, rules, settings
 from ordo.auth import CurrentUser, changed, created
+from ordo.companies import CompanyId
 from ordo.crm.deals import is_late
 from ordo.crm.tables import (
     activities,
@@ -23,7 +21,6 @@ from ordo.errors import Text, required
 router = APIRouter(prefix="/contacts")
 
 STATUSES = ("lead", "qualified", "customer")
-PHONE = re.compile(r"^[0-9 +\-()]+$")
 EMAIL_TAKEN = "Another contact already uses this email"
 
 
@@ -45,20 +42,12 @@ class ContactIn(BaseModel):
     @field_validator("email")
     @classmethod
     def _email(cls, v):
-        if v is None:
-            return None
-        try:
-            validate_email(v, check_deliverability=False)
-        except EmailNotValidError:
-            raise ValueError("Enter a valid email address") from None
-        return v
+        return rules.email(v)
 
     @field_validator("phone")
     @classmethod
     def _phone(cls, v):
-        if v is not None and not (PHONE.match(v) and any(ch.isdigit() for ch in v)):
-            raise ValueError("Use only digits, spaces and + - ( )")
-        return v
+        return rules.phone(v)
 
     @field_validator("status")
     @classmethod
@@ -68,20 +57,23 @@ class ContactIn(BaseModel):
         return v
 
 
-def organization_exists(
-    conn: Connection, org_id: int | None, field: str = "organization_id"
-) -> None:
-    if (
-        org_id is not None
-        and not conn.execute(select(organizations.c.id).where(organizations.c.id == org_id)).first()
-    ):
-        raise errors.invalid({field: "This organization doesn't exist. It may have been deleted."})
+def _organization_exists(conn: Connection, company_id: int, org_id: int | None) -> None:
+    """Another company's organization is refused as a missing one is."""
+    found = select(organizations.c.id).where(
+        organizations.c.company_id == company_id, organizations.c.id == org_id
+    )
+    if org_id is not None and not conn.execute(found).first():
+        raise errors.invalid(
+            {"organization_id": "This organization doesn't exist. It may have been deleted."}
+        )
 
 
-def _check(conn: Connection, body: ContactIn, own_id: int | None = None) -> None:
-    organization_exists(conn, body.organization_id)
+def _check(conn: Connection, company_id: int, body: ContactIn, own_id: int | None = None) -> None:
+    _organization_exists(conn, company_id, body.organization_id)
     if body.email:
-        q = select(contacts.c.id).where(contacts.c.email_key == body.email.lower())
+        q = select(contacts.c.id).where(
+            contacts.c.company_id == company_id, contacts.c.email_key == body.email.lower()
+        )
         if own_id is not None:
             q = q.where(contacts.c.id != own_id)
         if conn.execute(q).first():
@@ -92,23 +84,31 @@ def _values(body: ContactIn) -> dict:
     return {**body.model_dump(), "email_key": body.email.lower() if body.email else None}
 
 
-def _get(conn: Connection, contact_id: int) -> dict:
+def _with_organization():
+    """Contacts joined to their organization, which is always in the contact's company."""
+    return contacts.outerjoin(
+        organizations,
+        (contacts.c.organization_id == organizations.c.id)
+        & (organizations.c.company_id == contacts.c.company_id),
+    )
+
+
+def _get(conn: Connection, company_id: int, contact_id: int) -> dict:
     row = conn.execute(
         select(contacts, author_name(contacts), organizations.c.name.label("organization_name"))
-        .select_from(
-            contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
-        )
-        .where(contacts.c.id == contact_id)
+        .select_from(_with_organization())
+        .where(contacts.c.company_id == company_id, contacts.c.id == contact_id)
     ).first()
     if row is None:
         raise errors.not_found("contact")
     out = dict(row._mapping)
     out.pop("email_key")
+    out.pop("company_id")
     return out
 
 
 @router.get("")
-def list_contacts():
+def list_contacts(company_id: CompanyId):
     q = (
         select(
             contacts.c.id,
@@ -120,9 +120,8 @@ def list_contacts():
             contacts.c.organization_id,
             organizations.c.name.label("organization_name"),
         )
-        .select_from(
-            contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
-        )
+        .select_from(_with_organization())
+        .where(contacts.c.company_id == company_id)
         .order_by(func.lower(contacts.c.name))
     )
     with db.engine().connect() as conn:
@@ -130,24 +129,24 @@ def list_contacts():
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactIn, user: CurrentUser):
+def create_contact(body: ContactIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        _check(conn, body)
+        _check(conn, company_id, body)
         new_id = conn.execute(
             insert(contacts)
-            .values(**_values(body), **created(user, settings.now()))
+            .values(**_values(body), company_id=company_id, **created(user, settings.now()))
             .returning(contacts.c.id)
         ).scalar_one()
-        return _get(conn, new_id)
+        return _get(conn, company_id, new_id)
 
 
 @router.get("/{contact_id}")
-def read_contact(contact_id: int):
+def read_contact(contact_id: int, company_id: CompanyId):
     with db.read() as conn:
-        out = _get(conn, contact_id)
+        out = _get(conn, company_id, contact_id)
         rows = conn.execute(
             select(deals.c.id, deals.c.name, deals.c.stage, deals.c.value_cents, deals.c.close_date)
-            .where(deals.c.contact_id == contact_id)
+            .where(deals.c.company_id == company_id, deals.c.contact_id == contact_id)
             .order_by(deals.c.close_date)
         )
         out["deals"] = [{**r._mapping, "is_late": is_late(r.stage, r.close_date)} for r in rows]
@@ -155,32 +154,38 @@ def read_contact(contact_id: int):
 
 
 @router.put("/{contact_id}")
-def update_contact(contact_id: int, body: ContactIn, user: CurrentUser):
+def update_contact(contact_id: int, body: ContactIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        _get(conn, contact_id)
-        _check(conn, body, own_id=contact_id)
+        _get(conn, company_id, contact_id)
+        _check(conn, company_id, body, own_id=contact_id)
         conn.execute(
             update(contacts)
-            .where(contacts.c.id == contact_id)
+            .where(contacts.c.company_id == company_id, contacts.c.id == contact_id)
             .values(**_values(body), **changed(user, settings.now()))
         )
-        return _get(conn, contact_id)
+        return _get(conn, company_id, contact_id)
+
+
+def _linked(table, company_id: int, contact_id: int):
+    return (table.c.company_id == company_id) & (table.c.contact_id == contact_id)
 
 
 @router.get("/{contact_id}/delete-impact")
-def contact_delete_impact(contact_id: int):
+def contact_delete_impact(contact_id: int, company_id: CompanyId):
     with db.read() as conn:
-        _get(conn, contact_id)
+        _get(conn, company_id, contact_id)
         n_deals = conn.execute(
-            select(func.count()).where(deals.c.contact_id == contact_id)
+            select(func.count()).where(_linked(deals, company_id, contact_id))
         ).scalar_one()
-        linked = activities.c.contact_id == contact_id
+        linked = _linked(activities, company_id, contact_id)
         n_acts = conn.execute(select(func.count()).where(linked)).scalar_one()
         on_deals = conn.execute(
             select(func.count()).where(linked, activities.c.deal_id.is_not(None))
         ).scalar_one()
         n_documents = sum(
-            conn.execute(select(func.count()).where(t.c.contact_id == contact_id)).scalar_one()
+            conn.execute(
+                select(func.count()).where(_linked(t, company_id, contact_id))
+            ).scalar_one()
             for t in billing_documents()
         )
         return {
@@ -193,26 +198,30 @@ def contact_delete_impact(contact_id: int):
 
 
 @router.delete("/{contact_id}", status_code=204)
-def delete_contact(contact_id: int, user: CurrentUser):
+def delete_contact(contact_id: int, user: CurrentUser, company_id: CompanyId):
     """Deals, quotes and invoices stay with no contact; activities stay, marked contact_deleted."""
     with db.write() as conn:
-        _get(conn, contact_id)
+        _get(conn, company_id, contact_id)
         unlinked = changed(user, settings.now())
         conn.execute(
             update(deals)
-            .where(deals.c.contact_id == contact_id)
+            .where(_linked(deals, company_id, contact_id))
             .values(contact_id=None, **unlinked)
         )
         conn.execute(
             update(activities)
-            .where(activities.c.contact_id == contact_id)
+            .where(_linked(activities, company_id, contact_id))
             .values(contact_id=None, contact_deleted=1, **unlinked)
         )
         for document in billing_documents():
             conn.execute(
                 update(document)
-                .where(document.c.contact_id == contact_id)
+                .where(_linked(document, company_id, contact_id))
                 .values(contact_id=None, **unlinked)
             )
-        conn.execute(contacts.delete().where(contacts.c.id == contact_id))
+        conn.execute(
+            contacts.delete().where(
+                contacts.c.company_id == company_id, contacts.c.id == contact_id
+            )
+        )
     return Response(status_code=204)

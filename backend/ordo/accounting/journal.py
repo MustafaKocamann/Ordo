@@ -2,10 +2,11 @@
 
 from typing import NamedTuple
 
-from sqlalchemy import Connection, insert, select
+from sqlalchemy import Connection, insert, select, update
 
-from ordo import db, settings
+from ordo import settings
 from ordo.accounting.tables import journal_entries, journal_lines
+from ordo.companies import companies
 
 # The ten expense keys repeat billing's bill categories: billing imports this module, so this
 # one can't import them. A test keeps the two lists equal.
@@ -30,11 +31,15 @@ ACCOUNTS: tuple[str, ...] = (
 
 
 class Source(NamedTuple):
-    """The invoice or bill an entry comes from, kept by id and label after it's deleted."""
+    """The invoice or bill an entry comes from, kept by id and label after it's deleted.
+
+    Its company is the company whose books the entry goes in.
+    """
 
     kind: str
     id: int
     label: str
+    company_id: int
 
 
 def post(
@@ -75,6 +80,7 @@ def reverse(conn: Connection, *, source: Source, event: str, user_id: str | None
     live = (
         select(entry)
         .where(
+            entry.c.company_id == source.company_id,
             entry.c.source_kind == source.kind,
             entry.c.source_id == source.id,
             entry.c.event == event,
@@ -115,6 +121,7 @@ def _write(
     entry_id = conn.execute(
         insert(journal_entries)
         .values(
+            company_id=source.company_id,
             entry_date=entry_date,
             event=event,
             source_kind=source.kind,
@@ -137,11 +144,11 @@ def _write(
 
 
 def _invoice(invoice: dict) -> Source:
-    return Source("invoice", invoice["id"], f"INV-{invoice['number']:04d}")
+    return Source("invoice", invoice["id"], f"INV-{invoice['number']:04d}", invoice["company_id"])
 
 
 def _bill(bill: dict) -> Source:
-    return Source("bill", bill["id"], f"{bill['supplier']} {bill['number']}")
+    return Source("bill", bill["id"], f"{bill['supplier']} {bill['number']}", bill["company_id"])
 
 
 def invoice_issued(conn: Connection, invoice: dict, user_id: str | None) -> None:
@@ -229,8 +236,9 @@ def bill_deleted(conn: Connection, bill: dict, user_id: str | None) -> None:
     reverse(conn, source=source, event="bill_added", user_id=user_id)
 
 
-def open_books(conn: Connection) -> None:
-    """Write the entries of every invoice and bill already there, then mark the books opened.
+def open_books(conn: Connection, company_id: int) -> None:
+    """Write the entries of every invoice and bill the company already has, then mark its books
+    opened.
 
     Each entry is dated as its action would date it and carries its record's own author.
     """
@@ -238,26 +246,33 @@ def open_books(conn: Connection) -> None:
     from ordo.billing.invoices import INVOICES
     from ordo.billing.tables import bills, invoices
 
-    issued = INVOICES.select().where(invoices.c.status.in_(("sent", "paid")))
+    issued = INVOICES.select(company_id).where(invoices.c.status.in_(("sent", "paid")))
     for row in conn.execute(issued.order_by(invoices.c.id)).mappings().all():
         invoice = dict(row)
         invoice_issued(conn, invoice, invoice["created_by"])
         if invoice["status"] == "paid":
             invoice_paid(conn, invoice, invoice["created_by"])
-    for row in conn.execute(select(bills).order_by(bills.c.id)).mappings().all():
+    own_bills = select(bills).where(bills.c.company_id == company_id).order_by(bills.c.id)
+    for row in conn.execute(own_bills).mappings().all():
         bill = dict(row)
         bill_added(conn, bill, bill["created_by"])
         if bill["paid_on"]:
             bill_paid(conn, bill, bill["created_by"])
     conn.execute(
-        insert(db.ordo_meta).values(key="books_opened_at", value=settings.now().isoformat())
+        update(companies)
+        .where(companies.c.id == company_id)
+        .values(books_opened_at=settings.now().isoformat())
     )
 
 
 def open_books_if_new(conn: Connection) -> bool:
-    """Open the books of a database from before the journal; returns whether it did."""
-    opened = select(db.ordo_meta.c.value).where(db.ordo_meta.c.key == "books_opened_at")
-    if conn.execute(opened).first() is not None:
-        return False
-    open_books(conn)
-    return True
+    """Open the books of each company that has none yet; returns whether it opened any.
+
+    Only the company the migration to companies made from older data can be one: a company made
+    since gets its books_opened_at as it's made.
+    """
+    waiting = select(companies.c.id).where(companies.c.books_opened_at.is_(None))
+    company_ids = conn.execute(waiting.order_by(companies.c.id)).scalars().all()
+    for company_id in company_ids:
+        open_books(conn, company_id)
+    return bool(company_ids)

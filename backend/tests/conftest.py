@@ -67,10 +67,28 @@ def client():
     yield from _signed_in_client(seed.build)
 
 
+def _empty_company(conn):
+    """An empty company with its books open, whose members are Ayşe and Sam."""
+    from sqlalchemy import insert
+
+    from ordo import auth, companies, settings
+
+    now = settings.now().isoformat()
+    conn.execute(
+        insert(companies.companies).values(
+            id=1, name="Ordo Test", books_opened_at=now, created_at=now, updated_at=now
+        )
+    )
+    conn.execute(
+        insert(companies.memberships),
+        [{"company_id": 1, "email_key": a.email, "created_at": now} for a in (auth.AYSE, auth.SAM)],
+    )
+
+
 @pytest.fixture
 def empty_client():
-    """A client on an initialized database with no records, signed in as Ayşe."""
-    yield from _signed_in_client(lambda conn: None)
+    """A client on an initialized database with an empty company, signed in as Ayşe, a member."""
+    yield from _signed_in_client(_empty_company)
 
 
 @pytest.fixture
@@ -113,3 +131,80 @@ def check_rule():
             assert r.json()["error"]["fields"].get(field) == case["message"], r.text
 
     return run
+
+
+# --- Companies: whose rows are whose
+
+
+def _parent(table):
+    """A lines table's link to its document or entry: its required link to a table with a company."""
+    for fk in table.foreign_keys:
+        if not fk.parent.nullable and "company_id" in fk.column.table.c:
+            return fk
+    raise AssertionError(f"{table.name} has neither a company_id nor a document or entry")
+
+
+ORDO_WIDE = ("users", "companies", "ordo_meta")
+
+
+def _record_tables():
+    """Every table but the Ordo-wide ones no company owns."""
+    import ordo.main  # noqa: F401  (every table is in metadata once the app is imported)
+    from ordo.db import metadata
+
+    return [t for t in metadata.sorted_tables if t.name not in ORDO_WIDE]
+
+
+def company_rows(conn, company_id: int) -> dict[str, list[tuple]]:
+    """Every row of one company in every table, lines through their document or entry, with
+    its companies row: a snapshot to compare after another company's requests."""
+    from sqlalchemy import select
+
+    from ordo.companies import companies
+
+    out = {
+        "companies": [
+            tuple(r) for r in conn.execute(select(companies).where(companies.c.id == company_id))
+        ]
+    }
+    for table in _record_tables():
+        if "company_id" in table.c:
+            q = select(table).where(table.c.company_id == company_id)
+        else:
+            parent = _parent(table)
+            owner = parent.column.table
+            q = (
+                select(table)
+                .join(owner, parent.parent == parent.column)
+                .where(owner.c.company_id == company_id)
+            )
+        out[table.name] = sorted(tuple(r) for r in conn.execute(q))
+    return out
+
+
+def links_across_companies(conn) -> list[str]:
+    """Every link from a row to a row of another company, over every foreign key in metadata but
+    those to users and companies; a line's company is its document's or entry's."""
+    from sqlalchemy import func, select
+
+    found = []
+    for table in _record_tables():
+        parent = None if "company_id" in table.c else _parent(table)
+        for fk in table.foreign_keys:
+            target = fk.column.table
+            if target.name in ("users", "companies") or fk is parent:
+                continue
+            ref = target.alias("ref")
+            q = select(func.count()).select_from(
+                table.join(ref, fk.parent == ref.c[fk.column.name])
+            )
+            if parent is None:
+                mine = table.c.company_id
+            else:
+                owner = parent.column.table.alias("owner")
+                q = q.join(owner, parent.parent == owner.c[parent.column.name])
+                mine = owner.c.company_id
+            n = conn.execute(q.where(mine != ref.c.company_id)).scalar_one()
+            if n:
+                found.append(f"{n} {table.name}.{fk.parent.name} linked to another company")
+    return found

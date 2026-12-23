@@ -13,6 +13,7 @@ import {
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { Toaster } from "sonner";
+import { useCompany } from "../company/api";
 import { CopilotButton, CopilotPanel } from "../copilot/CopilotPanel";
 import { CopilotProvider, useCopilot } from "../copilot/CopilotContext";
 import { SearchBox } from "../crm/search/SearchBox";
@@ -135,6 +136,7 @@ function Layout() {
             <SearchBox />
           </div>
           <div data-testid="top-bar-right" className="flex shrink-0 items-center">
+            <CompanyName />
             <CopilotButton />
             <UserMenu />
           </div>
@@ -155,6 +157,21 @@ function Layout() {
       )}
       <Toaster theme={theme} position="bottom-right" toastOptions={{ className: "!font-sans" }} />
     </div>
+  );
+}
+
+/** The company's name in the top bar. The gate has loaded it before any screen shows. */
+function CompanyName() {
+  const name = useCompany().data?.name;
+  if (!name) return null;
+  return (
+    <span
+      data-testid="company-name"
+      title={name}
+      className="mr-4 max-w-[240px] truncate text-sm text-ink-muted"
+    >
+      {name}
+    </span>
   );
 }
 

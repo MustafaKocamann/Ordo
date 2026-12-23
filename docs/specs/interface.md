@@ -5,7 +5,7 @@ What every screen shares. Each area's own table columns, record page and form fi
 ## Layout and navigation
 
 - A left sidebar holds the Ordo wordmark and the ten sections, each with an icon: Dashboard, Pipeline, Deals, Contacts, Organizations, Products, Quotes, Bills, Invoices, Accounting (Landmark). The current section is highlighted: Accounting on each of its four pages and on an account's ledger. At its foot is the **Language / Dil** switch.
-- The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and, on the right, the **Copilot** button and then the [user menu](accounts.md#user-menu). It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
+- The main area starts with a top bar, 64px high, on the page background with no border or line under it. It holds the [search box](search.md#search-box) on the left and, on the right, the company's name, then the **Copilot** button and then the [user menu](accounts.md#user-menu). The name is 14px Instrument Sans in `ink-muted`, cut short with an ellipsis past 240px, with its whole text in a tooltip; it isn't a link (the user menu opens [Company settings](companies.md#company-settings)). It stays in place on every screen, the pipeline included, and the pipeline page still doesn't scroll vertically.
 - Below it, a page header with the title on the left and the primary action ("New deal" etc.) on the right.
 - The **Copilot** button opens the [Copilot panel](copilot.md#the-panel) on the right of the main area, in a column 400px wide with its right margin, from under the top bar to the bottom of the window. The page beside it narrows and keeps working, and what no longer fits scrolls sideways inside its own panel. The panel stays open across pages until it's closed or the page is refreshed.
 - A page that has sibling pages under one sidebar item, like Accounting's four, shows a row of links to them under its title: a `nav` labelled with the section's name, in the segmented control's look (`.seg a` in `styles.css`), with the current page's link marked `aria-current="page"` and drawn as a chosen option is. It's a row of real links, not a radio group, so each is a Tab stop and Enter opens it, and focus then goes to the new page's heading as after any route change.
@@ -24,10 +24,11 @@ What every screen shares. Each area's own table columns, record page and form fi
 | `/invoices`, `/invoices/new`, `/invoices/:id` | Invoices table, a new invoice, an invoice's page |
 | `/accounting` | Redirects to `/accounting/profit-and-loss` |
 | `/accounting/profit-and-loss`, `/accounting/balance-sheet`, `/accounting/journal`, `/accounting/aged-balances` | The four Accounting pages (see [Accounting](accounting.md#pages)) |
+| `/settings/company` | Company settings (see [Companies](companies.md#company-settings)) |
 | `/accounting/accounts/:account` | An account's ledger (see [An account's ledger](accounting.md#an-accounts-ledger)); an account outside the chart is not found |
 | `*` | Not found |
 
-Every route needs a signed-in person. Signed out, each one shows the [sign-in screen](accounts.md#sign-in-screen) at the same address, the not-found route included, and after signing in that address opens.
+Every route needs a signed-in person in a company. Signed out, each one shows the [sign-in screen](accounts.md#sign-in-screen) at the same address, the not-found route included, and after signing in that address opens. Signed in with no company, each one shows the [setup screen](companies.md#setup-screen), and after setting one up the dashboard opens.
 
 ## Tables
 

@@ -63,10 +63,11 @@ export const test = base.extend<Fixtures>({
   page: async ({ page, allowApiNetworkErrors }, use) => {
     const errors: string[] = [];
     // Chrome prints its own "Failed to load resource" line for every 4xx response. For API
-    // responses the screen handles on purpose (401, 404, 409, 422) that line is not Ordo's error.
+    // responses the screen handles on purpose (401, 403, 404, 409, 422) that line is not Ordo's
+    // error. A 403 is a member removed from their company (the setup screen) or a stage change.
     const handled = new Set<string>();
     page.on("response", (res) => {
-      if (res.url().includes("/api/") && [401, 404, 409, 422].includes(res.status())) handled.add(res.url());
+      if (res.url().includes("/api/") && [401, 403, 404, 409, 422].includes(res.status())) handled.add(res.url());
       // Copilot shows the model's limit and outages in its panel, with Try again.
       if (res.url().includes("/api/copilot/") && [429, 502, 503].includes(res.status())) handled.add(res.url());
     });

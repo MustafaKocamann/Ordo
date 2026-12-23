@@ -172,7 +172,7 @@ def test_the_queries_dont_grow_with_the_lines(client):
                 conn,
                 entry_date="2026-08-01",
                 event="bill_added",
-                source=journal.Source("bill", 900 + n, f"Extra Supplies X-{n}"),
+                source=journal.Source("bill", 900 + n, f"Extra Supplies X-{n}", 1),
                 lines=[("expense_other", 100, 0), ("payable", 0, 100)],
                 user_id=None,
             )

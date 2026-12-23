@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.convertors import Convertor, register_url_convertor
 
-from ordo import accounting, auth, billing, copilot, crm, db, errors, seed, settings
+from ordo import accounting, auth, billing, companies, copilot, crm, db, errors, seed, settings
 from ordo.accounting import journal
 
 DIST = settings.ROOT / "frontend" / "dist"
@@ -62,10 +62,13 @@ def create_app(frontend: Path = DIST) -> FastAPI:
     app = FastAPI(title="Ordo", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     errors.install(app)
     app.include_router(auth.router)
-    app.include_router(crm.router, dependencies=[Depends(auth.current_user)])
-    app.include_router(billing.router, dependencies=[Depends(auth.current_user)])
-    app.include_router(accounting.router, dependencies=[Depends(auth.current_user)])
-    app.include_router(copilot.router, dependencies=[Depends(auth.current_user)])
+    # Setting up a company and its settings need a signed-in person only.
+    app.include_router(companies.router, dependencies=[Depends(auth.current_user)])
+    # Everything else needs a company too: someone with none reads nothing and spends no model
+    # calls. current_company signs the person in first.
+    member = [Depends(auth.current_user), Depends(companies.current_company)]
+    for area in (crm, billing, accounting, copilot):
+        app.include_router(area.router, dependencies=member)
 
     @app.get("/api/health")
     def health():

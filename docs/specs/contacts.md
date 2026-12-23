@@ -8,7 +8,7 @@ The people we deal with. Part of the [spec](../spec.md); the rules all records s
 | --- | --- | --- |
 | name | TEXT NOT NULL | |
 | email | TEXT | valid address |
-| email_key | TEXT UNIQUE | lower-case email; several NULLs allowed |
+| email_key | TEXT | lower-case email; unique within the company (`uq_contacts_company_email_key`); several NULLs allowed |
 | phone | TEXT | digits, spaces and `+ - ( )` only, at least one digit |
 | job_title | TEXT | |
 | organization_id | INTEGER NULL → organizations, ON DELETE SET NULL | |

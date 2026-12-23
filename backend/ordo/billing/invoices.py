@@ -23,6 +23,7 @@ from ordo.billing.documents import (
     require_status,
 )
 from ordo.billing.tables import invoice_lines, invoices, quotes
+from ordo.companies import CompanyId
 from ordo.errors import Text
 
 router = APIRouter(prefix="/invoices")
@@ -49,23 +50,25 @@ def shown_status(status: str, due_date: str) -> str:
     return status
 
 
-def _select():
+def _select(company_id: int):
     source = aliased(quotes)
+    own_quote = (invoices.c.quote_id == source.c.id) & (source.c.company_id == company_id)
     return (
-        INVOICES.select(source.c.number.label("quote_number"))
-        .outerjoin(source, invoices.c.quote_id == source.c.id)
+        INVOICES.select(company_id, source.c.number.label("quote_number"))
+        .outerjoin(source, own_quote)
         .order_by(invoices.c.number.desc())
     )
 
 
 def _out(row) -> dict:
     out = dict(row._mapping)
+    out.pop("company_id")
     out["status"] = shown_status(out["status"], out["due_date"])
     return out
 
 
-def _get(conn: Connection, invoice_id: int) -> dict:
-    row = conn.execute(_select().where(invoices.c.id == invoice_id)).first()
+def _get(conn: Connection, company_id: int, invoice_id: int) -> dict:
+    row = conn.execute(_select(company_id).where(invoices.c.id == invoice_id)).first()
     if row is None:
         raise errors.not_found("invoice")
     out = _out(row)
@@ -73,66 +76,75 @@ def _get(conn: Connection, invoice_id: int) -> dict:
     return out
 
 
-def create_draft(conn: Connection, user: User, header: dict, lines: list[dict]) -> dict:
+def create_draft(
+    conn: Connection, user: User, company_id: int, header: dict, lines: list[dict]
+) -> dict:
     """A new draft invoice; a quote's Create invoice uses it too."""
-    return _get(conn, INVOICES.insert(conn, user, header, lines))
+    return _get(conn, company_id, INVOICES.insert(conn, user, company_id, header, lines))
 
 
 @router.get("")
-def list_invoices():
+def list_invoices(company_id: CompanyId):
     with db.engine().connect() as conn:
-        return [_out(r) for r in conn.execute(_select())]
+        return [_out(r) for r in conn.execute(_select(company_id))]
 
 
 @router.post("", status_code=201)
-def create_invoice(body: InvoiceIn, user: CurrentUser):
+def create_invoice(body: InvoiceIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        check_links(conn, body)
-        return create_draft(conn, user, body.header(), body.line_rows())
+        check_links(conn, company_id, body)
+        return create_draft(conn, user, company_id, body.header(), body.line_rows())
 
 
 @router.get("/{invoice_id}")
-def read_invoice(invoice_id: int):
+def read_invoice(invoice_id: int, company_id: CompanyId):
     with db.read() as conn:
-        return _get(conn, invoice_id)
+        return _get(conn, company_id, invoice_id)
 
 
 @router.put("/{invoice_id}")
-def update_invoice(invoice_id: int, body: InvoiceIn, user: CurrentUser):
+def update_invoice(invoice_id: int, body: InvoiceIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        old = _get(conn, invoice_id)
+        old = _get(conn, company_id, invoice_id)
         require_status(old, {"draft"}, LOCKED)
-        check_links(conn, body, old)
-        INVOICES.save(conn, user, invoice_id, body)
-        return _get(conn, invoice_id)
+        check_links(conn, company_id, body, old)
+        INVOICES.save(conn, user, company_id, invoice_id, body)
+        return _get(conn, company_id, invoice_id)
 
 
 JournalAction = Callable[[Connection, dict, str | None], None]
 
 
 def _change(
-    invoice_id: int, user: User, allowed: set[str], message: str, entry: JournalAction, **values
+    company_id: int,
+    invoice_id: int,
+    user: User,
+    allowed: set[str],
+    message: str,
+    entry: JournalAction,
+    **values,
 ) -> dict:
     """Change the status, and write the change's entry in the same transaction."""
     with db.write() as conn:
-        require_status(_get(conn, invoice_id), allowed, message)
-        INVOICES.set_status(conn, user, invoice_id, **values)
-        invoice = _get(conn, invoice_id)
-        entry(conn, invoice, user.id)
+        require_status(_get(conn, company_id, invoice_id), allowed, message)
+        INVOICES.set_status(conn, user, company_id, invoice_id, **values)
+        invoice = _get(conn, company_id, invoice_id)
+        # The response leaves the company out; the journal needs it.
+        entry(conn, {**invoice, "company_id": company_id}, user.id)
         return invoice
 
 
 @router.post("/{invoice_id}/send")
-def send_invoice(invoice_id: int, user: CurrentUser):
-    return _change(
-        invoice_id, user, {"draft"}, SEND_DRAFTS_ONLY, journal.invoice_issued, status="sent"
-    )
+def send_invoice(invoice_id: int, user: CurrentUser, company_id: CompanyId):
+    issued = journal.invoice_issued
+    return _change(company_id, invoice_id, user, {"draft"}, SEND_DRAFTS_ONLY, issued, status="sent")
 
 
 @router.post("/{invoice_id}/pay")
-def pay_invoice(invoice_id: int, user: CurrentUser):
+def pay_invoice(invoice_id: int, user: CurrentUser, company_id: CompanyId):
     today = settings.today().isoformat()
     return _change(
+        company_id,
         invoice_id,
         user,
         {"sent", "overdue"},
@@ -144,8 +156,9 @@ def pay_invoice(invoice_id: int, user: CurrentUser):
 
 
 @router.post("/{invoice_id}/unpay")
-def unpay_invoice(invoice_id: int, user: CurrentUser):
+def unpay_invoice(invoice_id: int, user: CurrentUser, company_id: CompanyId):
     return _change(
+        company_id,
         invoice_id,
         user,
         {"paid"},
@@ -157,10 +170,10 @@ def unpay_invoice(invoice_id: int, user: CurrentUser):
 
 
 @router.post("/{invoice_id}/copy", status_code=201)
-def copy_invoice(invoice_id: int, user: CurrentUser):
+def copy_invoice(invoice_id: int, user: CurrentUser, company_id: CompanyId):
     """A new draft with the same customer, lines and notes, dated today, due in 30 days."""
     with db.write() as conn:
-        old = _get(conn, invoice_id)
+        old = _get(conn, company_id, invoice_id)
         header = {
             "organization_id": old["organization_id"],
             "contact_id": old["contact_id"],
@@ -168,13 +181,13 @@ def copy_invoice(invoice_id: int, user: CurrentUser):
             "issue_date": settings.today().isoformat(),
             "due_date": in_days(TERM_DAYS),
         }
-        return create_draft(conn, user, header, old["lines"])
+        return create_draft(conn, user, company_id, header, old["lines"])
 
 
 @router.delete("/{invoice_id}", status_code=204)
-def delete_invoice(invoice_id: int, user: CurrentUser):
+def delete_invoice(invoice_id: int, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        invoice = _get(conn, invoice_id)
-        INVOICES.delete(conn, invoice_id)
-        journal.invoice_deleted(conn, invoice, user.id)
+        invoice = _get(conn, company_id, invoice_id)
+        INVOICES.delete(conn, company_id, invoice_id)
+        journal.invoice_deleted(conn, {**invoice, "company_id": company_id}, user.id)
     return Response(status_code=204)

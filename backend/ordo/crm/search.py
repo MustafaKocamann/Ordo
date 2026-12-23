@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from sqlalchemy import Select, select
 
 from ordo import db
+from ordo.companies import CompanyId
 from ordo.crm.tables import contacts, deals, organizations
 
 router = APIRouter(prefix="/search")
@@ -28,29 +29,36 @@ def _matches(rows: list[dict], query: str) -> list[dict]:
     return [row for _, row in hits[:PER_KIND]]
 
 
-def _kinds() -> dict[str, Select]:
-    """Each kind's id, name and hint: an organization's industry, else the organization's name."""
+def _kinds(company_id: int) -> dict[str, Select]:
+    """Each kind's id, name and hint (an organization's industry, else the organization's
+    name), from the company's records only."""
+
+    def org_of(table):
+        return (table.c.organization_id == organizations.c.id) & (
+            organizations.c.company_id == company_id
+        )
+
     return {
         "organizations": select(
             organizations.c.id, organizations.c.name, organizations.c.industry.label("hint")
-        ),
-        "contacts": select(
-            contacts.c.id, contacts.c.name, organizations.c.name.label("hint")
-        ).outerjoin(organizations, contacts.c.organization_id == organizations.c.id),
-        "deals": select(deals.c.id, deals.c.name, organizations.c.name.label("hint")).outerjoin(
-            organizations, deals.c.organization_id == organizations.c.id
-        ),
+        ).where(organizations.c.company_id == company_id),
+        "contacts": select(contacts.c.id, contacts.c.name, organizations.c.name.label("hint"))
+        .outerjoin(organizations, org_of(contacts))
+        .where(contacts.c.company_id == company_id),
+        "deals": select(deals.c.id, deals.c.name, organizations.c.name.label("hint"))
+        .outerjoin(organizations, org_of(deals))
+        .where(deals.c.company_id == company_id),
     }
 
 
 # Matching happens here, not in SQL, so it folds the same way on SQLite and Postgres.
 @router.get("")
-def search(q: str = "") -> dict[str, list[dict]]:
+def search(company_id: CompanyId, q: str = "") -> dict[str, list[dict]]:
     query = fold(q.strip())
     if not query:
-        return {kind: [] for kind in _kinds()}
+        return {kind: [] for kind in _kinds(company_id)}
     with db.read() as conn:
         return {
             kind: _matches([dict(r._mapping) for r in conn.execute(names)], query)
-            for kind, names in _kinds().items()
+            for kind, names in _kinds(company_id).items()
         }

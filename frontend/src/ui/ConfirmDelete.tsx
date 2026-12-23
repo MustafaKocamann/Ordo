@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { ApiError, errorMessage } from "../api";
 import { t } from "../i18n";
 
-/** The delete dialog. The description says what happens to linked records. */
+/** The delete dialog. The description says what happens to linked records. A member's removal
+ * uses it too, with its own button words. */
 export function ConfirmDelete({
   open,
   onOpenChange,
@@ -12,6 +13,8 @@ export function ConfirmDelete({
   description,
   onConfirm,
   deletedMessage,
+  confirmLabel,
+  busyLabel,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,6 +22,8 @@ export function ConfirmDelete({
   description: ReactNode;
   onConfirm: () => Promise<unknown>;
   deletedMessage: string;
+  confirmLabel?: string;
+  busyLabel?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const deleted = useRef(false);
@@ -68,7 +73,7 @@ export function ConfirmDelete({
               onClick={confirm}
               aria-disabled={busy || undefined}
             >
-              {busy ? t("Deleting…") : t("Delete")}
+              {busy ? (busyLabel ?? t("Deleting…")) : (confirmLabel ?? t("Delete"))}
             </button>
           </div>
         </AlertDialog.Content>

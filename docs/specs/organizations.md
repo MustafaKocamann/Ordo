@@ -1,13 +1,13 @@
 # Organizations
 
-The companies we do business with. Part of the [spec](../spec.md); the rules all records share are in [records.md](records.md).
+The businesses we sell to: the company's customers. Part of the [spec](../spec.md); the rules all records share are in [records.md](records.md).
 
 ## Data model
 
 | Column | Type | Rules |
 | --- | --- | --- |
 | name | TEXT NOT NULL | |
-| name_key | TEXT NOT NULL UNIQUE | lower-case name with runs of spaces collapsed; backs "no two organizations share a name" |
+| name_key | TEXT NOT NULL | lower-case name with runs of spaces collapsed; unique within the company (`uq_organizations_company_name_key`), backing "no two organizations share a name" |
 | website | TEXT | valid http(s) address; `https://` is added if the user leaves it out |
 | industry | TEXT | free text; the form suggests industries already in use |
 | notes | TEXT | |

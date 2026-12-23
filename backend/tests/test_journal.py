@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, insert, select, update
 from test_books_checks import check_the_books
 
 from ordo import auth, db, seed
@@ -14,10 +14,12 @@ from ordo.accounting.tables import journal_entries, journal_lines
 from ordo.billing import bills
 from ordo.billing.tables import bills as bills_table
 from ordo.billing.tables import invoice_lines, invoices
+from ordo.companies import companies
 
 TODAY = "2026-11-18"
 AYSE, SAM = auth.AYSE.id, auth.SAM.id
-INVOICE = Source("invoice", 7, "INV-0007")
+COMPANY = 1
+INVOICE = Source("invoice", 7, "INV-0007", COMPANY)
 ISSUE_LINES = [("receivable", 5000, 0), ("revenue", 0, 5000)]
 PAID_LINES = [("cash", 5000, 0), ("receivable", 0, 5000)]
 BILL = {
@@ -33,11 +35,15 @@ BILL = {
 
 @pytest.fixture
 def conn():
-    """A connection on a temp SQLite file with every table, rolled back at the end."""
+    """A connection on a temp SQLite file with every table and one company whose books aren't
+    opened, rolled back at the end."""
     path = Path(tempfile.gettempdir()) / f"ordo-test-{uuid.uuid4().hex[:8]}.db"
     eng = db.make_engine(f"sqlite:///{path}")
     db.upgrade(eng)
     with eng.connect() as connection, connection.begin() as transaction:
+        connection.execute(
+            insert(companies).values(id=COMPANY, name="Books", created_at="x", updated_at="x")
+        )
         yield connection
         transaction.rollback()
     eng.dispose()
@@ -236,6 +242,7 @@ def add_invoice(conn, number, status, issue_date, paid_on=None, created_by=None)
     conn.execute(
         insert(invoices).values(
             id=number,
+            company_id=COMPANY,
             number=number,
             issue_date=issue_date,
             due_date="2026-12-31",
@@ -270,6 +277,7 @@ def add_invoice(conn, number, status, issue_date, paid_on=None, created_by=None)
 def add_bill(conn, number, category, paid_on=None, created_by=None):
     conn.execute(
         insert(bills_table).values(
+            company_id=COMPANY,
             number=number,
             number_key=f"riverbank\n{number.lower()}",
             supplier="Riverbank",
@@ -307,7 +315,7 @@ def test_open_books_writes_the_entries_of_the_records_already_there(conn):
     add_bill(conn, "RB-1", "shipping", created_by="u1")
     add_bill(conn, "RB-2", "rent", paid_on="2026-10-25")
 
-    journal.open_books(conn)
+    journal.open_books(conn, COMPANY)
 
     assert opened(conn) == [
         (
@@ -359,17 +367,18 @@ def test_open_books_writes_the_entries_of_the_records_already_there(conn):
             [("payable", 30_000, 0), ("cash", 0, 30_000)],
         ),
     ]
-    opened_at = select(db.ordo_meta.c.value).where(db.ordo_meta.c.key == "books_opened_at")
-    assert conn.execute(opened_at).scalar_one().startswith(TODAY)
+    assert opened_at(conn) == [COMPANY]
+    stamp = select(companies.c.books_opened_at).where(companies.c.id == COMPANY)
+    assert conn.execute(stamp).scalar_one().startswith(TODAY)
 
 
 def test_the_sample_data_has_its_books(conn):
+    conn.execute(delete(companies))
     seed.build(conn)
 
-    opened_at = select(db.ordo_meta.c.value).where(db.ordo_meta.c.key == "books_opened_at")
-    assert conn.execute(opened_at).scalar_one().startswith(TODAY)
+    (sample,) = opened_at(conn)
     assert entries(conn) != []
-    check_the_books(conn)
+    check_the_books(conn, sample)
 
 
 def forget_the_books() -> None:
@@ -377,12 +386,13 @@ def forget_the_books() -> None:
     with db.write() as c:
         c.execute(delete(journal_lines))
         c.execute(delete(journal_entries))
-        c.execute(delete(db.ordo_meta).where(db.ordo_meta.c.key == "books_opened_at"))
+        c.execute(update(companies).values(books_opened_at=None))
 
 
-def opened_at(conn) -> list[str]:
-    stored = select(db.ordo_meta.c.value).where(db.ordo_meta.c.key == "books_opened_at")
-    return list(conn.execute(stored).scalars())
+def opened_at(conn) -> list[int]:
+    """The companies whose books are opened."""
+    stored = select(companies.c.id).where(companies.c.books_opened_at.is_not(None))
+    return list(conn.execute(stored.order_by(companies.c.id)).scalars())
 
 
 def test_open_books_if_new_runs_once(conn):
@@ -407,7 +417,8 @@ def test_a_start_on_a_database_from_before_opens_its_books(client):
         opened = entries(c)
         assert opened != []
         assert len(opened_at(c)) == 1
-        check_the_books(c)
+        for company_id in opened_at(c):
+            check_the_books(c, company_id)
 
     with TestClient(client.app), db.read() as c:
         assert entries(c) == opened

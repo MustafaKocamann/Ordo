@@ -21,6 +21,7 @@ from sqlalchemy import (
     false,
     func,
     insert,
+    inspect,
     make_url,
     select,
 )
@@ -48,6 +49,12 @@ users = Table(
 )
 
 Build = Callable[[Connection], None]
+# Writes the sample records into one company, every id moved by its table's offset.
+CompanyBuild = Callable[[Connection, int, dict[str, int]], None]
+# Given each company's id, name and number of members, the one to reset, or None.
+CompanyChoice = Callable[[list[tuple[int, str, int]]], int | None]
+# Tables that hold no company's records: the people, the companies and their members.
+NOT_RECORDS = ("users", "ordo_meta", "companies", "memberships")
 KEEP_BACKUPS = 5
 MIGRATIONS = Path(__file__).parent / "migrations"
 # Any fixed number will do: every write in Ordo takes this one advisory lock on Postgres.
@@ -56,8 +63,18 @@ WRITE_LOCK = 4_242_001
 _engine: Engine | None = None
 
 
+OUT_OF_DATE = (
+    "This local database is from before companies. "
+    "Run npm run seed:local to rebuild it (it keeps a backup)."
+)
+
+
 class NotConfirmed(Exception):
     """Raised when a reset of the shared database isn't confirmed with its project ID."""
+
+
+class OutOfDate(RuntimeError):
+    """Raised when a SQLite file's tables lack columns that metadata has."""
 
 
 def _sqlite_engine(url: str) -> Engine:
@@ -160,9 +177,25 @@ def migrate(conn: Connection) -> None:
     command.upgrade(config, "head")
 
 
-def upgrade(eng: Engine | None = None) -> None:
-    """Bring the schema up to date: Alembic on Postgres, create_all on SQLite."""
+def _lacks_columns(conn: Connection) -> bool:
+    """Whether a table already in the file lacks a column metadata has: create_all adds none."""
+    found = inspect(conn)
+    for table in metadata.sorted_tables:
+        if found.has_table(table.name):
+            have = {column["name"] for column in found.get_columns(table.name)}
+            if {column.name for column in table.columns} - have:
+                return True
+    return False
+
+
+def upgrade(eng: Engine | None = None, *, rebuild: bool = False) -> None:
+    """Bring the schema up to date: Alembic on Postgres, create_all on SQLite.
+
+    A SQLite file from before a column was added stops with OutOfDate, unless this is a rebuild,
+    which drops every table but users and makes them again.
+    """
     # Imported here because the tables modules import this one; they put the tables on metadata.
+    from ordo import companies  # noqa: F401
     from ordo.accounting import tables as accounting_tables  # noqa: F401
     from ordo.billing import tables as billing_tables  # noqa: F401
     from ordo.crm import tables  # noqa: F401
@@ -170,8 +203,12 @@ def upgrade(eng: Engine | None = None) -> None:
     with _transaction(eng or engine()) as conn:
         if is_postgres(conn):
             migrate(conn)
-        else:
-            metadata.create_all(conn)
+            return
+        if _lacks_columns(conn):
+            if not rebuild:
+                raise OutOfDate(OUT_OF_DATE)
+            metadata.drop_all(conn, tables=[t for t in metadata.sorted_tables if t is not users])
+        metadata.create_all(conn)
 
 
 def is_initialized(conn: Connection) -> bool:
@@ -224,7 +261,7 @@ def ensure_initialized(eng: Engine, build: Build) -> bool:
 
 def rebuild(eng: Engine, build: Build) -> None:
     """Bring the schema up to date, then replace all records in one transaction."""
-    upgrade(eng)
+    upgrade(eng, rebuild=True)
     with _transaction(eng) as conn:
         _write_all(conn, build)
 
@@ -257,18 +294,74 @@ def backup(path: Path) -> Path | None:
     return target
 
 
-def reset(build: Build, confirm: Callable[[str], bool]) -> Path | None:
-    """Replace all data with what build writes. Returns the backup, if one was made.
+def _records_of(table: Table, company_id: int):
+    """The table's rows in the company: a lines table's through its document or entry."""
+    if "company_id" in table.c:
+        return table.c.company_id == company_id
+    parent = next(
+        fk
+        for fk in table.foreign_keys
+        if not fk.parent.nullable and "company_id" in fk.column.table.c
+    )
+    owner = parent.column.table
+    return parent.parent.in_(select(owner.c.id).where(owner.c.company_id == company_id))
+
+
+def companies_with_members(conn: Connection) -> list[tuple[int, str, int]]:
+    companies, memberships = metadata.tables["companies"], metadata.tables["memberships"]
+    members = (
+        select(func.count()).where(memberships.c.company_id == companies.c.id).scalar_subquery()
+    )
+    q = select(companies.c.id, companies.c.name, members).order_by(companies.c.name)
+    return [(r[0], r[1], r[2]) for r in conn.execute(q)]
+
+
+def replace_company(eng: Engine, company_id: int, build_company: CompanyBuild) -> None:
+    """Replace one company's records, its journal included, with the sample records, in one
+    transaction. Its profile and members, every other company and the people stay.
+
+    The sample records' ids are moved past each table's largest, and their links with them, so
+    they take no id another company's rows have; the id counters are then moved past them.
+    The schema must be in place (see upgrade).
+    """
+    records = [t for t in metadata.sorted_tables if t.name not in NOT_RECORDS]
+    with _transaction(eng) as conn:
+        for table in reversed(records):
+            conn.execute(table.delete().where(_records_of(table, company_id)))
+        offsets = {
+            t.name: conn.execute(select(func.coalesce(func.max(t.c.id), 0))).scalar_one()
+            for t in records
+        }
+        build_company(conn, company_id, offsets)
+        _move_id_counters(conn)
+
+
+def reset(
+    build: Build,
+    confirm: Callable[[str], bool],
+    *,
+    choose: CompanyChoice | None = None,
+    build_company: CompanyBuild | None = None,
+) -> Path | None:
+    """Replace the data with the sample data. Returns the backup, if one was made.
 
     On Postgres, the shared database, it checks that the database and SUPABASE_URL name the same
-    Supabase project (settings.WrongProject if not), then asks confirm() with the project's ID, and
-    keeps no backup; either refusal means nothing was changed. On SQLite it backs the file up first.
+    Supabase project (settings.WrongProject if not), asks confirm() with the project's ID, then
+    choose() which company, and replaces that company's records only with build_company; it keeps
+    no backup, and any refusal means nothing was changed. On SQLite it backs the file up first and
+    rebuilds the whole file with build.
     """
     eng = engine()
     if is_postgres(eng):
         if not confirm(settings.project_ref(eng.url.username, eng.url.host)):
             raise NotConfirmed
-        rebuild(eng, build)
+        upgrade(eng)
+        with eng.connect() as conn:
+            listing = companies_with_members(conn)
+        company_id = None if choose is None else choose(listing)
+        if company_id is None or build_company is None:
+            raise NotConfirmed
+        replace_company(eng, company_id, build_company)
         return None
     copy = backup(Path(str(eng.url.database)))
     rebuild(eng, build)

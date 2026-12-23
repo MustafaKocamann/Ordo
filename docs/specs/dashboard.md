@@ -1,6 +1,6 @@
 # Dashboard
 
-The landing page: how sales are going at a glance. Part of the [spec](../spec.md).
+The landing page: how the company's sales are going at a glance. Every figure, chart and list is worked out from the company's own data only. Part of the [spec](../spec.md).
 
 ## Screen
 

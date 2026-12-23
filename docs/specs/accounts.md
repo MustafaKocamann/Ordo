@@ -5,12 +5,13 @@ Signing in, the people who use Ordo, who added each record, and the user menu. P
 ## Signing in
 
 - Everyone signs in with an email and a password, through Supabase Auth. There's no sign-up page: people are added in Supabase's dashboard, where "Allow new users to sign up" is off, so nobody can make their own account with the public key.
-- Signed out, every address shows the [sign-in screen](#sign-in-screen), and every `/api` route except `GET /api/health` and `POST /api/local/sign-in` answers 401. After signing in, the screen at that same address opens.
+- Signed out, every address shows the [sign-in screen](#sign-in-screen), and every `/api` route except `GET /api/health` and `POST /api/local/sign-in` answers 401. After signing in, Ordo asks for the person's company: with one, the screen at that same address opens; with none, the [setup screen](companies.md#setup-screen) shows instead.
 - The browser holds only the Supabase URL and the publishable key, which it gets from `GET /api/health`. supabase-js keeps the session in this browser and refreshes the token before it expires, about every hour.
 - Every API request sends the token as `Authorization: Bearer …`. The backend checks it on every request, against the project's public signing keys (fetched once and cached). A token passes only if this project signed it with its asymmetric key, its issuer is `{SUPABASE_URL}/auth/v1`, its audience and role are `authenticated`, it hasn't expired, and it carries a user id and an email. Anything else gets 401 `unauthorized`.
 - The backend takes the user from the checked token only, never from a request body or a query string.
 - **When a session ends** (the token can't be refreshed, or the person was removed in the dashboard), the next request gets a 401. Ordo signs out on this device, shows the sign-in screen at the same address, and drops everything it had loaded, so nothing from that session stays on screen, including when someone else signs in next.
 - **Signing out** from the [user menu](#user-menu) ends the session on this device and shows the sign-in screen.
+- **When a person is removed from their company** while they're working, their next request gets 403 `no_company`. Ordo drops everything it had loaded and shows the setup screen, once for that session, so it can't go round asking again.
 
 ## Sign-in screen
 
@@ -55,6 +56,7 @@ It also has `created_at` and `updated_at`, like every table.
 - It opens a menu on `raised`, lined up with the button's right edge:
   - The name in bold, with the email below it in `ink-muted`; someone with no name shows only their email, in bold.
   - A "Theme" label, then Light, Dark and System as a radio group, with a check by the current one (see [Light and dark mode](visual-design.md#light-and-dark-mode)).
+  - "Company settings", which opens [Company settings](companies.md#company-settings).
   - A divider, then "Sign out".
 - Choosing a theme applies it at once and keeps the menu open.
 
@@ -62,7 +64,7 @@ It also has `created_at` and `updated_at`, like every table.
 
 `npm run dev:local`, the tests and `ui-check` run without Supabase: on SQLite (see [Data storage](architecture.md#data-storage)) and with Ordo's own sign-in.
 
-- Two accounts, both with the password `ordo-local`: `ayse@ordo.local` (Ayşe Demir) and `sam@ordo.local`, who has no name, so the email shows.
+- Three accounts, all with the password `ordo-local`: `ayse@ordo.local` (Ayşe Demir) and `sam@ordo.local`, who has no name, so the email shows, both members of the sample company; and `lale@ordo.local` (Lale Kaya), who belongs to no company after a reset, so she sees the setup screen and can make a second company.
 - The backend signs their tokens itself, with a fixed local secret. They last 12 hours and carry the same claims as Supabase's.
 - The session is kept in this browser's storage, or in memory if the browser blocks storage.
 - `POST /api/local/sign-in` exists only in local mode. Anywhere else it answers 404.
@@ -82,5 +84,5 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **Tokens are checked on the backend, against the project's public keys.** Asking Supabase on every request would be slow, and the keys can be cached. Only asymmetric signatures (ES256 or RS256) pass, so the project's signing key must not be the legacy shared secret.
 - **The user comes from the token only.** A user id in a body or a query string could be anyone's.
 - **A name, or else the email.** The display name is set once, when someone is added. Someone added without one still needs to show as someone.
-- **Local mode has two fixed accounts.** The tests, `ui-check` and a developer without the Supabase settings need to sign in without anyone's real password, and the second account has no name, so the email fallback shows. Refusing to start on Render keeps that password off the web.
-- **Everyone can do everything.** Roles and permissions are for later (see [Not in Ordo yet](../spec.md#not-in-ordo-yet)).
+- **Local mode has three fixed accounts.** The tests, `ui-check` and a developer without the Supabase settings need to sign in without anyone's real password, the second account has no name, so the email fallback shows, and the third belongs to no company, so the setup screen and a second company can be tried. Refusing to start on Render keeps that password off the web.
+- **Everyone in a company can do everything in it.** Its settings and members included. Roles and permissions are for later (see [Not in Ordo yet](../spec.md#not-in-ordo-yet)).

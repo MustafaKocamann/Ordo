@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Outlet } from "react-router";
-import { api, type Health } from "../api";
+import { api, onNoCompany, type Health } from "../api";
 import { onAccountChange, startAuth, useAccount } from "../auth";
+import { COMPANY_KEY, useCompany } from "../company/api";
+import { CompanySetupPage } from "../company/CompanySetupPage";
 import { setToday } from "../format";
 import { focusHeadingWhenShown } from "./focusHeading";
 import { SignInPage } from "./SignInPage";
-import { Loading, Unreachable } from "./states";
+import { LoadError, Loading, Unreachable } from "./states";
 
 /** The server's health, which also says how to sign in. */
 export function useHealth() {
@@ -24,8 +26,8 @@ export function useHealth() {
 }
 
 /** Drops everything loaded for the person before, so nothing of theirs stays on screen. */
-function forgetLoaded(qc: QueryClient) {
-  qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "health" });
+function forgetLoaded(qc: QueryClient, keep: (key: readonly unknown[]) => boolean = () => false) {
+  qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "health" && !keep(q.queryKey) });
   qc.getMutationCache().clear();
 }
 
@@ -68,5 +70,44 @@ export function AuthGate() {
     );
   if (!auth || account === undefined) return <Loading />;
   if (account === null) return <SignInPage />;
+  return <CompanyGate />;
+}
+
+/** Someone signed in who belongs to no company sets one up first, at the same address. */
+function CompanyGate() {
+  const company = useCompany();
+  const qc = useQueryClient();
+
+  // Removed from the company while signed in: the next answer is a 403, and nothing of the
+  // company's stays on screen. Only the first one acts, so the setup screen doesn't load again
+  // for each request that was on its way.
+  useEffect(
+    () =>
+      onNoCompany(() => {
+        if (qc.getQueryData(COMPANY_KEY) === null) return;
+        // Set on the query the gate watches, so it shows the setup screen; then the rest goes.
+        qc.setQueryData(COMPANY_KEY, null);
+        forgetLoaded(qc, (key) => key.length === 1 && key[0] === COMPANY_KEY[0]);
+      }),
+    [qc],
+  );
+
+  // Setting up opens the app, and focus goes to the page's heading as after signing in.
+  const before = useRef(company.data);
+  useEffect(() => {
+    const setUp = before.current === null && !!company.data;
+    before.current = company.data;
+    return setUp ? focusHeadingWhenShown() : undefined;
+  }, [company.data]);
+
+  if (company.data === undefined)
+    return company.error ? (
+      <div className="mx-auto max-w-3xl px-8 py-16">
+        <LoadError error={company.error} />
+      </div>
+    ) : (
+      <Loading />
+    );
+  if (company.data === null) return <CompanySetupPage />;
   return <Outlet />;
 }

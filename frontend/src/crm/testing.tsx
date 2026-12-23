@@ -240,6 +240,23 @@ export const DASHBOARD = {
   ],
 };
 
+/** Ayşe's company, as GET /company answers for her. */
+export const COMPANY = {
+  id: 1,
+  name: "Ordo Sample Wholesale",
+  address: null,
+  tax_office: null,
+  tax_number: null,
+  phone: null,
+  email: null,
+  website: null,
+};
+
+export const MEMBERS = [
+  { id: 1, email: AYSE.email, name: AYSE.name, joined: true, is_you: true },
+  { id: 2, email: SAM.email, name: null, joined: true, is_you: false },
+];
+
 /** A request as fakeServer() saw it, with the token from its Authorization header. */
 export type FakeRequest = { method: string; path: string; body: unknown; token: string | null };
 
@@ -262,6 +279,8 @@ export const REPLIES: Record<string, unknown> = {
   "GET /health": { ok: true, today: "2026-11-18", auth: { mode: "local" } },
   "GET /copilot": { available: true, model: "openrouter/free" },
   "POST /local/sign-in": localSignIn,
+  "GET /company": { company: COMPANY },
+  "GET /company/members": MEMBERS,
   "GET /stages": STAGES,
   "GET /deals": DEALS,
   "GET /contacts": CONTACTS,

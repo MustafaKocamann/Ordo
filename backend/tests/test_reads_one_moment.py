@@ -59,7 +59,8 @@ def test_a_read_of_more_than_one_query_runs_in_db_read(client, monkeypatch, path
 
         monkeypatch.setattr(db, name, watched)
 
-    # A write transaction holds the write lock, so it has one moment too; signing in writes in one.
+    # A write transaction holds the write lock, so it has one moment too. Signing in writes in
+    # one, and so does finding the person's company (companies.current_company).
     watch("read", reads)
     watch("write", writes)
     selects: dict[int, list] = {}

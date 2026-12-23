@@ -131,20 +131,31 @@ class Kind:
             .label("total_cents")
         )
 
-    def select(self, *more):
+    def select(self, company_id: int, *more):
+        """The company's documents with their customer's names and total. The joins keep to the
+        company too."""
         t = self.table
-        return select(
-            t,
-            author_name(t),
-            organizations.c.name.label("organization_name"),
-            contacts.c.name.label("contact_name"),
-            self.total(),
-            *more,
-        ).select_from(
-            t.outerjoin(organizations, t.c.organization_id == organizations.c.id).outerjoin(
-                contacts, t.c.contact_id == contacts.c.id
-            )
+        own_org = (t.c.organization_id == organizations.c.id) & (
+            organizations.c.company_id == company_id
         )
+        own_contact = (t.c.contact_id == contacts.c.id) & (contacts.c.company_id == company_id)
+        return (
+            select(
+                t,
+                author_name(t),
+                organizations.c.name.label("organization_name"),
+                contacts.c.name.label("contact_name"),
+                self.total(),
+                *more,
+            )
+            .select_from(t.outerjoin(organizations, own_org).outerjoin(contacts, own_contact))
+            .where(t.c.company_id == company_id)
+        )
+
+    def own(self, company_id: int, doc_id: int):
+        return (self.table.c.company_id == company_id) & (self.table.c.id == doc_id)
+
+    # The lines are read and written only for a document already found in the company.
 
     def read_lines(self, conn: Connection, doc_id: int) -> list[dict]:
         rows = conn.execute(
@@ -176,39 +187,55 @@ class Kind:
             ],
         )
 
-    def insert(self, conn: Connection, user: User, header: dict, lines: list[dict]) -> int:
-        """A new draft with the next number."""
-        number = (conn.execute(select(func.max(self.table.c.number))).scalar() or 0) + 1
+    def insert(
+        self, conn: Connection, user: User, company_id: int, header: dict, lines: list[dict]
+    ) -> int:
+        """A new draft with the company's next number."""
+        last = select(func.max(self.table.c.number)).where(self.table.c.company_id == company_id)
+        number = (conn.execute(last).scalar() or 0) + 1
         new_id = conn.execute(
             insert(self.table)
-            .values(**header, number=number, status="draft", **created(user, settings.now()))
+            .values(
+                **header,
+                company_id=company_id,
+                number=number,
+                status="draft",
+                **created(user, settings.now()),
+            )
             .returning(self.table.c.id)
         ).scalar_one()
         self.write_lines(conn, new_id, lines)
         return new_id
 
-    def save(self, conn: Connection, user: User, doc_id: int, body: DocumentIn) -> None:
+    def save(
+        self, conn: Connection, user: User, company_id: int, doc_id: int, body: DocumentIn
+    ) -> None:
         conn.execute(
             update(self.table)
-            .where(self.table.c.id == doc_id)
+            .where(self.own(company_id, doc_id))
             .values(**body.header(), **changed(user, settings.now()))
         )
         self.write_lines(conn, doc_id, body.line_rows())
 
-    def set_status(self, conn: Connection, user: User, doc_id: int, **values) -> None:
+    def set_status(
+        self, conn: Connection, user: User, company_id: int, doc_id: int, **values
+    ) -> None:
         conn.execute(
             update(self.table)
-            .where(self.table.c.id == doc_id)
+            .where(self.own(company_id, doc_id))
             .values(**values, **changed(user, settings.now()))
         )
 
-    def delete(self, conn: Connection, doc_id: int) -> None:
+    def delete(self, conn: Connection, company_id: int, doc_id: int) -> None:
         conn.execute(self.lines.delete().where(self.parent == doc_id))
-        conn.execute(self.table.delete().where(self.table.c.id == doc_id))
+        conn.execute(self.table.delete().where(self.own(company_id, doc_id)))
 
 
-def check_links(conn: Connection, body: DocumentIn, old: dict | None = None) -> None:
-    """The organization, the contact at it, and every line's product must exist.
+def check_links(
+    conn: Connection, company_id: int, body: DocumentIn, old: dict | None = None
+) -> None:
+    """The organization, the contact at it, and every line's product must exist in the company:
+    another company's is refused as a missing one is.
 
     On a save (old given), the contact must be at the organization only if either link changed,
     as a deal's main contact (records.md, Decisions): a contact who moved since stays allowed.
@@ -218,14 +245,18 @@ def check_links(conn: Connection, body: DocumentIn, old: dict | None = None) -> 
         body.contact_id,
     )
     if not conn.execute(
-        select(organizations.c.id).where(organizations.c.id == body.organization_id)
+        select(organizations.c.id).where(
+            organizations.c.company_id == company_id, organizations.c.id == body.organization_id
+        )
     ).first():
         raise errors.invalid(
             {"organization_id": "This organization doesn't exist. It may have been deleted."}
         )
     if body.contact_id is not None:
         contact_org = conn.execute(
-            select(contacts.c.organization_id).where(contacts.c.id == body.contact_id)
+            select(contacts.c.organization_id).where(
+                contacts.c.company_id == company_id, contacts.c.id == body.contact_id
+            )
         ).first()
         if contact_org is None:
             raise errors.invalid(
@@ -234,7 +265,10 @@ def check_links(conn: Connection, body: DocumentIn, old: dict | None = None) -> 
         if contact_org[0] != body.organization_id and not same_links:
             raise errors.invalid({"contact_id": NOT_AT_ORG})
     wanted = {line.product_id for line in validated(body.lines) if line.product_id is not None}
-    found = set(conn.execute(select(products.c.id).where(products.c.id.in_(wanted))).scalars())
+    own = select(products.c.id).where(
+        products.c.company_id == company_id, products.c.id.in_(wanted)
+    )
+    found = set(conn.execute(own).scalars())
     if wanted - found:
         raise errors.invalid({"lines": "This product doesn't exist. It may have been deleted."})
 

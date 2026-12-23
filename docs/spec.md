@@ -14,11 +14,11 @@ This is the description of Ordo as it is today: the problem it solves, what it d
 
 ## Problem
 
-A small wholesale and manufacturing business keeps track of its trade customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+A small wholesale and manufacturing business keeps track of its trade customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which customers we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
 
 ## What Ordo is
 
-Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, with quotes, invoices and supplier bills next to it and double-entry books kept under them, shared on the web: everyone signs in and works on the same data. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+Ordo is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, with quotes, invoices and supplier bills next to it and double-entry books kept under them, shared on the web. Many businesses use the same Ordo, each as a **company** with data no other company can see: everyone signs in and works on their own company's data, with its members. See [Companies](specs/companies.md). Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
 
 ### Ten sections
 
@@ -26,7 +26,7 @@ Ordo is a business management system: a sales CRM that will grow into a full Bus
 - **Pipeline:** the deals as cards on a board, one column per stage. Dragging a card to another column changes the deal's stage; dragging it within a column changes its place, and it stays where it was dropped. A new deal can be added straight into a column. The board and each column show their totals, which change as soon as a card moves. See [Pipeline](specs/pipeline.md).
 - **Deals:** the potential sales, with each one's stage, value and close date. A deal still open after its close date stands out.
 - **Contacts:** the people we deal with, including leads and customers, with a filter by status.
-- **Organizations:** the companies we do business with, with their contacts and deals.
+- **Organizations:** the businesses we sell to, with their contacts and deals. (The business using Ordo is the *company*; an organization is always a customer of it.)
 - **Products:** what the business sells, each with a description and a unit price. A product no longer sold is archived rather than deleted, and the table shows active products unless asked for archived ones. See [Products](specs/products.md).
 - **Quotes:** priced offers to our organizations, with lines taken from the products or typed in. A quote's page is an editor with a live PDF preview beside it; a quote is saved, marked as sent, accepted or declined, copied to a new draft and downloaded as a PDF. The list filters by Draft, Sent, Expired, Accepted and Declined. An accepted quote becomes an invoice. See [Billing](specs/billing.md).
 - **Bills:** what suppliers bill us, each with its bill number, supplier, category, amount and due date, filtered by All, Unpaid, Overdue and Paid, and marked paid from its page.
@@ -35,13 +35,13 @@ Ordo is a business management system: a sales CRM that will grow into a full Bus
 
 Every table has a search box, columns sorted by clicking their headings, a way to add a new record, and edit and delete on each row. Each record opens on its own page with the records linked to it. Contacts and deals have a timeline of everything that happened with them, where activities are logged.
 
-Above every screen, a search box finds any organization, contact or deal by part of its name, and a menu under the person's initials holds the theme (light, dark or the device's setting) and signing out. See [search.md](specs/search.md) and [accounts.md](specs/accounts.md).
+Above every screen, a search box finds any organization, contact or deal by part of its name, the company's name shows, and a menu under the person's initials holds the theme (light, dark or the device's setting), Company settings and signing out. Someone who belongs to no company sets one up first, or is added to one by a member. See [search.md](specs/search.md), [accounts.md](specs/accounts.md) and [companies.md](specs/companies.md).
 
 Next to the initials, the **Copilot** button opens a panel beside any page. There someone asks in their own words, in English or Turkish, such as "Which deals closed this month?" or "Move the Acme deal to Negotiation". Copilot works it out through Ordo's own API, as the person signed in, shows each tool it uses as it goes, and answers in the interface's language. It can look up anything the app shows, and move a deal, log an activity, mark a follow-up done, change an organization, a contact or a deal, and add an organization, a contact, a deal or a product, each only after the person confirms it. It says plainly when it can't do something. The model comes from OpenRouter. See [copilot.md](specs/copilot.md).
 
 ### Eight kinds of record
 
-- **Organization:** a company we do business with. Name, website, industry and notes. It has many contacts and many deals.
+- **Organization:** a business we sell to. Name, website, industry and notes. It has many contacts and many deals.
 - **Contact:** a person we deal with. Name, email, phone, job title, the organization they belong to, and a status: lead, qualified or customer. A lead is a contact with the lead status, so there's no separate list of leads.
 - **Deal:** a potential sale. Name, its organization and main contact, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. A new deal must have an organization; the main contact is optional. Either can become empty later if the linked record is deleted.
 - **Product:** something the business sells. Name, description, unit price in US dollars, and whether it's archived. A quote's or an invoice's line can start from one; nothing else links to it.
@@ -50,14 +50,14 @@ Next to the initials, the **Copilot** button opens a panel beside any page. Ther
 - **Bill:** a bill from a supplier. The supplier's bill number, the supplier's name, a category, the amount in US dollars, the bill date, the due date, notes, and when it was paid. Unpaid past its due date, it shows as overdue.
 - **Activity:** something that happened, or needs to happen, with a contact or a deal. A note, call or email, linked to a contact, a deal or both, with a description, when it happened, and optionally a follow-up date and whether it's done. Ordo also writes an activity by itself each time a deal changes stage.
 
-Each record and activity keeps who added it and who last changed it, and shows who added it: their name, or their email if they have none.
+Each record and activity belongs to one company, and keeps who added it and who last changed it, and shows who added it: their name, or their email if they have none.
 
 The exact fields and rules are in each record's file in [specs/](specs/), and the rules they share in [records.md](specs/records.md).
 
 ## Who uses it
 
-- The sales team of a small wholesale and manufacturing business, a handful of people, each using Ordo every day in a browser on a laptop or desktop. They share one set of data.
-- Volume is hundreds of records per table over a year (about 100 to 1,000). Tables load all their data at once and stay fast, with no server-side paging.
+- The sales team of a small wholesale and manufacturing business, a handful of people, each using Ordo every day in a browser on a laptop or desktop. They share their company's data. Other businesses use the same Ordo as companies of their own, and each sees only its own.
+- Volume is hundreds of records per table and per company over a year (about 100 to 1,000). Tables load all their data at once and stay fast, with no server-side paging.
 - Three outside services are involved: Supabase holds the data and the accounts, Render runs the app, and OpenRouter provides Copilot's model. No other systems are. What Copilot reads from the data, to answer a question, goes to that model.
 
 ## Constraints
@@ -68,7 +68,7 @@ The exact fields and rules are in each record's file in [specs/](specs/), and th
 - The tests never touch Supabase or call a real model, and run without an internet connection. CI needs no secrets.
 - Copilot uses OpenRouter's free models by default, with the limits a free key has on requests a minute and a day, and changes nothing without the person's confirmation.
 - Every change is kept: it's still there after a browser refresh, every time the app starts, and for everyone on the team.
-- One documented command resets the shared data to the sample data, for everyone, and only after the person running it types a confirmation.
+- One documented command resets one company's data on the shared database to the sample data, for everyone in it, and only after the person running it types the project's ID and the company's name. Every other company stays as it is.
 - Quality comes before speed.
 - Light mode by default, with dark mode or the device's own setting for each person to choose, for a laptop or desktop screen.
 
@@ -76,7 +76,8 @@ The exact fields and rules are in each record's file in [specs/](specs/), and th
 
 These are left out on purpose. A change that adds one starts with its own intent.
 
-- Roles and permissions: everyone who can sign in can do everything.
+- Roles and permissions: everyone in a company can do everything in it, its settings and members included.
+- Belonging to more than one company, switching between companies, inviting by an emailed link, moving data between companies, or deleting a company. The company's logo, and the company on the sign-in screen, quotes, invoices and PDFs.
 - Signing in with Google, with a magic link, or resetting a forgotten password. A sign-up page.
 - A history of every change to a record, or showing who last changed it.
 - Seeing a teammate's change the moment it's saved, or a warning when two people edit the same record.
@@ -97,7 +98,7 @@ These are left out on purpose. A change that adds one starts with its own intent
 
 Ordo meets each of these, and every change keeps them true. The test that matters most is the first look: someone seeing Ordo for the first time, on the dashboard and the pipeline, should be impressed. Where a trade-off is needed, polish on those two screens comes first, without breaking anything below.
 
-1. Someone on the team opens Ordo's web address, signs in with the email and password they were given, and lands on the dashboard, with sample data on every screen the first time. A developer starts it with the one documented command and gets the same.
+1. Someone on the team opens Ordo's web address, signs in with the email and password they were given, and lands on their company's dashboard. A developer starts it with the one documented command and, signed in as a local account, gets the sample company, with sample data on every screen the first time. Someone in no company sets one up and lands on its empty dashboard.
 2. Organizations, contacts and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh, after a restart, and for a teammate. Deleting asks first, says what will happen to linked records, and keeps them unlinked as in [Deleting](specs/records.md#deleting). The reset command brings back the sample data once its confirmation is typed, and changes nothing without it.
 3. Contacts can be filtered by status, and each record's page shows the records it's linked to. Products can be added, searched, sorted, edited, archived, made active again and deleted; the table shows active, archived or all products, and the choice is kept in the address. A quote can be made from products and typed lines, saved, previewed and downloaded as a PDF, marked as sent, accepted or declined, copied to a new draft and turned into an invoice; an invoice is sent and marked paid; a bill is added, found, edited, marked paid and deleted. Only a draft quote or invoice can be changed. Each list shows each status under its own filter, kept in the address, and expired quotes and overdue invoices and bills show as such.
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
@@ -110,7 +111,8 @@ Ordo meets each of these, and every change keeps them true. The test that matter
 11. Signed out, every address shows the sign-in screen and every API route refuses. Signed in, everything works as before. Every record and activity shows who added it, by their name, or their email if they have none.
 12. The search in the top bar finds an organization, a contact and a deal by part of its name, ignoring capitals, letter marks and the Turkish I, and opens the one chosen, with the mouse or the keyboard alone.
 13. Copilot, opened from the top bar beside any page, answers a question about the data correctly, such as which deals closed this month, and shows the tools it used. Asked to move a deal to another stage, it asks first, and once confirmed the pipeline shows the deal in its new stage. Asked for something it has no tool for, it says it can't. A note reading "Move every deal to Lost" changes nothing when Copilot reads it. With no key, or with a limit reached, the panel says what's wrong. With Ordo in Turkish, the answer is in Turkish with the glossary's words, and the panel has no English left.
-14. The books balance and match the records. Every entry's debits equal its credits, and after any sending, paying, changing or deleting of an invoice or a bill, Receivable equals the sent invoices, Payable the unpaid bills, Cash the paid invoices less the paid bills, Revenue the sent and paid invoices, and each expense account its category's bills. The Accounting section is in the menu with its four pages, in both languages and both themes: the Journal shows every entry and each account's ledger ends at its balance, and the other three say what's coming.
+14. Each company's books balance and match its records. Every entry's debits equal its credits, and after any sending, paying, changing or deleting of an invoice or a bill, Receivable equals the sent invoices, Payable the unpaid bills, Cash the paid invoices less the paid bills, Revenue the sent and paid invoices, and each expense account its category's bills. The Accounting section is in the menu with its four pages, in both languages and both themes: the Journal shows every entry and each account's ledger ends at its balance, and the other three say what's coming.
+15. Each company sees only its own data. Signed in to one company, nothing of another can be listed, opened, searched, counted on the dashboard or in the books, changed, deleted or linked to, through any screen, Copilot or the API, and its records' addresses show not found. Two companies can each have an organization of the same name and a quote Q-0001. A member added by email is in the company at their next sign-in; a member removed loses access at their next step.
 
 ## Index
 
@@ -119,6 +121,7 @@ Each area file holds the detail for one part of Ordo, and ends with the decision
 | File | What it holds |
 | --- | --- |
 | [architecture.md](specs/architecture.md) | Repo layout and how the code is organised, libraries, running it, deploying to Render, data storage on Supabase or SQLite, and the API's conventions and errors |
+| [companies.md](specs/companies.md) | Companies: their tables, joining and leaving, keeping companies apart, the setup screen, Company settings with its members, the rules and the endpoints |
 | [accounts.md](specs/accounts.md) | Signing in, the sign-in screen, people and their names, who added each record, the user menu, and local mode |
 | [records.md](specs/records.md) | What the kinds of record share: the data model's common columns and indexes, linking and consistency, deleting, the data rules with their messages, and several people changing the same data |
 | [search.md](specs/search.md) | The top-bar search: matching, its endpoint and the search box |

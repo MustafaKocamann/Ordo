@@ -11,6 +11,7 @@ from sqlalchemy.orm import aliased
 
 from ordo import db, errors, settings
 from ordo.auth import CurrentUser, User, changed, created
+from ordo.companies import CompanyId
 from ordo.crm.activities import record_stage_change
 from ordo.crm.tables import activities, author_name, contacts, deals, organizations
 from ordo.errors import Text, required, validated
@@ -152,9 +153,10 @@ class MoveIn(BaseModel):
 # Queries
 
 
-def _select():
+def _select(company_id: int):
+    """The company's deals, with their organization's and contact's names and their activity."""
     main = aliased(contacts)
-    of_deal = activities.c.deal_id == deals.c.id
+    of_deal = (activities.c.company_id == company_id) & (activities.c.deal_id == deals.c.id)
     # The next step: the earliest follow-up not done yet. The last activity: the latest one logged.
     next_follow_up = (
         select(func.min(activities.c.follow_up_date))
@@ -162,22 +164,28 @@ def _select():
         .scalar_subquery()
     )
     last_activity = select(func.max(activities.c.happened_at)).where(of_deal).scalar_subquery()
-    return select(
-        deals,
-        author_name(deals),
-        organizations.c.name.label("organization_name"),
-        main.c.name.label("contact_name"),
-        next_follow_up.label("next_follow_up"),
-        last_activity.label("last_activity_at"),
-    ).select_from(
-        deals.outerjoin(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
-            main, deals.c.contact_id == main.c.id
+    # The joins keep to the company too, so a link to another company's row would show no name.
+    own_org = (deals.c.organization_id == organizations.c.id) & (
+        organizations.c.company_id == company_id
+    )
+    own_contact = (deals.c.contact_id == main.c.id) & (main.c.company_id == company_id)
+    return (
+        select(
+            deals,
+            author_name(deals),
+            organizations.c.name.label("organization_name"),
+            main.c.name.label("contact_name"),
+            next_follow_up.label("next_follow_up"),
+            last_activity.label("last_activity_at"),
         )
+        .select_from(deals.outerjoin(organizations, own_org).outerjoin(main, own_contact))
+        .where(deals.c.company_id == company_id)
     )
 
 
 def deal_out(row) -> dict:
     d = dict(row._mapping)
+    d.pop("company_id", None)
     d["is_late"] = is_late(d["stage"], d["close_date"])
     d["expected_cents"] = expected_cents(d["value_cents"], d["probability"])
     # The day anything last happened on the deal; a deal with no activity counts from the day it was made.
@@ -185,29 +193,41 @@ def deal_out(row) -> dict:
     return d
 
 
-def _get(conn: Connection, deal_id: int) -> dict:
-    row = conn.execute(_select().where(deals.c.id == deal_id)).first()
+def _get(conn: Connection, company_id: int, deal_id: int) -> dict:
+    row = conn.execute(_select(company_id).where(deals.c.id == deal_id)).first()
     if row is None:
         raise errors.not_found("deal")
     return deal_out(row)
 
 
-def _column(conn: Connection, stage: str, without: int | None = None) -> list[int]:
-    q = select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
+def _column(conn: Connection, company_id: int, stage: str, without: int | None = None) -> list[int]:
+    """The ids in one stage's column of the company's pipeline, in order."""
+    q = (
+        select(deals.c.id)
+        .where(deals.c.company_id == company_id, deals.c.stage == stage)
+        .order_by(deals.c.position, deals.c.id)
+    )
     if without is not None:
         q = q.where(deals.c.id != without)
     return list(conn.execute(q).scalars())
 
 
-def _renumber(conn: Connection, ids: list[int]) -> None:
+def _renumber(conn: Connection, company_id: int, ids: list[int]) -> None:
     for pos, deal_id in enumerate(ids):
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(position=pos))
+        conn.execute(
+            update(deals)
+            .where(deals.c.company_id == company_id, deals.c.id == deal_id)
+            .values(position=pos)
+        )
 
 
-def _check_links(conn: Connection, body: DealIn, old: dict | None) -> None:
-    """Organization must exist; the main contact must be at it. Checked only when a link changes."""
+def _check_links(conn: Connection, company_id: int, body: DealIn, old: dict | None) -> None:
+    """Organization must exist; the main contact must be at it. Checked only when a link changes.
+    Another company's organization or contact is refused as a missing one is."""
     if not conn.execute(
-        select(organizations.c.id).where(organizations.c.id == body.organization_id)
+        select(organizations.c.id).where(
+            organizations.c.company_id == company_id, organizations.c.id == body.organization_id
+        )
     ).first():
         raise errors.invalid(
             {"organization_id": "This organization doesn't exist. It may have been deleted."}
@@ -222,7 +242,9 @@ def _check_links(conn: Connection, body: DealIn, old: dict | None) -> None:
     if not changed:
         return
     contact_org = conn.execute(
-        select(contacts.c.organization_id).where(contacts.c.id == body.contact_id)
+        select(contacts.c.organization_id).where(
+            contacts.c.company_id == company_id, contacts.c.id == body.contact_id
+        )
     ).first()
     if contact_org is None:
         raise errors.invalid(
@@ -233,11 +255,12 @@ def _check_links(conn: Connection, body: DealIn, old: dict | None) -> None:
 
 
 def _change_stage(
-    conn: Connection, user: User, deal_id: int, old_stage: str, new_stage: str
+    conn: Connection, user: User, company_id: int, deal_id: int, old_stage: str, new_stage: str
 ) -> None:
     record_stage_change(
         conn,
         user,
+        company_id,
         deal_id,
         old_stage,
         new_stage,
@@ -249,41 +272,44 @@ def _change_stage(
 
 
 @router.get("/deals")
-def list_deals():
+def list_deals(company_id: CompanyId):
+    order = (deals.c.stage, deals.c.position, deals.c.id)
     with db.engine().connect() as conn:
-        return [
-            deal_out(r)
-            for r in conn.execute(_select().order_by(deals.c.stage, deals.c.position, deals.c.id))
-        ]
+        return [deal_out(r) for r in conn.execute(_select(company_id).order_by(*order))]
 
 
 @router.post("/deals", status_code=201)
-def create_deal(body: DealIn, user: CurrentUser):
+def create_deal(body: DealIn, user: CurrentUser, company_id: CompanyId):
     """A new deal goes to the top of its stage's column."""
     with db.write() as conn:
-        _check_links(conn, body, None)
-        column = _column(conn, validated(body.stage))
+        _check_links(conn, company_id, body, None)
+        column = _column(conn, company_id, validated(body.stage))
         new_id = conn.execute(
             insert(deals)
-            .values(**body.model_dump(), position=0, **created(user, settings.now()))
+            .values(
+                **body.model_dump(),
+                company_id=company_id,
+                position=0,
+                **created(user, settings.now()),
+            )
             .returning(deals.c.id)
         ).scalar_one()
-        _renumber(conn, [new_id, *column])
-        return _get(conn, new_id)
+        _renumber(conn, company_id, [new_id, *column])
+        return _get(conn, company_id, new_id)
 
 
 @router.get("/deals/{deal_id}")
-def read_deal(deal_id: int):
+def read_deal(deal_id: int, company_id: CompanyId):
     with db.engine().connect() as conn:
-        return _get(conn, deal_id)
+        return _get(conn, company_id, deal_id)
 
 
 @router.put("/deals/{deal_id}")
-def update_deal(deal_id: int, body: DealIn, user: CurrentUser):
+def update_deal(deal_id: int, body: DealIn, user: CurrentUser, company_id: CompanyId):
     stage = validated(body.stage)
     with db.write() as conn:
-        old = _get(conn, deal_id)
-        _check_links(conn, body, old)
+        old = _get(conn, company_id, deal_id)
+        _check_links(conn, company_id, body, old)
         values = body.model_dump()
         if stage != old["stage"]:
             # The stage-change rules: default probability and today's close date, unless changed in the same save.
@@ -291,23 +317,24 @@ def update_deal(deal_id: int, body: DealIn, user: CurrentUser):
                 values["probability"] = DEFAULT_PROBABILITY[stage]
             if stage in ("won", "lost") and body.close_date == old["close_date"]:
                 values["close_date"] = settings.today().isoformat()
-            _renumber(conn, _column(conn, old["stage"], without=deal_id))
-            _renumber(conn, [deal_id, *_column(conn, stage, without=deal_id)])
-            _change_stage(conn, user, deal_id, old["stage"], stage)
+            _renumber(conn, company_id, _column(conn, company_id, old["stage"], without=deal_id))
+            target = _column(conn, company_id, stage, without=deal_id)
+            _renumber(conn, company_id, [deal_id, *target])
+            _change_stage(conn, user, company_id, deal_id, old["stage"], stage)
         conn.execute(
             update(deals)
-            .where(deals.c.id == deal_id)
+            .where(deals.c.company_id == company_id, deals.c.id == deal_id)
             .values(**values, **changed(user, settings.now()))
         )
-        return _get(conn, deal_id)
+        return _get(conn, company_id, deal_id)
 
 
 @router.post("/deals/{deal_id}/move")
-def move_deal(deal_id: int, body: MoveIn, user: CurrentUser):
+def move_deal(deal_id: int, body: MoveIn, user: CurrentUser, company_id: CompanyId):
     """Put the deal at that index in that column, renumbering both columns."""
     with db.write() as conn:
-        old = _get(conn, deal_id)
-        target = _column(conn, body.stage, without=deal_id)
+        old = _get(conn, company_id, deal_id)
+        target = _column(conn, company_id, body.stage, without=deal_id)
         index = max(0, min(body.index, len(target)))
         target.insert(index, deal_id)
         values: dict = {"stage": body.stage, **changed(user, settings.now())}
@@ -315,22 +342,26 @@ def move_deal(deal_id: int, body: MoveIn, user: CurrentUser):
             values["probability"] = DEFAULT_PROBABILITY[body.stage]
             if body.stage in ("won", "lost"):
                 values["close_date"] = settings.today().isoformat()
-            _change_stage(conn, user, deal_id, old["stage"], body.stage)
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
-        _renumber(conn, target)
+            _change_stage(conn, user, company_id, deal_id, old["stage"], body.stage)
+        conn.execute(
+            update(deals)
+            .where(deals.c.company_id == company_id, deals.c.id == deal_id)
+            .values(**values)
+        )
+        _renumber(conn, company_id, target)
         columns = {body.stage: target}
         if body.stage != old["stage"]:
-            source = _column(conn, old["stage"])
-            _renumber(conn, source)
+            source = _column(conn, company_id, old["stage"])
+            _renumber(conn, company_id, source)
             columns[old["stage"]] = source
-        return {"deal": _get(conn, deal_id), "columns": columns}
+        return {"deal": _get(conn, company_id, deal_id), "columns": columns}
 
 
 @router.get("/deals/{deal_id}/delete-impact")
-def deal_delete_impact(deal_id: int):
+def deal_delete_impact(deal_id: int, company_id: CompanyId):
     with db.read() as conn:
-        _get(conn, deal_id)
-        linked = activities.c.deal_id == deal_id
+        _get(conn, company_id, deal_id)
+        linked = (activities.c.company_id == company_id) & (activities.c.deal_id == deal_id)
         n = conn.execute(select(func.count()).where(linked)).scalar_one()
         on_contacts = conn.execute(
             select(func.count()).where(linked, activities.c.contact_id.is_not(None))
@@ -343,16 +374,16 @@ def deal_delete_impact(deal_id: int):
 
 
 @router.delete("/deals/{deal_id}", status_code=204)
-def delete_deal(deal_id: int, user: CurrentUser):
+def delete_deal(deal_id: int, user: CurrentUser, company_id: CompanyId):
     """Its activities, including stage changes, stay, marked deal_deleted."""
     with db.write() as conn:
-        old = _get(conn, deal_id)
+        old = _get(conn, company_id, deal_id)
         unlinked = changed(user, settings.now())
         conn.execute(
             update(activities)
-            .where(activities.c.deal_id == deal_id)
+            .where(activities.c.company_id == company_id, activities.c.deal_id == deal_id)
             .values(deal_id=None, deal_deleted=1, **unlinked)
         )
-        conn.execute(deals.delete().where(deals.c.id == deal_id))
-        _renumber(conn, _column(conn, old["stage"]))
+        conn.execute(deals.delete().where(deals.c.company_id == company_id, deals.c.id == deal_id))
+        _renumber(conn, company_id, _column(conn, company_id, old["stage"]))
     return Response(status_code=204)

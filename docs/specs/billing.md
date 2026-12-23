@@ -8,7 +8,7 @@ Quotes and invoices to our customers, and the bills our suppliers send us. Part 
 
 | Column | Type | Rules |
 | --- | --- | --- |
-| number | INTEGER NOT NULL UNIQUE | given by Ordo: one more than the largest so far, from 1. Shown as `Q-0001` for a quote, `INV-0001` for an invoice |
+| number | INTEGER NOT NULL | given by Ordo: one more than the company's largest so far, from 1, so each company starts at 1; unique within the company (`uq_quotes_company_number`, `uq_invoices_company_number`). Shown as `Q-0001` for a quote, `INV-0001` for an invoice |
 | organization_id | INTEGER → organizations, ON DELETE SET NULL | required when saved; becomes empty if the organization is deleted |
 | contact_id | INTEGER → contacts, ON DELETE SET NULL | optional; a contact at that organization |
 | issue_date | TEXT NOT NULL | the quote's or the invoice's date, YYYY-MM-DD |
@@ -37,7 +37,7 @@ A line's amount is quantity × unit price, and a document's total is the sum of 
 | Column | Type | Rules |
 | --- | --- | --- |
 | number | TEXT NOT NULL | the supplier's own bill number |
-| number_key | TEXT NOT NULL | the supplier's key and the number's, lower-case, with runs of spaces collapsed; unique |
+| number_key | TEXT NOT NULL | the supplier's key and the number's, lower-case, with runs of spaces collapsed; unique within the company (`uq_bills_company_number_key`) |
 | supplier | TEXT NOT NULL | the supplier's name |
 | category | TEXT NOT NULL | one of the categories below |
 | amount_cents | BIGINT NOT NULL | a deal value's money rules |

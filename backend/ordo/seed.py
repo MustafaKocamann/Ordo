@@ -14,11 +14,12 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from itertools import pairwise
 
-from sqlalchemy import Connection, insert
+from sqlalchemy import Connection, Table, insert
 
-from ordo import db, settings
+from ordo import auth, db, settings
 from ordo.accounting import journal
 from ordo.billing.tables import bills, invoice_lines, invoices, quote_lines, quotes
+from ordo.companies import companies, memberships
 from ordo.crm.deals import DEFAULT_PROBABILITY, OPEN_STAGES, STAGE_NAME
 from ordo.crm.tables import activities, contacts, deals, organizations, products
 
@@ -601,14 +602,48 @@ def _activities(
     return rows
 
 
-def build(conn: Connection) -> None:
+SAMPLE_COMPANY = "Ordo Sample Wholesale"
+# The first start makes the sample company first, so the end-to-end tests' fixed ids hold.
+SAMPLE_COMPANY_ID = 1
+# In local mode, Ayşe and Sam belong to the sample company; Lale belongs to none.
+LOCAL_MEMBERS = (auth.AYSE.email, auth.SAM.email)
+# The tables whose rows carry their company; the lines belong to their quote or invoice.
+OWN_COMPANY = (organizations, contacts, deals, activities, products, quotes, invoices, bills)
+
+
+def _moved(table: Table, row: dict, offsets: dict[str, int]) -> dict:
+    """The row with its id and each link moved by the offset of the table it's in or names."""
+    out = dict(row)
+    if out.get("id") is not None:
+        out["id"] += offsets[table.name]
+    for fk in table.foreign_keys:
+        name, target = fk.parent.name, fk.column.table.name
+        if target in offsets and out.get(name) is not None:
+            out[name] += offsets[target]
+    return out
+
+
+def build_company(conn: Connection, company_id: int, offsets: dict[str, int] | None = None) -> None:
+    """Write the sample records into one company and open its books.
+
+    With offsets, as a one-company reset gives, every id and link is moved past the ids other
+    companies' rows already have; without, they're the fixed ids from 1.
+    """
     rng = random.Random(20261118)
     today = settings.today()
-    conn.execute(insert(organizations), _organizations(rng, today))
+
+    def write(table: Table, rows: list[dict]) -> None:
+        if table in OWN_COMPANY:
+            rows = [{**row, "company_id": company_id} for row in rows]
+        if offsets:
+            rows = [_moved(table, row, offsets) for row in rows]
+        conn.execute(insert(table), rows)
+
+    write(organizations, _organizations(rng, today))
     contact_rows, org_contacts = _contacts(rng, today)
-    conn.execute(insert(contacts), contact_rows)
+    write(contacts, contact_rows)
     deal_rows, history = _deals(rng, today, org_contacts)
-    conn.execute(insert(deals), deal_rows)
+    write(deals, deal_rows)
 
     all_rows = sorted(
         history + _activities(rng, today, deal_rows, contact_rows),
@@ -620,20 +655,58 @@ def build(conn: Connection) -> None:
         r["contact_deleted"] = 0
         r["deal_deleted"] = 0
         r["created_at"] = r["updated_at"] = r["happened_at"]
-    conn.execute(insert(activities), all_rows)
-    conn.execute(insert(products), _products(today))
+    write(activities, all_rows)
+    write(products, _products(today))
     billing = _billing(today)
     for table, rows in zip(
         (quotes, quote_lines, invoices, invoice_lines, bills), billing, strict=True
     ):
-        conn.execute(insert(table), rows)
-    journal.open_books(conn)
+        write(table, rows)
+    journal.open_books(conn, company_id)
+
+
+def build(conn: Connection) -> None:
+    """The first start's data: the sample company with its records, and its local members."""
+    now = settings.now().isoformat()
+    conn.execute(
+        insert(companies).values(
+            id=SAMPLE_COMPANY_ID, name=SAMPLE_COMPANY, created_at=now, updated_at=now
+        )
+    )
+    build_company(conn, SAMPLE_COMPANY_ID)
+    if settings.is_local():
+        conn.execute(
+            insert(memberships),
+            [
+                {"company_id": SAMPLE_COMPANY_ID, "email_key": email, "created_at": now}
+                for email in LOCAL_MEMBERS
+            ],
+        )
 
 
 QUESTION = (
-    "This replaces all data in Supabase project {ref} with the sample data, for everyone. "
-    "Type the project ID to go on: "
+    "This replaces one company's data in Supabase project {ref} with the sample data, "
+    "for everyone in it. Type the project ID to go on: "
 )
+WHICH = "Type the name of the company to reset: "
+
+
+def _company_named(ask: Callable[[str], str]) -> Callable[[list[tuple[int, str, int]]], int | None]:
+    """The reset's second question: lists the companies, and gives the one whose name is typed.
+    Two companies with that name, like none, give None."""
+
+    def choose(listing: list[tuple[int, str, int]]) -> int | None:
+        print("The companies in this database:")
+        for _, name, members in listing:
+            print(f"  {name} ({members} {'member' if members == 1 else 'members'})")
+        try:
+            answer = ask(WHICH).strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return None
+        found = [cid for cid, name, _ in listing if name.strip().lower() == answer]
+        return found[0] if answer and len(found) == 1 else None
+
+    return choose
 
 
 def _id_typed(ask: Callable[[str], str]) -> Callable[[str], bool]:
@@ -655,7 +728,9 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
     if parser.parse_args(argv).local:
         os.environ["ORDO_LOCAL"] = "1"
     try:
-        copy = db.reset(build, _id_typed(ask))
+        copy = db.reset(
+            build, _id_typed(ask), choose=_company_named(ask), build_company=build_company
+        )
     except settings.WrongProject as wrong:
         print(wrong)
         print("Nothing was changed.")

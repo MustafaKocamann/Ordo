@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from sqlalchemy import select
 
 from ordo import db, settings
+from ordo.companies import CompanyId
 from ordo.crm.activities import activity_out, activity_select
 from ordo.crm.deals import OPEN_STAGES, STAGE_KEYS, expected_cents
 from ordo.crm.tables import activities, deals
@@ -90,7 +91,7 @@ class StageTotals(TypedDict):
 
 
 @router.get("/dashboard")
-def dashboard(period: Period = "last_12_months"):
+def dashboard(company_id: CompanyId, period: Period = "last_12_months"):
     today = settings.today()
     t = today.isoformat()
     months = period_months(period, today)
@@ -99,14 +100,17 @@ def dashboard(period: Period = "last_12_months"):
 
     # One moment for every read, so the totals and the recent activity agree.
     with db.read() as conn:
-        all_deals = [dict(r._mapping) for r in conn.execute(select(deals))]
+        own_deals = select(deals).where(deals.c.company_id == company_id)
+        all_deals = [dict(r._mapping) for r in conn.execute(own_deals)]
         changes = conn.execute(
             select(activities.c.deal_id, activities.c.from_stage, activities.c.to_stage).where(
-                activities.c.kind == "stage_change", activities.c.deal_id.is_not(None)
+                activities.c.company_id == company_id,
+                activities.c.kind == "stage_change",
+                activities.c.deal_id.is_not(None),
             )
         ).all()
         follow_rows = conn.execute(
-            activity_select()
+            activity_select(company_id)
             .where(
                 activities.c.follow_up_date.is_not(None),
                 activities.c.follow_up_done == 0,
@@ -115,7 +119,7 @@ def dashboard(period: Period = "last_12_months"):
             .order_by(activities.c.follow_up_date, activities.c.id)
         ).all()
         recent_rows = conn.execute(
-            activity_select()
+            activity_select(company_id)
             .order_by(activities.c.happened_at.desc(), activities.c.id.desc())
             .limit(10)
         ).all()

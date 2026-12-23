@@ -195,6 +195,7 @@ def test_the_figures_come_from_one_moment_even_when_a_save_lands_between_reads(f
         with db.write() as conn:
             conn.execute(
                 insert(activities).values(
+                    company_id=1,
                     kind="note",
                     description="Saved between the reads",
                     happened_at="2026-11-18T12:00",

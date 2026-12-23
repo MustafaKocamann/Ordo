@@ -77,6 +77,12 @@ const SCREENS = [
   { what: "pipeline", path: "/pipeline", endpoint: "/deals", shown: "Alpha order" },
   { what: "dashboard", path: "/", endpoint: "/dashboard", shown: "11 won, 6 lost" },
   { what: "timeline", path: "/deals/101", endpoint: "/activities", shown: "Called about pricing" },
+  {
+    what: "company settings",
+    path: "/settings/company",
+    endpoint: "/company/members",
+    shown: "sam@ordo.local",
+  },
 ];
 
 describe.each(SCREENS)("the $what", ({ path, endpoint, shown }) => {

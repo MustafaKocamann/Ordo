@@ -1,5 +1,7 @@
 # Intent: company settings
 
+> **Taken in by [feat-companies](../feat-companies/intent.md) on 23 Dec 2026, never started.** Its profile became each company's settings there; its logo and the company on the sign-in screen were left for later. This draft is kept as it was, for the record.
+
 ## Problem
 
 Ordo doesn't know whose it is. The team works in it every day, yet it shows only "Ordo": nowhere does it hold the business's own name, logo, address or tax details. Each person keeps those details somewhere else and copies them by hand when a customer asks for them.

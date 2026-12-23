@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
+import { useNavigate } from "react-router";
 import { displayName, initials, signOut, useAccount } from "../auth";
 import { t } from "../i18n";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../theme";
@@ -13,10 +14,11 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 const ITEM =
   "flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[15px] outline-none data-[highlighted]:bg-cerulean-tint";
 
-/** The round initials button at the right of the top bar, and its menu: who, the theme, sign out. */
+/** The round initials button at the right of the top bar, and its menu: who, the theme, company settings, sign out. */
 export function UserMenu() {
   const account = useAccount();
   const choice = useThemeChoice();
+  const navigate = useNavigate();
   if (!account) return null;
 
   return (
@@ -62,6 +64,9 @@ export function UserMenu() {
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
+          <DropdownMenu.Item className={ITEM} onSelect={() => navigate("/settings/company")}>
+            {t("Company settings")}
+          </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-1 my-1 h-px bg-grid" />
           <DropdownMenu.Item className={ITEM} onSelect={() => void signOut()}>
             {t("Sign out")}

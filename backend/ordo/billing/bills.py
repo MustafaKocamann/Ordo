@@ -9,6 +9,7 @@ from ordo.accounting import journal
 from ordo.auth import CurrentUser, User, changed, created
 from ordo.billing.documents import iso_date, not_before
 from ordo.billing.tables import bills
+from ordo.companies import CompanyId
 from ordo.crm.deals import money_cents
 from ordo.crm.organizations import name_key
 from ordo.crm.tables import author_name
@@ -94,19 +95,33 @@ def shown_status(paid_on: str | None, due_date: str) -> str:
 def _out(row) -> dict:
     out = dict(row._mapping)
     out.pop("number_key", None)
+    out.pop("company_id", None)
     out["status"] = shown_status(out["paid_on"], out["due_date"])
     return out
 
 
-def _get(conn: Connection, bill_id: int) -> dict:
-    row = conn.execute(select(bills, author_name(bills)).where(bills.c.id == bill_id)).first()
+def _own(company_id: int, bill_id: int):
+    return (bills.c.company_id == company_id) & (bills.c.id == bill_id)
+
+
+def _get(conn: Connection, company_id: int, bill_id: int) -> dict:
+    row = conn.execute(select(bills, author_name(bills)).where(_own(company_id, bill_id))).first()
     if row is None:
         raise errors.not_found("bill")
     return _out(row)
 
 
-def _check_number(conn: Connection, body: BillIn, own_id: int | None = None) -> None:
-    q = select(bills.c.id).where(bills.c.number_key == body.number_key())
+def _for_books(bill: dict, company_id: int) -> dict:
+    """The bill as the journal takes it: the response leaves the company out."""
+    return {**bill, "company_id": company_id}
+
+
+def _check_number(
+    conn: Connection, company_id: int, body: BillIn, own_id: int | None = None
+) -> None:
+    q = select(bills.c.id).where(
+        bills.c.company_id == company_id, bills.c.number_key == body.number_key()
+    )
     if own_id is not None:
         q = q.where(bills.c.id != own_id)
     if conn.execute(q).first():
@@ -114,53 +129,59 @@ def _check_number(conn: Connection, body: BillIn, own_id: int | None = None) -> 
 
 
 @router.get("")
-def list_bills():
+def list_bills(company_id: CompanyId):
+    q = select(bills).where(bills.c.company_id == company_id).order_by(bills.c.due_date)
     with db.engine().connect() as conn:
-        return [_out(r) for r in conn.execute(select(bills).order_by(bills.c.due_date))]
+        return [_out(r) for r in conn.execute(q)]
 
 
 @router.post("", status_code=201)
-def create_bill(body: BillIn, user: CurrentUser):
+def create_bill(body: BillIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        _check_number(conn, body)
+        _check_number(conn, company_id, body)
         new_id = conn.execute(
             insert(bills)
             .values(
-                **body.model_dump(), number_key=body.number_key(), **created(user, settings.now())
+                **body.model_dump(),
+                company_id=company_id,
+                number_key=body.number_key(),
+                **created(user, settings.now()),
             )
             .returning(bills.c.id)
         ).scalar_one()
-        bill = _get(conn, new_id)
-        journal.bill_added(conn, bill, user.id)
+        bill = _get(conn, company_id, new_id)
+        journal.bill_added(conn, _for_books(bill, company_id), user.id)
         return bill
 
 
 @router.get("/{bill_id}")
-def read_bill(bill_id: int):
+def read_bill(bill_id: int, company_id: CompanyId):
     with db.engine().connect() as conn:
-        return _get(conn, bill_id)
+        return _get(conn, company_id, bill_id)
 
 
 @router.put("/{bill_id}")
-def update_bill(bill_id: int, body: BillIn, user: CurrentUser):
+def update_bill(bill_id: int, body: BillIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        old = _get(conn, bill_id)
-        _check_number(conn, body, own_id=bill_id)
+        old = _get(conn, company_id, bill_id)
+        _check_number(conn, company_id, body, own_id=bill_id)
         conn.execute(
             update(bills)
-            .where(bills.c.id == bill_id)
+            .where(_own(company_id, bill_id))
             .values(
                 **body.model_dump(), number_key=body.number_key(), **changed(user, settings.now())
             )
         )
-        bill = _get(conn, bill_id)
-        journal.bill_changed(conn, old, bill, user.id)
+        bill = _get(conn, company_id, bill_id)
+        journal.bill_changed(
+            conn, _for_books(old, company_id), _for_books(bill, company_id), user.id
+        )
         return bill
 
 
-def _set_paid(bill_id: int, user: User, paid: bool) -> dict:
+def _set_paid(company_id: int, bill_id: int, user: User, paid: bool) -> dict:
     with db.write() as conn:
-        bill = _get(conn, bill_id)
+        bill = _get(conn, company_id, bill_id)
         if paid and bill["paid_on"]:
             raise ApiError(409, "wrong_status", ALREADY_PAID)
         if not paid and not bill["paid_on"]:
@@ -168,29 +189,29 @@ def _set_paid(bill_id: int, user: User, paid: bool) -> dict:
         paid_on = settings.today().isoformat() if paid else None
         conn.execute(
             update(bills)
-            .where(bills.c.id == bill_id)
+            .where(_own(company_id, bill_id))
             .values(paid_on=paid_on, **changed(user, settings.now()))
         )
-        bill = _get(conn, bill_id)
+        bill = _get(conn, company_id, bill_id)
         entry = journal.bill_paid if paid else journal.bill_unpaid
-        entry(conn, bill, user.id)
+        entry(conn, _for_books(bill, company_id), user.id)
         return bill
 
 
 @router.post("/{bill_id}/pay")
-def pay_bill(bill_id: int, user: CurrentUser):
-    return _set_paid(bill_id, user, paid=True)
+def pay_bill(bill_id: int, user: CurrentUser, company_id: CompanyId):
+    return _set_paid(company_id, bill_id, user, paid=True)
 
 
 @router.post("/{bill_id}/unpay")
-def unpay_bill(bill_id: int, user: CurrentUser):
-    return _set_paid(bill_id, user, paid=False)
+def unpay_bill(bill_id: int, user: CurrentUser, company_id: CompanyId):
+    return _set_paid(company_id, bill_id, user, paid=False)
 
 
 @router.delete("/{bill_id}", status_code=204)
-def delete_bill(bill_id: int, user: CurrentUser):
+def delete_bill(bill_id: int, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        bill = _get(conn, bill_id)
-        conn.execute(bills.delete().where(bills.c.id == bill_id))
-        journal.bill_deleted(conn, bill, user.id)
+        bill = _get(conn, company_id, bill_id)
+        conn.execute(bills.delete().where(_own(company_id, bill_id)))
+        journal.bill_deleted(conn, _for_books(bill, company_id), user.id)
     return Response(status_code=204)

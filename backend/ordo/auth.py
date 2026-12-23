@@ -38,7 +38,9 @@ class User:
 
 AYSE = User(id="local-ayse", email="ayse@ordo.local", name="Ayşe Demir")
 SAM = User(id="local-sam", email="sam@ordo.local", name=None)
-LOCAL_ACCOUNTS = (AYSE, SAM)
+# Lale belongs to no company after a reset, so the setup screen can be tried locally.
+LALE = User(id="local-lale", email="lale@ordo.local", name="Lale Kaya")
+LOCAL_ACCOUNTS = (AYSE, SAM, LALE)
 
 
 # --- Tokens
