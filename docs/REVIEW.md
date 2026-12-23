@@ -168,8 +168,34 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 ### 23 Dec 2026: companies
 
 - **Range:** `68a3272..a440dbf`, 14 commits on `feat/companies`. Planned in [changes/feat-companies/plan.md](changes/feat-companies/plan.md). `npm run check` passed in one run on `2c6f7d1` (23 Dec 2026): lint, types and gitleaks; backend 966 tests, 99.23%; frontend 697 tests, 97.2% of statements; end to end 248 of 248 in 9.9 minutes. **CI passed on `a440dbf`** after the push (as the person reports, 23 Dec 2026). The person merged it as PR #29 (`b1d9822`) before the review; the review and its fixes are on `docs/improve-companies`.
-- **Reviewer:** not yet run.
-- **Verdict:** not yet given.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only, on `68a3272..a440dbf` (it ran no tests). `ui-check` through the Playwright MCP server, in local mode after `npm run seed:local` (the local file was from before companies), at 1440 and 1280: the setup screen as Lale (dark Turkish, light English), her company made, her empty lists, search and another company's addresses; Company settings as Ayşe and as Lale (light and dark, English and Turkish), Edit, Add member and Remove (cancelled), a 90-character name in the top bar with and without the Copilot panel, the account menu by keyboard. No console errors apart from Chrome's own lines for handled 401, 404 and 409 answers.
+- **Verdict:** ready to merge, with fixes (it was merged first, as PR #29). No Critical findings. Every query on a record table keeps to the request's company, links to another company's record are answered as a missing one, `company_id` is in no response, the company comes only from the membership, `0005` and the one-company reset keep other companies' rows, the frozen checks lose none of their strength, and the isolation tests would fail if a filter went.
+- **Fixed after merge** (on `docs/improve-companies`, `59e96c2`); I1, I2 and U1 each with a test that failed first, I3 as new coverage:
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | `ui/AuthGate.tsx` dropped the cache only on a 403, so when `GET /company` answered `null` first, a removed member who then set up or joined a company saw the old one's deals | The gate drops what it loaded whenever the company becomes `null` or a different one, and screens still open load again. Two tests in `company.test.tsx` ("Alpha order" was still on screen) |
+| I2 | Important | Focus fell to the page after a member was removed, since the row's Remove went with it | Focus goes to the next member's Remove, the one before it, or the Members heading. A test in `company.test.tsx`, and a keyboard walk in `keyboard.spec.ts` |
+| I3 | Important | Company settings, its three dialogs and the setup screen were in no Tab, console, dark or Turkish walk | Added to each walk; the IMPROVE pass made it a check (`ceebcd3`) |
+| U1 | Important | At 1280 with the Copilot panel open, a long email ran into the Website column | Email and website wrap anywhere. `companies.spec.ts` compares their boxes (the email ended at 852px, past the website's 655px) |
+| U4 | Minor | The profile's order differed from the spec's (Address last) | The spec says Address comes last, across the panel |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `companies.py`, `current_company` | Every request takes the one write lock to look up the membership, reads included | Reads of every company queue behind a long write. Reasoned only; the plan accepted it |
+| M2 | Minor | `test_company_isolation.py`, `bodies()` | No test that two companies can share a bill's supplier and number | The bill's per-company check could lose its filter unseen |
+| M3 | Minor | `e2e/fixtures.ts` | Every 403 is accepted by the console check in every test | An unexpected `no_company` or `read_only` isn't flagged (as Copilot's 429, 502 and 503 are: Copilot's open M9) |
+| M4 | Minor | `test_company_isolation.py` writes | The 404 on another company's record is tested as Lale only | Reverse direction untested for writes |
+| M5 | Minor | `README.md` | Its `npm run seed` paragraph describes the old reset | The plan left it to the person |
+| U2 | Minor | Dashboard, Sales funnel | For a company with no deals the empty line sits on the Proposal band, and Negotiation and Won run wider than theirs | Older than this change; a new company is the first place it shows |
+| U3 | Minor | Setup screen | Create company with no name shows the field's message but no "1 field needs fixing" line, as the dialogs do | The sign-in screen may share it |
+| U5 | Minor | Company settings | The title sits about 5px higher than on other pages, for the name under it | Cosmetic |
+| U6 | Minor | Top bar at 1280 with the Copilot panel open | The company's name keeps its 240px and the search box shrinks (to about 180px with a 90-character name) | Nothing is pushed out of place; the spec sets no minimum for the box |
+| U7 | Minor | Discard dialog, Turkish | "Sil ve kapat" ("Delete and close") where English says "Discard" | Older than this change |
+
+- **Not checked:** `0005` and the one-company reset on a real Postgres (the plan's by-hand step); actually removing a member in `ui-check` (the unit and end-to-end tests do), Sam claiming his membership by signing in, and the setup screen in light Turkish, dark English and at 1280.
 
 ### 22 Dec 2026: one hook for the address
 

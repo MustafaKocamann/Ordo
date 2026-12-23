@@ -4,7 +4,7 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Companies: merged, review next (23 Dec 2026)
+## Companies: merged, reviewed and fixed (23 Dec 2026)
 
 Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo serves many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) had its independent review (step 0), and the person approved it and the frozen checks' new hash (`daf8739f…`) on 23 Dec 2026. Spec: [specs/companies.md](specs/companies.md), and every area file it touches (`cc66da3`).
 
@@ -18,7 +18,19 @@ Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companie
 - Checks so far: backend 966 tests at 99.23%; frontend 697 tests in 51 files at 97.2% of statements; end to end before the fixes 222 passed and 26 failed (25 the screenshots the top bar changes, one `start.spec.ts`), then `companies.spec.ts` and `start.spec.ts` 12 of 12, and the light-mode set 31 of 31 after the remake (23 Dec 2026).
 - `npm run check` passed in one run on `2c6f7d1` (23 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 697 tests in 51 files at 97.2% of statements; end to end 248 of 248 in 9.9 min. The run before it failed two `journal.spec.ts` tests: the Turkish one ran out of its 30 s on a busy machine (2.5 s alone), and Show more then counted one entry short, as the new worker reseeded. The file passed 9 of 9 alone.
 - Pushed; **CI passed on `a440dbf`** (as the person reports, 23 Dec 2026), and the person merged it as PR #29 (`b1d9822`) before the review. The review, its fixes and the [IMPROVE.md](IMPROVE.md) pass are on `docs/improve-companies`, from `main`.
-- Next: `ui-check`, the `reviewer`, the fixes and the IMPROVE pass. The import (`feat/import`) follows once this is merged.
+- Review ([REVIEW.md](REVIEW.md#23-dec-2026-companies)): ready with fixes, no Critical findings. Fixed on `docs/improve-companies` (`59e96c2`): I1 (a removed member's old data stayed loaded when the company check answered first), I2 (focus after removing a member), I3 (the new screens in no walk) and `ui-check`'s U1 (a long email ran into the Website column at 1280 beside the Copilot panel), with tests that failed first for I1, I2 and U1. Open: M1 to M5, and `ui-check`'s U2, U3, U5, U6 and U7 (U2 and U7 older than this change).
+- The local file in `data/` was from before companies, so `npm run dev:local` stopped with its message; `npm run seed:local` rebuilt it, with the old one in `data/backups/`.
+- Not done: the plan's by-hand run of `0005` and the one-company reset on a local Postgres.
+- Next: `npm run check` on the branch, a push by the person and CI's result. The import (`feat/import`) follows.
+
+## IMPROVE pass after companies (23 Dec 2026)
+
+Branch `docs/improve-companies`, from `main` after PR #29 (`b1d9822`). Range on `main`: `68a3272..a440dbf`. Following [IMPROVE.md](IMPROVE.md):
+
+- **A mistake found twice, now caught by a check** (`ceebcd3`): a new screen in none of the end-to-end walks, billing's I7 (18 Dec 2026, "no keyboard walk") and companies' I3. `scripts/check-walks.mjs`, run by `npm run lint`, fails if a screen in `routes.tsx` is missing from the Tab, console or Turkish walk or the warm-up. Run on the walks as merged, it named `/settings/company` in all three; on today's, six older screens missing from the Tab walk (a contact, Products, a product, a bill, a new invoice, an invoice) and two from the Turkish one (a contact, a new invoice). Added. The Tab walk then failed on `/invoices/1`: the PDF preview's frame took focus with no ring, as Chrome matches no focus selector on a frame. `PdfPreview.tsx` marks its frame while focus is inside, and the ring is drawn inside its edge (`billing.md`). Known traps has a row for it.
+- **A rule that slipped a third time:** focus left on the page when the pressed button goes away (billing's I7, Copilot's I1, companies' I2). The Keyboard item in REVIEW.md now counts three and says `ConfirmDelete` leaves focus to its caller. Making it a check means changing all 14 callers of `ConfirmDelete` (a required prop saying where focus goes, or a development-only console error when focus falls to the page after a delete, which the e2e fixture would then catch). That's a decision for the person, so it's proposed here, not made.
+- **Not made a rule:** I1 (the cache dropped on one path only) and U1 (the long email) happened once. Merging before the review again (PR #29) is the person's call, and IMPROVE.md says where the work goes then.
+- **Subagents:** both ran. `ui-check` couldn't do a removal for real or Sam's sign-in, and saw the setup screen in two of its four theme and language pairs; the unit, end-to-end and Turkish walks cover them.
 
 ## One hook for the address (merged, PR #25, 22 Dec 2026)
 
