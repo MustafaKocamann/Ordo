@@ -4,6 +4,10 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Companies: started (23 Dec 2026)
+
+Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo will serve many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) is agreed with the person; it takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) waits for its independent review (step 0) and the person's approval of the plan as it stands after it. No code or spec has changed yet. The import (`feat/import`) follows once this is merged.
+
 ## One hook for the address (merged, PR #25, 22 Dec 2026)
 
 Branch `fix/address-params`, folder [changes/fix-address-params/](changes/fix-address-params/), spec [specs/interface.md](specs/interface.md#decisions). Built on `feat/journal`, then rebased onto `main` after PR #24 (22 Dec 2026): the only conflicts were in `STATUS.md` and `accounting.md`, and `JournalPage.tsx` took the review's fixes (`817aa96`) by itself. After the rebase, a lint rule: only `ui/address.ts` may import `useSearchParams` (`frontend/eslint.config.js`). Given `main`'s `ContactsPage.tsx`, `DataTable.tsx` and `JournalPage.tsx`, it flags each. This is the third repeated mistake the IMPROVE pass after the Journal found.
