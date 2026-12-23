@@ -246,9 +246,7 @@ def open_books(conn: Connection, company_id: int) -> None:
     from ordo.billing.invoices import INVOICES
     from ordo.billing.tables import bills, invoices
 
-    issued = INVOICES.select().where(
-        invoices.c.company_id == company_id, invoices.c.status.in_(("sent", "paid"))
-    )
+    issued = INVOICES.select(company_id).where(invoices.c.status.in_(("sent", "paid")))
     for row in conn.execute(issued.order_by(invoices.c.id)).mappings().all():
         invoice = dict(row)
         invoice_issued(conn, invoice, invoice["created_by"])

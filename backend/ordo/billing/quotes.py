@@ -21,6 +21,7 @@ from ordo.billing.documents import (
 )
 from ordo.billing.tables import invoices as invoices_table
 from ordo.billing.tables import quote_lines, quotes
+from ordo.companies import CompanyId
 from ordo.errors import Text
 
 router = APIRouter(prefix="/quotes")
@@ -51,6 +52,7 @@ def shown_status(status: str, expiry_date: str) -> str:
 
 def _out(row) -> dict:
     out = dict(row._mapping)
+    out.pop("company_id")
     out["status"] = shown_status(out["status"], out["expiry_date"])
     return out
 
@@ -59,7 +61,10 @@ def _invoiced(column: str):
     """The first invoice made from the quote: its id or its number, as a column."""
     return (
         select(invoices_table.c[column])
-        .where(invoices_table.c.quote_id == quotes.c.id)
+        .where(
+            invoices_table.c.company_id == quotes.c.company_id,
+            invoices_table.c.quote_id == quotes.c.id,
+        )
         .order_by(invoices_table.c.id)
         .limit(1)
         .scalar_subquery()
@@ -67,8 +72,10 @@ def _invoiced(column: str):
     )
 
 
-def _get(conn: Connection, quote_id: int) -> dict:
-    q = QUOTES.select(_invoiced("id"), _invoiced("number")).where(quotes.c.id == quote_id)
+def _get(conn: Connection, company_id: int, quote_id: int) -> dict:
+    q = QUOTES.select(company_id, _invoiced("id"), _invoiced("number")).where(
+        quotes.c.id == quote_id
+    )
     row = conn.execute(q).first()
     if row is None:
         raise errors.not_found("quote")
@@ -78,56 +85,59 @@ def _get(conn: Connection, quote_id: int) -> dict:
 
 
 @router.get("")
-def list_quotes():
+def list_quotes(company_id: CompanyId):
     with db.engine().connect() as conn:
-        rows = conn.execute(QUOTES.select().order_by(quotes.c.number.desc()))
+        rows = conn.execute(QUOTES.select(company_id).order_by(quotes.c.number.desc()))
         return [_out(r) for r in rows]
 
 
 @router.post("", status_code=201)
-def create_quote(body: QuoteIn, user: CurrentUser):
+def create_quote(body: QuoteIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        check_links(conn, body)
-        new_id = QUOTES.insert(conn, user, body.header(), body.line_rows())
-        return _get(conn, new_id)
+        check_links(conn, company_id, body)
+        new_id = QUOTES.insert(conn, user, company_id, body.header(), body.line_rows())
+        return _get(conn, company_id, new_id)
 
 
 @router.get("/{quote_id}")
-def read_quote(quote_id: int):
+def read_quote(quote_id: int, company_id: CompanyId):
     with db.read() as conn:
-        return _get(conn, quote_id)
+        return _get(conn, company_id, quote_id)
 
 
 @router.put("/{quote_id}")
-def update_quote(quote_id: int, body: QuoteIn, user: CurrentUser):
+def update_quote(quote_id: int, body: QuoteIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        old = _get(conn, quote_id)
+        old = _get(conn, company_id, quote_id)
         require_status(old, {"draft"}, LOCKED)
-        check_links(conn, body, old)
-        QUOTES.save(conn, user, quote_id, body)
-        return _get(conn, quote_id)
+        check_links(conn, company_id, body, old)
+        QUOTES.save(conn, user, company_id, quote_id, body)
+        return _get(conn, company_id, quote_id)
 
 
-def _change(quote_id: int, user, allowed: set[str], message: str, status: str) -> dict:
+def _change(
+    company_id: int, quote_id: int, user, allowed: set[str], message: str, status: str
+) -> dict:
     with db.write() as conn:
-        require_status(_get(conn, quote_id), allowed, message)
-        QUOTES.set_status(conn, user, quote_id, status=status)
-        return _get(conn, quote_id)
+        require_status(_get(conn, company_id, quote_id), allowed, message)
+        QUOTES.set_status(conn, user, company_id, quote_id, status=status)
+        return _get(conn, company_id, quote_id)
 
 
 @router.post("/{quote_id}/send")
-def send_quote(quote_id: int, user: CurrentUser):
-    return _change(quote_id, user, {"draft"}, SEND_DRAFTS_ONLY, "sent")
+def send_quote(quote_id: int, user: CurrentUser, company_id: CompanyId):
+    return _change(company_id, quote_id, user, {"draft"}, SEND_DRAFTS_ONLY, "sent")
 
 
 @router.post("/{quote_id}/accept")
-def accept_quote(quote_id: int, user: CurrentUser):
-    return _change(quote_id, user, {"sent", "expired"}, ACCEPT_SENT_ONLY, "accepted")
+def accept_quote(quote_id: int, user: CurrentUser, company_id: CompanyId):
+    return _change(company_id, quote_id, user, {"sent", "expired"}, ACCEPT_SENT_ONLY, "accepted")
 
 
 @router.post("/{quote_id}/decline")
-def decline_quote(quote_id: int, user: CurrentUser):
-    return _change(quote_id, user, {"draft", "sent", "expired"}, DECLINE_OPEN_ONLY, "declined")
+def decline_quote(quote_id: int, user: CurrentUser, company_id: CompanyId):
+    open_ones = {"draft", "sent", "expired"}
+    return _change(company_id, quote_id, user, open_ones, DECLINE_OPEN_ONLY, "declined")
 
 
 def _customer(quote: dict) -> dict:
@@ -140,36 +150,36 @@ def _customer(quote: dict) -> dict:
 
 
 @router.post("/{quote_id}/copy", status_code=201)
-def copy_quote(quote_id: int, user: CurrentUser):
+def copy_quote(quote_id: int, user: CurrentUser, company_id: CompanyId):
     """A new draft with the same customer, lines and notes, dated today."""
     with db.write() as conn:
-        old = _get(conn, quote_id)
+        old = _get(conn, company_id, quote_id)
         header = {**_customer(old), "expiry_date": in_days(TERM_DAYS)}
-        new_id = QUOTES.insert(conn, user, header, old["lines"])
-        return _get(conn, new_id)
+        new_id = QUOTES.insert(conn, user, company_id, header, old["lines"])
+        return _get(conn, company_id, new_id)
 
 
 @router.post("/{quote_id}/invoice", status_code=201)
-def invoice_quote(quote_id: int, user: CurrentUser):
+def invoice_quote(quote_id: int, user: CurrentUser, company_id: CompanyId):
     """A draft invoice from an accepted quote, linked to it."""
     with db.write() as conn:
-        old = _get(conn, quote_id)
+        old = _get(conn, company_id, quote_id)
         require_status(old, {"accepted"}, INVOICE_ACCEPTED_ONLY)
         if old["invoice_id"] is not None:
             raise errors.ApiError(409, "wrong_status", ALREADY_INVOICED)
         header = {**_customer(old), "due_date": in_days(TERM_DAYS), "quote_id": quote_id}
-        return invoices.create_draft(conn, user, header, old["lines"])
+        return invoices.create_draft(conn, user, company_id, header, old["lines"])
 
 
 @router.delete("/{quote_id}", status_code=204)
-def delete_quote(quote_id: int, user: CurrentUser):
+def delete_quote(quote_id: int, user: CurrentUser, company_id: CompanyId):
     """An invoice made from it stays, without the link."""
     with db.write() as conn:
-        _get(conn, quote_id)
+        _get(conn, company_id, quote_id)
         conn.execute(
             invoices_table.update()
-            .where(invoices_table.c.quote_id == quote_id)
+            .where(invoices_table.c.company_id == company_id, invoices_table.c.quote_id == quote_id)
             .values(quote_id=None, **changed(user, settings.now()))
         )
-        QUOTES.delete(conn, quote_id)
+        QUOTES.delete(conn, company_id, quote_id)
     return Response(status_code=204)

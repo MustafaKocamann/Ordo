@@ -10,6 +10,7 @@ from sqlalchemy.orm import aliased
 
 from ordo import db, errors, settings
 from ordo.auth import CurrentUser, User, changed, created
+from ordo.companies import CompanyId
 from ordo.crm.tables import activities, author_name, contacts, deals, organizations
 from ordo.errors import Text, required
 
@@ -90,6 +91,7 @@ class FollowUpIn(BaseModel):
 def record_stage_change(
     conn: Connection,
     user: User,
+    company_id: int,
     deal_id: int,
     from_stage: str,
     to_stage: str,
@@ -99,6 +101,7 @@ def record_stage_change(
     now = settings.now()
     conn.execute(
         insert(activities).values(
+            company_id=company_id,
             kind="stage_change",
             description=description,
             happened_at=now.isoformat(),
@@ -115,28 +118,38 @@ def record_stage_change(
     )
 
 
-def activity_select():
-    """Activities with the names of what they're linked to, for timelines and the dashboard."""
+def activity_select(company_id: int):
+    """The company's activities with the names of what they're linked to, for timelines and the
+    dashboard. The joins keep to the company too."""
     deal_org = aliased(organizations)
     contact_org = aliased(organizations)
-    return select(
-        activities,
-        author_name(activities),
-        contacts.c.name.label("contact_name"),
-        deals.c.name.label("deal_name"),
-        deals.c.value_cents.label("deal_value_cents"),
-        deal_org.c.name.label("deal_organization_name"),
-        contact_org.c.name.label("contact_organization_name"),
-    ).select_from(
-        activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id)
-        .outerjoin(deals, activities.c.deal_id == deals.c.id)
-        .outerjoin(deal_org, deals.c.organization_id == deal_org.c.id)
-        .outerjoin(contact_org, contacts.c.organization_id == contact_org.c.id)
+
+    def own(table, link):
+        return (link == table.c.id) & (table.c.company_id == company_id)
+
+    return (
+        select(
+            activities,
+            author_name(activities),
+            contacts.c.name.label("contact_name"),
+            deals.c.name.label("deal_name"),
+            deals.c.value_cents.label("deal_value_cents"),
+            deal_org.c.name.label("deal_organization_name"),
+            contact_org.c.name.label("contact_organization_name"),
+        )
+        .select_from(
+            activities.outerjoin(contacts, own(contacts, activities.c.contact_id))
+            .outerjoin(deals, own(deals, activities.c.deal_id))
+            .outerjoin(deal_org, own(deal_org, deals.c.organization_id))
+            .outerjoin(contact_org, own(contact_org, contacts.c.organization_id))
+        )
+        .where(activities.c.company_id == company_id)
     )
 
 
 def activity_out(row) -> dict:
     a = dict(row._mapping)
+    a.pop("company_id", None)
     a["contact_deleted"] = bool(a["contact_deleted"])
     a["deal_deleted"] = bool(a["deal_deleted"])
     a["follow_up_done"] = bool(a["follow_up_done"])
@@ -147,15 +160,16 @@ def activity_out(row) -> dict:
     return a
 
 
-def _get(conn: Connection, activity_id: int) -> dict:
-    row = conn.execute(activity_select().where(activities.c.id == activity_id)).first()
+def _get(conn: Connection, company_id: int, activity_id: int) -> dict:
+    row = conn.execute(activity_select(company_id).where(activities.c.id == activity_id)).first()
     if row is None:
         raise errors.not_found("activity")
     return activity_out(row)
 
 
-def _check_links(conn: Connection, body: ActivityIn, old: dict | None) -> None:
-    """Checked when the activity is created, or when its links change."""
+def _check_links(conn: Connection, company_id: int, body: ActivityIn, old: dict | None) -> None:
+    """Checked when the activity is created, or when its links change. Another company's contact
+    or deal is refused as a missing one is."""
     if old is not None and old["contact_id"] == body.contact_id and old["deal_id"] == body.deal_id:
         return
     if body.contact_id is None and body.deal_id is None:
@@ -163,7 +177,9 @@ def _check_links(conn: Connection, body: ActivityIn, old: dict | None) -> None:
     contact_org = deal_org = None
     if body.contact_id is not None:
         row = conn.execute(
-            select(contacts.c.organization_id).where(contacts.c.id == body.contact_id)
+            select(contacts.c.organization_id).where(
+                contacts.c.company_id == company_id, contacts.c.id == body.contact_id
+            )
         ).first()
         if row is None:
             raise errors.invalid(
@@ -172,7 +188,9 @@ def _check_links(conn: Connection, body: ActivityIn, old: dict | None) -> None:
         contact_org = row[0]
     if body.deal_id is not None:
         row = conn.execute(
-            select(deals.c.organization_id).where(deals.c.id == body.deal_id)
+            select(deals.c.organization_id).where(
+                deals.c.company_id == company_id, deals.c.id == body.deal_id
+            )
         ).first()
         if row is None:
             raise errors.invalid({"deal_id": "This deal doesn't exist. It may have been deleted."})
@@ -185,17 +203,20 @@ def _check_links(conn: Connection, body: ActivityIn, old: dict | None) -> None:
         raise errors.invalid({"contact_id": NOT_AT_ORG})
 
 
-def _editable(conn: Connection, activity_id: int) -> dict:
-    old = _get(conn, activity_id)
+def _editable(conn: Connection, company_id: int, activity_id: int) -> dict:
+    old = _get(conn, company_id, activity_id)
     if old["kind"] == "stage_change":
         raise errors.read_only()
     return old
 
 
 @router.get("")
-def timeline(contact_id: int | None = None, deal_id: int | None = None):
-    """Newest first. With no filter, every activity."""
-    q = activity_select().order_by(activities.c.happened_at.desc(), activities.c.id.desc())
+def timeline(company_id: CompanyId, contact_id: int | None = None, deal_id: int | None = None):
+    """Newest first. With no filter, every activity. Another company's contact or deal has none
+    here, as a missing one has none."""
+    q = activity_select(company_id).order_by(
+        activities.c.happened_at.desc(), activities.c.id.desc()
+    )
     conditions = []
     if contact_id is not None:
         conditions.append(activities.c.contact_id == contact_id)
@@ -208,13 +229,14 @@ def timeline(contact_id: int | None = None, deal_id: int | None = None):
 
 
 @router.post("", status_code=201)
-def create_activity(body: ActivityIn, user: CurrentUser):
+def create_activity(body: ActivityIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        _check_links(conn, body, None)
+        _check_links(conn, company_id, body, None)
         new_id = conn.execute(
             insert(activities)
             .values(
                 **body.model_dump(),
+                company_id=company_id,
                 contact_deleted=0,
                 deal_deleted=0,
                 from_stage=None,
@@ -223,14 +245,18 @@ def create_activity(body: ActivityIn, user: CurrentUser):
             )
             .returning(activities.c.id)
         ).scalar_one()
-        return _get(conn, new_id)
+        return _get(conn, company_id, new_id)
+
+
+def _own(company_id: int, activity_id: int):
+    return (activities.c.company_id == company_id) & (activities.c.id == activity_id)
 
 
 @router.put("/{activity_id}")
-def update_activity(activity_id: int, body: ActivityIn, user: CurrentUser):
+def update_activity(activity_id: int, body: ActivityIn, user: CurrentUser, company_id: CompanyId):
     with db.write() as conn:
-        old = _editable(conn, activity_id)
-        _check_links(conn, body, old)
+        old = _editable(conn, company_id, activity_id)
+        _check_links(conn, company_id, body, old)
         values = body.model_dump()
         # A record linked again is no longer "deleted".
         if body.contact_id is not None:
@@ -239,29 +265,31 @@ def update_activity(activity_id: int, body: ActivityIn, user: CurrentUser):
             values["deal_deleted"] = 0
         conn.execute(
             update(activities)
-            .where(activities.c.id == activity_id)
+            .where(_own(company_id, activity_id))
             .values(**values, **changed(user, settings.now()))
         )
-        return _get(conn, activity_id)
+        return _get(conn, company_id, activity_id)
 
 
 @router.patch("/{activity_id}/follow-up")
-def set_follow_up_done(activity_id: int, body: FollowUpIn, user: CurrentUser):
+def set_follow_up_done(
+    activity_id: int, body: FollowUpIn, user: CurrentUser, company_id: CompanyId
+):
     with db.write() as conn:
-        old = _editable(conn, activity_id)
+        old = _editable(conn, company_id, activity_id)
         if body.done and not old["follow_up_date"]:
             raise errors.invalid({"follow_up_done": "Add a follow-up date first"})
         conn.execute(
             update(activities)
-            .where(activities.c.id == activity_id)
+            .where(_own(company_id, activity_id))
             .values(follow_up_done=int(body.done), **changed(user, settings.now()))
         )
-        return _get(conn, activity_id)
+        return _get(conn, company_id, activity_id)
 
 
 @router.delete("/{activity_id}", status_code=204)
-def delete_activity(activity_id: int):
+def delete_activity(activity_id: int, company_id: CompanyId):
     with db.write() as conn:
-        _editable(conn, activity_id)
-        conn.execute(activities.delete().where(activities.c.id == activity_id))
+        _editable(conn, company_id, activity_id)
+        conn.execute(activities.delete().where(_own(company_id, activity_id)))
     return Response(status_code=204)
