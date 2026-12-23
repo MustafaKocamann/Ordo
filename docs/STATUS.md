@@ -29,7 +29,7 @@ Branch `docs/improve-address-pass`, from `main` after PR #26 (`38f218b`). `9c129
   - Spec: `interface.md` (Unsaved changes), `testing.md` (No console errors). REVIEW.md: a Known traps row, the Tests checklist, U1 marked fixed.
 - **Not made a rule:** M1 (the list brought up to date only on the next change) happened once. Merging before the review (PR #25) or before the pass (PR #19, #23, #26) is the person's call, and IMPROVE.md already says where the work goes then.
 - **IMPROVE.md:** step 2 now says to search old entries for a finding's own text (a console message) too: U1 looked new, and was I2, left open in this file.
-- **Checks:** `npm run check` passed in one run on `ae325af` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 661 tests in 50 files at 97.12% of statements; end to end 245 of 245 in 9.2 min, with the fixture failing on the one-blocker warning. Not pushed yet; CI not yet run.
+- **Checks:** `npm run check` passed in one run on `ae325af` (22 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 733 tests at 99.04%; frontend 661 tests in 50 files at 97.12% of statements; end to end 245 of 245 in 9.2 min, with the fixture failing on the one-blocker warning. Pushed; **CI passed on `2225dc5`** (as the person reports, 22 Dec 2026), and the person merged it as PR #27 (`68a3272`). Written here on `docs/status-improve-address`, from `main`, as nothing else was open.
 - **Subagents:** both ran. `ui-check` couldn't press Forward (no tool for it) or make two changes with no render between them (Playwright's calls run one at a time); the unit tests cover the second.
 
 ## IMPROVE pass after the Journal (22 Dec 2026)
