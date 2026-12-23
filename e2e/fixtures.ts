@@ -31,6 +31,19 @@ export async function signIn(page: Page, email: string, password = LOCAL_PASSWOR
 }
 
 /**
+ * Signs the page out and in again as Lale, who is in no company after a reseed: every address
+ * then shows the setup screen. The sign-in screen's words are in the page's language.
+ */
+export async function signInAsLale(page: Page, words = { email: "Email", password: "Password", button: "Sign in" }) {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.removeItem("ordo.session"));
+  await page.reload();
+  await page.getByLabel(words.email).fill("lale@ordo.local");
+  await page.getByLabel(words.password).fill(LOCAL_PASSWORD);
+  await page.getByRole("button", { name: words.button, exact: true }).click();
+}
+
+/**
  * Opens the account menu and picks a theme by its name in the page's language. The menu stays
  * open after a choice, so Esc closes it, and focus goes back to the button.
  */

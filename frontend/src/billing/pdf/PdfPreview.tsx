@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "../../i18n";
 import type { PdfData } from "../documents/api";
 
@@ -7,10 +7,36 @@ export const REDRAW_AFTER_MS = 400;
 
 const makePdf = async (data: PdfData) => (await import("./render")).pdfBlob(data);
 
+/**
+ * Marks the frame while focus is inside it, for its focus ring. Chrome makes the frame the page's
+ * active element but matches none of `:focus`, `:focus-visible` or `:focus-within` on it, so CSS
+ * alone can't tell. The mark is set as the page loses focus, before React draws anything.
+ */
+function useFrameFocus() {
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const mark = () => {
+      const el = frame.current;
+      if (el) el.toggleAttribute("data-focused", document.activeElement === el);
+    };
+    const clear = () => frame.current?.removeAttribute("data-focused");
+    window.addEventListener("blur", mark);
+    window.addEventListener("focus", clear);
+    document.addEventListener("focusin", clear);
+    return () => {
+      window.removeEventListener("blur", mark);
+      window.removeEventListener("focus", clear);
+      document.removeEventListener("focusin", clear);
+    };
+  }, []);
+  return frame;
+}
+
 /** The PDF itself, as the customer will see it, in the browser's own viewer. */
 export function PdfPreview({ data }: { data: PdfData }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const frame = useFrameFocus();
   const key = JSON.stringify(data);
 
   useEffect(() => {
@@ -44,6 +70,7 @@ export function PdfPreview({ data }: { data: PdfData }) {
         <p className="p-6 text-sm text-ink-muted">{t("The preview couldn't be drawn.")}</p>
       ) : url ? (
         <iframe
+          ref={frame}
           title={t("PDF preview")}
           src={`${url}#toolbar=0&navpanes=0&view=Fit`}
           className="h-full w-full"

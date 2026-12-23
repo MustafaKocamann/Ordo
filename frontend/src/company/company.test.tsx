@@ -296,6 +296,39 @@ describe("Company settings", () => {
   });
 });
 
+describe("focus after removing a member", () => {
+  it("goes to the next member's Remove, then to the Members heading when only you are left", async () => {
+    let members = [
+      ...MEMBERS,
+      { id: 3, email: "lale@ordo.local", name: null, joined: false, is_you: false },
+    ];
+    fakeServer({
+      "GET /company/members": () => members,
+      "DELETE /company/members/2": () => {
+        members = members.filter((m) => m.id !== 2);
+        return {};
+      },
+      "DELETE /company/members/3": () => {
+        members = members.filter((m) => m.id !== 3);
+        return {};
+      },
+    });
+    renderApp("/settings/company");
+
+    await user.click(await screen.findByRole("button", { name: "Remove sam@ordo.local" }));
+    let ask = await screen.findByRole("alertdialog");
+    await user.click(within(ask).getByRole("button", { name: "Remove" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Remove lale@ordo.local" })).toHaveFocus(),
+    );
+
+    await user.keyboard("{Enter}");
+    ask = await screen.findByRole("alertdialog", { name: "Remove lale@ordo.local?" });
+    await user.click(within(ask).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Members" })).toHaveFocus());
+  });
+});
+
 describe("a member removed while signed in", () => {
   it("sees the setup screen with nothing of the company left, and the app asks for nothing more", async () => {
     let removed = false;
@@ -324,5 +357,57 @@ describe("a member removed while signed in", () => {
     });
     expect(requests.slice(asked).map((r) => r.path)).not.toContain("/deals");
     expect(requests.slice(asked).map((r) => r.path)).not.toContain("/organizations");
+  });
+
+  it("drops what it had loaded when the company check is the first to say so", async () => {
+    let state: "member" | "removed" | "own" = "member";
+    const own = { ...COMPANY, id: 2, name: "Kuzey Tekstil" };
+    const pending = new Promise(() => {});
+    fakeServer({
+      "GET /company": () => ({
+        company: state === "member" ? COMPANY : state === "own" ? own : null,
+      }),
+      // Asked again on coming back to the tab, it answers only after /company has.
+      "GET /deals": () => (state === "member" ? DEALS : pending),
+      "POST /company": () => {
+        state = "own";
+        return own;
+      },
+    });
+    const router = renderApp("/deals");
+    expect(await screen.findByText("Alpha order")).toBeInTheDocument();
+
+    state = "removed";
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await user.type(await nameBox(), "Kuzey Tekstil");
+    await user.click(createButton());
+    expect(await screen.findByTestId("company-name")).toHaveTextContent("Kuzey Tekstil");
+
+    await act(() => router.navigate("/deals"));
+    expect(screen.queryByText("Alpha order")).toBeNull();
+  });
+
+  it("drops what it had loaded when the company check names another company", async () => {
+    let other = false;
+    const pending = new Promise(() => {});
+    fakeServer({
+      "GET /company": () => ({
+        company: other ? { ...COMPANY, id: 2, name: "Kuzey Tekstil" } : COMPANY,
+      }),
+      "GET /deals": () => (other ? pending : DEALS),
+    });
+    renderApp("/deals");
+    expect(await screen.findByText("Alpha order")).toBeInTheDocument();
+
+    other = true;
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    expect(await screen.findByTestId("company-name")).toHaveTextContent("Kuzey Tekstil");
+    await waitFor(() => expect(screen.queryByText("Alpha order")).toBeNull());
   });
 });

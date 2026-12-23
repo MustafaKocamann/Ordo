@@ -78,19 +78,28 @@ function CompanyGate() {
   const company = useCompany();
   const qc = useQueryClient();
 
-  // Removed from the company while signed in: the next answer is a 403, and nothing of the
-  // company's stays on screen. Only the first one acts, so the setup screen doesn't load again
-  // for each request that was on its way.
+  // Removed from the company while signed in: a 403 says so, or the company check does, whichever
+  // answers first. The setup screen shows, and the effect below drops the rest.
   useEffect(
     () =>
       onNoCompany(() => {
-        if (qc.getQueryData(COMPANY_KEY) === null) return;
-        // Set on the query the gate watches, so it shows the setup screen; then the rest goes.
-        qc.setQueryData(COMPANY_KEY, null);
-        forgetLoaded(qc, (key) => key.length === 1 && key[0] === COMPANY_KEY[0]);
+        if (qc.getQueryData(COMPANY_KEY) !== null) qc.setQueryData(COMPANY_KEY, null);
       }),
     [qc],
   );
+
+  // Nothing of a company the person has left stays loaded: not when they set up their own, and
+  // not when a teammate adds them to another (the check then names a different company).
+  const loaded = useRef(company.data);
+  useEffect(() => {
+    const before = loaded.current;
+    loaded.current = company.data;
+    if (!before || before.id === company.data?.id) return;
+    const others = (key: readonly unknown[]) => !(key.length === 1 && key[0] === COMPANY_KEY[0]);
+    if (company.data === null) forgetLoaded(qc, (key) => !others(key));
+    // Still in the app: its screens load again from the start, with nothing of the old company.
+    else qc.resetQueries({ predicate: (q) => q.queryKey[0] !== "health" && others(q.queryKey) });
+  }, [company.data, qc]);
 
   // Setting up opens the app, and focus goes to the page's heading as after signing in.
   const before = useRef(company.data);

@@ -44,7 +44,7 @@ Every organization, contact, deal, product, activity, quote, invoice, bill and j
 - **Setting one up.** Someone signed in who belongs to no company sees the [setup screen](#setup-screen). They name the company and become its first member. Its books are opened at once, with nothing in them.
 - **Being added.** A member types someone's email in [Company settings](#company-settings). That person joins the company at their next request to Ordo, whether they're signed in already or sign in later. Until then, the list shows them as not signed in yet.
 - **Claiming.** On each request, Ordo looks for the person's membership by their user id. With none, it looks for a membership with their email's key that no one has claimed yet, and claims it, in one write, so two first requests can't both claim it. With none again, the person has no company.
-- **Leaving.** A member removes someone other than themselves. At the removed person's next request they have no company: every screen but the setup screen is closed to them, and the browser drops everything it had loaded. Nobody can remove themselves, so a company always keeps a member.
+- **Leaving.** A member removes someone other than themselves. At the removed person's next request they have no company: every screen but the setup screen is closed to them, and the browser drops everything it had loaded, whether a 403 or the company check (`GET /api/company` answering `null`) is the first to say so. If the check names a different company (a teammate there added them), the screens load again from the start, with nothing of the old one. Nobody can remove themselves, so a company always keeps a member.
 - **No company.** Every route of the records, billing, accounting and Copilot answers 403 `no_company`, "Set up your company to continue.", for someone who belongs to no company. So nobody without a company reads anything or spends Copilot's model calls.
 
 People are still added to Ordo in Supabase's dashboard, with sign-ups off (see [Signing in](accounts.md#signing-in)). Claiming by email is safe only because of that, and because Supabase's "Secure email change" asks both the old and the new address before an email changes: otherwise anyone could take an email someone was added with.
@@ -71,11 +71,11 @@ People are still added to Ordo in Supabase's dashboard, with sign-ups off (see [
 At `/settings/company`, opened from **Company settings** in the [user menu](accounts.md#user-menu). It's laid out as a record page (see [Record pages](interface.md#record-pages)).
 
 - **Header:** "Company settings", with **Edit** as its primary action.
-- **Profile:** Name, Address, Tax office, Tax number, Phone, Email and Website, as details. An empty one reads "Not set". The website and email are links, as on an organization's and a contact's page.
+- **Profile:** Name, Tax office, Tax number, Phone, Email and Website, as details in three columns, then Address across the panel's width, as it can run to several lines. An email or web address with no break in it wraps inside its column. An empty one reads "Not set". The website and email are links, as on an organization's and a contact's page.
 - **Edit** opens the company form in a dialog: the seven fields, with Name required. Saving shows "Company settings saved", and the top bar's name changes at once.
 - **Members:** a list headed "Members", with **Add member** on its right. Each row shows the member's name, or their email if they have none or haven't signed in yet. Under a name comes their email, and "Not signed in yet" until they have signed in. Your own row says "You" and has no Remove. Every other row has **Remove**.
 - **Add member** opens a dialog with one field, Email. Saving shows "Member added".
-- **Remove** asks first: "Remove {{name}}? They'll no longer see this company's data." with Remove and Cancel. Afterwards, "Member removed".
+- **Remove** asks first: "Remove {{name}}? They'll no longer see this company's data." with Remove and Cancel. Afterwards, "Member removed", and focus goes to the next member's Remove, or the one before it, or the Members heading when only you are left (as after a delete, in [Keyboard and focus](interface.md#keyboard-and-focus)).
 - Using dialogs, not a form on the page, keeps one blocker at a time (see [Forms](interface.md#forms)).
 
 The company's name also shows in the top bar (see [Layout and navigation](interface.md#layout-and-navigation)).

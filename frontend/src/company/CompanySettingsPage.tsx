@@ -1,5 +1,5 @@
 import { Pencil, Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, useRefreshAll } from "../api";
 import { t } from "../i18n";
 import { Detail, Muted, PageHeader } from "../ui/AppLayout";
@@ -26,14 +26,15 @@ function Profile({ company: c }: { company: Company }) {
         <Detail label={t("Phone")}>{orNotSet(c.phone)}</Detail>
         <Detail label={t("Email")}>
           {orNotSet(c.email, (v) => (
-            <a className="link" href={`mailto:${v}`}>
+            // An address with no break in it wraps rather than run into the next column.
+            <a className="link [overflow-wrap:anywhere]" href={`mailto:${v}`}>
               {v}
             </a>
           ))}
         </Detail>
         <Detail label={t("Website")}>
           {orNotSet(c.website, (v) => (
-            <a className="link" href={v} target="_blank" rel="noreferrer">
+            <a className="link [overflow-wrap:anywhere]" href={v} target="_blank" rel="noreferrer">
               {v.replace(/^https?:\/\/(www\.)?/, "")}
             </a>
           ))}
@@ -68,6 +69,7 @@ function MemberRow({ member: m, onRemove }: { member: Member; onRemove: () => vo
           type="button"
           className="btn btn-quiet !text-raspberry-strong"
           aria-label={t("Remove {{name}}", { name: memberName(m) })}
+          data-remove-member={m.id}
           onClick={onRemove}
         >
           {t("Remove")}
@@ -85,6 +87,16 @@ export function CompanySettingsPage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Member | null>(null);
+  // Where focus goes once a removal's dialog has closed: the next member's Remove, else the one
+  // before it, else the Members heading. The button that opened the dialog went with its row.
+  const focusAfter = useRef<number | "heading" | null>(null);
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (removing || target === null) return;
+    focusAfter.current = null;
+    const selector = target === "heading" ? "#company-members" : `[data-remove-member="${target}"]`;
+    document.querySelector<HTMLElement>(selector)?.focus();
+  }, [removing]);
 
   if (company.isPending || members.isPending) return <Loading />;
   if (!company.data || members.data === undefined)
@@ -105,7 +117,9 @@ export function CompanySettingsPage() {
       <Profile company={company.data} />
       <section className="panel" aria-labelledby="company-members">
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="company-members">{t("Members")}</h2>
+          <h2 id="company-members" tabIndex={-1}>
+            {t("Members")}
+          </h2>
           <button type="button" className="btn btn-quiet" onClick={() => setAdding(true)}>
             <Plus size={16} aria-hidden="true" />
             {t("Add member")}
@@ -130,8 +144,12 @@ export function CompanySettingsPage() {
           busyLabel={t("Removing…")}
           deletedMessage={t("Member removed")}
           onConfirm={async () => {
+            const others = members.data.filter((m) => !m.is_you);
+            const at = others.findIndex((m) => m.id === removing.id);
+            const next = others[at + 1] ?? others[at - 1];
             await api.del(`/company/members/${removing.id}`);
             await refresh();
+            focusAfter.current = next ? next.id : "heading";
           }}
         />
       )}

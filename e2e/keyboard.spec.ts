@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { apiPost, authHeaders, chooseTheme, expect, reseed, test, unique } from "./fixtures";
+import { apiPost, authHeaders, chooseTheme, expect, reseed, signInAsLale, test, unique } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
@@ -26,7 +26,7 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
 }
 
 // One test per screen and theme, so each stays well inside the 30-second test limit.
-const screens = ["/", "/pipeline", "/deals", "/contacts", "/organizations", "/deals/:deal", "/organizations/1", "/quotes", "/quotes/10", "/bills", "/invoices", "/accounting/profit-and-loss", "/accounting/balance-sheet", "/accounting/journal", "/accounting/aged-balances", "/accounting/accounts/cash"];
+const screens = ["/", "/pipeline", "/deals", "/contacts", "/contacts/1", "/organizations", "/deals/:deal", "/organizations/1", "/products", "/products/1", "/quotes", "/quotes/10", "/bills", "/bills/1", "/invoices", "/invoices/new", "/invoices/1", "/accounting/profit-and-loss", "/accounting/balance-sheet", "/accounting/journal", "/accounting/aged-balances", "/accounting/accounts/cash", "/settings/company"];
 
 for (const mode of ["light", "dark"])
   for (const screen of screens) {
@@ -54,6 +54,43 @@ for (const mode of ["light", "dark"])
     }
   });
 }
+
+for (const mode of ["light", "dark"])
+  test(`Tab reaches every control on the setup screen, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
+    if (mode === "dark") {
+      await page.goto("/");
+      await chooseTheme(page, "Dark");
+    }
+    await signInAsLale(page);
+    await expect(page.getByRole("heading", { level: 1, name: "Set up your company" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+    await expect(page.getByLabel("Company name")).toBeFocused();
+    const stops: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      const f = await focused(page);
+      if (f.tag === "BODY") break;
+      expect(f.ring, `focus ring on the setup screen: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+      stops.push(f.text);
+    }
+    expect(stops.slice(0, 2)).toEqual(["Create company", "Sign out"]);
+  });
+
+test("removing a member by keyboard moves focus to the member before it", async ({ page }) => {
+  const added = await apiPost<{ email: string }>(page, "/company/members", { email: `${unique("kb").replace(" ", "-")}@ordo.example` });
+  await page.goto("/settings/company");
+  await expect(page.getByRole("heading", { level: 1, name: "Company settings" })).toBeVisible();
+  const remove = page.getByRole("button", { name: `Remove ${added.email}` });
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  const ask = page.getByRole("alertdialog", { name: `Remove ${added.email}?` });
+  await expect(ask).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(ask.getByRole("button", { name: "Remove" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Member removed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove sam@ordo.local" })).toBeFocused();
+});
 
 test("Copilot opens, answers and closes with the keyboard alone, each control with a focus ring", async ({ page }) => {
   await page.goto("/");
