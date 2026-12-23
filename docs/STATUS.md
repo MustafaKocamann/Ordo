@@ -21,7 +21,8 @@ Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companie
 - Review ([REVIEW.md](REVIEW.md#23-dec-2026-companies)): ready with fixes, no Critical findings. Fixed on `docs/improve-companies` (`59e96c2`): I1 (a removed member's old data stayed loaded when the company check answered first), I2 (focus after removing a member), I3 (the new screens in no walk) and `ui-check`'s U1 (a long email ran into the Website column at 1280 beside the Copilot panel), with tests that failed first for I1, I2 and U1. Open: M1 to M5, and `ui-check`'s U2, U3, U5, U6 and U7 (U2 and U7 older than this change).
 - The local file in `data/` was from before companies, so `npm run dev:local` stopped with its message; `npm run seed:local` rebuilt it, with the old one in `data/backups/`.
 - Not done: the plan's by-hand run of `0005` and the one-company reset on a local Postgres.
-- Next: `npm run check` on the branch, a push by the person and CI's result. The import (`feat/import`) follows.
+- On the fixes and the IMPROVE pass, `npm run check` passed in one run on `550b4a6` (23 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 966 tests at 99.23%; frontend 700 tests in 51 files at 97.19% of statements; end to end 272 of 272 in 14.1 min. Pushed at the person's word; CI not yet reported.
+- Next: CI's result on `docs/improve-companies`, then the `ConfirmDelete` change the person asked for, as its own branch. The import (`feat/import`) follows.
 
 ## IMPROVE pass after companies (23 Dec 2026)
 
