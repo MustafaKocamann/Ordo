@@ -4,7 +4,7 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Companies: backend built (23 Dec 2026)
+## Companies: built, checks and review next (23 Dec 2026)
 
 Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companies/](changes/feat-companies/). Ordo serves many companies, each with data no other can see, its own settings and its members. The [intent](changes/feat-companies/intent.md) takes in the [company-settings](changes/company-settings/intent.md) draft. The [plan](changes/feat-companies/plan.md) had its independent review (step 0), and the person approved it and the frozen checks' new hash (`daf8739f…`) on 23 Dec 2026. Spec: [specs/companies.md](specs/companies.md), and every area file it touches (`cc66da3`).
 
@@ -13,7 +13,10 @@ Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companie
 - Step 5 (`fb5d406`): every query on a record table keeps to the company, links from bodies, lines and query strings included; responses leave `company_id` out, and the journal is given it apart.
 - Step 6 (`2b74c52`): `test_company_isolation.py` over every route in the OpenAPI schema, both ways round, with a snapshot of the other company and a check that no foreign key links two companies. Removing one company filter from the organizations list and one from the products check on lines made it fail, as it should.
 - Step 7 (`e6e2695`): `npm run seed` on Supabase resets one company named by the person, ids moved past those taken; SQLite resets rebuild the whole file.
-- Backend: 966 tests pass at 99.23% (`npm run test:backend`, 23 Dec 2026). The frontend (step 8) and the end-to-end tests (step 9) are next; until step 8, the screens get 403 for Lale and the setup screen isn't there. Frontend and e2e not run yet. The import (`feat/import`) follows once this is merged.
+- Step 8 (`ccabf7e`): the setup screen at every address for someone in no company; Company settings at `/settings/company` (the profile and the members, each changed in a dialog), opened from the account menu; the company's name in the top bar. A member removed while signed in gets the setup screen at the next 403 `no_company`, with everything loaded dropped; only the first such answer acts, so it can't loop. A test that turns that answer off fails, as it should.
+- Step 9 (`1053c0d`): `companies.spec.ts` (Lale sets up a company, the two Acmes, not found, the search, a rename, Sam removed and added to Lale's), the e2e fixture lets a 403 through, and `start.spec.ts`'s stray row gets a company. The light-mode set was remade on Windows (28 screens) and then on Linux with `npm run baselines:linux`: compared by eye, only the top bar's name and the account menu's new item differ.
+- Checks so far: backend 966 tests at 99.23%; frontend 697 tests in 51 files at 97.2% of statements; end to end before the fixes 222 passed and 26 failed (25 the screenshots the top bar changes, one `start.spec.ts`), then `companies.spec.ts` and `start.spec.ts` 12 of 12, and the light-mode set 31 of 31 after the remake (23 Dec 2026).
+- Next: `npm run check`, a push by the person and CI's result, then `ui-check`, the `reviewer`, the fixes and the IMPROVE pass. The import (`feat/import`) follows once this is merged.
 
 ## One hook for the address (merged, PR #25, 22 Dec 2026)
 
