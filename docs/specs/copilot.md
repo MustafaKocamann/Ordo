@@ -11,7 +11,7 @@ A panel beside any page where someone asks a question or asks for a change in th
   - changes the fields of an existing organization, contact or deal, such as a deal's value or close date, or a contact's email or status;
   - adds a new organization, contact, deal or product.
 - **Says plainly when it can't**, for anything it has no tool for: deleting a record, making or changing a quote, an invoice or a bill or its status, archiving or changing a product, changing settings or people, sending email, or anything outside Ordo.
-- It acts as the person signed in. Every tool is a call to Ordo's API with that person's session, so the same rules, messages and permissions apply as on any screen, and anything it adds or changes shows that person as its author (see [Who added each record](accounts.md#who-added-each-record)). It never reads or writes the database itself.
+- It acts as the person signed in. Every tool is a call to Ordo's API with that person's session, so the same rules, messages and permissions apply as on any screen, and anything it adds or changes shows that person as its author (see [Who added each record](accounts.md#who-added-each-record)). It never reads or writes the database itself, so it sees and changes only the person's company's data (see [Separation](companies.md#separation)), and someone with no company can't use it: its step answers 403 `no_company` before any call to the model.
 
 ## The panel
 

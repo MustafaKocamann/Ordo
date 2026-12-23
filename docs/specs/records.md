@@ -4,13 +4,15 @@ What organizations, contacts, deals, products and activities share. Each one's o
 
 ## Data model
 
-All five tables have `id INTEGER PRIMARY KEY`, `created_at` and `updated_at` (local ISO datetime, set by the backend), and `created_by` and `updated_by` (`TEXT NULL → users, ON DELETE SET NULL`, the people who added it and last changed it; see [Who added each record](accounts.md#who-added-each-record)). Records from the sample data have neither. Text is trimmed before saving, and empty optional text is stored as `NULL`.
+All five tables have `id INTEGER PRIMARY KEY`, `company_id` (`INTEGER NOT NULL → companies`, indexed: the [company](companies.md) the record belongs to), `created_at` and `updated_at` (local ISO datetime, set by the backend), and `created_by` and `updated_by` (`TEXT NULL → users, ON DELETE SET NULL`, the people who added it and last changed it; see [Who added each record](accounts.md#who-added-each-record)). Records from the sample data have neither. Text is trimmed before saving, and empty optional text is stored as `NULL`.
 
-Indexes: `contacts.organization_id`, `deals.organization_id`, `deals.contact_id`, `deals(stage, position)`, `activities.contact_id`, `activities.deal_id`, `activities.happened_at`, `activities.follow_up_date`.
+Every rule below that says unique means unique within the company: two companies can each have an organization called Acme. Every query keeps to the company of the person asking (see [Separation](companies.md#separation)).
+
+Indexes: each table's `company_id`, `contacts.organization_id`, `deals.organization_id`, `deals.contact_id`, `deals(company_id, stage, position)`, `activities.contact_id`, `activities.deal_id`, `activities.happened_at`, `activities.follow_up_date`.
 
 ## Linking and consistency
 
-- Links always point at records that exist: a form only offers existing records to link to, and deleting follows the rules in [Deleting](#deleting).
+- Links always point at records that exist in the same company: a form only offers the company's existing records to link to, deleting follows the rules in [Deleting](#deleting), and an id of another company's record, sent straight to the API, gets the same answer as an id that doesn't exist.
 - A deal's main contact must belong to the deal's organization. This is checked only when the deal is created, or when its organization or main contact changes (see [Decisions](#decisions)).
 - An activity needs a contact, a deal, or both. This is checked when it's created or when its links change. An orphaned activity can still be edited, marked done or deleted without relinking.
 - When an activity has both, the contact must belong to the deal's organization. This is checked under the same conditions.
@@ -45,11 +47,11 @@ Each rule is checked by the Zod schema in the form, so mistakes are caught befor
 | Field | Rule | Message |
 | --- | --- | --- |
 | Any required field | not blank after trimming | "Enter a name" / "Choose an organization" / "Enter a value" etc., naming the field |
-| Organization name | unique, ignoring capitals and extra spaces | "An organization with this name already exists" |
-| Product name | unique, ignoring capitals and extra spaces | "A product with this name already exists" |
+| Organization name | unique in the company, ignoring capitals and extra spaces | "An organization with this name already exists" |
+| Product name | unique in the company, ignoring capitals and extra spaces | "A product with this name already exists" |
 | Website | valid http(s) address | "Enter a valid web address, like example.com" |
 | Email | valid address | "Enter a valid email address" |
-| Email | unique among contacts, ignoring capitals | "Another contact already uses this email" |
+| Email | unique among the company's contacts, ignoring capitals | "Another contact already uses this email" |
 | Phone | digits, spaces and `+ - ( )`, at least one digit | "Use only digits, spaces and + - ( )" |
 | Value | number ≥ 0 with at most 2 decimals | "Enter an amount of $0 or more" |
 | Value | at most $100 billion | "Enter an amount up to $100 billion" |
@@ -70,7 +72,7 @@ Uniqueness can only be fully checked on the server. The form shows the server's 
 
 ## Several people, one set of data
 
-Everyone on the team works on the same records.
+Everyone in a company works on the same records: the company's.
 
 - **Seeing others' changes:** a screen shows a teammate's change the next time it loads its data: on opening the screen, after a save of your own, or on coming back to Ordo's tab from another tab or app. An open screen doesn't change while you're looking at it.
 - **An open form keeps what's typed:** an edit form takes the record's values once, when it opens. A reload while it's open, with a teammate's change in it, doesn't touch the form; saving still sends the whole form (see the next point).

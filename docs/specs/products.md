@@ -7,7 +7,7 @@ The products the business sells. Part of the [spec](../spec.md); the rules all r
 | Column | Type | Rules |
 | --- | --- | --- |
 | name | TEXT NOT NULL | |
-| name_key | TEXT NOT NULL UNIQUE | lower-case name with runs of spaces collapsed; backs "no two products share a name" |
+| name_key | TEXT NOT NULL | lower-case name with runs of spaces collapsed; unique within the company (`uq_products_company_name_key`), backing "no two products share a name" |
 | description | TEXT | |
 | unit_price_cents | BIGINT NOT NULL | 0 to 10,000,000,000,000 ($100 billion), as a deal's value |
 | archived | INTEGER NOT NULL | 0 or 1; 0 for a new product |

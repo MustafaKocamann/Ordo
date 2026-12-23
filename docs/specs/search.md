@@ -1,6 +1,6 @@
 # Search
 
-The search box in the top bar finds any organization, contact or deal by part of its name, from any screen. The tables keep their own search (see [Tables](interface.md#tables)). Part of the [spec](../spec.md).
+The search box in the top bar finds any of the company's organizations, contacts and deals by part of its name, from any screen. Another company's records are never found. The tables keep their own search (see [Tables](interface.md#tables)). Part of the [spec](../spec.md).
 
 ## Matching
 

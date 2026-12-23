@@ -29,6 +29,7 @@ One row for each entry. Written and never changed.
 | Column | Type | Rules |
 | --- | --- | --- |
 | id | INTEGER | primary key |
+| company_id | INTEGER NOT NULL → companies, indexed | the company whose books it's in: its source's company |
 | entry_date | TEXT NOT NULL, indexed | YYYY-MM-DD: the date the money moved, not the day the entry was written |
 | event | TEXT NOT NULL | what happened, from the table below; a reversing entry's is the reversed one's with `_reversed` after it |
 | source_kind | TEXT NOT NULL | `invoice` or `bill` |
@@ -39,6 +40,8 @@ One row for each entry. Written and never changed.
 | created_by | TEXT → users, ON DELETE SET NULL | who made the change, or empty for the sample data and for the opening of an old record that has no author |
 
 An index on (`source_kind`, `source_id`) finds a record's entries.
+
+Each company keeps its own books. A line has no company of its own: every balance, report and check joins lines to their entry and keeps to the entry's company.
 
 ### journal_lines
 
@@ -90,15 +93,15 @@ A paid bill's payment moves with its amount, or Payable would keep the old payme
 
 ## Opening the books
 
-A database from before the journal has invoices and bills and no entries. `journal.open_books(conn)` writes what each record's actions would have written, in order of id, invoices first and then bills:
+A company whose records came from before the journal has invoices and bills and no entries. `journal.open_books(conn, company_id)` writes, for that company, what each record's actions would have written, in order of id, invoices first and then bills:
 
 - a sent or paid invoice, its `invoice_issued` on its `issue_date`, and a paid one its `invoice_paid` on its `paid_on`;
 - each bill, its `bill_added` on its `bill_date`, and a paid one its `bill_paid` on its `paid_on`.
 
-Each entry carries its record's own `created_by` (empty when the record has none). It ends by writing the `books_opened_at` row in `ordo_meta`.
+Each entry carries its record's own `created_by` (empty when the record has none). It ends by setting the company's `books_opened_at`.
 
-- `seed.build` ends with `open_books`, so the first start, `npm run seed`, `npm run seed:local` and the tests all get the sample data's books.
-- `open_books_if_new(conn)` runs at every start, in one `db.write()` transaction after the first-start check. It does nothing when `books_opened_at` is there, so the books are opened once. A start that stops partway writes nothing, and the next one does it again. Every start now opens that one write transaction, even when there's nothing to do.
+- The sample company's records end with `open_books`, so the first start, `npm run seed`, `npm run seed:local` and the tests all get the sample data's books. A company set up on screen has its `books_opened_at` set as it's made (see [Companies](companies.md#data-model)).
+- `open_books_if_new(conn)` runs at every start, in one `db.write()` transaction after the first-start check, and opens each company whose `books_opened_at` is empty: only the company the migration to companies made from the team's data can be, once. It does nothing when every company has one, so the books are opened once. A start that stops partway writes nothing, and the next one does it again. Every start now opens that one write transaction, even when there's nothing to do.
 
 ## API
 
@@ -187,7 +190,7 @@ Under the sentence: the date, "Entry {{id}}" (Kayıt {{id}}), the source as a li
 
 ## The checks the books must pass
 
-`backend/tests/test_books_checks.py` holds seven checks over a database's entries, and a test for each situation that runs all seven: the sample data, a database opened by `open_books` (with a draft, a sent, a paid and a future-dated invoice, and an unpaid and a paid bill), and the database after each action in [the table above](#the-entries-each-action-makes), through the API.
+`backend/tests/test_books_checks.py` holds seven checks over one company's entries and records, and a test for each situation that runs all seven: the sample data, a database opened by `open_books` (with a draft, a sent, a paid and a future-dated invoice, and an unpaid and a paid bill), and the database after each action in [the table above](#the-entries-each-action-makes), through the API.
 
 1. Every entry's debits equal its credits.
 2. All debits equal all credits.
@@ -210,12 +213,12 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **A reversal takes the record's label at the time.** A bill whose supplier or number changed along with its amount gets a reversal under the new label. The label is for finding the source in a list; the source's id is what identifies it, and the old entries keep the label they were written with.
 - **An entry has no foreign key to its source.** An invoice or a bill can be deleted, and its entries (and the reversals that cancel them) must stay, so the books can still be read. The source's label and id are kept in the entry, and the entries endpoint says whether the source still exists, so a page never links to one that would show "not found".
 - **One sidebar item, four linked pages.** The sidebar already holds nine sections; four more would crowd it, and the four reports belong together. A row of links on each page reaches the others.
-- **The books are opened once, at start.** The team's Supabase database holds invoices and bills from before the journal, and the books have to cover them from the start. `open_books_if_new` runs in one transaction and is marked by a row in `ordo_meta`, so it can't run twice and a start that stops partway leaves nothing. The sample data's books are written by the seed itself, which is why the checks hold on the sample data.
+- **The books are opened once, at start.** The team's Supabase database holds invoices and bills from before the journal, and the books have to cover them from the start. `open_books_if_new` runs in one transaction and is marked by the company's `books_opened_at` (a row in `ordo_meta` before companies, which the migration moved to company 1), so it can't run twice and a start that stops partway leaves nothing. The sample data's books are written by the seed itself, which is why the checks hold on the sample data.
 - **Each entry carries its record's author and dates.** The opening writes an old record's entries as its actions would have, dated by the record (`issue_date`, `paid_on`, `bill_date`) and by its `created_by`, so the books don't show an opening day and a person who did nothing.
 - **No tax lines yet.** Revenue is credited with an invoice's whole total, and a bill's whole amount is its expense. `tax_payable` stays in the chart at zero for the change that brings taxes.
 - **Cash starts at zero.** There's no opening balance and no cash flow chart yet, so the books' Cash is the paid invoices minus the paid bills. The opening balance comes with Settings.
 - **Payments and voids are the actions Ordo already has.** There are no payment records: Mark as paid is the payment (on `paid_on`), Mark as unpaid reverses it, and deleting a sent or paid invoice voids it.
-- **Seven frozen checks.** An accountant's tests of the books are written once and can't be loosened by the change they'd catch out: a check a change could edit would prove nothing. The three added after the first four (Cash, Revenue and each expense) were approved with one new hash on 21 Dec 2026, and the file now depends on the API's bodies, the status strings, a record in each status in the seed and the fixture names, so a change to any of those needs the person to approve a new hash.
+- **Seven frozen checks.** An accountant's tests of the books are written once and can't be loosened by the change they'd catch out: a check a change could edit would prove nothing. The three added after the first four (Cash, Revenue and each expense) were approved with one new hash on 21 Dec 2026, and the file now depends on the API's bodies, the status strings, a record in each status in the seed and the fixture names, so a change to any of those needs the person to approve a new hash. Companies needed one: the checks now read one company's books, the fixture makes a company and `open_books` takes it, with no check loosened (approved by the person on 23 Dec 2026, for the change `feat/companies`).
 - **The reports read in one read transaction.** The balances are sixteen queries; on Postgres, each on its own would see its own moment, and a payment saved between the Cash and the Receivable queries would show debits that don't equal credits. Like the dashboard's figures (architecture.md, "Reads from one moment"), all three routes use `db.read()`, and a test checks it for each.
 - **On SQLite a deleted record's id can come back.** Local mode and the tests use SQLite, which can give a deleted invoice's or bill's id to a new record, so an old entry's `exists` can turn true for a different record. Postgres sequences never reuse an id, so the team's data can't do this. It's recorded, not changed.
 - **A reversal reads "Reversed:" before the sentence it reverses.** The plan had "Invoice {{label}} issue reversed" and "Payment on {{label}} reversed"; those hide the reversed event's own word, so a search for "paid" wouldn't find the reversal of a payment. A bill is "gider faturası" in Turkish, as in the glossary, where the plan had "faturası".

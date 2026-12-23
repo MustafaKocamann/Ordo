@@ -14,7 +14,7 @@ The deals as cards on a board, one column per stage. Part of the [spec](../spec.
 ## Pipeline order
 
 - `POST /api/deals/{id}/move` with `{stage, index}` puts the deal at that index in that column.
-- The server renumbers the positions of the source column and the target column (0…n−1) in one transaction. At this volume that's cheap and never drifts.
+- Each company has its own board: a column holds the company's deals in that stage, and positions count within it. The server renumbers the positions of the source column and the target column (0…n−1) in one transaction, touching no other company's deals. At this volume that's cheap and never drifts.
 - The move applies the stage-change rules when the stage differs.
 - A deal created from a pipeline column goes to the top of that column. A deal created anywhere else goes to the top of its stage's column.
 

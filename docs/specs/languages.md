@@ -15,7 +15,7 @@ Ordo speaks English and Turkish.
 - **Copilot** understands a question in English or Turkish, and answers in the language Ordo is shown in, with the glossary's words; the system prompt gives it the language and the glossary. Its panel, its tool lines, its cards and its messages go through `t()`. The model's own answers are its text, like data, so the catalog checks don't cover them (see [Answers](copilot.md#answers)).
 - **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left; text that is the same in both catalogs, like the "Ctrl K" hint, doesn't count.
 
-**Glossary** (the Turkish words used everywhere):
+**Glossary** (the Turkish words used everywhere). A company (Şirket) is the business using Ordo and an organization (Kuruluş) is its customer: neither word is ever used for the other.
 
 | English | Turkish | English | Turkish |
 | --- | --- | --- | --- |
@@ -50,6 +50,9 @@ Ordo speaks English and Turkish.
 | Cash / Receivable / Payable | Kasa / Alacaklar / Borçlar | Revenue | Gelir |
 | Tax payable | Ödenecek vergi | Owner's equity | Özkaynak |
 | Debit / Credit | Borç / Alacak | Account | Hesap |
+| Company (the business using Ordo) | Şirket | Company settings | Şirket ayarları |
+| Members / Member | Üyeler / Üye | Add member | Üye ekle |
+| Tax office | Vergi dairesi | Tax number | Vergi numarası |
 
 The account names (Cash to Owner's equity) are in `tr.json`; an expense account is named as its bill category, whose Turkish is already there. The books' sentences and their other words are in [accounting.md](accounting.md#how-an-entry-reads).
 

@@ -184,9 +184,9 @@ Branch `products`, folder [changes/products/](changes/products/), spec [specs/pr
 - Full `npm run check` passed: lint, types, gitleaks, backend 388 tests (99%), frontend 365 tests (95.5% of statements), end to end 125 of 125.
 - Not done yet: `ui-check` in dark mode and Turkish on the new screens (the Turkish and dark-mode end-to-end walks pass), the `reviewer` pass, and CI on the last commit.
 
-## Company settings: started (18 Dec 2026)
+## Company settings: started (18 Dec 2026), then taken in by companies (23 Dec 2026)
 
-Branch `company-settings`, folder [changes/company-settings/](changes/company-settings/). It holds the [intent](changes/company-settings/intent.md), which is a draft waiting for the person's agreement, the [plan](changes/company-settings/plan.md), with its Review Focus list, and a blank [independent review](changes/company-settings/independent-review.md) for Codex to fill in after the `reviewer` pass. The change adds one shared company profile: name, logo, address, tax office, tax number, phone, email and website. It's edited from the user menu and shown in the top bar and on the sign-in screen. No code or spec has changed yet. The plan's first step writes the spec.
+Branch `company-settings`, folder [changes/company-settings/](changes/company-settings/). It holds the [intent](changes/company-settings/intent.md), which is a draft waiting for the person's agreement, the [plan](changes/company-settings/plan.md), with its Review Focus list, and a blank [independent review](changes/company-settings/independent-review.md) for Codex to fill in after the `reviewer` pass. The change adds one shared company profile: name, logo, address, tax office, tax number, phone, email and website. It's edited from the user menu and shown in the top bar and on the sign-in screen. No code or spec has changed yet. The plan's first step writes the spec. **On 23 Dec 2026 the draft was taken in by [companies](changes/feat-companies/intent.md)**, without being started: its profile is each company's settings there, and its logo is left for later.
 
 ## Project README (3 Dec 2026)
 
