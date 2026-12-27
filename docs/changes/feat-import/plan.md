@@ -127,7 +127,7 @@ Spec: `import.md` (accepting, the one-step write), `architecture.md` (the module
 
 ### B5. The model's plan
 
-`backend/ordo/imports/mapping.py`: the prompt and the check of the answer.
+`backend/ordo/imports/plan.py`: the prompt and the check of the answer. (Named `plan.py` while building: the mapping itself is in `formats.py`, with the fixed rules, so the preview, the commit and the model share one definition.)
 
 - **Only when needed:** `POST /api/import/plan` answers 422 `import_known` ("Ordo already knows these columns.") when the fixed rules settle the file, so a Data Loader file or one with Ordo's own headers is never sent, whatever calls the endpoint. With no key it's 503 `import_model_off`.
 - **What goes:** the column names and the first 20 rows, as JSON in the user message, nothing else: not the person, the company, or any record already in Ordo. A test checks the exact body sent.

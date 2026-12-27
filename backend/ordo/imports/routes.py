@@ -7,7 +7,7 @@ from ordo import db, errors, settings
 from ordo.auth import CurrentUser
 from ordo.companies import CompanyId
 from ordo.errors import ApiError
-from ordo.imports import formats, parse, rows, save
+from ordo.imports import formats, parse, plan, rows, save
 from ordo.imports.formats import Kind, Mapping
 from ordo.imports.parse import Table
 
@@ -59,6 +59,21 @@ def preview(body: PreviewIn, company_id: CompanyId):
         "counts": rows.counts(found),
         "rows": [r.out() for r in found],
     }
+
+
+class PlanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+    kind: Kind | None = None
+
+
+@router.post("/plan")
+def ask_the_model(body: PlanIn):
+    """The model's mapping for a file the fixed rules don't settle. Refused for a settled one, so
+    a Data Loader file or one with Ordo's own column names never goes, whatever sends it."""
+    table = parse.read_table(body.text)
+    return {"mapping": plan.ask(table, body.kind).model_dump()}
 
 
 class CommitIn(BaseModel):

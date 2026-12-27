@@ -101,6 +101,10 @@
 ,
     "Ordo's records changed since the preview. Check the preview again.",
     "There's nothing to import."
+,
+    "Ordo's model isn't set up, so map the columns yourself below.",
+    "Ordo's model couldn't work out the columns. Map them yourself below.",
+    "Ordo already knows these columns."
   ],
   "bill_categories": [
     { "key": "inventory", "label": "Inventory" },

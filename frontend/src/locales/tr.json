@@ -621,5 +621,8 @@
   "Organization not found. Import the organizations first.": "Kuruluş bulunamadı. Önce kuruluşları içe aktarın.",
   "Organization not found, added without one": "Kuruluş bulunamadı, kuruluşsuz eklenecek",
   "Ordo's records changed since the preview. Check the preview again.": "Önizlemeden bu yana Ordo'daki kayıtlar değişti. Önizlemeyi yeniden kontrol edin.",
-  "There's nothing to import.": "İçe aktarılacak bir şey yok."
+  "There's nothing to import.": "İçe aktarılacak bir şey yok.",
+  "Ordo's model isn't set up, so map the columns yourself below.": "Ordo'nun modeli kurulu değil, sütunları aşağıda kendiniz eşleyin.",
+  "Ordo's model couldn't work out the columns. Map them yourself below.": "Ordo'nun modeli sütunları çıkaramadı. Aşağıda kendiniz eşleyin.",
+  "Ordo already knows these columns.": "Ordo bu sütunları zaten tanıyor."
 }

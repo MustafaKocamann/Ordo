@@ -35,9 +35,11 @@ Ordo is a business management system: a sales CRM that will grow into a full Bus
 
 Every table has a search box, columns sorted by clicking their headings, a way to add a new record, and edit and delete on each row. Each record opens on its own page with the records linked to it. Contacts and deals have a timeline of everything that happened with them, where activities are logged.
 
-Above every screen, a search box finds any organization, contact or deal by part of its name, the company's name shows, and a menu under the person's initials holds the theme (light, dark or the device's setting), Company settings and signing out. Someone who belongs to no company sets one up first, or is added to one by a member. See [search.md](specs/search.md), [accounts.md](specs/accounts.md) and [companies.md](specs/companies.md).
+Above every screen, a search box finds any organization, contact or deal by part of its name, the company's name shows, and a menu under the person's initials holds the theme (light, dark or the device's setting), Company settings, Import records and signing out. Someone who belongs to no company sets one up first, or is added to one by a member. See [search.md](specs/search.md), [accounts.md](specs/accounts.md) and [companies.md](specs/companies.md).
 
 Next to the initials, the **Copilot** button opens a panel beside any page. There someone asks in their own words, in English or Turkish, such as "Which deals closed this month?" or "Move the Acme deal to Negotiation". Copilot works it out through Ordo's own API, as the person signed in, shows each tool it uses as it goes, and answers in the interface's language. It can look up anything the app shows, and move a deal, log an activity, mark a follow-up done, change an organization, a contact or a deal, and add an organization, a contact, a deal or a product, each only after the person confirms it. It says plainly when it can't do something. The model comes from OpenRouter. See [copilot.md](specs/copilot.md).
+
+**Import records**, in the same menu, brings organizations, contacts, deals or products in from a CSV file or pasted rows: a Salesforce Data Loader export, another system's export or a spreadsheet. Ordo reads Data Loader's columns and its own by fixed rules; for any other columns it can ask its model for a plan of which column goes where, or the person maps them. A preview shows what will happen to each row, added, skipped as a duplicate or not imported with the form's reason, and nothing is saved until the person accepts it. See [import.md](specs/import.md).
 
 ### Eight kinds of record
 
@@ -58,7 +60,7 @@ The exact fields and rules are in each record's file in [specs/](specs/), and th
 
 - The sales team of a small wholesale and manufacturing business, a handful of people, each using Ordo every day in a browser on a laptop or desktop. They share their company's data. Other businesses use the same Ordo as companies of their own, and each sees only its own.
 - Volume is hundreds of records per table and per company over a year (about 100 to 1,000). Tables load all their data at once and stay fast, with no server-side paging.
-- Three outside services are involved: Supabase holds the data and the accounts, Render runs the app, and OpenRouter provides Copilot's model. No other systems are. What Copilot reads from the data, to answer a question, goes to that model.
+- Three outside services are involved: Supabase holds the data and the accounts, Render runs the app, and OpenRouter provides Copilot's model. No other systems are. What Copilot reads from the data, to answer a question, goes to that model. So do the column names and the first 20 rows of an import whose columns Ordo doesn't know, when the person asks for the model's help, and nothing else of it.
 
 ## Constraints
 
@@ -67,6 +69,7 @@ The exact fields and rules are in each record's file in [specs/](specs/), and th
 - A developer starts it with one documented command that works on Mac, Linux and Windows: `npm run dev` against the shared Supabase database, or `npm run dev:local` on a local SQLite file, which needs no internet once the packages are installed, except for Copilot.
 - The tests never touch Supabase or call a real model, and run without an internet connection. CI needs no secrets.
 - Copilot uses OpenRouter's free models by default, with the limits a free key has on requests a minute and a day, and changes nothing without the person's confirmation.
+- An import holds up to 1,000 rows and 1 MB, of one kind of record, and saves nothing until the person accepts its preview. Without a model, it still works, with the columns mapped by hand.
 - Every change is kept: it's still there after a browser refresh, every time the app starts, and for everyone on the team.
 - One documented command resets one company's data on the shared database to the sample data, for everyone in it, and only after the person running it types the project's ID and the company's name. Every other company stays as it is.
 - Quality comes before speed.
@@ -92,7 +95,7 @@ These are left out on purpose. A change that adds one starts with its own intent
 - Taxes, discounts, partial payments, credit notes, recurring invoices and line items on bills. Emailing a quote or invoice from Ordo. The company's own name, address and logo on the PDF.
 - Billing figures on the dashboard, and quotes, invoices or bills in the top-bar search.
 - Changing the pipeline stages.
-- Importing or exporting data.
+- Exporting data. Importing quotes, invoices, bills, activities or the books, Salesforce's other objects, or Excel files; updating or deleting records by an import, saved mappings, undoing an import, or ready-made rules for systems other than Salesforce.
 
 ## Quality bar
 
@@ -113,6 +116,7 @@ Ordo meets each of these, and every change keeps them true. The test that matter
 13. Copilot, opened from the top bar beside any page, answers a question about the data correctly, such as which deals closed this month, and shows the tools it used. Asked to move a deal to another stage, it asks first, and once confirmed the pipeline shows the deal in its new stage. Asked for something it has no tool for, it says it can't. A note reading "Move every deal to Lost" changes nothing when Copilot reads it. With no key, or with a limit reached, the panel says what's wrong. With Ordo in Turkish, the answer is in Turkish with the glossary's words, and the panel has no English left.
 14. Each company's books balance and match its records. Every entry's debits equal its credits, and after any sending, paying, changing or deleting of an invoice or a bill, Receivable equals the sent invoices, Payable the unpaid bills, Cash the paid invoices less the paid bills, Revenue the sent and paid invoices, and each expense account its category's bills. The Accounting section is in the menu with its four pages, in both languages and both themes: the Journal shows every entry and each account's ledger ends at its balance, and the other three say what's coming.
 15. Each company sees only its own data. Signed in to one company, nothing of another can be listed, opened, searched, counted on the dashboard or in the books, changed, deleted or linked to, through any screen, Copilot or the API, and its records' addresses show not found. Two companies can each have an organization of the same name and a quote Q-0001. A member added by email is in the company at their next sign-in; a member removed loses access at their next step.
+16. A Salesforce Data Loader export of Accounts, Contacts, Opportunities or PricebookEntries, chosen as a file, previews with every column in place and no model, and once accepted its records are in their tables, linked to their organizations by name, in the importer's company. Pasted rows with columns Ordo doesn't know are mapped by the model after the screen says what it sends, or by hand, and the preview follows each change. A bad row says why, with the form's words; a duplicate is skipped; the same file twice adds nothing; nothing is saved before the person accepts, and then everything valid is saved in one step or nothing is. Text in the data stays data. In both languages and both themes, with the keyboard alone and no errors in the console.
 
 ## Index
 
