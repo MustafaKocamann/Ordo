@@ -37,6 +37,7 @@ Rules:
 - Where the change's intent and the spec disagree while the work is going on, the intent says what the change should do. Once it's done, the spec is the only source.
 - **A choice made while building that departs from the spec or the plan goes into the area file in the same commit,** not at the end. Twice the review found the spec still saying what the code no longer did (see the Known traps in `docs/REVIEW.md`).
 - **Deploy stage: after the review fixes and before the merge, follow [docs/IMPROVE.md](docs/IMPROVE.md).**
+- **The person may merge a change as soon as CI passes, before its review.** That's the way it's done here, not a slip, so don't flag it as something that went wrong. The review, its fixes and the IMPROVE pass then go on a follow-up branch from `main`, as IMPROVE.md's opening says, and a commit that wasn't pushed moves there with `git cherry-pick`.
 
 `docs/changes/mvp/` holds the first build: its intent, its plan, and the plan for the Turkish interface.
 

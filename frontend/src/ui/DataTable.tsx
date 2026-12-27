@@ -118,9 +118,9 @@ export function DataTable<T extends { id: number; name: string }>({
   const sorting: SortingState = useMemo(() => [{ id: sortId, desc }], [sortId, desc]);
   const searchRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
-  // Delete opens its dialog once the row's menu has closed and given focus back to its "⋯"
-  // button, so the dialog's Cancel and Esc send focus there. Opened straight from the menu item,
-  // the dialog could take the item, which then went, as the button that opened it.
+  // Edit and Delete open their dialog once the row's menu has closed and given focus back to its
+  // "⋯" button, so the dialog's Cancel and Esc send focus there. Opened straight from the menu
+  // item, the dialog could take the item, which then went, as the button that opened it.
   const afterMenu = useRef<(() => void) | null>(null);
 
   // Applied at once, not as a transition: the search box shows the address, and a transition
@@ -342,7 +342,9 @@ export function DataTable<T extends { id: number; name: string }>({
                         >
                           <DropdownMenu.Item
                             className="cursor-pointer rounded-lg px-3 py-2 text-[15px] outline-none data-[highlighted]:bg-cerulean-tint"
-                            onSelect={() => window.setTimeout(() => onEdit(row.original))}
+                            onSelect={() => {
+                              afterMenu.current = () => onEdit(row.original);
+                            }}
                           >
                             {t("Edit")}
                           </DropdownMenu.Item>
