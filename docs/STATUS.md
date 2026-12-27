@@ -30,7 +30,7 @@ Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [change
 - `ui-check` deleted records in the local data (`data/`), which `npm run seed:local` resets.
 - On the fixes, `npm run check` passed on `df727fe` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 717 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 20.7 min. The run before it failed one test, `billing.spec.ts`'s quote, as a page load passed 30 s on a busy machine (22 min for the run, with `npm run dev:local` still going); the file passed 4 of 4 alone. Pushed at the person's word; **CI passed on `a2f2718`** (as the person reports, 27 Dec 2026).
 - The person merged it as PR #31 (`d3ef24b`, up to `04ca116`) before the review, and the fixes as PR #33 (`5b90beb`, up to `a2f2718`). The commit with CI's result on the fixes (`314351d`) wasn't pushed, so the [IMPROVE.md](IMPROVE.md) pass took it to `docs/improve-confirm-delete-focus` (`8c46c64`).
-- Next: the person's choice on merging before the review (in the pass below), then the import (`feat/import`). U2 has a session suggested for it.
+- Next: the import (`feat/import`). U2 has a session suggested for it. On merging before the review, the person chose to keep it (the pass below).
 
 ## IMPROVE pass after where focus goes after a delete (27 Dec 2026)
 
@@ -48,8 +48,11 @@ Branch `docs/improve-confirm-delete-focus`, from `main` after PR #33 (`5b90beb`)
   3. **Keep it as it is:** merge when CI passes, with the review and fixes on a follow-up branch. Write that into AGENTS.md as the way it's done, so nobody treats it as a slip.
 
   My proposal is 3, since the review and fixes have reached `main` each time and the person is the only reviewer of record. Option 1 is the choice if a fix should never reach `main` after its change.
+
+  **The person chose 3** (27 Dec 2026): AGENTS.md's Changes rules now say a merge before the review is the way it's done.
 - **Not made a rule:** I1, I2 and U2 happened once. U1's lesson, that a race the end-to-end suite doesn't reproduce is tested by its order (where focus is when `onDelete` is called), is in the review entry and in `DataTable.test.tsx`.
 - **Stale lines removed:** the companies section's "Next" line (both of its steps are done), and IMPROVE.md's step 3 example, which still said the `ConfirmDelete` check was only proposed.
+- `npm run check` passed in one run on `e175f2c` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 718 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 13.0 min. Pushed at the person's word; CI not yet reported.
 
 ## Companies: merged, reviewed and fixed (23 Dec 2026)
 
