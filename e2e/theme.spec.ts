@@ -54,6 +54,21 @@ test("the Copilot panel is dark in dark mode, with light text", async ({ page })
   expect(ink).not.toBe("rgb(7, 59, 76)");
 });
 
+test("Import records is dark in dark mode: its panels, the preview and its chips", async ({ page }) => {
+  await page.goto("/import");
+  await chooseTheme(page, "Dark");
+  await page.getByRole("radio", { name: "Paste the rows" }).click();
+  await page.getByLabel("Rows to import").fill("Name,Website\nTheme Check Ltd,theme.example\n");
+  await page.getByRole("button", { name: "Read the data" }).click();
+  const preview = page.getByRole("region", { name: "Preview" });
+  await expect(preview.getByRole("table", { name: "Preview" })).toBeVisible();
+  expect(await preview.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(DARK.panel);
+  const chip = preview.getByRole("table", { name: "Preview" }).getByText("To add", { exact: true });
+  // The chip's text is light, not Midnight, on its dark tint.
+  expect(await chip.evaluate((el) => getComputedStyle(el).color)).not.toBe("rgb(7, 59, 76)");
+  expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
+});
+
 test("after a reload the page is dark before the app's own script runs, and a new page opens dark", async ({ page, context }) => {
   await page.goto("/deals");
   await chooseTheme(page, "Dark");
