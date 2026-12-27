@@ -4,7 +4,7 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Importing records: built, not yet pushed (27 Dec 2026)
+## Importing records: merged as PR #35, review to come (27 Dec 2026)
 
 Branch `feat/import`, from `main` after PR #34, folder [changes/feat-import/](changes/feat-import/). The person agreed the [intent](changes/feat-import/intent.md), with the proposals for its questions 7 to 9, on 27 Dec 2026. [Plan](changes/feat-import/plan.md), in eight steps. Spec: [import.md](specs/import.md).
 
@@ -23,8 +23,8 @@ Branch `feat/import`, from `main` after PR #34, folder [changes/feat-import/](ch
 - **Open, older than this change:**
   - Ordo's buttons have no disabled look (`styles.css` has no `.btn:disabled`), so a disabled Save or Send looks like an enabled one. The import's button dims itself for now.
   - A select's empty first choice is drawn in the placeholder colour, about 2.8:1 on white, as `interface.md` (Forms) says. On this screen "Don't import" and "Work it out from the columns" are real choices, so they look disabled.
-- `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 1,174 tests at 99.38%; frontend 743 tests in 54 files at 97.53% of statements; end to end 285 of 285 in 11.2 min. CI not yet run.
-- Not pushed. Push only when the person says so; the review follows on a branch from `main` once CI has passed.
+- `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 1,174 tests at 99.38%; frontend 743 tests in 54 files at 97.53% of statements; end to end 285 of 285 in 11.2 min. **CI passed on `3bd1b07`**, the branch's last commit, after the push (as the person reports, 27 Dec 2026).
+- The person merged it as PR #35 (`6fa5376`) before the review. The review, its fixes and the IMPROVE pass go on `docs/improve-import`, from `main`.
 - `ui-check` imported two organizations and a product into the local data, which `npm run seed:local` reset afterwards.
 
 ## Where focus goes after a delete: merged, reviewed and fixed (27 Dec 2026)

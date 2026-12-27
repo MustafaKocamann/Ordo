@@ -165,6 +165,11 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 27 Dec 2026: importing records
+
+- **Range:** `a3ffb0c..3bd1b07`, 13 commits on `feat/import`, from `main` after PR #34. Planned in [changes/feat-import/plan.md](changes/feat-import/plan.md). `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,174 tests, 99.38%; frontend 743 tests, 97.53% of statements; end to end 285 of 285 in 11.2 minutes. **CI passed on `3bd1b07`** after the push (as the person reports, 27 Dec 2026). The person merged it as PR #35 (`6fa5376`) before the review; the review, its fixes and the IMPROVE pass are on `docs/improve-import`.
+- **Verdict:** review not yet run.
+
 ### 27 Dec 2026: where focus goes after a delete
 
 - **Range:** `5a36797..04ca116`, 4 commits on `fix/confirm-delete-focus`, from `docs/improve-companies`. Planned in [changes/fix-confirm-delete-focus/plan.md](changes/fix-confirm-delete-focus/plan.md). `npm run check` passed in one run on `44511e9` (27 Dec 2026): lint, types and gitleaks; backend 966 tests, 99.23%; frontend 713 tests, 97.38% of statements; end to end 272 of 272 in 10.8 minutes. **CI passed on `04ca116`** after the push (as the person reports, 27 Dec 2026).
