@@ -276,9 +276,19 @@ describe("the card on screen", () => {
   });
 
   it("while the change is saved, the buttons can't be pressed again", async () => {
-    renderCard({ state: "running" });
-    expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    // Not disabled, which would drop the focus to the page in Chrome: aria-disabled, and a press
+    // does nothing.
+    const { onConfirm, onCancel } = renderCard({ state: "running" });
+    const confirm = await screen.findByRole("button", { name: "Confirm" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    for (const button of [confirm, cancel]) {
+      expect(button).toBeEnabled();
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
+    await userEvent.click(confirm);
+    await userEvent.click(cancel);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it("a change the API refused shows its message", async () => {

@@ -190,6 +190,8 @@ function Working({
               // and this one is off in ordinary use, with nothing to add. While busy it isn't
               // disabled, so it keeps its focus, and a press is ignored.
               className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+              // Off with nothing to add; after a 409 makes it so, focus goes to the Preview heading.
+              // eslint-disable-next-line no-restricted-syntax -- off with nothing to add
               disabled={preview.counts.added === 0}
               aria-disabled={busy !== null || undefined}
               onClick={onAccept}

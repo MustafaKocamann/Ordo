@@ -105,6 +105,9 @@ export function LineItems({ form }: { form: UseFormReturn<DocumentForm> }) {
                 type="button"
                 className="icon-btn mt-7"
                 aria-label={t("Remove line {{n}}", { n: index + 1 })}
+                // The only line's Remove is off from the start; removing a line moves focus to
+                // the description of the one in its place.
+                // eslint-disable-next-line no-restricted-syntax -- off from the start
                 disabled={fields.length === 1}
                 onClick={() => {
                   remove(index);

@@ -26,6 +26,15 @@ export default tseslint.config(
           message:
             "A screen keeps what it shows when loading again fails (interface.md, Error states): test `data === undefined`, not `isError`.",
         },
+        // A control disabled while it works drops its focus to the page in Chrome, and jsdom
+        // doesn't show it: the import's Read the data and Import (27 Dec 2026), and the deal
+        // page's stage select before it. A component's prop counts too, since it's passed on; a
+        // select's placeholder option can't take focus, so it's left out.
+        {
+          selector: "JSXOpeningElement[name.name!='option'] > JSXAttribute[name.name='disabled']",
+          message:
+            "While a control works, use aria-disabled and ignore a press, so it keeps its focus (interface.md, Keyboard and focus). A control that's off before anyone presses it may keep `disabled`: say why in an eslint-disable-next-line comment.",
+        },
       ],
       // setSearchParams starts from the last render's params, so a change made before the page
       // redraws dropped the one before it: the table's two quick sort clicks, then the Journal's

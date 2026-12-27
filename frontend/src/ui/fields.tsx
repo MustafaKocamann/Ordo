@@ -205,6 +205,8 @@ export const Combobox = forwardRef<
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         autoComplete="off"
+        // The caller's prop, passed on; each caller says why its own is off before use.
+        // eslint-disable-next-line no-restricted-syntax -- the caller's prop
         disabled={disabled}
         placeholder={placeholder}
         className="input pr-9"
