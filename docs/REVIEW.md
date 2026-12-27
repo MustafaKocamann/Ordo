@@ -165,6 +165,35 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 27 Dec 2026: where focus goes after a delete
+
+- **Range:** `5a36797..04ca116`, 4 commits on `fix/confirm-delete-focus`, from `docs/improve-companies`. Planned in [changes/fix-confirm-delete-focus/plan.md](changes/fix-confirm-delete-focus/plan.md). `npm run check` passed in one run on `44511e9` (27 Dec 2026): lint, types and gitleaks; backend 966 tests, 99.23%; frontend 713 tests, 97.38% of statements; end to end 272 of 272 in 10.8 minutes. **CI passed on `04ca116`** after the push (as the person reports, 27 Dec 2026).
+- **Reviewer:** the `reviewer` subagent, reading code and documents only (it ran no tests). `ui-check` through the Playwright MCP server, in local mode at 1440, deleting by keyboard:
+  - tables: Products and Bills in light and dark, Products in dark Turkish, and Contacts' Cancel;
+  - record pages: a contact, a product and an organization;
+  - a deal's timeline, in light English and dark Turkish;
+  - Company settings' members.
+
+  Focus went where the spec says in each, apart from U1. Three whole-page reloads it saw came from Vite, while test files were being edited.
+- **Verdict:** ready to merge, with fixes. No Critical findings. All 14 callers pass `focusAfterDelete` and none moves focus on its own. `focusWhenReady` always ends and never focuses a row that has gone.
+- **Fixed before merge** (`df727fe`), each with a test that failed first:
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | `CompanySettingsPage.tsx` worked out the next member on every render. A members list drawn before the dialog closed no longer held the removed member, so focus went to the first member's Remove | The target is worked out when Remove is pressed and kept with the member. Two tests in `company.test.tsx`, with three other members and a late company answer: removing the middle one focused Sam's Remove, not Zed's |
+| I2 | Important | Esc or Cancel while "Deleting…" closed the dialog. `focusAfterDelete` was then never used, so focus fell to the page when the row went | The dialog stays open while a delete is in progress (`interface.md`). A test in `ConfirmDelete.test.tsx` presses Esc and Cancel during a slow delete; on the old code Esc closed it. Removing the guard makes it fail |
+| M1 | Minor | `interface.md` said focus waits for the deleted row on every kind of screen; the timeline doesn't wait | The sentence names tables and the members list |
+| U1 | Important | Cancel or Esc in a table's delete dialog left focus on the page (Products and Bills). The dialog could open before the row's menu had given focus back to its "⋯", and took the menu item as the button that opened it. Older than this change | A row's Delete opens its dialog from the menu's `onCloseAutoFocus` (`DataTable.tsx`). A test in `DataTable.test.tsx` checks focus is on "⋯" when the delete is asked for; on the old code it was on the page. A script outside the repo, against the running app, found the page focused on 27 of 28 keyboard tries before the fix (none of 4 with the mouse) and "⋯" on every try after. `keyboard.spec.ts` presses Esc and Cancel on both lists in a real browser, though it passed on the old code too, as that race went the other way there |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| U2 | Important | The six record pages | After a delete, the page still shown asks for the record again, and its timeline too (`GET /deals/101` and `GET /activities?deal_id=101` after `DELETE /deals/101` in the fake server's log). The record's 404 shows as Chrome's own console line, against `interface.md`'s "not refetching a record it has just deleted" | Older than this change, and not about focus. Left for a change of its own |
+
+- **Checks on the fixes:** `npm run check` passed on `df727fe` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 717 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 20.7 min. The run before it failed one test, `billing.spec.ts`'s quote, as a page load passed 30 s on a busy machine (22 min for the run, with `npm run dev:local` still going); the file passed 4 of 4 alone. CI not yet reported.
+- **Not checked:** a screen reader; 1280 wide; deleting a table's only row in `ui-check` (the unit test covers the search box).
+
 ### 23 Dec 2026: companies
 
 - **Range:** `68a3272..a440dbf`, 14 commits on `feat/companies`. Planned in [changes/feat-companies/plan.md](changes/feat-companies/plan.md). `npm run check` passed in one run on `2c6f7d1` (23 Dec 2026): lint, types and gitleaks; backend 966 tests, 99.23%; frontend 697 tests, 97.2% of statements; end to end 248 of 248 in 9.9 minutes. **CI passed on `a440dbf`** after the push (as the person reports, 23 Dec 2026). The person merged it as PR #29 (`b1d9822`) before the review; the review and its fixes are on `docs/improve-companies`.
