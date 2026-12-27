@@ -1,0 +1,4 @@
+Firma	Yetkili	Tel	E-posta adresi
+Kestrel Logistics	Mira Okafor	555 0101	mira@kestrel.example
+
+Harbor & Pine	Tomas Reyes	555 0102	

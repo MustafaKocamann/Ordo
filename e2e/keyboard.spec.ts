@@ -73,6 +73,7 @@ const screens = [
   "/accounting/aged-balances",
   "/accounting/accounts/cash",
   "/settings/company",
+  "/import",
 ];
 
 for (const mode of ["light", "dark"])

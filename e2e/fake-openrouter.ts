@@ -80,8 +80,20 @@ function afterTool(question: string, call: { name: string; args: Record<string, 
   return { content: "Done." };
 }
 
+/** Headers the import's test pastes, and the contact fields this model puts them in. */
+const IMPORT_FIELDS: Record<string, string> = { firma: "organization", yetkili: "name", tel: "phone", "e-posta adresi": "email" };
+
+/** The import's plan: a contacts mapping built from the column names it's sent, in a sentence and a
+ * code fence, as a chatty model writes it, so the server has to find the JSON inside. */
+function importPlan(messages: Message[]): Reply {
+  const { columns } = parsed(messages.at(-1)?.content) as { columns?: string[] };
+  const mapped = (columns ?? []).map((c) => IMPORT_FIELDS[c.toLowerCase()] ?? null);
+  return { content: "Here is the mapping:\n```json\n" + JSON.stringify({ kind: "contacts", columns: mapped }) + "\n```" };
+}
+
 /** The scripted reply to a conversation, by its last message. */
 function replyTo(messages: Message[]): Reply {
+  if (messages[0]?.role === "system" && messages[0].content?.startsWith("You map the columns")) return importPlan(messages);
   const question = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const last = messages.at(-1);
   if (!last || last.role === "user") return firstAsk(question);

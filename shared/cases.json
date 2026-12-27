@@ -85,7 +85,26 @@
     "You already belong to a company.",
     "This person already belongs to a company",
     "You can't remove yourself.",
-    "This member doesn't exist. It may have been deleted."
+    "This member doesn't exist. It may have been deleted.",
+    "This export has AccountId but not Account.Name. Add Account.Name to the export's query, so Ordo can find each organization by its name.",
+    "This looks like a Product2 export, which has no prices. Export PricebookEntry with Product2.Name, Product2.Description and UnitPrice instead."
+,
+    "This is over 1 MB. Split it into smaller files.",
+    "This has more than 1,000 rows. Split it into smaller files.",
+    "There are no rows under the column names.",
+    "A field can go to one column only",
+    "Too many values",
+    "The mapping doesn't fit the columns",
+    "This row has more values than there are columns",
+    "Organization not found. Import the organizations first.",
+    "Organization not found, added without one"
+,
+    "Ordo's records changed since the preview. Check the preview again.",
+    "There's nothing to import."
+,
+    "Ordo's model isn't set up, so map the columns yourself below.",
+    "Ordo's model couldn't work out the columns. Map them yourself below.",
+    "Ordo already knows these columns."
   ],
   "bill_categories": [
     { "key": "inventory", "label": "Inventory" },

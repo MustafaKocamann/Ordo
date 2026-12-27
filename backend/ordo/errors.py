@@ -1,7 +1,8 @@
 """One error shape for every response: {"error": {"code", "message", "fields"}}."""
 
 import logging
-from typing import Annotated
+from collections.abc import Mapping
+from typing import Annotated, Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -76,7 +77,8 @@ def _body(code: str, message: str, fields: dict[str, str] | None = None) -> dict
     return {"error": {"code": code, "message": message, "fields": fields or {}}}
 
 
-def _field_message(err: dict) -> str:
+def field_message(err: Mapping[str, Any]) -> str:
+    """A field's message from one Pydantic error: the rule's own words, or a general one."""
     if err.get("type") == "value_error":
         return str(err["msg"]).removeprefix("Value error, ")
     return "This value isn't valid"
@@ -92,7 +94,7 @@ def install(app: FastAPI) -> None:
         fields: dict[str, str] = {}
         for err in exc.errors():
             loc = [str(p) for p in err.get("loc", ()) if p not in ("body", "query", "path")]
-            fields.setdefault(loc[0] if loc else "body", _field_message(err))
+            fields.setdefault(loc[0] if loc else "body", field_message(err))
         return JSONResponse(_body("validation_error", CHECK_FIELDS, fields), status_code=422)
 
     @app.exception_handler(HTTPException)

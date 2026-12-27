@@ -119,6 +119,7 @@ Anyone who can write a note, a contact, a deal or any other record may have writ
 - The system prompt, and the description of every changing tool, tell the model to call the tool straight away and never to ask for confirmation in its answer: the card is how the person confirms. The prompt also says that the deals that closed are Won and Lost together (`open: false`), with one stage only when that stage is asked for.
 - Each step writes one log line with the model OpenRouter says answered, when its reply names one, and how many tool calls it asked for. If the router still picks models that ignore the tools, `OPENROUTER_MODEL` names one free model OpenRouter lists as supporting tools, with no code change.
 - A free key has limits on requests a minute and a day, and each step of a question is one request.
+- The request itself is `openrouter.send` in `backend/ordo/openrouter.py`, which the [import](import.md) uses too. It turns every failure into one of four reasons (the key refused, no credit, the limit, unreachable), and Copilot gives each its own message, in the table below, with a 60-second timeout.
 - The key stays on the server. No response, log line or error message contains it.
 
 What the panel says when the model can't be used:

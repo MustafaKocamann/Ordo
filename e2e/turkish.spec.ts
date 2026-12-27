@@ -89,6 +89,7 @@ const SCREENS = [
   ["/contacts/1", null],
   ["/invoices/new", "Yeni fatura"],
   ["/settings/company", "Şirket ayarları"],
+  ["/import", "Kayıtları içe aktar"],
 ] as const;
 
 /** Every text on the page, its labels, placeholders and titles included. */

@@ -12,6 +12,7 @@ Ordo speaks English and Turkish.
 - **Status badges:** a quote's, an invoice's or a bill's status is looked up with the `status` context first, so Turkish can word one record differently from a list: "Overdue" is "Gecikti" on a badge (`Overdue_status`) and "Gecikenler" as a filter or a dashboard heading.
 - **Formats:** money stays in US dollars, written the Turkish way in Turkish: `$12.500`, a unit price with its cents as `$1.250,00`, and `$1,2 Mn` / `$80 B` on chart axes. Dates read `18 Kas 2026`, percentages `%69`. Rounding happens before formatting, as in [Money and rounding](deals.md#money-and-rounding).
 - **Data is shown as typed.** The sample data is in English.
+- **Imported data** can write amounts the Turkish way (`1.234,56`) and dates day first (`27.12.2026`), and name its columns with the Turkish screens' labels; the import reads them as [Import](import.md#reading-the-text) says, whatever language Ordo is shown in.
 - **Copilot** understands a question in English or Turkish, and answers in the language Ordo is shown in, with the glossary's words; the system prompt gives it the language and the glossary. Its panel, its tool lines, its cards and its messages go through `t()`. The model's own answers are its text, like data, so the catalog checks don't cover them (see [Answers](copilot.md#answers)).
 - **Checks:** a test fails if any text on screen isn't translated, if a Turkish entry is no longer used, or if the code holds an invisible control character. An end-to-end test opens every screen in a Turkish browser and fails on any English left; text that is the same in both catalogs, like the "Ctrl K" hint, doesn't count.
 
@@ -53,6 +54,8 @@ Ordo speaks English and Turkish.
 | Company (the business using Ordo) | Şirket | Company settings | Şirket ayarları |
 | Members / Member | Üyeler / Üye | Add member | Üye ekle |
 | Tax office | Vergi dairesi | Tax number | Vergi numarası |
+| Import records | Kayıtları içe aktar | Preview / Columns | Önizleme / Sütunlar |
+| Skipped / Not imported (a preview's row) | Atlanacak / İçe aktarılmayacak | Don't import (a column) | İçe aktarılmasın |
 
 The account names (Cash to Owner's equity) are in `tr.json`; an expense account is named as its bill category, whose Turkish is already there. The books' sentences and their other words are in [accounting.md](accounting.md#how-an-entry-reads).
 

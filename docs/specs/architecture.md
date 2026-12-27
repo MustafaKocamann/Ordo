@@ -23,7 +23,15 @@ backend/
     auth.py           checking tokens, writing people's rows, who added what, local sign-in
     companies.py      the companies and memberships tables, the company of a request, the company routes
     seed.py           sample data and the reset command
-    copilot.py        Copilot's two routes, its system prompt and the call to OpenRouter
+    openrouter.py     the one request to OpenRouter, shared by Copilot and the import, and its four failure reasons
+    copilot.py        Copilot's two routes, its system prompt, and its messages for the model's failures
+    imports/          importing records from a CSV file or pasted rows (see import.md)
+      parse.py        the limits, the header and rows, and reading an amount, a date or a whole number
+      formats.py      the fields of each kind, the mapping, and the fixed rules for Data Loader's and Ordo's own headers
+      rows.py         each row's outcome, by the areas' own models, linked by name, with duplicates skipped
+      save.py         writing the rows to add, on the commit's one write connection
+      plan.py         the model's plan for columns Ordo doesn't know: the prompt, what's sent, and the check of the answer
+      routes.py       the import's routes
     migrations/       Alembic: env.py and versions/
     crm/              the sales CRM, Ordo's first business area
       tables.py       every CRM table (SQLAlchemy Core)
@@ -47,6 +55,7 @@ frontend/
     i18n.ts           the interface language and t()
     company/          the setup screen, Company settings with its form and members, and api.ts
     copilot/          the Copilot panel, its conversation, its confirmation cards and tools.ts (one function per tool)
+    imports/          Import records: the page, its panels, readText.ts (a file as text) and api.ts (the requests and the fields)
     theme.ts          light, dark or system: read, save, follow the device, put on <html>; index.html sets it before the first paint
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
@@ -72,7 +81,7 @@ The root [README](../../README.md) introduces Ordo in Turkish and includes diagr
 - **Grouped by business area, not by technical layer.** Everything about deals lives in `crm/deals.py` on the backend and `crm/deals/` on the frontend: its models, rules, queries, routes, screens and form.
 - **No service, repository or helper layers.** A route runs its queries directly. A function moves to a shared place only when a second area needs it.
 - **Files are split when they become hard to read** (roughly 400 lines), not in advance.
-- **Code that belongs to no area stays at the top level:** `settings`, `db`, `errors`, `companies` and `copilot` on the backend; `api`, `format`, `i18n`, `ui`, `company` and `copilot` on the frontend. Every area's routes take the request's company from `companies.CompanyId` and keep every query to it (see [Separation](companies.md#separation)). Copilot reaches every area, but only through the API, so it imports nothing from `crm/`, `billing/` or `accounting/` on the backend. Billing calls the journal in `accounting/` on its own connection, so `billing/` imports `accounting/journal.py` and the journal can't import billing's categories at its top (its expense keys are written out, and a test keeps them equal).
+- **Code that belongs to no area stays at the top level:** `settings`, `db`, `errors`, `companies`, `openrouter`, `copilot` and `imports` on the backend; `api`, `format`, `i18n`, `ui`, `company` and `copilot` on the frontend. Every area's routes take the request's company from `companies.CompanyId` and keep every query to it (see [Separation](companies.md#separation)). The import reads and writes the CRM's records with the CRM's own models and tables, so `imports/` imports from `crm/`, and nothing imports it but `main.py`. Copilot reaches every area, but only through the API, so it imports nothing from `crm/`, `billing/` or `accounting/` on the backend. Billing calls the journal in `accounting/` on its own connection, so `billing/` imports `accounting/journal.py` and the journal can't import billing's categories at its top (its expense keys are written out, and a test keeps them equal).
 - **Growth:**
   - A new business area, such as inventory or invoicing for the ERP, is a new folder next to `crm/` on both sides. It brings its own tables, routes and screens, plus a sidebar entry. Nothing in `crm/` has to move.
   - The same queries run on Postgres and SQLite, because they're SQLAlchemy Core. What differs between the two (PRAGMAs and `BEGIN IMMEDIATE` on SQLite; the write lock, sequences and migrations on Postgres) is kept in `db.py`.
@@ -100,7 +109,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 | Fonts, bundled | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` |
 | Sign-in and session in the browser | `@supabase/supabase-js` |
 | Backend | Python 3.13 with FastAPI, uvicorn, Pydantic, SQLAlchemy Core, `email-validator` |
-| Copilot's call to OpenRouter | Python's own `urllib.request`, run in a worker thread; no new library |
+| The call to OpenRouter (Copilot and the import) | Python's own `urllib.request`, run in a worker thread; no new library |
 | Postgres driver | `psycopg` 3 |
 | Migrations | Alembic |
 | Checking sign-in tokens | PyJWT, with its crypto extra |
@@ -194,6 +203,13 @@ Money goes over the wire as integer cents (`value_cents`, `expected_cents`), alr
 | 503 | `copilot_off` | Copilot has no OpenRouter key |
 | 429 | `copilot_limit` | OpenRouter says the key's limit is reached |
 | 502 | `copilot_key_refused`, `copilot_no_credit`, `copilot_unreachable` | OpenRouter refuses the key (401, 403), wants credit (402), or can't be reached, takes over 60 seconds or sends something else |
+| 413 | `import_too_large` | an import's text over 1 MB |
+| 422 | `import_too_many_rows`, `import_no_rows` | an import with over 1,000 rows, or none |
+| 422 | `import_known` | asking the model about a file the fixed rules already settle |
+| 503 | `import_model_off` | asking the model with no OpenRouter key |
+| 502 | `import_model_failed` | the model can't be reached, fails, or answers with no mapping inside the rules |
+| 409 | `import_changed` | accepting an import that would now add a different number of rows than its preview showed |
+| 422 | `import_nothing` | accepting an import with no rows to add |
 | 500 | `server_error` | anything else; the message never includes a stack trace |
 
 Every message the API can send is listed in `shared/cases.json` and translated in `tr.json`. A backend test fails on a new message that isn't listed.

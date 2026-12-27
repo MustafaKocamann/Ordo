@@ -18,6 +18,7 @@ Indexes: each table's `company_id`, `contacts.organization_id`, `deals.organizat
 - When an activity has both, the contact must belong to the deal's organization. This is checked under the same conditions.
 - When an activity is logged from a deal, the contact picker offers that organization's contacts, with the deal's main contact preselected. When it's logged from a contact, the deal picker offers deals of the contact's organization, with none preselected. A contact with no organization can't be linked to a deal, and the picker says why.
 - `stage_change` entries can't be created, edited or deleted through the API.
+- An [import](import.md#linking-by-name) links a contact or a deal to its organization by the organization's name, compared as the unique rule compares it, and skips a record that's already in the company by the same rules (see [Duplicates](import.md#duplicates)).
 - A follow-up can only be marked done if it has a follow-up date. Clearing the date also clears "done".
 
 ## Deleting

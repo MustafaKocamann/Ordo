@@ -30,6 +30,7 @@ const SCREENS = [
   "/accounting/aged-balances",
   "/accounting/accounts/cash",
   "/settings/company",
+  "/import",
 ];
 
 // The warm-up has its own limit: the compiles it pays for took 25 s here, and on a slower machine
