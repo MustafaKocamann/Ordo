@@ -28,8 +28,8 @@ Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [change
   - `ui-check`'s U1, older than this change: a table's Cancel and Esc left focus on the page, as the dialog could open before the row's menu gave focus back to "⋯".
 - Open: U2, older than this change. A record page asks for the record it has just deleted again, and Chrome logs the 404. Left for a change of its own.
 - `ui-check` deleted records in the local data (`data/`), which `npm run seed:local` resets.
-- On the fixes, `npm run check` passed on `df727fe` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 717 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 20.7 min. The run before it failed one test, `billing.spec.ts`'s quote, as a page load passed 30 s on a busy machine (22 min for the run, with `npm run dev:local` still going); the file passed 4 of 4 alone. Pushed at the person's word; CI not yet reported.
-- Next: CI's result on the fixes, then the [IMPROVE.md](IMPROVE.md) pass.
+- On the fixes, `npm run check` passed on `df727fe` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 717 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 20.7 min. The run before it failed one test, `billing.spec.ts`'s quote, as a page load passed 30 s on a busy machine (22 min for the run, with `npm run dev:local` still going); the file passed 4 of 4 alone. Pushed at the person's word; **CI passed on `a2f2718`** (as the person reports, 27 Dec 2026).
+- Next: the [IMPROVE.md](IMPROVE.md) pass.
 
 ## Companies: merged, reviewed and fixed (23 Dec 2026)
 
