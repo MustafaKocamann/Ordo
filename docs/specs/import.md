@@ -119,11 +119,23 @@ A row is skipped when it matches a record already in the company, or a row above
 
 Another company's records are never duplicates. Importing the same file twice adds nothing the second time.
 
+## Accepting
+
+`POST /api/import/commit` with `text`, the accepted `mapping` and `expected`, the number of rows the preview showed as added (the number on the button the person pressed). It never takes rows from the browser: a body with any other key is a 422.
+
+- Inside one write transaction, which holds the write lock from its start, it reads the text again and works out every row's outcome as the preview does, on the same connection, so the checks and the inserts see the same records and no other write comes between them.
+- When the number of rows to add isn't `expected`, it writes nothing: 409 `import_changed`, "Ordo's records changed since the preview. Check the preview again." When there are none, 422 `import_nothing`, "There's nothing to import."
+- Each row to add is inserted in the importer's company, with the area's keys (`name_key`, `email_key`) and the importer as the one who added it and last changed it. A product isn't archived.
+- New deals go to the top of their stage's column in the file's order, above the deals already there, as a deal made in its form goes to the top.
+- Any failure part way leaves nothing saved.
+- It answers 201 with the `counts`, and `added`: the `line`, `id` and `name` of each record added, in the file's order.
+
 ## Decisions
 
 Choices that shape the behaviour in this file, with the reason for each.
 
 - **The browser holds the import, not the server.** The text goes with each request and the server keeps nothing between them, so there's no table to add, nothing to clean up after an abandoned import, and nothing the next request can find from another person's. 1 MB a request is small enough for that.
+- **The commit does the preview again and checks the count.** The browser could send anything, so the server trusts only its own reading of the text. The count stops a commit that would do something other than what the person saw: a record added by someone else since the preview, or a request built by hand.
 - **A duplicate is skipped, never updated.** Updating would make a second import change data the person may have edited in Ordo since. The preview says which rows are skipped and why.
 - **A contact keeps its row without its organization; a deal doesn't.** A contact can exist without an organization, as in its form, so losing the link costs less than losing the contact. A deal needs one, so the preview says to import the organizations first.
 - **A value that can't be read goes on as text.** The area's own model then refuses it with the form's message, so the import has no second set of messages that could drift from the forms'.

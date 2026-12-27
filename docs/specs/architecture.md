@@ -29,6 +29,7 @@ backend/
       parse.py        the limits, the header and rows, and reading an amount, a date or a whole number
       formats.py      the fields of each kind, the mapping, and the fixed rules for Data Loader's and Ordo's own headers
       rows.py         each row's outcome, by the areas' own models, linked by name, with duplicates skipped
+      save.py         writing the rows to add, on the commit's one write connection
       routes.py       the import's routes
     migrations/       Alembic: env.py and versions/
     crm/              the sales CRM, Ordo's first business area
@@ -202,6 +203,8 @@ Money goes over the wire as integer cents (`value_cents`, `expected_cents`), alr
 | 502 | `copilot_key_refused`, `copilot_no_credit`, `copilot_unreachable` | OpenRouter refuses the key (401, 403), wants credit (402), or can't be reached, takes over 60 seconds or sends something else |
 | 413 | `import_too_large` | an import's text over 1 MB |
 | 422 | `import_too_many_rows`, `import_no_rows` | an import with over 1,000 rows, or none |
+| 409 | `import_changed` | accepting an import that would now add a different number of rows than its preview showed |
+| 422 | `import_nothing` | accepting an import with no rows to add |
 | 500 | `server_error` | anything else; the message never includes a stack trace |
 
 Every message the API can send is listed in `shared/cases.json` and translated in `tr.json`. A backend test fails on a new message that isn't listed.

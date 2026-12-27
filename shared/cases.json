@@ -98,6 +98,9 @@
     "This row has more values than there are columns",
     "Organization not found. Import the organizations first.",
     "Organization not found, added without one"
+,
+    "Ordo's records changed since the preview. Check the preview again.",
+    "There's nothing to import."
   ],
   "bill_categories": [
     { "key": "inventory", "label": "Inventory" },

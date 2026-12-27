@@ -254,6 +254,13 @@ def _check_links(conn: Connection, company_id: int, body: DealIn, old: dict | No
         raise errors.invalid({"contact_id": NOT_AT_ORG})
 
 
+def put_on_top(conn: Connection, company_id: int, stage: str, ids: list[int]) -> None:
+    """Put these deals of one stage at the top of its column, in this order, the rest below them
+    as they were. The import uses it for the deals it adds."""
+    rest = [i for i in _column(conn, company_id, stage) if i not in set(ids)]
+    _renumber(conn, company_id, [*ids, *rest])
+
+
 def _change_stage(
     conn: Connection, user: User, company_id: int, deal_id: int, old_stage: str, new_stage: str
 ) -> None:

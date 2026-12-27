@@ -619,5 +619,7 @@
   "The mapping doesn't fit the columns": "Eşleme sütunlara uymuyor",
   "This row has more values than there are columns": "Bu satırda sütun sayısından fazla değer var",
   "Organization not found. Import the organizations first.": "Kuruluş bulunamadı. Önce kuruluşları içe aktarın.",
-  "Organization not found, added without one": "Kuruluş bulunamadı, kuruluşsuz eklenecek"
+  "Organization not found, added without one": "Kuruluş bulunamadı, kuruluşsuz eklenecek",
+  "Ordo's records changed since the preview. Check the preview again.": "Önizlemeden bu yana Ordo'daki kayıtlar değişti. Önizlemeyi yeniden kontrol edin.",
+  "There's nothing to import.": "İçe aktarılacak bir şey yok."
 }

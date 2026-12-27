@@ -1,17 +1,21 @@
 """The import's routes. Each takes the whole text again: the server keeps nothing between them."""
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from ordo import db, errors, settings
+from ordo.auth import CurrentUser
 from ordo.companies import CompanyId
-from ordo.imports import formats, parse, rows
+from ordo.errors import ApiError
+from ordo.imports import formats, parse, rows, save
 from ordo.imports.formats import Kind, Mapping
 from ordo.imports.parse import Table
 
 router = APIRouter(prefix="/api/import")
 
 WRONG_COLUMNS = "The mapping doesn't fit the columns"
+CHANGED = "Ordo's records changed since the preview. Check the preview again."
+NOTHING = "There's nothing to import."
 
 
 class PreviewIn(BaseModel):
@@ -55,3 +59,29 @@ def preview(body: PreviewIn, company_id: CompanyId):
         "counts": rows.counts(found),
         "rows": [r.out() for r in found],
     }
+
+
+class CommitIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+    mapping: Mapping
+    # How many rows the preview showed as added: the number on the button the person pressed.
+    expected: int = Field(ge=0)
+
+
+@router.post("/commit", status_code=201)
+def commit(body: CommitIn, user: CurrentUser, company_id: CompanyId):
+    """Read the text again with the accepted mapping, check every row by the areas' own rules,
+    and add the rows to add in one write, or none. Rows from the browser are never read."""
+    table = parse.read_table(body.text)
+    mapping = fits(body.mapping, table)
+    with db.write() as conn:
+        found = rows.outcomes(conn, company_id, table, mapping)
+        to_add = [r for r in found if r.outcome == "added"]
+        if len(to_add) != body.expected:
+            raise ApiError(409, "import_changed", CHANGED)
+        if not to_add:
+            raise ApiError(422, "import_nothing", NOTHING)
+        added = save.save(conn, user, company_id, mapping.kind, to_add)
+    return {"counts": rows.counts(found), "added": added}
