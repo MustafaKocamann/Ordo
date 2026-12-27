@@ -195,6 +195,61 @@ describe("bringing the data in", () => {
     await user.click(screen.getByRole("button", { name: "Read the data" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("more than 1,000 rows");
   });
+
+  it("forgets the preview once the data changes, or can't be read", async () => {
+    let reads = 0;
+    fakeServer({
+      "POST /import/preview": () =>
+        ++reads === 1
+          ? preview()
+          : status(422, {
+              error: {
+                code: "import_no_rows",
+                message: "There are no rows under the column names.",
+                fields: {},
+              },
+            }),
+    });
+    await open();
+    await pasteRows();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    expect(await screen.findByRole("button", { name: "Import 2 records" })).toBeEnabled();
+    // Typing in the box: the preview was of the text before, so it goes, with its button.
+    await user.type(screen.getByLabelText("Rows to import"), "x");
+    expect(screen.queryByRole("heading", { name: "Preview" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Import \d/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("There are no rows");
+    expect(screen.queryByRole("heading", { name: "Columns" })).not.toBeInTheDocument();
+
+    // Another source drops the message of the one before.
+    await user.click(screen.getByRole("radio", { name: "Choose a file" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("forgets the preview when the read fails after one worked", async () => {
+    let reads = 0;
+    fakeServer({
+      "POST /import/preview": () =>
+        ++reads === 1
+          ? preview()
+          : status(422, {
+              error: {
+                code: "import_no_rows",
+                message: "There are no rows under the column names.",
+                fields: {},
+              },
+            }),
+    });
+    await open();
+    await chooseFile();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    await screen.findByRole("button", { name: "Import 2 records" });
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("There are no rows");
+    expect(screen.queryByRole("button", { name: /^Import \d/ })).not.toBeInTheDocument();
+  });
 });
 
 describe("columns Ordo doesn't know", () => {
@@ -349,6 +404,96 @@ describe("the preview", () => {
     expect(screen.getByText("1 to add · 2 skipped · 1 not imported")).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "Not imported" }));
     expect(within(table).getAllByRole("row")).toHaveLength(2);
+  });
+
+  it("shows every field that's mapped, with numbers and dates in the mono face", async () => {
+    const deals: Mapping = {
+      kind: "deals",
+      columns: ["name", "organization", "stage", "value", "probability", "close_date"],
+      amounts: "dot",
+      dates: "iso",
+      values: {},
+    };
+    const values = {
+      name: "Kestrel fleet",
+      organization: "Kestrel",
+      organization_id: 1,
+      stage: "proposal",
+      value: 2_400_000,
+      probability: 75,
+      close_date: "2027-02-15",
+    };
+    fakeServer({
+      "POST /import/preview": preview({
+        mapping: deals,
+        columns: ["Name", "Org", "Stage", "Amount", "Probability", "Close"],
+        examples: [[], [], [], [], [], []],
+        rows: [row(2, "added", "Kestrel fleet", { values })],
+      }),
+    });
+    await open();
+    await chooseFile();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    const table = await screen.findByRole("table", { name: "Preview" });
+    const heads = within(table)
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+    expect(heads).toEqual([
+      "Line",
+      "What happens",
+      "Name",
+      "Organization",
+      "Stage",
+      "Value",
+      "Probability",
+      "Close date",
+      "Reason",
+    ]);
+    const cells = within(within(table).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.map((c) => c.textContent)).toEqual([
+      "2",
+      "To add",
+      "Kestrel fleet",
+      "Kestrel",
+      "Proposal",
+      "$24,000",
+      "75%",
+      "15 Feb 2027",
+      "",
+    ]);
+    for (const cell of cells.slice(5, 8)) expect(cell).toHaveClass("num");
+    expect(cells[7]).toHaveClass("whitespace-nowrap");
+  });
+
+  it("shows a contact's phone and status when they're mapped", async () => {
+    const contacts: Mapping = { ...CONTACTS, columns: ["name", "mobile_phone", "status"] };
+    fakeServer({
+      "POST /import/preview": preview({
+        mapping: contacts,
+        columns: ["Name", "Mobile", "Status"],
+        examples: [[], [], []],
+        rows: [
+          row(2, "added", "Mira", {
+            values: { name: "Mira", phone: "555 0101", status: "customer", organization: null },
+          }),
+        ],
+      }),
+    });
+    await open();
+    await chooseFile();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    const table = await screen.findByRole("table", { name: "Preview" });
+    const cells = within(within(table).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.map((c) => c.textContent)).toEqual([
+      "2",
+      "To add",
+      "Mira",
+      "—",
+      "555 0101",
+      "—",
+      "Customer",
+      "",
+    ]);
   });
 
   it("can't import when there's nothing to add", async () => {

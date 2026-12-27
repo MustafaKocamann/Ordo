@@ -2,7 +2,7 @@
 // result. ImportPage holds the state and the requests.
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { dateLabel, money, price } from "../format";
+import { dateLabel, money, percent, price } from "../format";
 import { t } from "../i18n";
 import { Segmented } from "../ui/fields";
 import {
@@ -292,7 +292,7 @@ function ColumnTable({
                 ))}
               </select>
             </td>
-            <td className={`${CELL} text-ink-muted [overflow-wrap:anywhere]`}>
+            <td className={`${CELL} max-w-xs break-words text-ink-muted`}>
               {(preview.examples[i] ?? []).join(" · ")}
             </td>
           </tr>
@@ -304,12 +304,42 @@ function ColumnTable({
 
 // The preview
 
-const SHOWN: Record<Kind, string[]> = {
+/** What Ordo saves for each kind, in the order the preview shows it. */
+const SAVED: Record<Kind, string[]> = {
+  organizations: ["name", "website", "industry", "notes"],
+  contacts: ["name", "email", "phone", "job_title", "organization", "status"],
+  deals: ["name", "organization", "stage", "value", "probability", "close_date"],
+  products: ["name", "description", "unit_price"],
+};
+/** Shown whether mapped or not, so a missing one shows as a dash. */
+const ALWAYS: Record<Kind, string[]> = {
   organizations: ["name", "website", "industry"],
   contacts: ["name", "email", "organization"],
   deals: ["name", "organization", "stage", "value", "close_date"],
   products: ["name", "unit_price"],
 };
+/** The mapping's fields that Ordo saves under another: a contact's names become its name, and a
+ * mobile phone its phone when there's no other. */
+const SAVED_AS: Record<string, string> = {
+  first_name: "name",
+  last_name: "name",
+  mobile_phone: "phone",
+};
+
+/** The preview's columns: every field that's mapped, and the kind's main ones. */
+function shownFields(mapping: Mapping): string[] {
+  const mapped = new Set(mapping.columns.map((f) => (f ? (SAVED_AS[f] ?? f) : null)));
+  return SAVED[mapping.kind].filter((f) => ALWAYS[mapping.kind].includes(f) || mapped.has(f));
+}
+
+/** Money, numbers and dates are in JetBrains Mono, right-aligned, and a date never breaks. */
+const NUMERIC = new Set(["value", "unit_price", "probability"]);
+function cellClass(field: string): string {
+  if (NUMERIC.has(field)) return `${CELL} num whitespace-nowrap text-right`;
+  if (field === "close_date") return `${CELL} num whitespace-nowrap`;
+  // A long text breaks only between words, unless one word is wider than the column.
+  return `${CELL} max-w-xs break-words`;
+}
 
 const OUTCOME: Record<Outcome, { label: string; chip: string }> = {
   added: { label: "To add", chip: "bg-sea-tint text-sea-green-text" },
@@ -318,18 +348,23 @@ const OUTCOME: Record<Outcome, { label: string; chip: string }> = {
 };
 
 const STAGE_LABEL = Object.fromEntries(VALUE_CHOICES.stage.map((s) => [s.value, s.label]));
+const STATUS_LABEL = Object.fromEntries(VALUE_CHOICES.status.map((s) => [s.value, s.label]));
+
+/** How a field's value reads, when it was read as Ordo saves it; null when it wasn't. */
+const READS: Record<string, (value: unknown) => string | null> = {
+  value: (v) => (typeof v === "number" ? money(v) : null),
+  unit_price: (v) => (typeof v === "number" ? price(v) : null),
+  probability: (v) => (typeof v === "number" ? percent(v) : null),
+  stage: (v) => (typeof v === "string" && STAGE_LABEL[v] ? t(STAGE_LABEL[v]) : null),
+  status: (v) => (typeof v === "string" && STATUS_LABEL[v] ? t(STATUS_LABEL[v]) : null),
+  close_date: (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : null),
+};
 
 /** A value as the screen shows it: money with its currency, a date in the person's format, a
- * stage by its name. A value that wasn't read (a row not imported) shows as written. */
+ * stage or status by its name. A value that wasn't read (a row not imported) shows as written. */
 function shown(field: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "number" && field === "value") return money(value);
-  if (typeof value === "number" && field === "unit_price") return price(value);
-  if (field === "stage" && typeof value === "string" && STAGE_LABEL[value])
-    return t(STAGE_LABEL[value]);
-  if (field === "close_date" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))
-    return dateLabel(value);
-  return String(value);
+  return READS[field]?.(value) ?? String(value);
 }
 
 function Reason({ row }: { row: PreviewRow }) {
@@ -355,7 +390,7 @@ type Filter = "all" | Outcome;
 
 export function PreviewTable({ preview, mapping }: { preview: Preview; mapping: Mapping }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const fields = SHOWN[mapping.kind];
+  const fields = shownFields(mapping);
   const rows = preview.rows.filter((r) => filter === "all" || r.outcome === filter);
   const { added, skipped, invalid } = preview.counts;
   return (
@@ -389,7 +424,11 @@ export function PreviewTable({ preview, mapping }: { preview: Preview; mapping: 
                 {t("What happens")}
               </th>
               {fields.map((f) => (
-                <th key={f} scope="col" className={HEAD}>
+                <th
+                  key={f}
+                  scope="col"
+                  className={`${HEAD} ${NUMERIC.has(f) ? "!text-right" : ""}`}
+                >
                   {t(FIELD_LABEL[f])}
                 </th>
               ))}
@@ -408,7 +447,7 @@ export function PreviewTable({ preview, mapping }: { preview: Preview; mapping: 
                   </span>
                 </td>
                 {fields.map((f) => (
-                  <td key={f} className={`${CELL} [overflow-wrap:anywhere]`}>
+                  <td key={f} className={cellClass(f)}>
                     {shown(f, row.values[f])}
                   </td>
                 ))}

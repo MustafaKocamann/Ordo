@@ -188,7 +188,9 @@ function Working({
             <SectionHeading id="import-preview">{t("Preview")}</SectionHeading>
             <button
               type="button"
-              className="btn btn-primary"
+              // Ordo's buttons have no disabled look of their own yet (open in docs/STATUS.md),
+              // and this one is off in ordinary use, with nothing to add.
+              className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-50"
               disabled={preview.counts.added === 0 || busy !== null}
               onClick={onAccept}
             >
@@ -240,9 +242,35 @@ export function ImportPage() {
     setMapping(answer.mapping);
   }
 
-  async function read() {
-    setError(null);
+  /** The preview was of the data as it was, so once that changes or can't be read, it goes, and
+   * its button with it: what it showed is no longer what would be imported. */
+  function forget() {
+    latest.current++;
+    setText(null);
+    setPreview(null);
+    setMapping(null);
+    setByHand(false);
     setNotice(null);
+    setError(null);
+  }
+
+  function changeSource(next: Source) {
+    setSource(next);
+    forget();
+  }
+
+  function changeFile(next: File | null) {
+    setFile(next);
+    forget();
+  }
+
+  function changePasted(next: string) {
+    setPasted(next);
+    forget();
+  }
+
+  async function read() {
+    forget();
     let data: string;
     try {
       data = await dataFrom(source, file, pasted);
@@ -344,10 +372,10 @@ export function ImportPage() {
         <>
           <DataForm
             source={source}
-            setSource={setSource}
-            setFile={setFile}
+            setSource={changeSource}
+            setFile={changeFile}
             pasted={pasted}
-            setPasted={setPasted}
+            setPasted={changePasted}
             kind={kind}
             setKind={setKind}
             error={error}

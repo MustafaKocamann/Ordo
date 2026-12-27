@@ -55,7 +55,7 @@ Ordo speaks English and Turkish.
 | Members / Member | Üyeler / Üye | Add member | Üye ekle |
 | Tax office | Vergi dairesi | Tax number | Vergi numarası |
 | Import records | Kayıtları içe aktar | Preview / Columns | Önizleme / Sütunlar |
-| Skipped / Not imported (a preview's row) | Atlanacak / İçe aktarılmayacak | Don't import (a column) | İçe aktarma |
+| Skipped / Not imported (a preview's row) | Atlanacak / İçe aktarılmayacak | Don't import (a column) | İçe aktarılmasın |
 
 The account names (Cash to Owner's equity) are in `tr.json`; an expense account is named as its bill category, whose Turkish is already there. The books' sentences and their other words are in [accounting.md](accounting.md#how-an-entry-reads).
 
