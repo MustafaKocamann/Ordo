@@ -94,6 +94,26 @@ test("the stage selector applies the stage rules and records the change", async 
   await expect(page.getByText("Moved from New to Won")).toBeVisible();
 });
 
+test("the stage selector keeps its focus while a move by keyboard saves", async ({ page }) => {
+  const org = await apiPost<{ id: number }>(page, "/organizations", { name: unique("Focus Co") });
+  const deal = await apiPost<{ id: number }>(page, "/deals", {
+    name: unique("Focus deal"), organization_id: org.id, stage: "new", value_cents: 100000, probability: 15, close_date: "2027-01-20",
+  });
+  // The move is held a moment, so the select is drawn while it saves. A disabled select loses its
+  // focus to the page in Chrome, which jsdom doesn't show.
+  await page.route(`**/api/deals/${deal.id}/move`, async (route) => {
+    await new Promise((r) => setTimeout(r, 300));
+    await route.continue();
+  });
+  await page.goto(`/deals/${deal.id}`);
+  const select = page.getByLabel("Move to stage");
+  await select.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByText("Moved to Qualified")).toBeVisible();
+  await expect(select).toHaveValue("qualified");
+  await expect(select).toBeFocused();
+});
+
 test("a missing deal shows its not-found page", async ({ page }) => {
   await page.goto("/deals/99999");
   await expect(page.getByRole("heading", { name: "This deal doesn't exist." })).toBeVisible();

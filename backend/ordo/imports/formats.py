@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ordo.crm.contacts import STATUSES
 from ordo.crm.deals import STAGE_KEYS
-from ordo.imports.parse import Amounts, Dates, Table
+from ordo.imports.parse import MAX_COLUMNS, Amounts, Dates, Table
 
 Kind = Literal["organizations", "contacts", "deals", "products"]
 KINDS: tuple[Kind, ...] = ("organizations", "contacts", "deals", "products")
@@ -52,6 +52,10 @@ VALUE_TARGETS: dict[ValueField, tuple[str, ...]] = {
 
 MAX_VALUES = 100
 MAX_VALUE_LENGTH = 200
+
+NOT_A_FIELD = "A column goes to a field this kind of record doesn't have"
+NO_VALUES = "Only a deal's stage or a contact's status can be matched to Ordo's"
+NOT_A_VALUE = "A value can go only to one of Ordo's stages or statuses"
 
 ADD_ACCOUNT_NAME = (
     "This export has AccountId but not Account.Name. "
@@ -213,7 +217,7 @@ class Mapping(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: Kind
-    columns: list[str | None] = Field(max_length=500)
+    columns: list[str | None] = Field(max_length=MAX_COLUMNS)
     amounts: Amounts = "dot"
     dates: Dates = "iso"
     values: dict[ValueField, dict[str, str]] = Field(default_factory=dict)
@@ -223,17 +227,17 @@ class Mapping(BaseModel):
         fields = [f for f in self.columns if f is not None]
         for field in fields:
             if field not in FIELDS[self.kind]:
-                raise ValueError(f"{field} isn't a field of {self.kind}")
+                raise ValueError(NOT_A_FIELD)
         if len(set(fields)) != len(fields):
             raise ValueError("A field can go to one column only")
         for field, values in self.values.items():
             if VALUE_FIELD.get(self.kind) != field:
-                raise ValueError(f"{self.kind} have no {field}")
+                raise ValueError(NO_VALUES)
             if len(values) > MAX_VALUES:
                 raise ValueError("Too many values")
             for source, target in values.items():
                 if len(source) > MAX_VALUE_LENGTH or target not in VALUE_TARGETS[field]:
-                    raise ValueError(f"{target} isn't a {field}")
+                    raise ValueError(NOT_A_VALUE)
         return self
 
     def column_of(self, field: str) -> int | None:
@@ -265,9 +269,29 @@ def _columns(kind: Kind, headers: list[str]) -> list[str | None]:
     return columns
 
 
+# Headers only one Salesforce object's export has. Name and Description are an Account's too, so
+# without these an Opportunity or Product2 export missing a column Ordo needs would count as
+# organizations.
+_EXPORTS: dict[Kind, set[str]] = {
+    "contacts": {"firstname", "lastname", "mobilephone"},
+    "deals": {"stagename", "closedate", "amount"},
+    "products": {"unitprice", "product2.name", "product2.description", "productcode", "family"},
+}
+
+
+def _export(headers: list[str]) -> Kind | None:
+    """The Salesforce object whose own headers the file has, if it's one and only one."""
+    keys = {header_key(h) for h in headers}
+    marked = [kind for kind, own in _EXPORTS.items() if own & keys]
+    return marked[0] if len(marked) == 1 else None
+
+
 def _kind(headers: list[str]) -> Kind | None:
-    """The kind whose required fields are all found and that finds the most columns. A tie, such
-    as a file with only a Name column, is left to the person."""
+    """A Salesforce export's own kind; otherwise the kind whose required fields are all found and
+    that finds the most columns. A tie, such as a file with only a Name column, is left to the
+    person."""
+    if export := _export(headers):
+        return export
     found = {kind: _columns(kind, headers) for kind in KINDS}
     counts = {k: sum(f is not None for f in c) for k, c in found.items() if settles(k, c)}
     if not counts:
@@ -324,3 +348,9 @@ def guess(table: Table, kind: Kind | None) -> Guess:
         dates=_dates(_values_in(table, close)),
     )
     return Guess(mapping, settles(kind, columns), _hints(kind, table.headers))
+
+
+def known(table: Table) -> bool:
+    """Whether the fixed rules know the file: a Salesforce export, or one they settle for the kind
+    they find. Such a file never goes to the model, whatever kind is named."""
+    return _export(table.headers) is not None or guess(table, None).settled

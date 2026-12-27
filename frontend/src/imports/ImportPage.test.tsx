@@ -60,6 +60,7 @@ function preview(more: Partial<Preview> = {}): Preview {
     examples: [["1"], ["Kestrel Logistics"], ["kestrel.example"]],
     mapping: ORGS,
     settled: true,
+    known: true,
     model: true,
     hints: [],
     open: {},
@@ -74,7 +75,13 @@ function preview(more: Partial<Preview> = {}): Preview {
 }
 
 const PASTED = "Firma\tYetkili\nKestrel\tMira\n";
-const UNKNOWN = preview({ columns: ["Firma", "Yetkili"], mapping: null, settled: false, rows: [] });
+const UNKNOWN = preview({
+  columns: ["Firma", "Yetkili"],
+  mapping: null,
+  settled: false,
+  known: false,
+  rows: [],
+});
 const CONTACTS: Mapping = {
   kind: "contacts",
   columns: ["organization", "name"],
@@ -87,6 +94,7 @@ const MAPPED = preview({
   examples: [["Kestrel"], ["Mira"]],
   mapping: CONTACTS,
   settled: false,
+  known: false,
   rows: [
     {
       ...row(2, "added", "Mira"),
@@ -98,6 +106,20 @@ const MAPPED = preview({
 
 const calls = (requests: FakeRequest[], path: string) =>
   requests.filter((r) => r.method === "POST" && r.path === path);
+
+/** An answer held back until the test lets it go, for what happens while a request is out. */
+function held<T>(answer: T) {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((r) => (release = r));
+  return { reply: async () => (await gate, answer), release };
+}
+
+/** A line of text whose numbers are in spans of their own (WithNumbers). */
+const sentence = (text: string) =>
+  screen.getByText((_, el) => el?.tagName === "P" && el.textContent === text);
+
+/** Lets every answer already let go be drawn. */
+const settle = () => new Promise((r) => setTimeout(r, 30));
 
 async function chooseFile(text = ACCOUNTS, name = "accounts.csv") {
   await user.upload(
@@ -146,7 +168,7 @@ describe("bringing the data in", () => {
     expect(screen.getByLabelText("NAME")).toHaveDisplayValue("Name");
     expect(screen.getByLabelText("ID")).toHaveDisplayValue("Don't import");
     expect(screen.getByText("kestrel.example")).toBeInTheDocument();
-    expect(screen.getByText("2 to add · 0 skipped · 0 not imported")).toBeInTheDocument();
+    expect(sentence("2 to add · 0 skipped · 0 not imported")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import 2 records" })).toBeEnabled();
     expect(calls(requests, "/import/plan")).toEqual([]);
   });
@@ -228,6 +250,45 @@ describe("bringing the data in", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("keeps the button, and its focus, while reading and after a refusal", async () => {
+    const refusal = held(
+      status(422, {
+        error: {
+          code: "import_no_rows",
+          message: "There are no rows under the column names.",
+          fields: {},
+        },
+      }),
+    );
+    const requests = fakeServer({ "POST /import/preview": refusal.reply });
+    await open();
+    await pasteRows("Name,Website\n");
+    screen.getByRole("button", { name: "Read the data" }).focus();
+    await user.keyboard("{Enter}");
+    const reading = await screen.findByRole("button", { name: "Reading…" });
+    expect(reading).toBeEnabled();
+    expect(reading).toHaveFocus();
+    await user.keyboard("{Enter}");
+    refusal.release();
+    expect(await screen.findByRole("alert")).toHaveTextContent("There are no rows");
+    expect(screen.getByRole("button", { name: "Read the data" })).toHaveFocus();
+    expect(calls(requests, "/import/preview")).toHaveLength(1);
+  });
+
+  it("drops a read that answers after the data changed", async () => {
+    const late = held(preview());
+    fakeServer({ "POST /import/preview": late.reply });
+    await open();
+    await pasteRows();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    await screen.findByRole("button", { name: "Reading…" });
+    await user.type(screen.getByLabelText("Rows to import"), "x");
+    late.release();
+    await settle();
+    expect(screen.queryByRole("heading", { name: "Columns" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Import \d/ })).not.toBeInTheDocument();
+  });
+
   it("forgets the preview when the read fails after one worked", async () => {
     let reads = 0;
     fakeServer({
@@ -296,6 +357,37 @@ describe("columns Ordo doesn't know", () => {
     expect(screen.getByText("Organization not found, added without one")).toBeInTheDocument();
   });
 
+  it("drops the model's plan if the data changed while it worked", async () => {
+    const late = held({ mapping: CONTACTS });
+    const requests = fakeServer({
+      "POST /import/preview": ({ body }: FakeRequest) =>
+        (body as { mapping?: Mapping }).mapping ? MAPPED : UNKNOWN,
+      "POST /import/plan": late.reply,
+    });
+    await open();
+    await pasteRows();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    await user.click(await screen.findByRole("button", { name: "Work out the columns" }));
+    const working = await screen.findByRole("button", { name: "Working out the columns…" });
+    expect(working).toHaveFocus();
+    await user.type(screen.getByLabelText("Rows to import"), "x");
+    late.release();
+    await settle();
+    expect(calls(requests, "/import/preview")).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "Columns" })).not.toBeInTheDocument();
+  });
+
+  it("never offers the model for an export Ordo knows, settled or not", async () => {
+    fakeServer({ "POST /import/preview": { ...UNKNOWN, known: true } });
+    await open();
+    await pasteRows();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    const columns = await screen.findByRole("heading", { name: "Columns" });
+    await waitFor(() => expect(columns).toHaveFocus());
+    expect(screen.queryByText(PRIVACY)).not.toBeInTheDocument();
+    expect(screen.queryByText(/model isn't set up/)).not.toBeInTheDocument();
+  });
+
   it("leaves the boxes to fill in when the model fails", async () => {
     fakeServer({
       "POST /import/preview": UNKNOWN,
@@ -342,6 +434,45 @@ describe("the columns", () => {
       (calls(requests, "/import/preview")[1].body as { mapping: Mapping }).mapping.columns,
     ).toEqual(["website", "name", null]);
     expect(calls(requests, "/import/plan")).toEqual([]);
+  });
+
+  it("keeps the columns, and the focus, when the kind changes to one they don't settle", async () => {
+    const deals = { ...ORGS, kind: "deals" as const, columns: [null, "name", null] };
+    fakeServer({
+      "POST /import/preview": ({ body }: FakeRequest) =>
+        (body as { kind?: string }).kind ? preview({ mapping: deals, settled: false }) : preview(),
+    });
+    await open();
+    await chooseFile();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    await user.selectOptions(await screen.findByLabelText("Kind of record"), "Deals");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Kind of record")).toHaveDisplayValue("Deals"),
+    );
+    expect(screen.queryByText(PRIVACY)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Kind of record")).toHaveFocus();
+  });
+
+  it("holds Import while a new preview is on its way, and puts a failed change back", async () => {
+    let reads = 0;
+    const late = held(
+      status(500, {
+        error: { code: "server_error", message: "Something went wrong on the server.", fields: {} },
+      }),
+    );
+    const requests = fakeServer({
+      "POST /import/preview": () => (++reads === 1 ? preview() : late.reply()),
+    });
+    await open();
+    await chooseFile();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    await user.selectOptions(await screen.findByLabelText("ID"), "Website");
+    await user.click(screen.getByRole("button", { name: "Import 2 records" }));
+    expect(calls(requests, "/import/commit")).toEqual([]);
+    late.release();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+    // The preview below is of the mapping before, so the boxes show that one again.
+    expect(screen.getByLabelText("ID")).toHaveDisplayValue("Don't import");
   });
 
   it("shows the hints and a box for each stage Ordo doesn't know", async () => {
@@ -401,9 +532,26 @@ describe("the preview", () => {
       "4SkippedHarbor & Pine——Same as line 3",
       "5Not importedMills——Website: Enter a valid web address, like example.com",
     ]);
-    expect(screen.getByText("1 to add · 2 skipped · 1 not imported")).toBeInTheDocument();
+    expect(sentence("1 to add · 2 skipped · 1 not imported")).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "Not imported" }));
     expect(within(table).getAllByRole("row")).toHaveLength(2);
+    // Numbers in the mono face: the line, and each count.
+    expect(within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[0]).toHaveClass(
+      "num",
+      "text-right",
+    );
+    const counts = sentence("1 to add · 2 skipped · 1 not imported");
+    expect([...counts.querySelectorAll(".num")].map((n) => n.textContent)).toEqual(["1", "2", "1"]);
+  });
+
+  it("says so when no row is of the kind shown", async () => {
+    fakeServer({ "POST /import/preview": preview() });
+    await open();
+    await chooseFile();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    await user.click(await screen.findByRole("radio", { name: "Skipped" }));
+    const table = screen.getByRole("table", { name: "Preview" });
+    expect(within(table).getByText("No rows like this.")).toBeInTheDocument();
   });
 
   it("shows every field that's mapped, with numbers and dates in the mono face", async () => {
@@ -519,6 +667,7 @@ describe("accepting", () => {
     });
     await open();
     await chooseFile();
+    await user.selectOptions(screen.getByLabelText("What's in it"), "Organizations");
     await user.click(screen.getByRole("button", { name: "Read the data" }));
     await user.click(await screen.findByRole("button", { name: "Import 2 records" }));
     const heading = await screen.findByRole("heading", { name: "Import finished" });
@@ -528,8 +677,8 @@ describe("accepting", () => {
       mapping: ORGS,
       expected: 2,
     });
-    expect(screen.getByText("2 records added")).toBeInTheDocument();
-    expect(screen.getByText("1 skipped as a duplicate")).toBeInTheDocument();
+    expect(sentence("2 records added")).toBeInTheDocument();
+    expect(sentence("1 skipped as a duplicate")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Harbor & Pine" })).toHaveAttribute(
       "href",
       "/organizations/42",
@@ -541,6 +690,38 @@ describe("accepting", () => {
     await user.click(screen.getByRole("button", { name: "Import more" }));
     const data = await screen.findByRole("heading", { name: "The data" });
     await waitFor(() => expect(data).toHaveFocus());
+    // An empty form: the next file's kind is worked out again.
+    expect(screen.getByLabelText("What's in it")).toHaveDisplayValue(
+      "Work it out from the columns",
+    );
+  });
+
+  it("keeps the button, and its focus, while importing, and shows what was saved", async () => {
+    const saved = held({
+      counts: { added: 2, skipped: 0, invalid: 0 },
+      added: [
+        { line: 2, id: 41, name: "Kestrel Logistics" },
+        { line: 3, id: 42, name: "Harbor & Pine" },
+      ],
+    });
+    const requests = fakeServer({
+      "POST /import/preview": preview(),
+      "POST /import/commit": saved.reply,
+    });
+    await open();
+    await pasteRows();
+    await user.click(screen.getByRole("button", { name: "Read the data" }));
+    (await screen.findByRole("button", { name: "Import 2 records" })).focus();
+    await user.keyboard("{Enter}");
+    const importing = await screen.findByRole("button", { name: "Importing…" });
+    expect(importing).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(calls(requests, "/import/commit")).toHaveLength(1);
+    // The data changing now doesn't hide that the records were saved.
+    await user.type(screen.getByLabelText("Rows to import"), "x");
+    saved.release();
+    expect(await screen.findByRole("heading", { name: "Import finished" })).toBeInTheDocument();
+    expect(sentence("2 records added")).toBeInTheDocument();
   });
 
   it("reads the preview again when Ordo's records changed since", async () => {
@@ -557,8 +738,11 @@ describe("accepting", () => {
     await open();
     await chooseFile();
     await user.click(screen.getByRole("button", { name: "Read the data" }));
-    await user.click(await screen.findByRole("button", { name: "Import 2 records" }));
+    (await screen.findByRole("button", { name: "Import 2 records" })).focus();
+    await user.keyboard("{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("changed since the preview");
+    // The preview was read again, so focus goes to its heading, and from there to the new count.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Preview" })).toHaveFocus());
     await waitFor(() => expect(calls(requests, "/import/preview")).toHaveLength(2));
     expect(calls(requests, "/import/preview")[1].body).toEqual({ text: ACCOUNTS, mapping: ORGS });
   });

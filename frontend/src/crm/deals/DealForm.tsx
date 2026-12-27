@@ -155,6 +155,7 @@ export function DealForm({
                 id={id}
                 describedBy={describedBy}
                 invalid={invalid}
+                // eslint-disable-next-line no-restricted-syntax -- off until an organization is chosen, in another field
                 disabled={orgId === null}
                 noneLabel={t("No main contact")}
                 placeholder={t("No main contact")}

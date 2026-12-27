@@ -1,10 +1,12 @@
 """The import's preview: what would happen to each row, checked with the areas' own rules, linked
 by name and with duplicates skipped, in the importer's company only. Nothing is written."""
 
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from ordo import auth, db
 from ordo.crm.tables import organizations
@@ -257,6 +259,27 @@ def test_a_contact_is_a_duplicate_by_email_or_by_name_at_the_same_organization(e
     assert answer["rows"][4]["same_as"] == 5
 
 
+def test_a_contact_with_its_own_email_isnt_a_duplicate_of_a_namesake(empty_client):
+    orgs = add_organizations(empty_client, "Kestrel")
+    add(
+        empty_client,
+        "contacts",
+        name="John Smith",
+        email="john@a.example",
+        organization_id=orgs["Kestrel"],
+    )
+    text = (
+        "Name,Email,Organization\n"
+        "John Smith,john.b@b.example,Kestrel\n"  # another email: another person
+        "Jane Doe,jane@a.example,\n"
+        "Jane Doe,jane@b.example,\n"  # a namesake earlier in the file, with another email
+        "Jane Doe,,\n"  # no email: the earlier Jane Doe with no organization
+    )
+    answer = preview(empty_client, text)
+    assert outcomes(answer) == [(2, "added"), (3, "added"), (4, "added"), (5, "skipped")]
+    assert answer["rows"][3]["same_as"] == 3
+
+
 def test_a_deal_is_a_duplicate_by_name_at_the_same_organization(empty_client):
     orgs = add_organizations(empty_client, "Kestrel", "Harbor")
     add(
@@ -284,12 +307,14 @@ def test_an_invalid_row_isnt_a_duplicate_of_a_later_one(empty_client):
 
 @pytest.fixture
 def lale(empty_client):
-    """Lale, with a company of her own holding Kestrel Logistics and Mira's email."""
+    """Lale, with a company of her own holding Kestrel Logistics, Mira's email, and Zed with no
+    email and no organization."""
     with TestClient(empty_client.app) as c:
         c.headers["Authorization"] = f"Bearer {auth.local_token(auth.LALE)}"
         assert c.post("/api/company", json={"name": "Kaya Tekstil"}).status_code == 201
         org = add(c, "organizations", name="Kestrel Logistics")
         add(c, "contacts", name="Mira", email="mira@kestrel.example", organization_id=org["id"])
+        add(c, "contacts", name="Zed")
         add(c, "products", name="Route planner licence", unit_price_cents=100)
         yield c
 
@@ -303,6 +328,8 @@ def test_another_companys_records_are_never_linked_or_duplicates(empty_client, l
     assert mira["note"] == rows.ADDED_WITHOUT_ORGANIZATION
     deals = preview(empty_client, sample("opportunity.csv"))
     assert deals["rows"][0]["problem"]["message"] == rows.IMPORT_ORGANIZATIONS_FIRST
+    # Lale's Zed has no email and no organization, as Ayşe's row has: still not a duplicate.
+    assert outcomes(preview(empty_client, "Name,Email\nZed,\n")) == [(2, "added")]
 
 
 # The kind and the mapping
@@ -336,6 +363,13 @@ def test_each_column_comes_with_its_first_values(empty_client):
 
 def test_the_hints_come_with_the_preview(empty_client):
     assert preview(empty_client, sample("product2.csv"))["hints"] != []
+
+
+def test_the_preview_says_whether_the_fixed_rules_know_the_file(empty_client):
+    """A known file is never offered to the model, even one the rules can't settle."""
+    product2 = preview(empty_client, sample("product2.csv"))
+    assert (product2["known"], product2["settled"]) == (True, False)
+    assert preview(empty_client, sample("pasted.txt"))["known"] is False
 
 
 MAPPING = {"kind": "contacts", "columns": ["name", "email"]}
@@ -375,3 +409,49 @@ def test_rows_sent_by_the_browser_are_refused(empty_client):
 def test_the_limits_are_the_previews_too(empty_client):
     r = empty_client.post("/api/import/preview", json={"text": "Name\n" + "x" * (1024 * 1024)})
     assert (r.status_code, r.json()["error"]["code"]) == (413, "import_too_large")
+
+
+def test_a_value_of_any_length_inside_the_size_limit_is_read(empty_client):
+    long = preview(empty_client, "Name,Notes\nKestrel," + "x" * 200_000 + "\n")
+    assert outcomes(long) == [(2, "added")]
+    # A stray quote makes the rest of the text one value, which the preview shows.
+    rest = "Harbor,b\n" * 20_000
+    stray = preview(empty_client, 'Name,Notes\nKestrel,"a\n' + rest)
+    assert outcomes(stray) == [(2, "added")]
+    assert stray["rows"][0]["values"]["notes"] == ("a\n" + rest).strip()
+
+
+def test_more_columns_than_a_mapping_can_hold_get_a_message(empty_client):
+    text = ",".join(f"Column {n}" for n in range(501)) + "\n" + "x," * 500 + "x\n"
+    for kind in (None, "organizations"):
+        r = empty_client.post("/api/import/preview", json={"text": text, "kind": kind})
+        assert (r.status_code, r.json()["error"]["code"]) == (422, "import_too_many_columns")
+
+
+def test_the_preview_reads_on_one_read_transaction(empty_client, monkeypatch):
+    """SQLite reads from one moment anyway; on Postgres only db.read() makes it so (test_db.py)."""
+    add_organizations(empty_client, "Kestrel")
+    reads = []
+    original = db.read
+
+    @contextmanager
+    def watched():
+        with original() as conn:
+            reads.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "read", watched)
+    queries = []
+
+    def record(conn, _cursor, statement, *_):
+        if "FROM organizations" in statement or "FROM contacts" in statement:
+            queries.append(conn)
+
+    eng = db.engine()
+    event.listen(eng, "before_cursor_execute", record)
+    try:
+        preview(empty_client, "Name,Email,Organization\nMira,m@k.example,Kestrel\n")
+    finally:
+        event.remove(eng, "before_cursor_execute", record)
+    assert len(reads) == 1
+    assert len(queries) == 3 and all(conn is reads[0] for conn in queries)

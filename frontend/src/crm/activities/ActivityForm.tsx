@@ -202,6 +202,8 @@ export function ActivityForm({
                   id={id}
                   describedBy={describedBy}
                   invalid={invalid}
+                  // Off for a contact with no organization, chosen in another field.
+                  // eslint-disable-next-line no-restricted-syntax -- off before use
                   disabled={contactWithoutOrg}
                   noneLabel={t("No deal")}
                   placeholder={t("No deal")}

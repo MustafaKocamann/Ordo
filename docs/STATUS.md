@@ -4,7 +4,42 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Importing records: built, not yet pushed (27 Dec 2026)
+## Busy controls keep their focus: built, waiting for CI (27 Dec 2026)
+
+Branch `fix/busy-controls`, from `docs/improve-import`, folder [changes/fix-busy-controls/](changes/fix-busy-controls/). The person chose the IMPROVE pass's first option (below) and agreed the [intent](changes/fix-busy-controls/intent.md) on 27 Dec 2026. [Plan](changes/fix-busy-controls/plan.md), in four steps: the deal page's stage select, an ESLint rule that every `disabled` has a reason, the spec and the review, the checks.
+
+- **The deal page's stage select** (`81e1402`): `aria-disabled` while a move saves, in place of `disabled`, so it keeps its focus and a second change is ignored. `deals.test.tsx` holds the move and checks the select stays enabled and focused and sends one move; `deals.spec.ts` changes the stage by keyboard with the move held 300 ms and checks the focus in Chrome. Both failed on the old code.
+- **An ESLint rule** (`ac5e314`): `no-restricted-syntax` on any JSX `disabled` but an `<option>`'s. The seven controls that are off before they're ever pressed keep `disabled` with an `eslint-disable-next-line` and their reason. Copilot's Confirm and Cancel use `aria-disabled` while the change saves and ignore a press; `cards.test.tsx` checks it.
+- **The spec and the review** (`ce86a1d`): `interface.md` (the rule and a Decision), `testing.md` (the lint item and the tests), REVIEW.md's Keyboard item.
+- **Checks:** `npm run check` passed on `ce86a1d`: lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests at 97.55%; end-to-end 287 of 287.
+- **Next:** CI on the pushed branch, then the review.
+
+## The IMPROVE pass after importing records (27 Dec 2026)
+
+On `docs/improve-import`, after the review's fixes, following [IMPROVE.md](IMPROVE.md).
+
+- **What went wrong:** nine Important findings, all in the import's own code; one of them (I8) `ui-check` saw too, in Chrome. The tests missed I8 because jsdom doesn't move focus off a button that's disabled, so a test that pressed it by keyboard would have passed: the new tests check the button stays enabled and focused while it works, and `import.spec.ts` checks it in Chrome. Two full checks failed on timing alone: first a backend test's setup past 5 s (3.1 s on the next try), then three frontend tests in other areas past their limits while another project's end-to-end tests ran on the machine; each passed alone.
+- **A rule that slipped again, now a check:** a read of more than one query outside `db.read()` (REVIEW.md, Backend and Known traps) was missed a third time, by the import's preview, a POST the GET-only guard never called. `test_reads_one_moment.py` now calls the routes with a body that only read (`READ_BODIES`), and fails when a POST, PUT or PATCH route that answers 200 is in neither `READ_BODIES` nor `NOT_READS`. With the preview back on a plain connection it fails: "ran [3] queries outside one db.read()".
+- **A rule that slipped again, for the person:** a button disabled while it works loses its focus. REVIEW.md's Keyboard item lists three misses (billing, Copilot, companies); the import was the fourth. Ordo's own controls use `aria-disabled` while busy, but nothing checks it, and a search found two older places that still use `disabled`: the deal page's "Move to stage" select (`disabled={moving}`, `DealPage.tsx`), and Copilot's Confirm and Cancel while running (`ChangeCard.tsx`). Turning it into a check touches those files and others, so the person was given three options, and chose the first, as `fix/busy-controls` (above):
+  1. **An ESLint rule** (recommended): `no-restricted-syntax` on a JSX `disabled` attribute, with the message to use `aria-disabled` while busy. A control that's off before it's ever pressed (Import with nothing to add, a line's Remove when it's the only line, a fieldset that can't be edited) keeps `disabled` with an `eslint-disable-next-line` and its reason. About nine places to sort, and the two above fixed, each with a keyboard test, as a change of its own.
+  2. **A focus watcher in development:** a console error whenever focus falls to the page after a key or a click, which the end-to-end fixture already fails on. It also catches buttons that go away, but only on paths an end-to-end test walks, and every page gets a watcher.
+  3. **Leave it to the review:** the rule's text only. It has been missed four times so far.
+- **Stale text removed:** `testing.md`'s Linux baseline sentence (M6) said the set was remade for the import.
+- **IMPROVE.md:** step 3 now says to make a guard fail on what it can't sort, as the read guard now does: a guard that walks a list of one kind (GET routes) passes anything of another.
+
+## Importing records: merged as PR #35, reviewed and fixed (27 Dec 2026)
+
+The review, its fixes and the IMPROVE pass are on `docs/improve-import`, from `main` after PR #35 (`6fa5376`), as the change was merged before its review. Entry: [REVIEW.md](REVIEW.md#27-dec-2026-importing-records).
+
+- **Review:** the `reviewer` found nine Important and seven Minor findings, no Critical; `ui-check`, in both languages and themes at 1440 and 1280, found one Important (the same as the reviewer's I8) and three Minor. All but U2 are fixed in `3df70b9`, each with a test that failed first apart from I9 (new coverage), M5 and the documents-only ones:
+  - a contact with its own email is no longer skipped for a namesake (I1);
+  - a Salesforce export is known by its own headers, so an Opportunity with only `AccountId` or a Product2 export is its own kind with its hint, never organizations (I2), and a known file never goes to the model whatever kind is named; the preview's new `known` key keeps the screen from offering it (I3);
+  - on the screen, the offer is decided once, when the data is read (I4), an answer for data that has since changed is dropped (I5), and Read the data, Work out the columns and Import keep their focus while they work, as Save does (I8, U1), with focus on Preview after a 409;
+  - a value over 128 KB and more than 500 columns no longer give a 500 (I6), and the preview reads in `db.read()` (I7);
+  - Import ignores a press while a new preview is out, a failed change goes back, the result shows though the data changed meanwhile (M2), Import more clears the kind (M3), the counts and lines are in JetBrains Mono (M4, U4), the mapping's messages are fixed text in the catalogs (M5), an empty filter says "No rows like this." (U3), and the preview's table is in `PreviewTable.tsx` (M7).
+- **Open:** U2, Minor: mapping a money column by hand keeps the amounts at `1,234.56` until the person changes the style.
+- **Tests:** backend 1,192 (18 new); frontend `ImportPage.test.tsx` 28 (8 new); `import.spec.ts` 4 (1 new). `npm run check` passed in one run on `3df70b9`, with the IMPROVE pass's guard and documents not yet committed (27 Dec 2026, PowerShell, `C:\` path, 20:12 to 20:30): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 751 tests in 54 files at 97.54% of statements; end to end 286 of 286 in 13.0 min. The three runs before it failed on timing alone, each test passing again by itself (see the IMPROVE pass in STATUS). CI not yet run: the branch isn't pushed.
+
 
 Branch `feat/import`, from `main` after PR #34, folder [changes/feat-import/](changes/feat-import/). The person agreed the [intent](changes/feat-import/intent.md), with the proposals for its questions 7 to 9, on 27 Dec 2026. [Plan](changes/feat-import/plan.md), in eight steps. Spec: [import.md](specs/import.md).
 
@@ -23,8 +58,8 @@ Branch `feat/import`, from `main` after PR #34, folder [changes/feat-import/](ch
 - **Open, older than this change:**
   - Ordo's buttons have no disabled look (`styles.css` has no `.btn:disabled`), so a disabled Save or Send looks like an enabled one. The import's button dims itself for now.
   - A select's empty first choice is drawn in the placeholder colour, about 2.8:1 on white, as `interface.md` (Forms) says. On this screen "Don't import" and "Work it out from the columns" are real choices, so they look disabled.
-- `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 1,174 tests at 99.38%; frontend 743 tests in 54 files at 97.53% of statements; end to end 285 of 285 in 11.2 min. CI not yet run.
-- Not pushed. Push only when the person says so; the review follows on a branch from `main` once CI has passed.
+- `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 1,174 tests at 99.38%; frontend 743 tests in 54 files at 97.53% of statements; end to end 285 of 285 in 11.2 min. **CI passed on `3bd1b07`**, the branch's last commit, after the push (as the person reports, 27 Dec 2026).
+- The person merged it as PR #35 (`6fa5376`) before the review. The review, its fixes and the IMPROVE pass go on `docs/improve-import`, from `main`.
 - `ui-check` imported two organizations and a product into the local data, which `npm run seed:local` reset afterwards.
 
 ## Where focus goes after a delete: merged, reviewed and fixed (27 Dec 2026)

@@ -150,7 +150,8 @@ Every control can be reached and used with the keyboard alone, and the focused c
   In a table and in the members list, the deleted row is still on the page until the refreshed list is drawn, so focus waits for it to go. If the place isn't there within about two seconds, focus goes to the page's heading, never to the page itself.
 - While a delete is in progress, its dialog stays open: Esc and Cancel do nothing until it has finished, since the delete has been sent. Closed then, the dialog would send focus to a button that the delete was about to take away.
 - After saving, focus goes back to the button that opened the form.
-- On Import records, each step takes away what focus was on, so focus goes to the heading of what takes its place: after reading the data, to the model's offer or to Columns; after the model's plan or Map the columns myself, to Columns; after importing, to Import finished; and after Import more, to The data (see [import.md](import.md#the-screen)).
+- **A control that's working keeps its focus.** Save, Delete, sign-in, the billing actions, Copilot's Confirm and Cancel, the deal page's stage select and the import's buttons are never `disabled` while they work, since Chrome drops a disabled control's focus to the page. Each is `aria-disabled` then, and ignores another press. `disabled` is only for a control that's off before anyone presses it, such as a combobox waiting for an organization or Import with nothing to add. Lint enforces it (see Decisions).
+- On Import records, each step takes away what focus was on, so focus goes to the heading of what takes its place: after reading the data, to the model's offer or to Columns; after the model's plan or Map the columns myself, to Columns; after importing, to Import finished; after a 409, to Preview, read again; and after Import more, to The data. Read the data, Work out the columns and Import are never disabled while they work, as Save isn't: each keeps its focus and ignores another press, so a refusal leaves focus on it (see [import.md](import.md#the-screen)).
 
 **Other accessibility:**
 
@@ -172,6 +173,8 @@ The browser console stays free of errors on every screen and in every flow. This
 ## Decisions
 
 Choices that shape the behaviour in this file, with the reason for each.
+
+- **Every `disabled` says why, and lint checks it.** A control disabled while it works loses its focus in Chrome, and unit tests in jsdom can't see it, so REVIEW.md's keyboard rule alone missed it: the import's Read the data and Import, then the deal page's stage select, found when the rule was looked for in the code. An ESLint `no-restricted-syntax` rule errors on any JSX `disabled` attribute, a component's prop included, apart from a select's placeholder option, which can't take focus. A control that's off before use keeps `disabled` with an `eslint-disable-next-line` giving the reason. A button that goes away once pressed is something lint can't see, so it's still for the review (`ConfirmDelete`'s `focusAfterDelete` covers deletes). A focus watcher in development, which would see those too, was left out: it only sees the paths an end-to-end test walks, and every page would need one (27 Dec 2026).
 
 - **Accounting is one sidebar item, not four.** The sidebar would grow from nine items to thirteen for reports that belong together. One item opens the first, and a row of links on each page reaches the others, so the sidebar stays short and the section still reads as one.
 - **The sample-data note left the sidebar.** The data is shared and real now, and the reset command replaces it for everyone, so the sidebar no longer invites anyone to run it. The command is in [Running it](architecture.md#running-it).

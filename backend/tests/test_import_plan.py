@@ -88,9 +88,12 @@ def test_without_a_key_nothing_is_sent(empty_client, monkeypatch):
 @pytest.mark.parametrize(
     ("name", "kind"),
     [("account.csv", None), ("opportunity.csv", None), ("firsatlar-tr.csv", None)]
-    + [("account.csv", "organizations")],
+    + [("account.csv", "organizations"), ("account.csv", "deals"), ("account.csv", "products")]
+    + [("product2.csv", None), ("product2.csv", "products"), ("contact.csv", "deals")],
 )
-def test_a_file_the_fixed_rules_settle_is_never_sent(empty_client, model, name, kind):
+def test_a_file_the_fixed_rules_know_is_never_sent_whatever_kind_is_named(
+    empty_client, model, name, kind
+):
     r = ask(empty_client, (FIXTURES / name).read_text("utf-8"), kind=kind)
     assert error(r) == (422, "import_known")
     assert model.bodies == []

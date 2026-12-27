@@ -32,6 +32,8 @@ export type Preview = {
   examples: string[][];
   mapping: Mapping | null;
   settled: boolean;
+  /** A Data Loader export, or a file the fixed rules settle: never offered to the model. */
+  known: boolean;
   model: boolean;
   hints: string[];
   open: Partial<Record<ValueField, string[]>>;

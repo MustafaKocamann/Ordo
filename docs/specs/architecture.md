@@ -55,7 +55,7 @@ frontend/
     i18n.ts           the interface language and t()
     company/          the setup screen, Company settings with its form and members, and api.ts
     copilot/          the Copilot panel, its conversation, its confirmation cards and tools.ts (one function per tool)
-    imports/          Import records: the page, its panels, readText.ts (a file as text) and api.ts (the requests and the fields)
+    imports/          Import records: the page, its panels, the preview's table, readText.ts (a file as text) and api.ts (the requests and the fields)
     theme.ts          light, dark or system: read, save, follow the device, put on <html>; index.html sets it before the first paint
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
@@ -151,7 +151,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
   - The old `data/ordo.db` is left as it was. Its data doesn't move anywhere.
 - **SQLite:** every connection sets `PRAGMA foreign_keys = ON` and `journal_mode = WAL`, and every write starts with `BEGIN IMMEDIATE`, so writes take turns.
 - **Postgres:** a pool of 5 connections plus 5 more when busy, each checked before use. Every write first takes one transaction-level advisory lock, so writes take turns there too.
-- **Reads from one moment.** A route that runs more than one query to answer, such as the dashboard, a record page or a delete-impact, reads them in one transaction (`db.read()`); `test_reads_one_moment.py` fails for any GET route that doesn't, called with the query strings its `QUERIES` gives. On Postgres that transaction is `REPEATABLE READ` and read only, so a save that lands between two queries shows in all of them or none. SQLite's transaction already reads from one moment.
+- **Reads from one moment.** A route that runs more than one query to answer, such as the dashboard, a record page or a delete-impact, reads them in one transaction (`db.read()`); `test_reads_one_moment.py` fails for any GET route that doesn't, called with the query strings its `QUERIES` gives, and for a route with a body that only reads, such as the import's preview, called with its `READ_BODIES` body. On Postgres that transaction is `REPEATABLE READ` and read only, so a save that lands between two queries shows in all of them or none. SQLite's transaction already reads from one moment.
 - **Schema.** On Postgres, Alembic migrations (`backend/ordo/migrations/`) run each time the backend starts, so a shared database that already holds data gets new columns without losing any. On SQLite, `metadata.create_all` makes the schema. A test checks that the migrations end with exactly the schema in `metadata`.
   - `create_all` never adds a column to a table that's already there. A local file from before companies, with no `company_id` on its tables, stops the start with "This local database is from before companies. Run npm run seed:local to rebuild it (it keeps a backup)."; `seed:local` drops and remakes every table but `users`.
   - The migration to companies (`0005`) put every row of the shared database in company 1, "Ordo", with everyone in `users` as its member, one per email, and made each unique rule unique within a company. On a database with no people and no records it makes no company. Its downgrade refuses when there's more than one company.

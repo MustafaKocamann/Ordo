@@ -48,8 +48,8 @@ def examples(table: Table) -> list[list[str]]:
 # A plain def, as every route here: FastAPI runs it in a worker thread.
 @router.post("/preview")
 def preview(body: PreviewIn, company_id: CompanyId):
-    """What would happen to each row. Reads the company's records on one connection; writes
-    nothing."""
+    """What would happen to each row. Reads the company's records in one read transaction, so
+    from one moment; writes nothing."""
     table = parse.read_table(body.text)
     guess = formats.guess(table, body.mapping.kind if body.mapping else body.kind)
     mapping = fits(body.mapping, table) if body.mapping else guess.mapping
@@ -58,6 +58,7 @@ def preview(body: PreviewIn, company_id: CompanyId):
         "examples": examples(table),
         "mapping": mapping.model_dump() if mapping else None,
         "settled": guess.settled,
+        "known": formats.known(table),
         "model": settings.openrouter() is not None,
         "hints": guess.hints,
         "open": {},
@@ -66,7 +67,7 @@ def preview(body: PreviewIn, company_id: CompanyId):
     }
     if mapping is None:
         return answer
-    with db.engine().connect() as conn:
+    with db.read() as conn:
         found = rows.outcomes(conn, company_id, table, mapping)
     return answer | {
         "open": rows.open_values(table, mapping),
@@ -84,8 +85,8 @@ class PlanIn(BaseModel):
 
 @router.post("/plan")
 def ask_the_model(body: PlanIn):
-    """The model's mapping for a file the fixed rules don't settle. Refused for a settled one, so
-    a Data Loader file or one with Ordo's own column names never goes, whatever sends it."""
+    """The model's mapping for a file the fixed rules don't know. Refused for a known one, so a
+    Data Loader file or one with Ordo's own column names never goes, whatever kind is named."""
     table = parse.read_table(body.text)
     return {"mapping": plan.ask(table, body.kind).model_dump()}
 

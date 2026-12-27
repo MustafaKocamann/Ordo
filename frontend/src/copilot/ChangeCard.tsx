@@ -41,6 +41,9 @@ export function ChangeCard({
       heading.current?.focus();
   }, [state]);
   const open = state === "waiting" || state === "running";
+  // While the change saves, a press does nothing: the buttons aren't disabled, so they keep the
+  // focus until the card hands it to its heading.
+  const busy = state === "running";
 
   return (
     <div
@@ -78,16 +81,16 @@ export function ChangeCard({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={onConfirm}
-            disabled={state === "running"}
+            onClick={() => busy || onConfirm()}
+            aria-disabled={busy || undefined}
           >
             {t("Confirm")}
           </button>
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={onCancel}
-            disabled={state === "running"}
+            onClick={() => busy || onCancel()}
+            aria-disabled={busy || undefined}
           >
             {t("Cancel")}
           </button>

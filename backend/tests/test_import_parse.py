@@ -301,6 +301,41 @@ def test_a_product2_export_gets_a_hint_to_export_pricebookentry():
     assert formats.guess(parse.read_table(sample("pricebookentry.csv")), None).hints == []
 
 
+OPPORTUNITY_BY_ID = (
+    "ID,NAME,ACCOUNTID,STAGENAME,AMOUNT,CLOSEDATE,DESCRIPTION\n"
+    "1,Fleet,0015g1,Prospecting,10,2027-01-01,x\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "kind", "hint"),
+    [
+        (OPPORTUNITY_BY_ID, "deals", formats.ADD_ACCOUNT_NAME),
+        (sample("product2.csv"), "products", formats.EXPORT_PRICEBOOK),
+    ],
+)
+def test_a_salesforce_export_is_its_own_kind_even_when_it_cant_be_settled(text, kind, hint):
+    """Name and Description are an Account's too: an Opportunity or Product2 export missing a
+    column Ordo needs is still that export, never organizations."""
+    table = parse.read_table(text)
+    guess = formats.guess(table, None)
+    assert guess.mapping is not None
+    assert (guess.mapping.kind, guess.settled, hint in guess.hints) == (kind, False, True)
+    assert formats.known(table)
+
+
+@pytest.mark.parametrize(
+    "name", ["account.csv", "contact.csv", "opportunity.csv", "pricebookentry.csv", "product2.csv"]
+)
+def test_every_data_loader_file_is_known(name):
+    assert formats.known(parse.read_table(sample(name)))
+
+
+def test_unknown_columns_or_a_name_alone_arent_known():
+    assert not formats.known(parse.read_table(sample("pasted.txt")))
+    assert not formats.known(parse.read_table("Name,Firma\nKestrel,x\n"))
+
+
 def test_the_hints_have_turkish():
     assert formats.ADD_ACCOUNT_NAME in TR
     assert formats.EXPORT_PRICEBOOK in TR

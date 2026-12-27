@@ -216,6 +216,9 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
               if (editable) onSave();
             }}
           >
+            {/* A quote or invoice that can't be edited is off from the start: no field in it
+                is pressed to turn it off. */}
+            {/* eslint-disable-next-line no-restricted-syntax -- off before use, see above */}
             <fieldset disabled={!editable} className="flex min-w-0 flex-col gap-5">
               <Fields kind={kind} form={form} />
               <LineItems form={form} />
@@ -484,6 +487,7 @@ function Fields({ kind, form }: { kind: DocumentKind; form: UseFormReturn<Docume
                   value={field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
+                  // eslint-disable-next-line no-restricted-syntax -- off until an organization is chosen, in another field
                   disabled={orgId === null}
                 />
               )}
