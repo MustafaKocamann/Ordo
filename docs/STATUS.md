@@ -4,7 +4,19 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Importing records: merged as PR #35, review to come (27 Dec 2026)
+## Importing records: merged as PR #35, reviewed and fixed (27 Dec 2026)
+
+The review, its fixes and the IMPROVE pass are on `docs/improve-import`, from `main` after PR #35 (`6fa5376`), as the change was merged before its review. Entry: [REVIEW.md](REVIEW.md#27-dec-2026-importing-records).
+
+- **Review:** the `reviewer` found nine Important and seven Minor findings, no Critical; `ui-check`, in both languages and themes at 1440 and 1280, found one Important (the same as the reviewer's I8) and three Minor. All but U2 are fixed in `3df70b9`, each with a test that failed first apart from I9 (new coverage), M5 and the documents-only ones:
+  - a contact with its own email is no longer skipped for a namesake (I1);
+  - a Salesforce export is known by its own headers, so an Opportunity with only `AccountId` or a Product2 export is its own kind with its hint, never organizations (I2), and a known file never goes to the model whatever kind is named; the preview's new `known` key keeps the screen from offering it (I3);
+  - on the screen, the offer is decided once, when the data is read (I4), an answer for data that has since changed is dropped (I5), and Read the data, Work out the columns and Import keep their focus while they work, as Save does (I8, U1), with focus on Preview after a 409;
+  - a value over 128 KB and more than 500 columns no longer give a 500 (I6), and the preview reads in `db.read()` (I7);
+  - Import ignores a press while a new preview is out, a failed change goes back, the result shows though the data changed meanwhile (M2), Import more clears the kind (M3), the counts and lines are in JetBrains Mono (M4, U4), the mapping's messages are fixed text in the catalogs (M5), an empty filter says "No rows like this." (U3), and the preview's table is in `PreviewTable.tsx` (M7).
+- **Open:** U2, Minor: mapping a money column by hand keeps the amounts at `1,234.56` until the person changes the style.
+- **Tests:** backend 1,192 (18 new); frontend `ImportPage.test.tsx` 28 (8 new); `import.spec.ts` 4 (1 new). `npm run check` passed in one run on `3df70b9`, with the IMPROVE pass's guard and documents not yet committed (27 Dec 2026, PowerShell, `C:\` path, 20:12 to 20:30): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 751 tests in 54 files at 97.54% of statements; end to end 286 of 286 in 13.0 min. The three runs before it failed on timing alone, each test passing again by itself (see the IMPROVE pass in STATUS). CI not yet run: the branch isn't pushed.
+
 
 Branch `feat/import`, from `main` after PR #34, folder [changes/feat-import/](changes/feat-import/). The person agreed the [intent](changes/feat-import/intent.md), with the proposals for its questions 7 to 9, on 27 Dec 2026. [Plan](changes/feat-import/plan.md), in eight steps. Spec: [import.md](specs/import.md).
 

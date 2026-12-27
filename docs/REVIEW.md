@@ -168,7 +168,38 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 ### 27 Dec 2026: importing records
 
 - **Range:** `a3ffb0c..3bd1b07`, 13 commits on `feat/import`, from `main` after PR #34. Planned in [changes/feat-import/plan.md](changes/feat-import/plan.md). `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,174 tests, 99.38%; frontend 743 tests, 97.53% of statements; end to end 285 of 285 in 11.2 minutes. **CI passed on `3bd1b07`** after the push (as the person reports, 27 Dec 2026). The person merged it as PR #35 (`6fa5376`) before the review; the review, its fixes and the IMPROVE pass are on `docs/improve-import`.
-- **Verdict:** review not yet run.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only (it ran no tests). `ui-check` through the Playwright MCP server, in local mode, in both languages and themes at 1440 and 1280: the user menu, a pasted table Ordo doesn't know and mapped by hand, previews of each kind, a Data Loader Account header, names already in Ordo, a header with no rows, and the screen by keyboard. It saved nothing, so accepting, the result and Import more were left to the unit and end-to-end tests, and it has no file-upload tool. No console errors apart from Chrome's own lines for handled 422s.
+- **Verdict:** ready to merge, with fixes (it was merged first, as PR #35). No Critical findings. Every import query keeps to the importer's company, the model gets only the column names and 20 rows on the person's press, its answer is checked like any mapping, and the commit reads the text again in one write and checks the count.
+- **Fixed after merge** (on `docs/improve-import`, `3df70b9`), each with a test that failed first, apart from I9 (new coverage: the code was right), M5, the move in M7, and M1 and M6, in the documents only:
+
+| # | Severity | Finding | Fix and test |
+| --- | --- | --- | --- |
+| I1 | Important | A contact with its own email was skipped for a namesake: a row with an email was also matched by its name, so John Smith with another email at Acme was "Already in Ordo" | A row with an email is found by its email only, and remembered by its name too, so a later row with none still matches. `test_a_contact_with_its_own_email_isnt_a_duplicate_of_a_namesake` |
+| I2 | Important | An Opportunity export with only `AccountId`, or a Product2 export, settled as organizations (Name and Description are an Account's too), lost its hint, and could be imported as organizations | A header only one Salesforce object's export has names its kind first (`formats._export`); such an export is its own kind, unsettled, with its hint. Two cases in `test_import_parse.py`, and a Product2 file in `import.spec.ts` |
+| I3 | Important | A Data Loader file went to the model when another kind was named (`account.csv` as deals), since "settled" was judged for the named kind only | `formats.known`: a Salesforce export, or a file settled for the kind found, is refused whatever kind is named, and the preview's new `known` key keeps the screen from offering it. Five new cases in the plan's refusal test, and the screen's own |
+| I4 | Important | Changing Kind of record on a settled file to one it doesn't settle swapped the columns and the preview for the model's offer, and focus fell to the page | The offer is decided once, when the data is read. A test keeps the columns and the select's focus |
+| I5 | Important | A read or a plan that answered after the data changed brought back a preview of the old data, with a live Import button | Every request takes the current number and its answer is dropped once the data has changed. A test for each |
+| I6 | Important | A value over 128 KB (Python's `csv` limit) or more than 500 columns gave a 500 | The field limit is the text's own, and over 500 columns is a 422 with its message. A test for each; a stray quote now reads the rest as one value, which the preview shows |
+| I7 | Important | The preview ran its two or three queries on a plain connection, so on Postgres they could see different moments | It reads in `db.read()`. `test_the_preview_reads_on_one_read_transaction` |
+| I8, U1 | Important | Read the data and Import were disabled while busy, so a refusal or a 409 left focus on the page (`ui-check` saw it for Read the data in Chrome) | Never disabled while busy: `aria-disabled`, presses ignored, focus kept, as Save does; after a 409 focus goes to Preview, since the count may turn the button off. Tests press each by keyboard; `import.spec.ts` checks Read the data in Chrome, where `ui-check` saw it fail |
+| I9 | Important | No test failed if the contacts' name query lost its company filter | Lale has a contact with no email and no organization, and Ayşe's namesake is still added. With the filter removed the test fails |
+| M1 | Minor | The intent let the model propose a stage Ordo doesn't know, but a known file never goes to it | Kept that rule, and wrote it as a decision in `import.md` |
+| M2 | Minor | Import could be pressed while a new preview was out, or after one failed, committing the new mapping with the old count; and a change to the box while importing hid the result | Import ignores a press while a preview is out, a failed change goes back to the mapping before, and the result keeps its kind. Tests for each |
+| M3 | Minor | Import more kept the kind | It clears it. The accepting test checks it |
+| M4, U4 | Minor | The counts and line numbers weren't in JetBrains Mono, and the lines weren't right-aligned | `WithNumbers` puts a sentence's numbers in mono; the line column is right-aligned. Tests check the classes |
+| M5 | Minor | Three of the mapping's messages were f-strings, in no catalog | Fixed text, in `cases.json` and `tr.json` (no test failed first: the message test can't see an f-string) |
+| M6 | Minor | `testing.md` said the Linux set was remade for the import, and products had an earlier-in-file duplicate test | Both sentences say what happened |
+| M7 | Minor | `ImportParts.tsx` was 515 lines | The preview's table is in `PreviewTable.tsx` (187); `ImportParts.tsx` is 385 |
+| U3 | Minor | A "Show" filter with no row left a bare header | "No rows like this." A test |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| U2 | Minor | Columns | Mapping a money column by hand keeps the amounts at `1,234.56`, so `1.234,56` gives "Enter an amount of $0 or more" until the person changes the style | The guess runs only on the fixed rules' columns (`import.md`, The guesses). Left: the person can see and change the style beside the columns |
+
+- **Checks on the fixes:** `npm run check` passed in one run on `3df70b9`, with the IMPROVE pass's guard and documents not yet committed (27 Dec 2026, PowerShell, `C:\` path, 20:12 to 20:30): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 751 tests in 54 files at 97.54% of statements; end to end 286 of 286 in 13.0 min. The three runs before it failed on timing alone, each test passing again by itself (see the IMPROVE pass in STATUS). CI not yet run: the branch isn't pushed.
+- **Not checked:** a screen reader; the native file picker; a real model; Postgres, for I7 (the test watches the connection).
 
 ### 27 Dec 2026: where focus goes after a delete
 
