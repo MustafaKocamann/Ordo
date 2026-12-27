@@ -85,7 +85,9 @@
     "You already belong to a company.",
     "This person already belongs to a company",
     "You can't remove yourself.",
-    "This member doesn't exist. It may have been deleted."
+    "This member doesn't exist. It may have been deleted.",
+    "This export has AccountId but not Account.Name. Add Account.Name to the export's query, so Ordo can find each organization by its name.",
+    "This looks like a Product2 export, which has no prices. Export PricebookEntry with Product2.Name, Product2.Description and UnitPrice instead."
   ],
   "bill_categories": [
     { "key": "inventory", "label": "Inventory" },

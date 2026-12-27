@@ -134,6 +134,7 @@ Each area file holds the detail for one part of Ordo, and ends with the decision
 | [pipeline.md](specs/pipeline.md) | The pipeline board: card order, dragging, totals and the move endpoint |
 | [activities.md](specs/activities.md) | Activities: their table, follow-ups, the timeline, endpoints and form |
 | [dashboard.md](specs/dashboard.md) | The dashboard: period, figures, charts, lists, layout and its endpoint |
+| [import.md](specs/import.md) | Importing records from a CSV file or pasted rows: the limits, reading the text, the mapping, the fixed rules for Data Loader's and Ordo's own headers, and the decisions |
 | [copilot.md](specs/copilot.md) | Copilot: what it can and can't do, the panel, how a question is answered, its tools, confirming a change, stored text as data, answers, the model and its limits, and its endpoints |
 | [interface.md](specs/interface.md) | What every screen shares: layout and navigation, routes, tables, record pages, forms, empty and error states, keyboard and focus, the browser console |
 | [visual-design.md](specs/visual-design.md) | Typography, colour tokens, shapes and surfaces, wording, light and dark mode |

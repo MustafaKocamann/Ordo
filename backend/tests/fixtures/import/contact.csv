@@ -1,0 +1,4 @@
+"ID","FIRSTNAME","LASTNAME","EMAIL","PHONE","MOBILEPHONE","TITLE","ACCOUNTID","ACCOUNT.NAME"
+"0035g1","Mira","Okafor","mira@kestrel.example","+1 555 0101","","Fleet manager","0015g00000A1","Kestrel Logistics"
+"0035g2","Tomas","Reyes","","","+1 555 0102","Buyer","0015g00000A2","harbor & pine"
+"0035g3","Ada","","not-an-email","","","","",""

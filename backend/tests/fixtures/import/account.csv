@@ -1,0 +1,5 @@
+"ID","NAME","WEBSITE","INDUSTRY","DESCRIPTION","OWNERID"
+"0015g00000A1","Kestrel Logistics","kestrel.example","Transport","Fleet of 40 trucks, two depots","0055g00000X1"
+"0015g00000A2","Harbor & Pine","https://harborpine.example","Retail","",""
+"0015g00000A3","Northwind Mills","","Manufacturing","Buys yearly.
+Pays on time.","0055g00000X1"

@@ -608,5 +608,10 @@
   "Remove {{name}}?": "{{name}} çıkarılsın mı?",
   "They'll no longer see this company's data.": "Artık bu şirketin verilerini göremeyecek.",
   "Removing…": "Çıkarılıyor…",
-  "Member removed": "Üye çıkarıldı"
+  "Member removed": "Üye çıkarıldı",
+  "This is over 1 MB. Split it into smaller files.": "Bu 1 MB'tan büyük. Daha küçük dosyalara bölün.",
+  "This has more than 1,000 rows. Split it into smaller files.": "Bunda 1.000'den fazla satır var. Daha küçük dosyalara bölün.",
+  "There are no rows under the column names.": "Sütun adlarının altında satır yok.",
+  "This export has AccountId but not Account.Name. Add Account.Name to the export's query, so Ordo can find each organization by its name.": "Bu dışa aktarımda AccountId var ama Account.Name yok. Ordo her kuruluşu adıyla bulabilsin diye dışa aktarımın sorgusuna Account.Name ekleyin.",
+  "This looks like a Product2 export, which has no prices. Export PricebookEntry with Product2.Name, Product2.Description and UnitPrice instead.": "Bu, fiyat içermeyen bir Product2 dışa aktarımına benziyor. Bunun yerine Product2.Name, Product2.Description ve UnitPrice ile PricebookEntry dışa aktarın."
 }

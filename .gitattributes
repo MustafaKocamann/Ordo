@@ -1,0 +1,2 @@
+# The import's sample files keep their bytes as written: CRLF line ends, a byte-order mark.
+backend/tests/fixtures/import/* -text
