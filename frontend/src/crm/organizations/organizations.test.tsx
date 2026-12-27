@@ -1,8 +1,17 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
-import { confirmDelete, fakeServer, REPLIES, renderApp, rowAction, status } from "../testing";
+import {
+  confirmDeleteByKeyboard,
+  fakeServer,
+  losing,
+  ORGS,
+  renderApp,
+  REPLIES,
+  rowAction,
+  status,
+} from "../testing";
 
 const ALPHA = REPLIES["GET /organizations/1"] as Record<string, unknown>;
 
@@ -67,16 +76,18 @@ describe("OrganizationsPage", () => {
   it("deletes an organization from its row", async () => {
     const requests = fakeServer({
       "GET /organizations/2/delete-impact": { contacts: 1, deals: 1 },
+      ...losing("/organizations", ORGS, 2),
     });
     renderApp("/organizations");
     await rowAction("Beta Foods", "Delete");
     expect(await screen.findByRole("alertdialog")).toHaveTextContent("1 contact");
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() =>
       expect(requests.some((r) => r.method === "DELETE" && r.path === "/organizations/2")).toBe(
         true,
       ),
     );
+    await waitFor(() => expect(screen.getByRole("link", { name: "Alpha Supply" })).toHaveFocus());
   });
 
   it("tells the user when the delete check fails", async () => {
@@ -171,8 +182,11 @@ describe("OrganizationPage", () => {
     });
     const router = renderApp("/organizations/1");
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/organizations"));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Organizations" })).toHaveFocus(),
+    );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/organizations/1")).toBe(true);
   });
 

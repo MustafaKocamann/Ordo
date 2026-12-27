@@ -68,7 +68,7 @@ export function ContactsPage() {
   const [deleting, setDeleting] = useState<{
     row: ContactRow;
     impact: ContactImpact;
-    done: () => void;
+    focusAfter: () => HTMLElement | null;
   } | null>(null);
 
   const setStatus = (s: Filter) =>
@@ -143,7 +143,7 @@ export function ContactsPage() {
             />
           }
           onEdit={(row) => setEditing(row)}
-          onDelete={(row, done) =>
+          onDelete={(row, focusAfter) =>
             qc
               .fetchQuery({
                 queryKey: ["contact-impact", row.id],
@@ -151,7 +151,7 @@ export function ContactsPage() {
                 staleTime: 0,
               })
               .then(
-                (impact) => setDeleting({ row, done, impact }),
+                (impact) => setDeleting({ row, focusAfter, impact }),
                 (e) => toast.error(errorMessage(e)),
               )
           }
@@ -169,9 +169,9 @@ export function ContactsPage() {
           title={text.title}
           description={text.body}
           deletedMessage={t("Contact deleted")}
+          focusAfterDelete={deleting.focusAfter}
           onConfirm={async () => {
             await api.del(`/contacts/${deleting.row.id}`);
-            deleting.done();
             await refresh();
           }}
         />

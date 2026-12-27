@@ -1,5 +1,5 @@
 import { Pencil, Plus } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { api, useRefreshAll } from "../api";
 import { t } from "../i18n";
 import { Detail, Muted, PageHeader } from "../ui/AppLayout";
@@ -79,6 +79,21 @@ function MemberRow({ member: m, onRemove }: { member: Member; onRemove: () => vo
   );
 }
 
+/** After a removal, focus goes to the next member's Remove, else the one before it, else the
+ * Members heading, worked out from the list before the removal. Until the refreshed list is drawn
+ * the removed member's row is still there, so it answers null and ConfirmDelete waits. */
+function focusAfterRemoving(members: Member[], removing: Member) {
+  const others = members.filter((m) => !m.is_you);
+  const at = others.findIndex((m) => m.id === removing.id);
+  const next = others[at + 1] ?? others[at - 1];
+  const button = (id: number) =>
+    document.querySelector<HTMLElement>(`[data-remove-member="${id}"]`);
+  return () => {
+    if (button(removing.id)) return null;
+    return next ? button(next.id) : document.getElementById("company-members");
+  };
+}
+
 /** Company settings: the profile and the members, each changed in a dialog. */
 export function CompanySettingsPage() {
   const company = useCompany();
@@ -87,16 +102,6 @@ export function CompanySettingsPage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Member | null>(null);
-  // Where focus goes once a removal's dialog has closed: the next member's Remove, else the one
-  // before it, else the Members heading. The button that opened the dialog went with its row.
-  const focusAfter = useRef<number | "heading" | null>(null);
-  useEffect(() => {
-    const target = focusAfter.current;
-    if (removing || target === null) return;
-    focusAfter.current = null;
-    const selector = target === "heading" ? "#company-members" : `[data-remove-member="${target}"]`;
-    document.querySelector<HTMLElement>(selector)?.focus();
-  }, [removing]);
 
   if (company.isPending || members.isPending) return <Loading />;
   if (!company.data || members.data === undefined)
@@ -143,13 +148,10 @@ export function CompanySettingsPage() {
           confirmLabel={t("Remove")}
           busyLabel={t("Removing…")}
           deletedMessage={t("Member removed")}
+          focusAfterDelete={focusAfterRemoving(members.data, removing)}
           onConfirm={async () => {
-            const others = members.data.filter((m) => !m.is_you);
-            const at = others.findIndex((m) => m.id === removing.id);
-            const next = others[at + 1] ?? others[at - 1];
             await api.del(`/company/members/${removing.id}`);
             await refresh();
-            focusAfter.current = next ? next.id : "heading";
           }}
         />
       )}

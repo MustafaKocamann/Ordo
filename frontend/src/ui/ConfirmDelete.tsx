@@ -3,9 +3,11 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ApiError, errorMessage } from "../api";
 import { t } from "../i18n";
+import { focusWhenReady, type FocusAfterDelete } from "./focusAfterDelete";
 
 /** The delete dialog. The description says what happens to linked records. A member's removal
- * uses it too, with its own button words. */
+ * uses it too, with its own button words. After a delete the button that opened it has gone with
+ * its record, so every caller says where focus goes instead (`focusAfterDelete`). */
 export function ConfirmDelete({
   open,
   onOpenChange,
@@ -15,6 +17,7 @@ export function ConfirmDelete({
   deletedMessage,
   confirmLabel,
   busyLabel,
+  focusAfterDelete,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,6 +27,7 @@ export function ConfirmDelete({
   deletedMessage: string;
   confirmLabel?: string;
   busyLabel?: string;
+  focusAfterDelete: FocusAfterDelete;
 }) {
   const [busy, setBusy] = useState(false);
   const deleted = useRef(false);
@@ -52,12 +56,13 @@ export function ConfirmDelete({
         <AlertDialog.Content
           className="fixed left-1/2 top-[18vh] z-50 w-[calc(100vw-32px)] max-w-md -translate-x-1/2 panel bg-raised !p-6"
           onCloseAutoFocus={(e) => {
-            // After a delete the button that opened it went with the record; the caller moves focus.
-            // Otherwise focus goes back to that button.
+            // After a delete, focus goes where the caller said; a new page focuses its own heading.
+            // Otherwise focus goes back to the button that opened the dialog.
             e.preventDefault();
             const el = opener.current;
             opener.current = null;
             if (!deleted.current && el?.isConnected) el.focus();
+            else if (focusAfterDelete !== "new page") focusWhenReady(focusAfterDelete);
             deleted.current = false;
           }}
         >

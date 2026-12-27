@@ -64,7 +64,7 @@ export function OrganizationsPage() {
   const [deleting, setDeleting] = useState<{
     row: OrganizationRow;
     impact: OrganizationImpact;
-    done: () => void;
+    focusAfter: () => HTMLElement | null;
   } | null>(null);
 
   const newButton = (
@@ -98,9 +98,9 @@ export function OrganizationsPage() {
               })
               .then(setEditing, (e) => toast.error(errorMessage(e)))
           }
-          onDelete={(row, done) =>
+          onDelete={(row, focusAfter) =>
             api.get<OrganizationImpact>(`/organizations/${row.id}/delete-impact`).then(
-              (impact) => setDeleting({ row, done, impact }),
+              (impact) => setDeleting({ row, focusAfter, impact }),
               (e) => toast.error(errorMessage(e)),
             )
           }
@@ -118,9 +118,9 @@ export function OrganizationsPage() {
           title={organizationDeleteText(deleting.row.name, deleting.impact).title}
           description={organizationDeleteText(deleting.row.name, deleting.impact).body}
           deletedMessage={t("Organization deleted")}
+          focusAfterDelete={deleting.focusAfter}
           onConfirm={async () => {
             await api.del(`/organizations/${deleting.row.id}`);
-            deleting.done();
             await refresh();
           }}
         />

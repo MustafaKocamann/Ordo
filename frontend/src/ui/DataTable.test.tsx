@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Users } from "lucide-react";
 import { MemoryRouter, useLocation } from "react-router";
@@ -173,5 +173,62 @@ describe("DataTable", () => {
     setup("/", []);
     expect(screen.getByText("No organizations yet.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New organization" })).toBeInTheDocument();
+  });
+});
+
+describe("DataTable after a delete", () => {
+  /** Picks Delete on `name`'s row, and gives the focus function ConfirmDelete would get, and a
+   * way to draw the table again without that row. */
+  async function deleteRow(name: string, data = rows) {
+    const onDelete = vi.fn();
+    const table = (shown: Row[]) => (
+      <MemoryRouter>
+        <DataTable
+          rows={shown}
+          columns={columns}
+          noun="organizations"
+          icon={Users}
+          hrefFor={(r) => `/o/${r.id}`}
+          defaultSort={{ id: "name" }}
+          onEdit={vi.fn()}
+          onDelete={onDelete}
+          newAction={<button type="button">New organization</button>}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(table(data));
+    const user = userEvent.setup({ delay: null });
+    await user.click(screen.getByRole("button", { name: `Actions for ${name}` }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await waitFor(() => expect(onDelete).toHaveBeenCalled());
+    const [row, focusAfter] = onDelete.mock.calls[0] as [Row, () => HTMLElement | null];
+    expect(row.name).toBe(name);
+    return {
+      focusAfter,
+      // The table resets its own state a moment after new rows, so wait for that inside act().
+      redraw: () => act(async () => rerender(table(data.filter((r) => r.name !== name)))),
+    };
+  }
+
+  it("waits while the deleted row is still drawn, then gives the row now in its place", async () => {
+    const { focusAfter, redraw } = await deleteRow("Corbel Packaging");
+    expect(focusAfter()).toBeNull();
+    await redraw();
+    expect(focusAfter()).toBe(screen.getByRole("link", { name: "Northgate Supply" }));
+  });
+
+  it("gives the row before when the last row went", async () => {
+    const { focusAfter, redraw } = await deleteRow("Northgate Supply");
+    await redraw();
+    expect(focusAfter()).toBe(screen.getByRole("link", { name: "Corbel Packaging" }));
+  });
+
+  it("gives the search box when no row is left", async () => {
+    const { focusAfter, redraw } = await deleteRow("Leeds Only", [
+      { id: 9, name: "Leeds Only", city: "Leeds", value: 1 },
+    ]);
+    await redraw();
+    expect(screen.getByText("No organizations yet.")).toBeInTheDocument();
+    expect(focusAfter()).toBe(screen.getByRole("searchbox"));
   });
 });

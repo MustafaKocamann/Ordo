@@ -152,6 +152,7 @@ export function ContactPage() {
           title={text.title}
           description={text.body}
           deletedMessage={t("Contact deleted")}
+          focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/contacts/${id}`);
             qc.removeQueries({ queryKey: ["contacts", id] });

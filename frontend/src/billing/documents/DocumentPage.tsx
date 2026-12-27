@@ -248,6 +248,7 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
           title={t("Delete {{name}}?", { name: number })}
           description={t("This can't be undone.")}
           deletedMessage={words.deleted}
+          focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/${kind.plural}/${doc.id}`);
             qc.removeQueries({ queryKey: [kind.plural, doc.id] });

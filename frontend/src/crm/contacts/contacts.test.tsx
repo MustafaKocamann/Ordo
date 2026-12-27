@@ -2,7 +2,15 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
-import { confirmDelete, fakeServer, renderApp, rowAction, status } from "../testing";
+import {
+  confirmDeleteByKeyboard,
+  CONTACTS,
+  fakeServer,
+  losing,
+  renderApp,
+  rowAction,
+  status,
+} from "../testing";
 
 const IMPACT = { deals: 1, activities: 2, activities_on_deals: 1, activities_dashboard_only: 0 };
 
@@ -108,14 +116,18 @@ describe("ContactsPage", () => {
   });
 
   it("deletes a contact from its row after showing what goes with it", async () => {
-    const requests = fakeServer({ "GET /contacts/12/delete-impact": IMPACT });
+    const requests = fakeServer({
+      "GET /contacts/12/delete-impact": IMPACT,
+      ...losing("/contacts", CONTACTS, 12),
+    });
     renderApp("/contacts");
     await rowAction("Andy Alpha", "Delete");
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() =>
       expect(requests.some((r) => r.method === "DELETE" && r.path === "/contacts/12")).toBe(true),
     );
     expect(await screen.findByText("Contact deleted")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("link", { name: "Ann Alpha" })).toHaveFocus());
   });
 
   it("shows the load error when the list can't be read", async () => {
@@ -212,8 +224,11 @@ describe("ContactPage", () => {
     const requests = fakeServer({ "GET /contacts/11/delete-impact": IMPACT });
     const router = renderApp("/contacts/11");
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/contacts"));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Contacts" })).toHaveFocus(),
+    );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/contacts/11")).toBe(true);
   });
 

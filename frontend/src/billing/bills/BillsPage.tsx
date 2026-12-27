@@ -80,7 +80,10 @@ export function BillsPage() {
   const [params, change] = useAddressParams();
   const show = readShow(params.get("show"));
   const [editing, setEditing] = useState<Bill | null | undefined>(undefined); // undefined = closed, null = new
-  const [deleting, setDeleting] = useState<{ row: Row; done: () => void } | null>(null);
+  const [deleting, setDeleting] = useState<{
+    row: Row;
+    focusAfter: () => HTMLElement | null;
+  } | null>(null);
 
   const setShow = (s: Show) =>
     change((next) => {
@@ -141,7 +144,7 @@ export function BillsPage() {
               })
               .then(setEditing, (e) => toast.error(errorMessage(e)))
           }
-          onDelete={(row, done) => setDeleting({ row, done })}
+          onDelete={(row, focusAfter) => setDeleting({ row, focusAfter })}
         />
       )}
       <BillForm
@@ -156,9 +159,9 @@ export function BillsPage() {
           title={t("Delete bill {{number}}?", { number: deleting.row.number })}
           description={t("This can't be undone.")}
           deletedMessage={t("Bill deleted")}
+          focusAfterDelete={deleting.focusAfter}
           onConfirm={async () => {
             await api.del(`/bills/${deleting.row.id}`);
-            deleting.done();
             await refresh();
           }}
         />

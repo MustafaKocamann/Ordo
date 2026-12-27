@@ -1,8 +1,25 @@
-23.12.2026
+27.12.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
+
+## Where focus goes after a delete (built, 27 Dec 2026)
+
+Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [changes/fix-confirm-delete-focus/](changes/fix-confirm-delete-focus/). The person chose the first of the IMPROVE pass's two options (below) and agreed the [intent](changes/fix-confirm-delete-focus/intent.md) on 27 Dec 2026. [Plan](changes/fix-confirm-delete-focus/plan.md).
+
+- `ConfirmDelete` takes a required `focusAfterDelete`: `"new page"`, or a function that gives the element and answers `null` while it isn't ready. `tsc` named exactly the 14 callers without it. Once the dialog has gone, `focusWhenReady` (`ui/focusAfterDelete.ts`) asks every 30 ms. It stops if the person moves focus, and falls back to the page's heading after 60 tries.
+- `DataTable` hands its lists a focus function in place of `done()`: the row now in the deleted one's place, the one before it, or the search box. It waits while the deleted row's link is still drawn. Its own polling effect went, as did the timeline's 50 ms timer and Company settings' ref and effect. No screen changes where focus goes.
+- Tests: `focusAfterDelete.test.ts` (6), three in `ConfirmDelete.test.tsx`, three in `DataTable.test.tsx`. Each of the 14 places confirms by keyboard and checks where focus went (`confirmDeleteByKeyboard()`), against a fake list that loses the record (`losing()`), and the timeline has a new test. The new `ConfirmDelete` focus test failed on the old code.
+- Mutations, each caught:
+  - the timeline giving `null`;
+  - Company settings always giving the heading;
+  - `DataTable` always giving the search box (8 tests);
+  - `DataTable` not waiting for the deleted row (its own unit test only, since in the app the list is drawn before the dialog closes);
+  - turning off the heading focus on a route change (all 6 record pages).
+  Focusing something else after a `"new page"` delete wasn't caught. That's right: the new page's heading takes focus after it anyway.
+- `act()` warnings: the first version of the new checks used `vi.waitFor`, which kept the test running outside `act()` while the list page loaded. They use Testing Library's `waitFor` now. TanStack Table resets its state in a microtask after new rows, so `DataTable.test.tsx` redraws inside `act()`. The stderr lines are the same as before the change.
+- Spec: [interface.md](specs/interface.md#keyboard-and-focus) ("After an action" for each kind of screen, and the decision), [testing.md](specs/testing.md), and REVIEW.md's Keyboard item.
 
 ## Companies: merged, reviewed and fixed (23 Dec 2026)
 
@@ -29,7 +46,7 @@ Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companie
 Branch `docs/improve-companies`, from `main` after PR #29 (`b1d9822`). Range on `main`: `68a3272..a440dbf`. Following [IMPROVE.md](IMPROVE.md):
 
 - **A mistake found twice, now caught by a check** (`ceebcd3`): a new screen in none of the end-to-end walks, billing's I7 (18 Dec 2026, "no keyboard walk") and companies' I3. `scripts/check-walks.mjs`, run by `npm run lint`, fails if a screen in `routes.tsx` is missing from the Tab, console or Turkish walk or the warm-up. Run on the walks as merged, it named `/settings/company` in all three; on today's, six older screens missing from the Tab walk (a contact, Products, a product, a bill, a new invoice, an invoice) and two from the Turkish one (a contact, a new invoice). Added. The Tab walk then failed on `/invoices/1`: the PDF preview's frame took focus with no ring, as Chrome matches no focus selector on a frame. `PdfPreview.tsx` marks its frame while focus is inside, and the ring is drawn inside its edge (`billing.md`). Known traps has a row for it.
-- **A rule that slipped a third time:** focus left on the page when the pressed button goes away (billing's I7, Copilot's I1, companies' I2). The Keyboard item in REVIEW.md now counts three and says `ConfirmDelete` leaves focus to its caller. Making it a check means changing all 14 callers of `ConfirmDelete` (a required prop saying where focus goes, or a development-only console error when focus falls to the page after a delete, which the e2e fixture would then catch). That's a decision for the person, so it's proposed here, not made.
+- **A rule that slipped a third time:** focus left on the page when the pressed button goes away (billing's I7, Copilot's I1, companies' I2). The Keyboard item in REVIEW.md now counts three and says `ConfirmDelete` leaves focus to its caller. Making it a check means changing all 14 callers of `ConfirmDelete` (a required prop saying where focus goes, or a development-only console error when focus falls to the page after a delete, which the e2e fixture would then catch). That's a decision for the person, so it's proposed here, not made. The person chose the required prop (27 Dec 2026): see [Where focus goes after a delete](#where-focus-goes-after-a-delete-built-27-dec-2026).
 - **Not made a rule:** I1 (the cache dropped on one path only) and U1 (the long email) happened once. Merging before the review again (PR #29) is the person's call, and IMPROVE.md says where the work goes then.
 - **Subagents:** both ran. `ui-check` couldn't do a removal for real or Sam's sign-in, and saw the setup screen in two of its four theme and language pairs; the unit, end-to-end and Turkish walks cover them.
 

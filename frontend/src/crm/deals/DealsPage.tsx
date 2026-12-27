@@ -30,7 +30,7 @@ export function DealsPage() {
   const [deleting, setDeleting] = useState<{
     row: Deal;
     impact: DealImpact;
-    done: () => void;
+    focusAfter: () => HTMLElement | null;
   } | null>(null);
 
   const columns = useMemo<TableColumn<Deal>[]>(
@@ -118,9 +118,9 @@ export function DealsPage() {
           defaultSort={{ id: "close_date" }}
           newAction={newButton}
           onEdit={(row) => setEditing(row)}
-          onDelete={(row, done) =>
+          onDelete={(row, focusAfter) =>
             api.get<DealImpact>(`/deals/${row.id}/delete-impact`).then(
-              (impact) => setDeleting({ row, done, impact }),
+              (impact) => setDeleting({ row, focusAfter, impact }),
               (e) => toast.error(errorMessage(e)),
             )
           }
@@ -138,9 +138,9 @@ export function DealsPage() {
           title={text.title}
           description={text.body}
           deletedMessage={t("Deal deleted")}
+          focusAfterDelete={deleting.focusAfter}
           onConfirm={async () => {
             await api.del(`/deals/${deleting.row.id}`);
-            deleting.done();
             await refresh();
           }}
         />

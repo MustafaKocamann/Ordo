@@ -52,7 +52,10 @@ export function ProductsPage() {
   const [params, change] = useAddressParams();
   const show = readShow(params.get("show"));
   const [editing, setEditing] = useState<Product | null | undefined>(undefined); // undefined = closed, null = new
-  const [deleting, setDeleting] = useState<{ row: ProductRow; done: () => void } | null>(null);
+  const [deleting, setDeleting] = useState<{
+    row: ProductRow;
+    focusAfter: () => HTMLElement | null;
+  } | null>(null);
 
   const setShow = (s: Show) =>
     change((next) => {
@@ -113,7 +116,7 @@ export function ProductsPage() {
               })
               .then(setEditing, (e) => toast.error(errorMessage(e)))
           }
-          onDelete={(row, done) => setDeleting({ row, done })}
+          onDelete={(row, focusAfter) => setDeleting({ row, focusAfter })}
         />
       )}
       <ProductForm
@@ -128,9 +131,9 @@ export function ProductsPage() {
           title={t("Delete {{name}}?", { name: deleting.row.name })}
           description={t("This can't be undone.")}
           deletedMessage={t("Product deleted")}
+          focusAfterDelete={deleting.focusAfter}
           onConfirm={async () => {
             await api.del(`/products/${deleting.row.id}`);
-            deleting.done();
             await refresh();
           }}
         />

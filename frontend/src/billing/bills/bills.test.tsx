@@ -2,7 +2,14 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
-import { confirmDelete, fakeServer, renderApp, rowAction, status } from "../../crm/testing";
+import {
+  confirmDeleteByKeyboard,
+  fakeServer,
+  losing,
+  renderApp,
+  rowAction,
+  status,
+} from "../../crm/testing";
 import { bill, BILLING_REPLIES, BILLS } from "../testing";
 import { readShow, shows } from "./api";
 
@@ -148,14 +155,15 @@ describe("BillsPage", () => {
   });
 
   it("deletes a bill from its row, after asking", async () => {
-    const requests = serve();
+    const requests = serve(losing("/bills", BILLS, 2));
     renderApp("/bills");
     await rowAction("RL-2", "Delete");
     expect(await screen.findByRole("alertdialog")).toHaveTextContent("Delete bill RL-2?");
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() =>
       expect(requests.some((r) => r.method === "DELETE" && r.path === "/bills/2")).toBe(true),
     );
+    await waitFor(() => expect(screen.getByRole("link", { name: "CPP-3" })).toHaveFocus());
   });
 });
 
@@ -198,8 +206,11 @@ describe("BillPage", () => {
     const dialog = await screen.findByRole("dialog", { name: "Edit bill" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/bills"));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Bills" })).toHaveFocus(),
+    );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/bills/2")).toBe(true);
   });
 
