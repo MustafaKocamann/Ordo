@@ -52,7 +52,7 @@ Branch `docs/improve-confirm-delete-focus`, from `main` after PR #33 (`5b90beb`)
   **The person chose 3** (27 Dec 2026): AGENTS.md's Changes rules now say a merge before the review is the way it's done.
 - **Not made a rule:** I1, I2 and U2 happened once. U1's lesson, that a race the end-to-end suite doesn't reproduce is tested by its order (where focus is when `onDelete` is called), is in the review entry and in `DataTable.test.tsx`.
 - **Stale lines removed:** the companies section's "Next" line (both of its steps are done), and IMPROVE.md's step 3 example, which still said the `ConfirmDelete` check was only proposed.
-- `npm run check` passed in one run on `e175f2c` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 718 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 13.0 min. Pushed at the person's word; CI not yet reported.
+- `npm run check` passed in one run on `e175f2c` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 718 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 13.0 min. Pushed at the person's word; **CI passed on `820ddcf`** (as the person reports, 27 Dec 2026), and the person merged it as PR #34 (`a3ffb0c`).
 
 ## Companies: merged, reviewed and fixed (23 Dec 2026)
 
