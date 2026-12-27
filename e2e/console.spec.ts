@@ -166,6 +166,16 @@ for (const mode of ["light", "dark"]) {
       await expect(page.getByText("Enter a name")).toBeVisible();
     });
 
+    test("Import records, read and previewed", async ({ page }) => {
+      await page.goto("/import");
+      await expect(page.getByRole("heading", { level: 1, name: "Import records" })).toBeVisible();
+      await page.getByRole("radio", { name: "Paste the rows" }).click();
+      await page.getByLabel("Rows to import").fill("Name,Website\nConsole Check Ltd,console.example\n");
+      await page.getByRole("button", { name: "Read the data" }).click();
+      await expect(page.getByRole("table", { name: "Preview" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Import 1 record" })).toBeEnabled();
+    });
+
     test("the not-found pages and the discard question", async ({ page }) => {
       for (const path of ["/deals/99999", "/contacts/99999", "/organizations/99999", "/products/99999", "/quotes/99999", "/invoices/99999", "/bills/99999", "/nowhere"]) {
         await page.goto(path);

@@ -92,6 +92,7 @@ For a file the fixed rules don't settle, the person can ask Ordo's model which c
 | Key | What it holds |
 | --- | --- |
 | `columns` | the header row as read |
+| `examples` | each column's first three values that aren't blank, cut to 60 characters, for mapping by hand |
 | `mapping` | the mapping used, or `null` when the kind is unknown, with no rows |
 | `settled` | whether the fixed rules settle the file (see [The fixed rules](#the-fixed-rules)) |
 | `model` | whether the model is set up |
@@ -143,6 +144,20 @@ Another company's records are never duplicates. Importing the same file twice ad
 - Any failure part way leaves nothing saved.
 - It answers 201 with the `counts`, and `added`: the `line`, `id` and `name` of each record added, in the file's order.
 
+## The screen
+
+**Import records**, at `/import`, is opened from the [user menu](accounts.md#user-menu). Its sub line: "Bring in organizations, contacts, deals or products from a CSV file or pasted rows. Nothing is saved until you accept the preview." It's built in `frontend/src/imports/`: `ImportPage.tsx` holds the steps, `ImportParts.tsx` the panels, `api.ts` the requests and the fields, and `readText.ts` the reading of a file.
+
+1. **The data.** A segmented control, "How the data comes in", picks "Choose a file" (a CSV file field) or "Paste the rows" (a box). "What's in it" picks the kind, or "Work it out from the columns". "Read the data" sends it to the preview; nothing is sent while a file is missing ("Choose a file to import"), the box is empty ("Paste the rows to import"), or the text is over 1 MB, which the page checks itself with the server's message.
+   - **A file** is read as UTF-8, and when it isn't valid UTF-8, as Windows-1254, the Turkish Windows code page that Excel saves CSV in. A file that can't be read at all says "This file couldn't be read. Save it as CSV and try again."
+2. **The model's offer**, only for a file the fixed rules don't settle while the model is set up: "Ordo doesn't know these columns", what would go to the model ("Ordo will send the column names and the first 20 rows to its model (OpenRouter) to work out the columns."), and two buttons, "Work out the columns" and "Map the columns myself". Only the first sends anything to `/api/import/plan`. With no model set up there's no offer, and a notice says so. A model that fails shows its message over the columns, with the fixed rules' guess left in them.
+3. **Columns.** The hints, a "Kind of record" select (until one is chosen, "Choose the kind of record to map the columns."), the amounts' and dates' style when the kind has them, and a table with each column's name, where it goes ("Don't import", or one of the kind's fields), and its first values. Choosing a field for a column takes it from any other column. A stage or status in the file that Ordo doesn't have gets a select of its own. Each change asks for the preview again; an answer to an older change that comes late is ignored.
+4. **Preview.** The counts ("3 to add · 1 skipped · 1 not imported"), a "Show" filter (All, To add, Skipped, Not imported), and a table: the line, what happens, the kind's fields, and the reason ("Already in Ordo", "Same as line 4", the field and the form's message, or the note). Amounts show in dollars, as everywhere in Ordo, and dates in the person's format. The button under it, "Import 3 records", sends the number it shows as `expected`; it's off when there's nothing to add.
+   - When Ordo's records changed since the preview (409), the preview is read again and the message shows above it, so the button shows the new number.
+5. **Import finished.** The counts, a link to each record added, "Open the organizations" (or the contacts, deals or products), and "Import more", which starts again with an empty form. The lists, the pipeline and the dashboard are refreshed.
+
+Focus goes to the heading of each new step as it appears, since the step before took away what focus was on (see [Keyboard and focus](interface.md#keyboard-and-focus)).
+
 ## Decisions
 
 Choices that shape the behaviour in this file, with the reason for each.
@@ -154,4 +169,5 @@ Choices that shape the behaviour in this file, with the reason for each.
 - **A duplicate is skipped, never updated.** Updating would make a second import change data the person may have edited in Ordo since. The preview says which rows are skipped and why.
 - **A contact keeps its row without its organization; a deal doesn't.** A contact can exist without an organization, as in its form, so losing the link costs less than losing the contact. A deal needs one, so the preview says to import the organizations first.
 - **A value that can't be read goes on as text.** The area's own model then refuses it with the form's message, so the import has no second set of messages that could drift from the forms'.
+- **The browser reads the file, falling back to Windows-1254.** The server takes text, as a paste is, so a file and a paste go through the same request. Excel on a Turkish Windows saves CSV in Windows-1254 unless told otherwise, and UTF-8's strict decoder refuses such a file, so the fallback reads it without asking the person to pick an encoding.
 - **Turkish headers are written in the server and checked against `tr.json`.** The server has no catalogs, as Copilot's glossary doesn't, so a test keeps the two the same.

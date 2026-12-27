@@ -32,6 +32,19 @@ def fits(mapping: Mapping, table: Table) -> Mapping:
     return mapping
 
 
+def examples(table: Table) -> list[list[str]]:
+    """Each column's first three values that aren't blank, cut to 60 characters, so the person
+    can see what a column holds while mapping it."""
+    found: list[list[str]] = [[] for _ in table.headers]
+    for _, values in table.rows:
+        for i, value in enumerate(values[: len(found)]):
+            if value.strip() and len(found[i]) < 3:
+                found[i].append(value.strip()[:60])
+        if all(len(f) == 3 for f in found):
+            break
+    return found
+
+
 # A plain def, as every route here: FastAPI runs it in a worker thread.
 @router.post("/preview")
 def preview(body: PreviewIn, company_id: CompanyId):
@@ -42,6 +55,7 @@ def preview(body: PreviewIn, company_id: CompanyId):
     mapping = fits(body.mapping, table) if body.mapping else guess.mapping
     answer = {
         "columns": table.headers,
+        "examples": examples(table),
         "mapping": mapping.model_dump() if mapping else None,
         "settled": guess.settled,
         "model": settings.openrouter() is not None,

@@ -57,6 +57,7 @@ It also has `created_at` and `updated_at`, like every table.
   - The name in bold, with the email below it in `ink-muted`; someone with no name shows only their email, in bold.
   - A "Theme" label, then Light, Dark and System as a radio group, with a check by the current one (see [Light and dark mode](visual-design.md#light-and-dark-mode)).
   - "Company settings", which opens [Company settings](companies.md#company-settings).
+  - "Import records", which opens [Import records](import.md#the-screen).
   - A divider, then "Sign out".
 - Choosing a theme applies it at once and keeps the menu open.
 

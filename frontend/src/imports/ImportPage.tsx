@@ -1,0 +1,377 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { ApiError, errorMessage, useRefreshAll } from "../api";
+import { t } from "../i18n";
+import { PageHeader } from "../ui/AppLayout";
+import { Segmented } from "../ui/fields";
+import {
+  askModel,
+  bytes,
+  commitImport,
+  KINDS,
+  MAX_BYTES,
+  previewImport,
+  TOO_LARGE,
+  withValue,
+  type Kind,
+  type Mapping,
+  type Preview,
+  type Result,
+} from "./api";
+import {
+  Columns,
+  Labelled,
+  ModelOffer,
+  Notice,
+  PreviewTable,
+  ResultPanel,
+  SectionHeading,
+} from "./ImportParts";
+import { readText } from "./readText";
+
+type Source = "file" | "paste";
+type Busy = "reading" | "asking" | "importing" | null;
+
+/** Reads the chosen file or the pasted rows, or says why it can't, before anything is sent. */
+async function dataFrom(source: Source, file: File | null, pasted: string): Promise<string> {
+  if (source === "file") {
+    if (!file) throw new Error(t("Choose a file to import"));
+    if (file.size > MAX_BYTES) throw new Error(t(TOO_LARGE));
+    try {
+      return await readText(file);
+    } catch {
+      throw new Error(t("This file couldn't be read. Save it as CSV and try again."));
+    }
+  }
+  if (!pasted.trim()) throw new Error(t("Paste the rows to import"));
+  if (bytes(pasted) > MAX_BYTES) throw new Error(t(TOO_LARGE));
+  return pasted;
+}
+
+function DataForm({
+  source,
+  setSource,
+  setFile,
+  pasted,
+  setPasted,
+  kind,
+  setKind,
+  error,
+  busy,
+  onRead,
+}: {
+  source: Source;
+  setSource: (s: Source) => void;
+  setFile: (f: File | null) => void;
+  pasted: string;
+  setPasted: (s: string) => void;
+  kind: Kind | "";
+  setKind: (k: Kind | "") => void;
+  error: string | null;
+  busy: boolean;
+  onRead: () => void;
+}) {
+  const id = useId();
+  return (
+    <form
+      className="panel mb-4"
+      aria-labelledby="import-data"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onRead();
+      }}
+    >
+      <SectionHeading id="import-data">{t("The data")}</SectionHeading>
+      <Segmented<Source>
+        label={t("How the data comes in")}
+        onPanel
+        value={source}
+        onChange={setSource}
+        options={[
+          { value: "file", label: t("Choose a file") },
+          { value: "paste", label: t("Paste the rows") },
+        ]}
+      />
+      <div className="mt-4 flex flex-col gap-4">
+        {source === "file" ? (
+          <Labelled id={`${id}-file`} label={t("CSV file")}>
+            <input
+              id={`${id}-file`}
+              type="file"
+              accept=".csv,.txt,text/csv,text/plain"
+              aria-describedby={`${id}-file-hint`}
+              className="input max-w-xl file:mr-3 file:rounded-md file:border-0 file:bg-mist-tint file:px-3 file:py-1 file:font-medium file:text-ink"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+            <p id={`${id}-file-hint`} className="text-[13px] text-ink-muted">
+              {t(
+                "A Salesforce Data Loader export, or any CSV with the column names on the first line. Up to 1 MB and 1,000 rows.",
+              )}
+            </p>
+          </Labelled>
+        ) : (
+          <Labelled id={`${id}-paste`} label={t("Rows to import")}>
+            <textarea
+              id={`${id}-paste`}
+              rows={8}
+              aria-describedby={`${id}-paste-hint`}
+              className="input font-mono !text-[14px]"
+              value={pasted}
+              onChange={(e) => setPasted(e.target.value)}
+            />
+            <p id={`${id}-paste-hint`} className="text-[13px] text-ink-muted">
+              {t("Copy the rows from a spreadsheet, with the column names on the first line.")}
+            </p>
+          </Labelled>
+        )}
+        <Labelled id={`${id}-kind`} label={t("What's in it")}>
+          <select
+            id={`${id}-kind`}
+            className="input !w-72"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as Kind | "")}
+          >
+            <option value="">{t("Work it out from the columns")}</option>
+            {KINDS.map((k) => (
+              <option key={k.value} value={k.value}>
+                {t(k.label)}
+              </option>
+            ))}
+          </select>
+        </Labelled>
+        {error && <Notice tone="alert">{error}</Notice>}
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? t("Reading…") : t("Read the data")}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+/** The columns, and the preview with its button, once the data is read. */
+function Working({
+  preview,
+  mapping,
+  notice,
+  busy,
+  onKind,
+  onMapping,
+  onValue,
+  onAccept,
+}: {
+  preview: Preview;
+  mapping: Mapping | null;
+  notice: string | null;
+  busy: Busy;
+  onKind: (kind: Kind) => void;
+  onMapping: (mapping: Mapping) => void;
+  onValue: (text: string, to: string) => void;
+  onAccept: () => void;
+}) {
+  return (
+    <>
+      {!preview.settled && !preview.model && (
+        <div className="mb-4">
+          <Notice>{t("Ordo's model isn't set up, so map the columns yourself below.")}</Notice>
+        </div>
+      )}
+      <Columns preview={preview} onKind={onKind} onMapping={onMapping} onValue={onValue} />
+      {notice && (
+        <div className="mb-4">
+          <Notice tone="alert">{notice}</Notice>
+        </div>
+      )}
+      {mapping && (
+        <section className="panel" aria-labelledby="import-preview">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <SectionHeading id="import-preview">{t("Preview")}</SectionHeading>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={preview.counts.added === 0 || busy !== null}
+              onClick={onAccept}
+            >
+              {busy === "importing"
+                ? t("Importing…")
+                : t("{{count}} records to import", { count: preview.counts.added })}
+            </button>
+          </div>
+          <PreviewTable preview={preview} mapping={mapping} />
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Import records: bring the data in, check what Ordo will do with each row, and accept. Nothing
+ * is saved until then (docs/specs/import.md). */
+export function ImportPage() {
+  const refresh = useRefreshAll();
+  const [source, setSource] = useState<Source>("file");
+  const [file, setFile] = useState<File | null>(null);
+  const [pasted, setPasted] = useState("");
+  const [kind, setKind] = useState<Kind | "">("");
+  const [text, setText] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [mapping, setMapping] = useState<Mapping | null>(null);
+  const [byHand, setByHand] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Busy>(null);
+  // Only the latest preview request's answer is shown: an earlier one can arrive after it.
+  const latest = useRef(0);
+
+  // The heading focus goes to once the next answer is drawn: the offer, the columns or the result.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const heading = focusNext.current && document.getElementById(focusNext.current);
+    if (!heading) return;
+    heading.focus();
+    focusNext.current = null;
+  });
+
+  async function show(request: Promise<Preview>) {
+    const mine = ++latest.current;
+    const answer = await request;
+    if (mine !== latest.current) return;
+    setPreview(answer);
+    setMapping(answer.mapping);
+  }
+
+  async function read() {
+    setError(null);
+    setNotice(null);
+    let data: string;
+    try {
+      data = await dataFrom(source, file, pasted);
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+    setBusy("reading");
+    try {
+      const answer = await previewImport(data, kind || undefined);
+      latest.current++;
+      setText(data);
+      setPreview(answer);
+      setMapping(answer.mapping);
+      setResult(null);
+      setByHand(false);
+      focusNext.current = !answer.settled && answer.model ? "import-model" : "import-columns";
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remap(next: Mapping | null, nextKind?: Kind) {
+    if (text === null) return;
+    setNotice(null);
+    if (next) setMapping(next);
+    try {
+      await show(previewImport(text, nextKind, next ?? undefined));
+    } catch (e) {
+      setNotice(errorMessage(e));
+    }
+  }
+
+  async function ask() {
+    if (text === null) return;
+    setBusy("asking");
+    setNotice(null);
+    try {
+      const { mapping: planned } = await askModel(text, kind || undefined);
+      await show(previewImport(text, undefined, planned));
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setByHand(true);
+      setBusy(null);
+      focusNext.current = "import-columns";
+    }
+  }
+
+  async function accept() {
+    if (text === null || !preview || !mapping) return;
+    setBusy("importing");
+    setNotice(null);
+    try {
+      setResult(await commitImport(text, mapping, preview.counts.added));
+      void refresh();
+      focusNext.current = "import-result";
+    } catch (e) {
+      // The preview is read again first, since reading it clears the message.
+      if (e instanceof ApiError && e.code === "import_changed") await remap(mapping);
+      setNotice(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function startAgain() {
+    setText(null);
+    setPreview(null);
+    setMapping(null);
+    setResult(null);
+    setFile(null);
+    setPasted("");
+    setByHand(false);
+    focusNext.current = "import-data";
+  }
+
+  function mapByHand() {
+    // The offer, and the button pressed in it, go: focus goes to the columns that take its place.
+    focusNext.current = "import-columns";
+    setByHand(true);
+  }
+
+  const offer = preview && !preview.settled && preview.model && !byHand;
+  const current = preview && mapping ? { ...preview, mapping } : preview;
+  return (
+    <>
+      <PageHeader
+        title={t("Import records")}
+        sub={t(
+          "Bring in organizations, contacts, deals or products from a CSV file or pasted rows. Nothing is saved until you accept the preview.",
+        )}
+      />
+      {result && mapping ? (
+        <ResultPanel kind={mapping.kind} result={result} onMore={startAgain} />
+      ) : (
+        <>
+          <DataForm
+            source={source}
+            setSource={setSource}
+            setFile={setFile}
+            pasted={pasted}
+            setPasted={setPasted}
+            kind={kind}
+            setKind={setKind}
+            error={error}
+            busy={busy === "reading"}
+            onRead={read}
+          />
+          {offer && <ModelOffer busy={busy === "asking"} onAsk={ask} onSelf={mapByHand} />}
+          {current && !offer && (
+            <Working
+              preview={current}
+              mapping={mapping}
+              notice={notice}
+              busy={busy}
+              onKind={(k) => remap(null, k)}
+              onMapping={(m) => remap(m)}
+              onValue={(value, to) => {
+                const which = mapping?.kind === "deals" ? "stage" : "status";
+                if (mapping) void remap(withValue(mapping, which, value, to));
+              }}
+              onAccept={accept}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}

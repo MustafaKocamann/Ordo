@@ -67,6 +67,9 @@ export function UserMenu() {
           <DropdownMenu.Item className={ITEM} onSelect={() => navigate("/settings/company")}>
             {t("Company settings")}
           </DropdownMenu.Item>
+          <DropdownMenu.Item className={ITEM} onSelect={() => navigate("/import")}>
+            {t("Import records")}
+          </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-1 my-1 h-px bg-grid" />
           <DropdownMenu.Item className={ITEM} onSelect={() => void signOut()}>
             {t("Sign out")}

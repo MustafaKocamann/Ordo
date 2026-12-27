@@ -40,5 +40,19 @@
   "{{count}} days_one": "{{count}} day",
   "{{count}} days_other": "{{count}} days",
   "{{count}} days quiet_one": "{{count}} day quiet",
-  "{{count}} days quiet_other": "{{count}} days quiet"
+  "{{count}} days quiet_other": "{{count}} days quiet",
+  "{{count}} records to import_one": "Import {{count}} record",
+  "{{count}} records to import_other": "Import {{count}} records",
+  "{{count}} to add_one": "{{count}} to add",
+  "{{count}} to add_other": "{{count}} to add",
+  "{{count}} skipped_one": "{{count}} skipped",
+  "{{count}} skipped_other": "{{count}} skipped",
+  "{{count}} not imported_one": "{{count}} not imported",
+  "{{count}} not imported_other": "{{count}} not imported",
+  "{{count}} records added_one": "{{count}} record added",
+  "{{count}} records added_other": "{{count}} records added",
+  "{{count}} skipped as duplicates_one": "{{count}} skipped as a duplicate",
+  "{{count}} skipped as duplicates_other": "{{count}} skipped as duplicates",
+  "{{count}} rows not imported_one": "{{count}} row not imported",
+  "{{count}} rows not imported_other": "{{count}} rows not imported"
 }

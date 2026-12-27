@@ -328,6 +328,12 @@ def test_the_model_is_named_when_it_is_set_up(empty_client, monkeypatch):
     assert preview(empty_client, sample("pasted.txt"))["model"] is True
 
 
+def test_each_column_comes_with_its_first_values(empty_client):
+    text = "Name,Notes,Empty\nA,,\nB," + "x" * 80 + ",\nC,two,\nD,three,\nE,four,\n"
+    answer = preview(empty_client, text, kind="organizations")
+    assert answer["examples"] == [["A", "B", "C"], ["x" * 60, "two", "three"], []]
+
+
 def test_the_hints_come_with_the_preview(empty_client):
     assert preview(empty_client, sample("product2.csv"))["hints"] != []
 

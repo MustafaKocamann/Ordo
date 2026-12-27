@@ -16,6 +16,7 @@ import { BillsPage } from "./billing/bills/BillsPage";
 import { InvoicePage, InvoicesPage } from "./billing/invoices/pages";
 import { QuotePage, QuotesPage } from "./billing/quotes/pages";
 import { CompanySettingsPage } from "./company/CompanySettingsPage";
+import { ImportPage } from "./imports/ImportPage";
 import { AppLayout } from "./ui/AppLayout";
 import { AuthGate } from "./ui/AuthGate";
 import { NotFoundPage, RouteError } from "./ui/states";
@@ -63,6 +64,7 @@ export const routes: RouteObject[] = [
           { path: "accounting/aged-balances", element: <AccountingPage report="aged-balances" /> },
           { path: "accounting/accounts/:account", element: <LedgerPage /> },
           { path: "settings/company", element: <CompanySettingsPage /> },
+          { path: "import", element: <ImportPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

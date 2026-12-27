@@ -55,6 +55,7 @@ frontend/
     i18n.ts           the interface language and t()
     company/          the setup screen, Company settings with its form and members, and api.ts
     copilot/          the Copilot panel, its conversation, its confirmation cards and tools.ts (one function per tool)
+    imports/          Import records: the page, its panels, readText.ts (a file as text) and api.ts (the requests and the fields)
     theme.ts          light, dark or system: read, save, follow the device, put on <html>; index.html sets it before the first paint
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
