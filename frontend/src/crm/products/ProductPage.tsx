@@ -95,6 +95,7 @@ export function ProductPage() {
           title={t("Delete {{name}}?", { name: p.name })}
           description={t("This can't be undone.")}
           deletedMessage={t("Product deleted")}
+          focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/products/${id}`);
             qc.removeQueries({ queryKey: ["products", id] });

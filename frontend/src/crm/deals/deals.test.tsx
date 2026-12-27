@@ -1,8 +1,16 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
-import { confirmDelete, DEALS, fakeServer, renderApp, rowAction, status } from "../testing";
+import {
+  confirmDeleteByKeyboard,
+  DEALS,
+  fakeServer,
+  losing,
+  renderApp,
+  rowAction,
+  status,
+} from "../testing";
 
 const IMPACT = { activities: 2, activities_on_contacts: 1, activities_dashboard_only: 0 };
 const ALPHA_DEAL = { ...DEALS[0], contact_name: "Ann Alpha" };
@@ -46,14 +54,18 @@ describe("DealsPage", () => {
   });
 
   it("deletes a deal from its row", async () => {
-    const requests = fakeServer({ "GET /deals/201/delete-impact": IMPACT });
+    const requests = fakeServer({
+      "GET /deals/201/delete-impact": IMPACT,
+      ...losing("/deals", DEALS, 201),
+    });
     renderApp("/deals");
     await rowAction("Beta order", "Delete");
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() =>
       expect(requests.some((r) => r.method === "DELETE" && r.path === "/deals/201")).toBe(true),
     );
     expect(await screen.findByText("Deal deleted")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("link", { name: "Alpha order" })).toHaveFocus());
   });
 
   it("shows the load error when the list can't be read", async () => {
@@ -163,8 +175,11 @@ describe("DealPage", () => {
     const requests = fakeServer({ "GET /deals/101/delete-impact": IMPACT });
     const router = renderApp("/deals/101");
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/deals"));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Deals" })).toHaveFocus(),
+    );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/deals/101")).toBe(true);
   });
 

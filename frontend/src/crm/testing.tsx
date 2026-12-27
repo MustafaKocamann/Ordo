@@ -1,11 +1,11 @@
 // Test helpers: a CRM component with a query cache already filled, or the whole app against a
 // fake backend.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
 import { keepLocalSession, stopAuth, type Account } from "../auth";
 import { routes } from "../routes";
 
@@ -367,8 +367,26 @@ export async function rowAction(name: string, action: "Edit" | "Delete") {
   await userEvent.click(await screen.findByRole("menuitem", { name: action }));
 }
 
-/** Confirms the delete dialog once it shows. */
-export async function confirmDelete() {
+/**
+ * Confirms the delete dialog by keyboard, as someone without a mouse would: focus starts on
+ * Cancel, Tab moves to the dialog's Delete (or `label`), and Enter presses it.
+ */
+export async function confirmDeleteByKeyboard(label = "Delete") {
   const dialog = await screen.findByRole("alertdialog");
-  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus());
+  await userEvent.tab();
+  expect(within(dialog).getByRole("button", { name: label })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+}
+
+/** Replies for a list at `path` whose record `id` goes from it once it's deleted, as the backend does. */
+export function losing<T extends { id: number }>(path: string, rows: T[], id: number) {
+  let gone = false;
+  return {
+    [`GET ${path}`]: () => (gone ? rows.filter((r) => r.id !== id) : rows),
+    [`DELETE ${path}/${id}`]: () => {
+      gone = true;
+      return {};
+    },
+  };
 }

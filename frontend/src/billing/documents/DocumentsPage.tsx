@@ -86,7 +86,10 @@ export function DocumentsPage({
   const [params, change] = useAddressParams();
   const filters = kind.filters();
   const filter = readFilter(filters, params.get("show"));
-  const [deleting, setDeleting] = useState<{ row: Row; done: () => void } | null>(null);
+  const [deleting, setDeleting] = useState<{
+    row: Row;
+    focusAfter: () => HTMLElement | null;
+  } | null>(null);
 
   const setFilter = (value: string) =>
     change((next) => {
@@ -147,7 +150,7 @@ export function DocumentsPage({
             />
           }
           onEdit={(row) => navigate(`/${kind.plural}/${row.id}`)}
-          onDelete={(row, done) => setDeleting({ row, done })}
+          onDelete={(row, focusAfter) => setDeleting({ row, focusAfter })}
         />
       )}
       {deleting && (
@@ -157,9 +160,9 @@ export function DocumentsPage({
           title={t("Delete {{name}}?", { name: deleting.row.name })}
           description={t("This can't be undone.")}
           deletedMessage={words.deleted}
+          focusAfterDelete={deleting.focusAfter}
           onConfirm={async () => {
             await api.del(`/${kind.plural}/${deleting.row.id}`);
-            deleting.done();
             await refresh();
           }}
         />

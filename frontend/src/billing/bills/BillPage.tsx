@@ -127,6 +127,7 @@ export function BillPage() {
           title={t("Delete bill {{number}}?", { number: b.number })}
           description={t("This can't be undone.")}
           deletedMessage={t("Bill deleted")}
+          focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/bills/${id}`);
             qc.removeQueries({ queryKey: ["bills", id] });

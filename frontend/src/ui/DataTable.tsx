@@ -102,7 +102,8 @@ export function DataTable<T extends { id: number; name: string }>({
   hrefFor: (row: T) => string;
   defaultSort: { id: string; desc?: boolean };
   onEdit: (row: T) => void;
-  onDelete: (row: T, done: () => void) => void;
+  /** `focusAfter` is for ConfirmDelete's `focusAfterDelete`. */
+  onDelete: (row: T, focusAfter: () => HTMLElement | null) => void;
   newAction: ReactNode;
   toolbar?: ReactNode;
   /** True when a filter outside the table (like status) is narrowing the rows. */
@@ -117,7 +118,6 @@ export function DataTable<T extends { id: number; name: string }>({
   const sorting: SortingState = useMemo(() => [{ id: sortId, desc }], [sortId, desc]);
   const searchRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
-  const pendingFocus = useRef<number | null>(null);
 
   // Applied at once, not as a transition: the search box shows the address, and a transition
   // held back by other renders (lists refreshing after a save) left the box and the rows a step behind.
@@ -150,22 +150,18 @@ export function DataTable<T extends { id: number; name: string }>({
   const visible = table.getRowModel().rows;
   const text = TEXT[noun](q);
 
-  // After a delete, focus moves to the next row, or to the search box if none is left.
-  // The confirm dialog is still closing at this point, so wait until it has gone.
-  useEffect(() => {
-    if (pendingFocus.current === null) return;
-    const i = pendingFocus.current;
-    pendingFocus.current = null;
-    let tries = 0;
-    const timer = window.setInterval(() => {
-      if (document.querySelector("[role=alertdialog]") && ++tries < 60) return;
-      window.clearInterval(timer);
-      const links = bodyRef.current?.querySelectorAll<HTMLElement>("tr td:first-child a");
-      if (links && links.length) links[Math.min(i, links.length - 1)].focus();
-      else searchRef.current?.focus();
-    }, 30);
-    return () => window.clearInterval(timer);
-  }, [rows]);
+  // After a delete, focus moves to the row now in the deleted one's place (the one before it if
+  // that was the last), or to the search box once none is left. Until the refreshed list is
+  // drawn the deleted row's link is still there, so it answers null and ConfirmDelete waits.
+  const focusAfterDeleting = (index: number) => {
+    const links = () => bodyRef.current?.querySelectorAll<HTMLElement>("tr td:first-child a") ?? [];
+    const deleted = links()[index];
+    return () => {
+      if (deleted?.isConnected) return null;
+      const now = links();
+      return now.length ? now[Math.min(index, now.length - 1)] : searchRef.current;
+    };
+  };
 
   // "/" jumps to the search box, as in most apps, unless the user is typing somewhere or a dialog is open.
   useEffect(() => {
@@ -345,9 +341,7 @@ export function DataTable<T extends { id: number; name: string }>({
                             className="cursor-pointer rounded-lg px-3 py-2 text-[15px] text-raspberry-strong outline-none data-[highlighted]:bg-raspberry-tint"
                             onSelect={() =>
                               window.setTimeout(() =>
-                                onDelete(row.original, () => {
-                                  pendingFocus.current = index;
-                                }),
+                                onDelete(row.original, focusAfterDeleting(index)),
                               )
                             }
                           >

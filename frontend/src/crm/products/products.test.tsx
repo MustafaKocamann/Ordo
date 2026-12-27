@@ -2,7 +2,15 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
-import { confirmDelete, fakeServer, PRODUCTS, renderApp, rowAction, status } from "../testing";
+import {
+  confirmDeleteByKeyboard,
+  fakeServer,
+  losing,
+  PRODUCTS,
+  renderApp,
+  rowAction,
+  status,
+} from "../testing";
 import { productToApi, readShow } from "./api";
 
 // The first whole-app render in a file pays for loading every screen, outside the 1 s a test gets.
@@ -177,16 +185,17 @@ describe("ProductsPage", () => {
   });
 
   it("deletes a product from its row, after asking", async () => {
-    const requests = fakeServer();
+    const requests = fakeServer(losing("/products", PRODUCTS, 2));
     renderApp("/products");
     await rowAction("Pallet wrap", "Delete");
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Delete Pallet wrap?");
     expect(dialog).toHaveTextContent("This can't be undone.");
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() =>
       expect(requests.some((r) => r.method === "DELETE" && r.path === "/products/2")).toBe(true),
     );
+    await waitFor(() => expect(screen.getByRole("link", { name: "Steel shelving" })).toHaveFocus());
   });
 
   it("shows the load error when the list can't be read", async () => {
@@ -252,8 +261,11 @@ describe("ProductPage", () => {
     const requests = fakeServer();
     const router = renderApp("/products/1");
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/products"));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Products" })).toHaveFocus(),
+    );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/products/1")).toBe(true);
   });
 

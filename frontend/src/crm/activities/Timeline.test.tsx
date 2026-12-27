@@ -1,7 +1,15 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyLanguage } from "../../i18n";
-import { renderWithData } from "../testing";
+import {
+  ACTIVITY,
+  confirmDeleteByKeyboard,
+  fakeServer,
+  losing,
+  renderApp,
+  renderWithData,
+} from "../testing";
 import type { Activity } from "./api";
 import { Timeline } from "./Timeline";
 
@@ -81,5 +89,19 @@ describe("Timeline", () => {
         name: '"Call back about pricing" tamamlandı olarak işaretle',
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Timeline on a deal's page", () => {
+  it("deletes an entry by keyboard, and focus goes to Log activity", async () => {
+    const requests = fakeServer(losing("/activities", [ACTIVITY], 1));
+    renderApp("/deals/101");
+    const remove = await screen.findByRole("button", { name: 'Delete "Called about pricing"' });
+    remove.focus();
+    await userEvent.keyboard("{Enter}");
+    await confirmDeleteByKeyboard();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Log activity" })).toHaveFocus());
+    expect(requests.some((r) => r.method === "DELETE" && r.path === "/activities/1")).toBe(true);
+    expect(screen.queryByText("Called about pricing")).not.toBeInTheDocument();
   });
 });

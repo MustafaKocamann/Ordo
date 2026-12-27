@@ -145,6 +145,7 @@ export function DealPage() {
           title={text.title}
           description={text.body}
           deletedMessage={t("Deal deleted")}
+          focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/deals/${id}`);
             qc.removeQueries({ queryKey: ["deals", id] });

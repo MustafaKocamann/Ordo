@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
 import {
   COMPANY,
+  confirmDeleteByKeyboard,
   DEALS,
   fakeServer,
   MEMBERS,
@@ -315,16 +316,18 @@ describe("focus after removing a member", () => {
     });
     renderApp("/settings/company");
 
-    await user.click(await screen.findByRole("button", { name: "Remove sam@ordo.local" }));
-    let ask = await screen.findByRole("alertdialog");
-    await user.click(within(ask).getByRole("button", { name: "Remove" }));
+    (await screen.findByRole("button", { name: "Remove sam@ordo.local" })).focus();
+    await user.keyboard("{Enter}");
+    await confirmDeleteByKeyboard("Remove");
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Remove lale@ordo.local" })).toHaveFocus(),
     );
 
     await user.keyboard("{Enter}");
-    ask = await screen.findByRole("alertdialog", { name: "Remove lale@ordo.local?" });
-    await user.click(within(ask).getByRole("button", { name: "Remove" }));
+    expect(
+      await screen.findByRole("alertdialog", { name: "Remove lale@ordo.local?" }),
+    ).toBeInTheDocument();
+    await confirmDeleteByKeyboard("Remove");
     await waitFor(() => expect(screen.getByRole("heading", { name: "Members" })).toHaveFocus());
   });
 });

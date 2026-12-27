@@ -187,6 +187,7 @@ export function OrganizationPage() {
           title={text.title}
           description={text.body}
           deletedMessage={t("Organization deleted")}
+          focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/organizations/${id}`);
             qc.removeQueries({ queryKey: ["organizations", id] });

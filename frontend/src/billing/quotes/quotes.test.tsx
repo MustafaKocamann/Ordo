@@ -1,12 +1,20 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
-import { confirmDelete, fakeServer, renderApp, rowAction, status } from "../../crm/testing";
+import {
+  confirmDeleteByKeyboard,
+  fakeServer,
+  losing,
+  renderApp,
+  rowAction,
+  status,
+} from "../../crm/testing";
 import {
   BILLING_REPLIES,
   invoiceWithLines,
   quote,
+  QUOTES,
   quoteWithLines,
   stubObjectUrls,
 } from "../testing";
@@ -115,14 +123,15 @@ describe("QuotesPage", () => {
   });
 
   it("deletes a quote from its row, after asking", async () => {
-    const requests = serve();
+    const requests = serve(losing("/quotes", QUOTES, 5));
     renderApp("/quotes");
     await rowAction("Q-0005", "Delete");
     expect(await screen.findByRole("alertdialog")).toHaveTextContent("Delete Q-0005?");
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() =>
       expect(requests.some((r) => r.method === "DELETE" && r.path === "/quotes/5")).toBe(true),
     );
+    await waitFor(() => expect(screen.getByRole("link", { name: "Q-0004" })).toHaveFocus());
   });
 });
 
@@ -319,8 +328,11 @@ describe("A draft quote", () => {
     const requests = serve({ "GET /quotes/1": quoteWithLines(1, "draft") });
     const router = renderApp("/quotes/1");
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    await confirmDelete();
+    await confirmDeleteByKeyboard();
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/quotes"));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Quotes" })).toHaveFocus(),
+    );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/quotes/1")).toBe(true);
   });
 });

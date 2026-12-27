@@ -209,10 +209,10 @@ export function Timeline({
             { description: deleting.description },
           )}
           deletedMessage={t("Activity deleted")}
+          focusAfterDelete={() => logButton.current}
           onConfirm={async () => {
             await api.del(`/activities/${deleting.id}`);
             await refresh();
-            window.setTimeout(() => logButton.current?.focus(), 50);
           }}
         />
       )}
