@@ -613,5 +613,11 @@
   "This has more than 1,000 rows. Split it into smaller files.": "Bunda 1.000'den fazla satır var. Daha küçük dosyalara bölün.",
   "There are no rows under the column names.": "Sütun adlarının altında satır yok.",
   "This export has AccountId but not Account.Name. Add Account.Name to the export's query, so Ordo can find each organization by its name.": "Bu dışa aktarımda AccountId var ama Account.Name yok. Ordo her kuruluşu adıyla bulabilsin diye dışa aktarımın sorgusuna Account.Name ekleyin.",
-  "This looks like a Product2 export, which has no prices. Export PricebookEntry with Product2.Name, Product2.Description and UnitPrice instead.": "Bu, fiyat içermeyen bir Product2 dışa aktarımına benziyor. Bunun yerine Product2.Name, Product2.Description ve UnitPrice ile PricebookEntry dışa aktarın."
+  "This looks like a Product2 export, which has no prices. Export PricebookEntry with Product2.Name, Product2.Description and UnitPrice instead.": "Bu, fiyat içermeyen bir Product2 dışa aktarımına benziyor. Bunun yerine Product2.Name, Product2.Description ve UnitPrice ile PricebookEntry dışa aktarın.",
+  "A field can go to one column only": "Bir alan yalnızca bir sütuna gidebilir",
+  "Too many values": "Çok fazla değer var",
+  "The mapping doesn't fit the columns": "Eşleme sütunlara uymuyor",
+  "This row has more values than there are columns": "Bu satırda sütun sayısından fazla değer var",
+  "Organization not found. Import the organizations first.": "Kuruluş bulunamadı. Önce kuruluşları içe aktarın.",
+  "Organization not found, added without one": "Kuruluş bulunamadı, kuruluşsuz eklenecek"
 }

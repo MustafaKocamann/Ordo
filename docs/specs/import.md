@@ -72,10 +72,59 @@ Headers and values are compared ignoring capitals, extra spaces and Turkish dots
 - A contacts or deals file with `AccountId` and no `Account.Name`: "This export has AccountId but not Account.Name. Add Account.Name to the export's query, so Ordo can find each organization by its name."
 - A file with a Product2 column such as `ProductCode` or `Family` and no `UnitPrice`: "This looks like a Product2 export, which has no prices. Export PricebookEntry with Product2.Name, Product2.Description and UnitPrice instead."
 
+## The preview
+
+`POST /api/import/preview` with `text`, and optionally `kind` or a `mapping`, answers what would happen to every row. It reads the company's records on one connection and writes nothing. With no mapping, it uses the fixed rules' guess, for the `kind` sent or the one found. A mapping that doesn't fit the text's columns is a 422 ("The mapping doesn't fit the columns"), as is one outside the rules in [The mapping](#the-mapping), and a body with any other key, such as `rows`.
+
+| Key | What it holds |
+| --- | --- |
+| `columns` | the header row as read |
+| `mapping` | the mapping used, or `null` when the kind is unknown, with no rows |
+| `settled` | whether the fixed rules settle the file (see [The fixed rules](#the-fixed-rules)) |
+| `model` | whether the model is set up |
+| `hints` | the hints for this file |
+| `open` | the stages (deals) or statuses (contacts) in the file that have no Ordo one yet, as first written, once each ignoring capitals |
+| `counts` | how many rows are `added`, `skipped` and `invalid` |
+| `rows` | each row: `line`, `outcome`, `values`, `problem`, `same_as`, `note` |
+
+### Each row
+
+Each row goes through the same steps, in the file's order:
+
+1. **The body the form would send** is built from the mapped columns. A contact's name is `name`, else its first and last names joined with a space; its phone is `phone`, else `mobile_phone`; its status is "lead" when blank. A deal's probability, when blank, is its stage's usual one (as in [Stages](deals.md#stages)). A stage or status is Ordo's own or a known Salesforce one, else the mapping's `values`, compared ignoring capitals, else the text as it is.
+2. **It's checked by the area's own model,** `OrganizationIn`, `ContactIn`, `DealIn` or `ProductIn`, the one the API uses. The first error is the row's `problem`: the field, by the import's name (`organization`, `value`, `unit_price`), and the form's own message. A row with more non-blank values than there are columns isn't imported: "This row has more values than there are columns".
+3. **It's linked by name** (see [Linking by name](#linking-by-name)).
+4. **It's skipped as a duplicate** when it matches a record in the company or a row above it (see [Duplicates](#duplicates)). Only a row that passed its checks counts, so a bad row doesn't hide a good one below it.
+
+`values` are what Ordo would save, by the import's names: amounts in cents, dates in ISO, the stage's or status's key, and for a contact or a deal both `organization_id` and the organization's `name` as Ordo has it. A row that isn't imported shows the values as read. `same_as` is, for a skipped row, the line it repeats, or `null` when the record is already in Ordo; it's a key of its own, so the message stays one the catalogs translate. `note` is for a row that's added with a change.
+
+### Linking by name
+
+A contact's or a deal's organization is found by its name in the importer's company only, compared as Ordo's unique rule compares names: ignoring capitals and extra spaces.
+
+- A contact whose organization isn't found is added without one, with the note "Organization not found, added without one".
+- A deal must have an organization, so a deal whose organization isn't found isn't imported: "Organization not found. Import the organizations first."
+- Another company's organization of the same name is never found.
+
+### Duplicates
+
+A row is skipped when it matches a record already in the company, or a row above it in the same file:
+
+| Kind | A duplicate has |
+| --- | --- |
+| Organization | the same name, ignoring capitals and extra spaces |
+| Product | the same name, archived products included |
+| Contact | the same email, ignoring capitals; with no email, the same name at the same organization (or with none). A contact with an email also counts by its name, so a later row with no email matches it. |
+| Deal | the same name at the same organization |
+
+Another company's records are never duplicates. Importing the same file twice adds nothing the second time.
+
 ## Decisions
 
 Choices that shape the behaviour in this file, with the reason for each.
 
 - **The browser holds the import, not the server.** The text goes with each request and the server keeps nothing between them, so there's no table to add, nothing to clean up after an abandoned import, and nothing the next request can find from another person's. 1 MB a request is small enough for that.
+- **A duplicate is skipped, never updated.** Updating would make a second import change data the person may have edited in Ordo since. The preview says which rows are skipped and why.
+- **A contact keeps its row without its organization; a deal doesn't.** A contact can exist without an organization, as in its form, so losing the link costs less than losing the contact. A deal needs one, so the preview says to import the organizations first.
 - **A value that can't be read goes on as text.** The area's own model then refuses it with the form's message, so the import has no second set of messages that could drift from the forms'.
 - **Turkish headers are written in the server and checked against `tr.json`.** The server has no catalogs, as Copilot's glossary doesn't, so a test keeps the two the same.
