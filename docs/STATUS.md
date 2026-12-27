@@ -20,6 +20,8 @@ Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [change
   Focusing something else after a `"new page"` delete wasn't caught. That's right: the new page's heading takes focus after it anyway.
 - `act()` warnings: the first version of the new checks used `vi.waitFor`, which kept the test running outside `act()` while the list page loaded. They use Testing Library's `waitFor` now. TanStack Table resets its state in a microtask after new rows, so `DataTable.test.tsx` redraws inside `act()`. The stderr lines are the same as before the change.
 - Spec: [interface.md](specs/interface.md#keyboard-and-focus) ("After an action" for each kind of screen, and the decision), [testing.md](specs/testing.md), and REVIEW.md's Keyboard item.
+- `npm run check` passed in one run on `44511e9` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 966 tests at 99.23%; frontend 713 tests in 52 files at 97.38% of statements; end to end 272 of 272 in 10.8 min. Pushed at the person's word; CI not yet reported.
+- Next: CI's result, then the `reviewer` review and the [IMPROVE.md](IMPROVE.md) pass.
 
 ## Companies: merged, reviewed and fixed (23 Dec 2026)
 
