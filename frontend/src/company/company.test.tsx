@@ -414,3 +414,40 @@ describe("a member removed while signed in", () => {
     await waitFor(() => expect(screen.queryByText("Alpha order")).toBeNull());
   });
 });
+
+describe("focus after removing a member, when the list is drawn before the dialog closes", () => {
+  // The members answer at once and the company a moment later, so the page draws the new list
+  // while the dialog is still open. The next member is the one after the removed one in the old list.
+  it.each([
+    { remove: "lale@ordo.local", next: "zed@ordo.local" },
+    { remove: "zed@ordo.local", next: "lale@ordo.local" },
+  ])("removing $remove focuses $next's Remove", async ({ remove, next }) => {
+    let members = [
+      ...MEMBERS,
+      { id: 3, email: "lale@ordo.local", name: null, joined: false, is_you: false },
+      { id: 4, email: "zed@ordo.local", name: null, joined: false, is_you: false },
+    ];
+    let removed = false;
+    const gone = members.find((m) => m.email === remove)!;
+    fakeServer({
+      "GET /company/members": () => members,
+      "GET /company": () =>
+        removed
+          ? new Promise((resolve) => setTimeout(() => resolve({ company: COMPANY }), 150))
+          : { company: COMPANY },
+      [`DELETE /company/members/${gone.id}`]: () => {
+        members = members.filter((m) => m.id !== gone.id);
+        removed = true;
+        return {};
+      },
+    });
+    renderApp("/settings/company");
+
+    (await screen.findByRole("button", { name: `Remove ${remove}` })).focus();
+    await userEvent.keyboard("{Enter}");
+    await confirmDeleteByKeyboard("Remove");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: `Remove ${next}` })).toHaveFocus(),
+    );
+  });
+});

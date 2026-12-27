@@ -20,8 +20,16 @@ Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [change
   Focusing something else after a `"new page"` delete wasn't caught. That's right: the new page's heading takes focus after it anyway.
 - `act()` warnings: the first version of the new checks used `vi.waitFor`, which kept the test running outside `act()` while the list page loaded. They use Testing Library's `waitFor` now. TanStack Table resets its state in a microtask after new rows, so `DataTable.test.tsx` redraws inside `act()`. The stderr lines are the same as before the change.
 - Spec: [interface.md](specs/interface.md#keyboard-and-focus) ("After an action" for each kind of screen, and the decision), [testing.md](specs/testing.md), and REVIEW.md's Keyboard item.
-- `npm run check` passed in one run on `44511e9` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 966 tests at 99.23%; frontend 713 tests in 52 files at 97.38% of statements; end to end 272 of 272 in 10.8 min. Pushed at the person's word; CI not yet reported.
-- Next: CI's result, then the `reviewer` review and the [IMPROVE.md](IMPROVE.md) pass.
+- `npm run check` passed in one run on `44511e9` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 966 tests at 99.23%; frontend 713 tests in 52 files at 97.38% of statements; end to end 272 of 272 in 10.8 min. Pushed at the person's word; **CI passed on `04ca116`** (as the person reports, 27 Dec 2026).
+- Review ([REVIEW.md](REVIEW.md#27-dec-2026-where-focus-goes-after-a-delete)): ready with fixes, no Critical findings. Fixed (`df727fe`), each with a test that failed first:
+  - I1: Company settings worked out the next member on every render, so a list drawn before the dialog closed sent focus to the first member;
+  - I2: Esc or Cancel during a slow delete closed the dialog and left focus on the page; the dialog now stays open while it runs;
+  - M1: the spec's wording;
+  - `ui-check`'s U1, older than this change: a table's Cancel and Esc left focus on the page, as the dialog could open before the row's menu gave focus back to "⋯".
+- Open: U2, older than this change. A record page asks for the record it has just deleted again, and Chrome logs the 404. Left for a change of its own.
+- `ui-check` deleted records in the local data (`data/`), which `npm run seed:local` resets.
+- On the fixes, `npm run check` passed on `df727fe` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 717 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 20.7 min. The run before it failed one test, `billing.spec.ts`'s quote, as a page load passed 30 s on a busy machine (22 min for the run, with `npm run dev:local` still going); the file passed 4 of 4 alone. Pushed at the person's word; CI not yet reported.
+- Next: CI's result on the fixes, then the [IMPROVE.md](IMPROVE.md) pass.
 
 ## Companies: merged, reviewed and fixed (23 Dec 2026)
 

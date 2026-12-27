@@ -118,6 +118,10 @@ export function DataTable<T extends { id: number; name: string }>({
   const sorting: SortingState = useMemo(() => [{ id: sortId, desc }], [sortId, desc]);
   const searchRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+  // Delete opens its dialog once the row's menu has closed and given focus back to its "⋯"
+  // button, so the dialog's Cancel and Esc send focus there. Opened straight from the menu item,
+  // the dialog could take the item, which then went, as the button that opened it.
+  const afterMenu = useRef<(() => void) | null>(null);
 
   // Applied at once, not as a transition: the search box shows the address, and a transition
   // held back by other renders (lists refreshing after a save) left the box and the rows a step behind.
@@ -327,6 +331,11 @@ export function DataTable<T extends { id: number; name: string }>({
                       </DropdownMenu.Trigger>
                       <DropdownMenu.Portal>
                         <DropdownMenu.Content
+                          onCloseAutoFocus={() => {
+                            const then = afterMenu.current;
+                            afterMenu.current = null;
+                            if (then) window.setTimeout(then);
+                          }}
                           align="end"
                           sideOffset={4}
                           className="z-30 min-w-36 rounded-[10px] bg-raised p-1 shadow-[var(--shadow-panel),0_0_0_1px_var(--color-grid)]"
@@ -339,11 +348,10 @@ export function DataTable<T extends { id: number; name: string }>({
                           </DropdownMenu.Item>
                           <DropdownMenu.Item
                             className="cursor-pointer rounded-lg px-3 py-2 text-[15px] text-raspberry-strong outline-none data-[highlighted]:bg-raspberry-tint"
-                            onSelect={() =>
-                              window.setTimeout(() =>
-                                onDelete(row.original, focusAfterDeleting(index)),
-                              )
-                            }
+                            onSelect={() => {
+                              afterMenu.current = () =>
+                                onDelete(row.original, focusAfterDeleting(index));
+                            }}
                           >
                             {t("Delete")}
                           </DropdownMenu.Item>

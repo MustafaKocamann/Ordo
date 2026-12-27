@@ -50,7 +50,9 @@ export function ConfirmDelete({
     }
   };
   return (
-    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+    // While a delete is in progress the dialog stays open: Esc and Cancel do nothing, since the
+    // delete has been sent, and closing then would leave focus nowhere once the record went.
+    <AlertDialog.Root open={open} onOpenChange={(o) => (o || !busy) && onOpenChange(o)}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <AlertDialog.Content
@@ -71,7 +73,9 @@ export function ConfirmDelete({
             <div className="mt-2 text-ink-muted">{description}</div>
           </AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-3">
-            <AlertDialog.Cancel className="btn btn-secondary">{t("Cancel")}</AlertDialog.Cancel>
+            <AlertDialog.Cancel className="btn btn-secondary" aria-disabled={busy || undefined}>
+              {t("Cancel")}
+            </AlertDialog.Cancel>
             <button
               type="button"
               className="btn btn-danger"

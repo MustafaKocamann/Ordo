@@ -1,17 +1,40 @@
 import type { Page } from "@playwright/test";
-import { apiPost, authHeaders, chooseTheme, expect, reseed, signInAsLale, test, unique } from "./fixtures";
+import {
+  apiPost,
+  authHeaders,
+  chooseTheme,
+  expect,
+  reseed,
+  signInAsLale,
+  test,
+  unique,
+} from "./fixtures";
 
 test.beforeAll(() => reseed());
 
-type Focused = { tag: string; text: string; label: string | null; ring: boolean };
+type Focused = {
+  tag: string;
+  text: string;
+  label: string | null;
+  ring: boolean;
+};
 
 async function focused(page: Page): Promise<Focused> {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement;
     const style = getComputedStyle(el);
-    const ring = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
-    const label = el.getAttribute("aria-label") ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? null;
-    return { tag: el.tagName, text: (el.textContent ?? "").trim().slice(0, 60), label, ring };
+    const ring =
+      style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
+    const label =
+      el.getAttribute("aria-label") ??
+      (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ??
+      null;
+    return {
+      tag: el.tagName,
+      text: (el.textContent ?? "").trim().slice(0, 60),
+      label,
+      ring,
+    };
   });
 }
 
@@ -26,43 +49,84 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
 }
 
 // One test per screen and theme, so each stays well inside the 30-second test limit.
-const screens = ["/", "/pipeline", "/deals", "/contacts", "/contacts/1", "/organizations", "/deals/:deal", "/organizations/1", "/products", "/products/1", "/quotes", "/quotes/10", "/bills", "/bills/1", "/invoices", "/invoices/new", "/invoices/1", "/accounting/profit-and-loss", "/accounting/balance-sheet", "/accounting/journal", "/accounting/aged-balances", "/accounting/accounts/cash", "/settings/company"];
+const screens = [
+  "/",
+  "/pipeline",
+  "/deals",
+  "/contacts",
+  "/contacts/1",
+  "/organizations",
+  "/deals/:deal",
+  "/organizations/1",
+  "/products",
+  "/products/1",
+  "/quotes",
+  "/quotes/10",
+  "/bills",
+  "/bills/1",
+  "/invoices",
+  "/invoices/new",
+  "/invoices/1",
+  "/accounting/profit-and-loss",
+  "/accounting/balance-sheet",
+  "/accounting/journal",
+  "/accounting/aged-balances",
+  "/accounting/accounts/cash",
+  "/settings/company",
+];
 
 for (const mode of ["light", "dark"])
   for (const screen of screens) {
-  test(`Tab reaches every control on ${screen}, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
-    if (mode === "dark") {
-      await page.goto("/");
-      await chooseTheme(page, "Dark");
-    }
-    const deal = (await (await page.request.get("http://127.0.0.1:8001/api/deals", { headers: authHeaders() })).json())[0];
-    {
-      const path = screen.replace(":deal", String(deal.id));
-      await page.goto(path);
-      await expect(page.locator("main h1")).toBeVisible();
-      await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
-      await page.waitForTimeout(300);
-      await page.locator("body").focus();
-      await page.keyboard.press("Tab");
-      expect((await focused(page)).text, `first stop on ${path}`).toBe("Skip to content");
-      for (let i = 0; i < 25; i++) {
-        await page.keyboard.press("Tab");
-        const f = await focused(page);
-        if (f.tag === "BODY") break;
-        expect(f.ring, `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+    test(`Tab reaches every control on ${screen}, each with a visible focus ring (${mode} mode)`, async ({
+      page,
+    }) => {
+      if (mode === "dark") {
+        await page.goto("/");
+        await chooseTheme(page, "Dark");
       }
-    }
-  });
-}
+      const deal = (
+        await (
+          await page.request.get("http://127.0.0.1:8001/api/deals", {
+            headers: authHeaders(),
+          })
+        ).json()
+      )[0];
+      {
+        const path = screen.replace(":deal", String(deal.id));
+        await page.goto(path);
+        await expect(page.locator("main h1")).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+        await page.waitForTimeout(300);
+        await page.locator("body").focus();
+        await page.keyboard.press("Tab");
+        expect((await focused(page)).text, `first stop on ${path}`).toBe(
+          "Skip to content",
+        );
+        for (let i = 0; i < 25; i++) {
+          await page.keyboard.press("Tab");
+          const f = await focused(page);
+          if (f.tag === "BODY") break;
+          expect(
+            f.ring,
+            `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`,
+          ).toBe(true);
+        }
+      }
+    });
+  }
 
 for (const mode of ["light", "dark"])
-  test(`Tab reaches every control on the setup screen, each with a visible focus ring (${mode} mode)`, async ({ page }) => {
+  test(`Tab reaches every control on the setup screen, each with a visible focus ring (${mode} mode)`, async ({
+    page,
+  }) => {
     if (mode === "dark") {
       await page.goto("/");
       await chooseTheme(page, "Dark");
     }
     await signInAsLale(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Set up your company" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Set up your company" }),
+    ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
     await expect(page.getByLabel("Company name")).toBeFocused();
     const stops: string[] = [];
@@ -70,16 +134,25 @@ for (const mode of ["light", "dark"])
       await page.keyboard.press("Tab");
       const f = await focused(page);
       if (f.tag === "BODY") break;
-      expect(f.ring, `focus ring on the setup screen: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+      expect(
+        f.ring,
+        `focus ring on the setup screen: ${f.tag} "${f.label ?? f.text}"`,
+      ).toBe(true);
       stops.push(f.text);
     }
     expect(stops.slice(0, 2)).toEqual(["Create company", "Sign out"]);
   });
 
-test("removing a member by keyboard moves focus to the member before it", async ({ page }) => {
-  const added = await apiPost<{ email: string }>(page, "/company/members", { email: `${unique("kb").replace(" ", "-")}@ordo.example` });
+test("removing a member by keyboard moves focus to the member before it", async ({
+  page,
+}) => {
+  const added = await apiPost<{ email: string }>(page, "/company/members", {
+    email: `${unique("kb").replace(" ", "-")}@ordo.example`,
+  });
   await page.goto("/settings/company");
-  await expect(page.getByRole("heading", { level: 1, name: "Company settings" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Company settings" }),
+  ).toBeVisible();
   const remove = page.getByRole("button", { name: `Remove ${added.email}` });
   await remove.focus();
   await page.keyboard.press("Enter");
@@ -89,14 +162,23 @@ test("removing a member by keyboard moves focus to the member before it", async 
   await expect(ask.getByRole("button", { name: "Remove" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Member removed")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Remove sam@ordo.local" })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Remove sam@ordo.local" }),
+  ).toBeFocused();
 });
 
-test("Copilot opens, answers and closes with the keyboard alone, each control with a focus ring", async ({ page }) => {
+test("Copilot opens, answers and closes with the keyboard alone, each control with a focus ring", async ({
+  page,
+}) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Dashboard" }),
+  ).toBeVisible();
   await page.locator("body").focus();
-  const button = await tabTo(page, (f) => f.tag === "BUTTON" && f.text === "Copilot");
+  const button = await tabTo(
+    page,
+    (f) => f.tag === "BUTTON" && f.text === "Copilot",
+  );
   expect(button.ring, "focus ring on the Copilot button").toBe(true);
   await page.keyboard.press("Enter");
   const panel = page.getByRole("complementary", { name: "Copilot" });
@@ -110,31 +192,52 @@ test("Copilot opens, answers and closes with the keyboard alone, each control wi
   for (let i = 0; i < 6; i++) {
     const f = await focused(page);
     if (f.tag === "BODY") break;
-    expect(f.ring, `focus ring in the panel: ${f.tag} "${f.label ?? f.text}"`).toBe(true);
+    expect(
+      f.ring,
+      `focus ring in the panel: ${f.tag} "${f.label ?? f.text}"`,
+    ).toBe(true);
     await page.keyboard.press("Tab");
   }
   // Esc from inside the panel closes it.
   await box.focus();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
-  await expect(page.getByRole("button", { name: "Copilot", exact: true })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Copilot", exact: true }),
+  ).toBeFocused();
 });
 
-test("a Copilot card is answered with the keyboard, and focus stays on the card", async ({ page }) => {
-  const org = await apiPost<{ id: number }>(page, "/organizations", { name: unique("Keys Co") });
+test("a Copilot card is answered with the keyboard, and focus stays on the card", async ({
+  page,
+}) => {
+  const org = await apiPost<{ id: number }>(page, "/organizations", {
+    name: unique("Keys Co"),
+  });
   const deal = await apiPost<{ id: number; name: string }>(page, "/deals", {
-    name: unique("Keys deal"), organization_id: org.id, stage: "qualified", value_cents: 100000, probability: 30, close_date: "2027-01-20",
+    name: unique("Keys deal"),
+    organization_id: org.id,
+    stage: "qualified",
+    value_cents: 100000,
+    probability: 30,
+    close_date: "2027-01-20",
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Dashboard" }),
+  ).toBeVisible();
   await page.locator("body").focus();
   await tabTo(page, (f) => f.tag === "BUTTON" && f.text === "Copilot");
   await page.keyboard.press("Enter");
   const panel = page.getByRole("complementary", { name: "Copilot" });
-  for (const [answer, done] of [["Cancel", "Cancelled"], ["Confirm", "Confirmed"]]) {
+  for (const [answer, done] of [
+    ["Cancel", "Cancelled"],
+    ["Confirm", "Confirmed"],
+  ]) {
     await page.keyboard.type(`Move ${deal.name} to Negotiation`);
     await page.keyboard.press("Enter");
-    const heading = panel.getByRole("heading", { name: "Move this deal?" }).last();
+    const heading = panel
+      .getByRole("heading", { name: "Move this deal?" })
+      .last();
     await expect(heading).toBeFocused();
     // Tab from the heading: Confirm, then Cancel.
     await page.keyboard.press("Tab");
@@ -149,10 +252,14 @@ test("a Copilot card is answered with the keyboard, and focus stays on the card"
   await expect(panel.getByText("It's in Negotiation now.")).toBeVisible();
 });
 
-test("the skip link jumps to the content, and a route change moves focus to the heading", async ({ page }) => {
+test("the skip link jumps to the content, and a route change moves focus to the heading", async ({
+  page,
+}) => {
   await page.goto("/");
   // The sign-in gate shows "Loading…" until it knows who is signed in; the skip link comes with the app.
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Dashboard" }),
+  ).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
@@ -160,10 +267,14 @@ test("the skip link jumps to the content, and a route change moves focus to the 
   await page.locator("body").focus();
   await tabTo(page, (f) => f.text === "Contacts" && f.tag === "A");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeFocused();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Contacts" }),
+  ).toBeFocused();
 });
 
-test("create a deal with the keyboard alone, and focus returns to the button", async ({ page }) => {
+test("create a deal with the keyboard alone, and focus returns to the button", async ({
+  page,
+}) => {
   const name = unique("Keyboard deal");
   await page.goto("/deals");
   // Tab only once the page has loaded: on a slow machine the presses outrun it.
@@ -178,7 +289,9 @@ test("create a deal with the keyboard alone, and focus returns to the button", a
   await page.keyboard.type("Corbel");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(dialog.getByLabel("Organization")).toHaveValue("Corbel Packaging");
+  await expect(dialog.getByLabel("Organization")).toHaveValue(
+    "Corbel Packaging",
+  );
   await page.keyboard.press("Tab"); // main contact
   await page.keyboard.press("Tab"); // stage
   await page.keyboard.press("ArrowDown"); // Qualified
@@ -200,61 +313,110 @@ test("create a deal with the keyboard alone, and focus returns to the button", a
   await expect(page.locator("tbody tr")).toContainText("15 Dec 2026");
 });
 
-test("move a pipeline card across and within columns with the keyboard", async ({ page }) => {
-  const org = await apiPost<{ id: number }>(page, "/organizations", { name: unique("Key Co") });
+test("move a pipeline card across and within columns with the keyboard", async ({
+  page,
+}) => {
+  const org = await apiPost<{ id: number }>(page, "/organizations", {
+    name: unique("Key Co"),
+  });
   const deal = await apiPost<{ id: number; name: string }>(page, "/deals", {
-    name: unique("Key card"), organization_id: org.id, stage: "new", value_cents: 100000, probability: 10, close_date: "2027-01-15",
+    name: unique("Key card"),
+    organization_id: org.id,
+    stage: "new",
+    value_cents: 100000,
+    probability: 10,
+    close_date: "2027-01-15",
   });
   await page.goto("/pipeline");
-  await expect(page.getByTestId("deal-card").filter({ hasText: deal.name })).toBeVisible();
+  await expect(
+    page.getByTestId("deal-card").filter({ hasText: deal.name }),
+  ).toBeVisible();
   await page.locator("body").focus();
   await tabTo(page, (f) => (f.label ?? "").startsWith(deal.name));
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(150);
   await page.keyboard.press("Space");
-  const qualified = page.locator('section[data-stage="qualified"]').getByTestId("deal-card");
+  const qualified = page
+    .locator('section[data-stage="qualified"]')
+    .getByTestId("deal-card");
   await expect(qualified.filter({ hasText: deal.name })).toBeVisible();
-  await expect(page.getByTestId("deal-card").filter({ hasText: deal.name })).toBeFocused();
+  await expect(
+    page.getByTestId("deal-card").filter({ hasText: deal.name }),
+  ).toBeFocused();
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowDown");
   await page.waitForTimeout(150);
   await page.keyboard.press("Space");
-  await expect.poll(async () => (await qualified.allTextContents()).findIndex((t) => t.includes(deal.name))).toBe(1);
+  await expect
+    .poll(async () =>
+      (await qualified.allTextContents()).findIndex((t) =>
+        t.includes(deal.name),
+      ),
+    )
+    .toBe(1);
 });
 
-test("log an activity and tick its follow-up done with the keyboard", async ({ page }) => {
-  const org = await apiPost<{ id: number }>(page, "/organizations", { name: unique("Log Co") });
+test("log an activity and tick its follow-up done with the keyboard", async ({
+  page,
+}) => {
+  const org = await apiPost<{ id: number }>(page, "/organizations", {
+    name: unique("Log Co"),
+  });
   const deal = await apiPost<{ id: number }>(page, "/deals", {
-    name: unique("Log deal"), organization_id: org.id, stage: "new", value_cents: 100000, probability: 10, close_date: "2027-01-15",
+    name: unique("Log deal"),
+    organization_id: org.id,
+    stage: "new",
+    value_cents: 100000,
+    probability: 10,
+    close_date: "2027-01-15",
   });
   await page.goto(`/deals/${deal.id}`);
-  await expect(page.getByRole("button", { name: "Log activity" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Log activity" }),
+  ).toBeVisible();
   await page.locator("body").focus();
   await tabTo(page, (f) => f.text === "Log activity");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Log activity" });
   await expect(dialog.getByRole("radio", { name: "Note" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(dialog.getByRole("radio", { name: "Call" })).toHaveAttribute("aria-checked", "true");
+  await expect(dialog.getByRole("radio", { name: "Call" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
   await page.keyboard.press("Tab");
   await page.keyboard.type("Asked for the delivery schedule");
   await tabTo(page, (f) => (f.label ?? "").startsWith("Follow-up date"), 15);
   await dialog.getByLabel("Follow-up date").fill("2026-11-25");
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Log activity" })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Log activity" }),
+  ).toBeFocused();
 
-  await tabTo(page, (f) => (f.label ?? "").startsWith('Mark "Asked for the delivery schedule"'));
+  await tabTo(page, (f) =>
+    (f.label ?? "").startsWith('Mark "Asked for the delivery schedule"'),
+  );
   await page.keyboard.press("Space");
-  await expect(page.getByRole("checkbox", { name: 'Mark "Asked for the delivery schedule" done' })).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", {
+      name: 'Mark "Asked for the delivery schedule" done',
+    }),
+  ).toBeChecked();
   await expect(page.getByText(/^Done ·/)).toBeVisible();
 });
 
-test("delete through the confirm dialog with the keyboard; focus goes to the next row", async ({ page }) => {
+test("delete through the confirm dialog with the keyboard; focus goes to the next row", async ({
+  page,
+}) => {
   const tag = unique("Delkey");
-  const a = await apiPost<{ name: string }>(page, "/contacts", { name: `${tag} A` });
-  const b = await apiPost<{ name: string }>(page, "/contacts", { name: `${tag} B` });
+  const a = await apiPost<{ name: string }>(page, "/contacts", {
+    name: `${tag} A`,
+  });
+  const b = await apiPost<{ name: string }>(page, "/contacts", {
+    name: `${tag} B`,
+  });
   await page.goto(`/contacts?q=${encodeURIComponent(tag)}`);
   await expect(page.getByLabel(`Actions for ${a.name}`)).toBeVisible();
   await page.locator("body").focus();
@@ -272,6 +434,36 @@ test("delete through the confirm dialog with the keyboard; focus goes to the nex
   await expect(page.getByRole("link", { name: b.name })).toBeFocused();
 });
 
+// Cancel and Esc in a row's delete dialog, in a real browser. The race that left focus on the page
+// here (the dialog opening before the menu had given focus back) is checked in DataTable.test.tsx,
+// as it didn't show in this suite's runs.
+for (const [path, key] of [
+  ["/products", "Escape"],
+  ["/bills", "Escape"],
+  ["/products", "Cancel"],
+  ["/bills", "Cancel"],
+] as const) {
+  test(`on ${path}, ${key} in a row's delete dialog sends focus back to the row's actions`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const actions = page.getByRole("button", { name: /^Actions for / }).first();
+    await expect(actions).toBeVisible();
+    const label = await actions.getAttribute("aria-label");
+    await page.locator("body").focus();
+    await tabTo(page, (f) => f.label === label);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press(key === "Escape" ? "Escape" : "Enter");
+    await expect(confirm).toBeHidden();
+    await expect(page.getByRole("button", { name: label ?? "" })).toBeFocused();
+  });
+}
+
 /** Press Shift+Tab until the focused element matches. */
 async function tabBackTo(page: Page, match: (f: Focused) => boolean, max = 80) {
   for (let i = 0; i < max; i++) {
@@ -282,7 +474,9 @@ async function tabBackTo(page: Page, match: (f: Focused) => boolean, max = 80) {
   throw new Error("Couldn't reach the element with Shift+Tab");
 }
 
-test("make a quote, change its lines and mark it as sent with the keyboard alone", async ({ page }) => {
+test("make a quote, change its lines and mark it as sent with the keyboard alone", async ({
+  page,
+}) => {
   await page.goto("/quotes/new");
   await expect(page.getByTitle("PDF preview")).toBeVisible({ timeout: 20_000 });
   await page.locator("body").focus();
@@ -290,12 +484,16 @@ test("make a quote, change its lines and mark it as sent with the keyboard alone
   await page.keyboard.type("Northgate");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel(/^Organization/)).toHaveValue("Northgate Supply");
+  await expect(page.getByLabel(/^Organization/)).toHaveValue(
+    "Northgate Supply",
+  );
   await tabTo(page, (f) => (f.label ?? "").startsWith("Product"));
   await page.keyboard.type("Steel shelving");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel(/^Description/)).toHaveValue("Steel shelving bay, 2 m");
+  await expect(page.getByLabel(/^Description/)).toHaveValue(
+    "Steel shelving bay, 2 m",
+  );
 
   // Add a line, then remove it: focus moves to the line left in its place.
   await tabTo(page, (f) => f.text === "Add line");
@@ -320,7 +518,9 @@ test("make a quote, change its lines and mark it as sent with the keyboard alone
   await expect(page.locator("main h1")).toContainText("Sent");
 });
 
-test("the skip link on a page with a leave guard moves focus without changing the address", async ({ page }) => {
+test("the skip link on a page with a leave guard moves focus without changing the address", async ({
+  page,
+}) => {
   const warnings: string[] = [];
   page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
   await page.goto("/quotes/10");
