@@ -4,6 +4,10 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Busy controls keep their focus: in progress (27 Dec 2026)
+
+Branch `fix/busy-controls`, from `docs/improve-import`, folder [changes/fix-busy-controls/](changes/fix-busy-controls/). The person chose the IMPROVE pass's first option (below) and agreed the [intent](changes/fix-busy-controls/intent.md) on 27 Dec 2026. [Plan](changes/fix-busy-controls/plan.md), in four steps: the deal page's stage select, an ESLint rule that every `disabled` has a reason, the spec and the review, the checks.
+
 ## The IMPROVE pass after importing records (27 Dec 2026)
 
 On `docs/improve-import`, after the review's fixes, following [IMPROVE.md](IMPROVE.md).
