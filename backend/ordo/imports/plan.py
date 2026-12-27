@@ -119,6 +119,6 @@ def ask(table: Table, kind: Kind | None) -> Mapping:
     config = settings.openrouter()
     if config is None:
         raise ApiError(503, "import_model_off", OFF)
-    if formats.guess(table, kind).settled:
+    if formats.known(table) or formats.guess(table, kind).settled:
         raise ApiError(422, "import_known", KNOWN)
     return read_answer(send_to_model(config, request_body(config, table, kind)), table, kind)

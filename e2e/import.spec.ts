@@ -80,6 +80,30 @@ test("a pasted table with columns Ordo doesn't know, mapped by the model", async
   await expect(page.getByRole("heading", { level: 1, name: person })).toBeVisible();
 });
 
+test("Read the data keeps its focus after a refusal, and a Product2 export is never offered to the model", async ({ page }) => {
+  await page.goto("/import");
+  await page.getByRole("radio", { name: "Paste the rows" }).click();
+  await page.getByLabel("Rows to import").fill("Name,Website\n");
+  // By keyboard: a button disabled while it worked would leave focus on the page in Chrome.
+  await page.getByRole("button", { name: "Read the data" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("There are no rows under the column names.");
+  await expect(page.getByRole("button", { name: "Read the data" })).toBeFocused();
+
+  // Name and Description are an Account's too, but ProductCode and Family make it a Product2
+  // export: products, with the hint, and its data never offered to the model.
+  const product2 = dataLoader(
+    ["ID", "NAME", "DESCRIPTION", "PRODUCTCODE", "FAMILY"],
+    [["01t5g1", unique("Import kit"), "A kit", "K-1", "Hardware"]],
+  );
+  await chooseFile(page, "Product2.csv", product2);
+  await expect(page.getByRole("heading", { name: "Columns" })).toBeFocused();
+  await expect(page.getByLabel("Kind of record")).toHaveValue("products");
+  await expect(page.getByText(/Export PricebookEntry/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ordo doesn't know these columns" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import 0 records" })).toBeDisabled();
+});
+
 test("mapping by hand sends nothing to the model", async ({ page }) => {
   const plans: string[] = [];
   page.on("request", (r) => {

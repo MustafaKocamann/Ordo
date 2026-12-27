@@ -14,10 +14,15 @@ from ordo.errors import ApiError
 
 MAX_BYTES = 1024 * 1024
 MAX_ROWS = 1000
+MAX_COLUMNS = 500
+
+# One value may be as long as the whole text: Python's csv stops at 128 KB by default.
+csv.field_size_limit(MAX_BYTES)
 
 TOO_LARGE = "This is over 1 MB. Split it into smaller files."
 TOO_MANY_ROWS = "This has more than 1,000 rows. Split it into smaller files."
 NO_ROWS = "There are no rows under the column names."
+TOO_MANY_COLUMNS = "This has more than 500 columns. Leave out the ones you don't need."
 
 # The separators Ordo tries, in the order a tie is settled: a comma is the likeliest inside a value.
 SEPARATORS = ("\t", ";", ",")
@@ -53,6 +58,8 @@ def read_table(text: str) -> Table:
             continue
         if headers is None:
             headers = [v.strip() for v in values]
+            if len(headers) > MAX_COLUMNS:
+                raise ApiError(422, "import_too_many_columns", TOO_MANY_COLUMNS)
             continue
         rows.append((line, values))
         if len(rows) > MAX_ROWS:

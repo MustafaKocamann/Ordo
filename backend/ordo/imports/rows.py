@@ -179,19 +179,30 @@ def _product_columns(m: BaseModel) -> dict:
     return m.columns()
 
 
-def _name_keys(v: dict) -> list[tuple]:
-    return [("name", name_key(v["name"]))]
+# Each kind's keys for one row: the ones it's looked up by, then the ones it's remembered by for
+# the rows below.
+Keys = tuple[list[tuple], list[tuple]]
 
 
-def _contact_keys(v: dict) -> list[tuple]:
+def _name_keys(v: dict) -> Keys:
+    keys = [("name", name_key(v["name"]))]
+    return keys, keys
+
+
+def _contact_keys(v: dict) -> Keys:
     """By email; a contact with no email by its name at its organization. A contact with an email
-    is also found by its name, so a later row without one matches it."""
+    is remembered by its name too, so a later row without one matches it, but a namesake with
+    another email is another person."""
     name = ("name", name_key(v["name"]), v["organization_id"])
-    return [("email", v["email"].lower()), name] if v["email"] else [name]
+    if not v["email"]:
+        return [name], [name]
+    email = ("email", v["email"].lower())
+    return [email], [email, name]
 
 
-def _deal_keys(v: dict) -> list[tuple]:
-    return [("name", name_key(v["name"]), v["organization_id"])]
+def _deal_keys(v: dict) -> Keys:
+    keys = [("name", name_key(v["name"]), v["organization_id"])]
+    return keys, keys
 
 
 @dataclass(frozen=True)
@@ -199,7 +210,7 @@ class Area:
     model: type[BaseModel]
     draft: Callable[[dict[str, str], Mapping, Company], Draft]
     columns: Callable[[BaseModel], dict]
-    keys: Callable[[dict], list[tuple]]
+    keys: Callable[[dict], Keys]
 
 
 AREAS: dict[Kind, Area] = {
@@ -259,14 +270,14 @@ def _row(line: int, values: list[str], width: int, mapping: Mapping, company: Co
     shown = _shown({**checked.model_dump(), "organization": draft.shown.get("organization")})
     if mapping.kind not in ("contacts", "deals"):
         shown.pop("organization")
-    keys = area.keys(checked.model_dump())
-    if any(k in company.keys for k in keys):
+    found_by, remembered_by = area.keys(checked.model_dump())
+    if any(k in company.keys for k in found_by):
         return Row(line, "skipped", shown)
-    earlier = next((company.seen[k] for k in keys if k in company.seen), None)
+    earlier = next((company.seen[k] for k in found_by if k in company.seen), None)
     if earlier is not None:
         return Row(line, "skipped", shown, same_as=earlier)
-    for k in keys:
-        company.seen[k] = line
+    for k in remembered_by:
+        company.seen.setdefault(k, line)
     return Row(line, "added", shown, note=draft.note, insert=area.columns(checked))
 
 

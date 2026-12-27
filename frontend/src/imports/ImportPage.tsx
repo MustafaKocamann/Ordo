@@ -17,19 +17,16 @@ import {
   type Preview,
   type Result,
 } from "./api";
-import {
-  Columns,
-  Labelled,
-  ModelOffer,
-  Notice,
-  PreviewTable,
-  ResultPanel,
-  SectionHeading,
-} from "./ImportParts";
+import { Columns, Labelled, ModelOffer, Notice, ResultPanel, SectionHeading } from "./ImportParts";
+import { PreviewTable } from "./PreviewTable";
 import { readText } from "./readText";
 
 type Source = "file" | "paste";
-type Busy = "reading" | "asking" | "importing" | null;
+type Busy = "reading" | "asking" | "previewing" | "importing" | null;
+
+/** Whether to offer the model for a file just read: only for columns the fixed rules don't know,
+ * and only when it's set up. Decided once, on reading, so a new preview never brings it back. */
+const offers = (answer: Preview) => !answer.known && !answer.settled && answer.model;
 
 /** Reads the chosen file or the pasted rows, or says why it can't, before anything is sent. */
 async function dataFrom(source: Source, file: File | null, pasted: string): Promise<string> {
@@ -140,7 +137,8 @@ function DataForm({
         </Labelled>
         {error && <Notice tone="alert">{error}</Notice>}
         <div>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          {/* Never disabled while busy, as Save isn't: it keeps its focus and ignores a press. */}
+          <button type="submit" className="btn btn-primary" aria-disabled={busy || undefined}>
             {busy ? t("Reading…") : t("Read the data")}
           </button>
         </div>
@@ -171,7 +169,7 @@ function Working({
 }) {
   return (
     <>
-      {!preview.settled && !preview.model && (
+      {!preview.known && !preview.settled && !preview.model && (
         <div className="mb-4">
           <Notice>{t("Ordo's model isn't set up, so map the columns yourself below.")}</Notice>
         </div>
@@ -189,9 +187,11 @@ function Working({
             <button
               type="button"
               // Ordo's buttons have no disabled look of their own yet (open in docs/STATUS.md),
-              // and this one is off in ordinary use, with nothing to add.
+              // and this one is off in ordinary use, with nothing to add. While busy it isn't
+              // disabled, so it keeps its focus, and a press is ignored.
               className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={preview.counts.added === 0 || busy !== null}
+              disabled={preview.counts.added === 0}
+              aria-disabled={busy !== null || undefined}
               onClick={onAccept}
             >
               {busy === "importing"
@@ -217,12 +217,14 @@ export function ImportPage() {
   const [text, setText] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [mapping, setMapping] = useState<Mapping | null>(null);
-  const [byHand, setByHand] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
+  const [offered, setOffered] = useState(false);
+  // With its kind, since the data may change while the import is out: it was saved all the same.
+  const [result, setResult] = useState<{ kind: Kind; result: Result } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
-  // Only the latest preview request's answer is shown: an earlier one can arrive after it.
+  // Only the latest request's answer is shown: an earlier one can arrive after it, or after the
+  // data it was about has changed.
   const latest = useRef(0);
 
   // The heading focus goes to once the next answer is drawn: the offer, the columns or the result.
@@ -234,8 +236,7 @@ export function ImportPage() {
     focusNext.current = null;
   });
 
-  async function show(request: Promise<Preview>) {
-    const mine = ++latest.current;
+  async function show(request: Promise<Preview>, mine: number) {
     const answer = await request;
     if (mine !== latest.current) return;
     setPreview(answer);
@@ -243,15 +244,17 @@ export function ImportPage() {
   }
 
   /** The preview was of the data as it was, so once that changes or can't be read, it goes, and
-   * its button with it: what it showed is no longer what would be imported. */
+   * its button with it: what it showed is no longer what would be imported. A request still out
+   * is about the data before, so its answer is dropped. */
   function forget() {
     latest.current++;
     setText(null);
     setPreview(null);
     setMapping(null);
-    setByHand(false);
+    setOffered(false);
     setNotice(null);
     setError(null);
+    setBusy(null);
   }
 
   function changeSource(next: Source) {
@@ -270,93 +273,116 @@ export function ImportPage() {
   }
 
   async function read() {
+    if (busy) return;
     forget();
+    const mine = latest.current;
     let data: string;
     try {
       data = await dataFrom(source, file, pasted);
     } catch (e) {
-      setError((e as Error).message);
+      if (mine === latest.current) setError((e as Error).message);
       return;
     }
+    if (mine !== latest.current) return;
     setBusy("reading");
     try {
       const answer = await previewImport(data, kind || undefined);
-      latest.current++;
+      if (mine !== latest.current) return;
       setText(data);
       setPreview(answer);
       setMapping(answer.mapping);
       setResult(null);
-      setByHand(false);
-      focusNext.current = !answer.settled && answer.model ? "import-model" : "import-columns";
+      setOffered(offers(answer));
+      focusNext.current = offers(answer) ? "import-model" : "import-columns";
     } catch (e) {
-      setError(errorMessage(e));
+      if (mine === latest.current) setError(errorMessage(e));
     } finally {
-      setBusy(null);
+      if (mine === latest.current) setBusy(null);
     }
   }
 
   async function remap(next: Mapping | null, nextKind?: Kind) {
     if (text === null) return;
+    const mine = ++latest.current;
+    const before = preview?.mapping ?? null;
     setNotice(null);
     if (next) setMapping(next);
+    setBusy("previewing");
     try {
-      await show(previewImport(text, nextKind, next ?? undefined));
+      await show(previewImport(text, nextKind, next ?? undefined), mine);
     } catch (e) {
+      if (mine !== latest.current) return;
       setNotice(errorMessage(e));
+      // The preview below is still of the mapping before, so the boxes show that one again.
+      setMapping(before);
+    } finally {
+      if (mine === latest.current) setBusy(null);
     }
   }
 
   async function ask() {
-    if (text === null) return;
+    if (text === null || busy) return;
+    const mine = ++latest.current;
     setBusy("asking");
     setNotice(null);
     try {
       const { mapping: planned } = await askModel(text, kind || undefined);
-      await show(previewImport(text, undefined, planned));
+      if (mine !== latest.current) return;
+      await show(previewImport(text, undefined, planned), mine);
     } catch (e) {
-      setNotice(errorMessage(e));
+      if (mine === latest.current) setNotice(errorMessage(e));
     } finally {
-      setByHand(true);
-      setBusy(null);
-      focusNext.current = "import-columns";
+      if (mine === latest.current) {
+        setOffered(false);
+        setBusy(null);
+        focusNext.current = "import-columns";
+      }
     }
   }
 
   async function accept() {
-    if (text === null || !preview || !mapping) return;
+    if (text === null || !preview || !mapping || busy) return;
+    const mine = latest.current;
     setBusy("importing");
     setNotice(null);
     try {
-      setResult(await commitImport(text, mapping, preview.counts.added));
+      setResult({
+        kind: mapping.kind,
+        result: await commitImport(text, mapping, preview.counts.added),
+      });
       void refresh();
       focusNext.current = "import-result";
     } catch (e) {
-      // The preview is read again first, since reading it clears the message.
-      if (e instanceof ApiError && e.code === "import_changed") await remap(mapping);
+      if (mine !== latest.current) return;
+      if (e instanceof ApiError && e.code === "import_changed") {
+        // The preview is read again first, since reading it clears the message. Its count may now
+        // be 0, which turns the button off, so focus goes to the heading above it.
+        focusNext.current = "import-preview";
+        await remap(mapping);
+      }
       setNotice(errorMessage(e));
     } finally {
-      setBusy(null);
+      if (mine === latest.current) setBusy(null);
     }
   }
 
   function startAgain() {
-    setText(null);
-    setPreview(null);
-    setMapping(null);
+    forget();
     setResult(null);
     setFile(null);
     setPasted("");
-    setByHand(false);
+    setKind("");
     focusNext.current = "import-data";
   }
 
   function mapByHand() {
+    if (busy) return;
     // The offer, and the button pressed in it, go: focus goes to the columns that take its place.
     focusNext.current = "import-columns";
-    setByHand(true);
+    setOffered(false);
   }
 
-  const offer = preview && !preview.settled && preview.model && !byHand;
+  const offer = preview !== null && offered;
   const current = preview && mapping ? { ...preview, mapping } : preview;
   return (
     <>
@@ -366,8 +392,8 @@ export function ImportPage() {
           "Bring in organizations, contacts, deals or products from a CSV file or pasted rows. Nothing is saved until you accept the preview.",
         )}
       />
-      {result && mapping ? (
-        <ResultPanel kind={mapping.kind} result={result} onMore={startAgain} />
+      {result ? (
+        <ResultPanel kind={result.kind} result={result.result} onMore={startAgain} />
       ) : (
         <>
           <DataForm

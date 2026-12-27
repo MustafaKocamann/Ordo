@@ -150,7 +150,7 @@ Every control can be reached and used with the keyboard alone, and the focused c
   In a table and in the members list, the deleted row is still on the page until the refreshed list is drawn, so focus waits for it to go. If the place isn't there within about two seconds, focus goes to the page's heading, never to the page itself.
 - While a delete is in progress, its dialog stays open: Esc and Cancel do nothing until it has finished, since the delete has been sent. Closed then, the dialog would send focus to a button that the delete was about to take away.
 - After saving, focus goes back to the button that opened the form.
-- On Import records, each step takes away what focus was on, so focus goes to the heading of what takes its place: after reading the data, to the model's offer or to Columns; after the model's plan or Map the columns myself, to Columns; after importing, to Import finished; and after Import more, to The data (see [import.md](import.md#the-screen)).
+- On Import records, each step takes away what focus was on, so focus goes to the heading of what takes its place: after reading the data, to the model's offer or to Columns; after the model's plan or Map the columns myself, to Columns; after importing, to Import finished; after a 409, to Preview, read again; and after Import more, to The data. Read the data, Work out the columns and Import are never disabled while they work, as Save isn't: each keeps its focus and ignores another press, so a refusal leaves focus on it (see [import.md](import.md#the-screen)).
 
 **Other accessibility:**
 
