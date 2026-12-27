@@ -4,7 +4,7 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Where focus goes after a delete (built, 27 Dec 2026)
+## Where focus goes after a delete: merged, reviewed and fixed (27 Dec 2026)
 
 Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [changes/fix-confirm-delete-focus/](changes/fix-confirm-delete-focus/). The person chose the first of the IMPROVE pass's two options (below) and agreed the [intent](changes/fix-confirm-delete-focus/intent.md) on 27 Dec 2026. [Plan](changes/fix-confirm-delete-focus/plan.md).
 
@@ -29,7 +29,27 @@ Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [change
 - Open: U2, older than this change. A record page asks for the record it has just deleted again, and Chrome logs the 404. Left for a change of its own.
 - `ui-check` deleted records in the local data (`data/`), which `npm run seed:local` resets.
 - On the fixes, `npm run check` passed on `df727fe` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 717 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 20.7 min. The run before it failed one test, `billing.spec.ts`'s quote, as a page load passed 30 s on a busy machine (22 min for the run, with `npm run dev:local` still going); the file passed 4 of 4 alone. Pushed at the person's word; **CI passed on `a2f2718`** (as the person reports, 27 Dec 2026).
-- Next: the [IMPROVE.md](IMPROVE.md) pass.
+- The person merged it as PR #31 (`d3ef24b`, up to `04ca116`) before the review, and the fixes as PR #33 (`5b90beb`, up to `a2f2718`). The commit with CI's result on the fixes (`314351d`) wasn't pushed, so the [IMPROVE.md](IMPROVE.md) pass took it to `docs/improve-confirm-delete-focus` (`8c46c64`).
+- Next: the person's choice on merging before the review (in the pass below), then the import (`feat/import`). U2 has a session suggested for it.
+
+## IMPROVE pass after where focus goes after a delete (27 Dec 2026)
+
+Branch `docs/improve-confirm-delete-focus`, from `main` after PR #33 (`5b90beb`). Range on `main`: `c1d3b2d..a2f2718`. Following [IMPROVE.md](IMPROVE.md):
+
+- **What went wrong:**
+  - The review found two regressions in the change: I1, a target worked out on every render instead of when Remove is pressed, and I2, Esc during a slow delete.
+  - `ui-check` found two older bugs, U1 and U2.
+  - The first full check on the fixes failed on `billing.spec.ts`: a page load passed 30 s on a busy machine. That test takes about 16 s in a normal run. The one that timed out on 23 Dec (the Journal in Turkish) takes about 3 s, so the two have different causes and make no rule.
+  - Both subagents ran. Vite reloaded the page three times during `ui-check`'s walk, while I was editing test files, which cost it its focus readings on those three deletes.
+- **U1's cause, fixed in its other place** (`b889f8d`): a dialog opened straight from a row menu's item could take the item as the button that opened it. Only `DataTable` opens dialogs from a menu. Its Edit had the same race, though the app happened to win it, so Edit now opens from the menu's `onCloseAutoFocus` too. The test in `DataTable.test.tsx` covers both, and its Edit case failed first. The keyboard, contacts, products and organizations end-to-end files passed, 74 of 74.
+- **Merged before the review, a third time:** PR #25 (the address hook), PR #29 (companies) and PR #31 (this change). Both earlier passes left it as the person's call, and IMPROVE.md's opening says where the work goes then. It works, but each time it costs a second branch, a cherry-pick for a commit that wasn't pushed, and records spread over two places. A check can't come from this repo: it would be a GitHub setting, so it's the person's decision. The options:
+  1. **Branch protection on `main`** that requires an approving review before a merge. The person approves once the review's fixes are in. It's the surest, but GitHub doesn't let a PR's author approve it, so the person, who opens the PRs, would have to merge past the rule as an admin or as an actor allowed to bypass it, and that bypass would be as easy as today's merge.
+  2. **A "Reviewed" checkbox in a PR template**, ticked when the change's REVIEW.md entry exists. It's light, but it doesn't stop anything.
+  3. **Keep it as it is:** merge when CI passes, with the review and fixes on a follow-up branch. Write that into AGENTS.md as the way it's done, so nobody treats it as a slip.
+
+  My proposal is 3, since the review and fixes have reached `main` each time and the person is the only reviewer of record. Option 1 is the choice if a fix should never reach `main` after its change.
+- **Not made a rule:** I1, I2 and U2 happened once. U1's lesson, that a race the end-to-end suite doesn't reproduce is tested by its order (where focus is when `onDelete` is called), is in the review entry and in `DataTable.test.tsx`.
+- **Stale lines removed:** the companies section's "Next" line (both of its steps are done), and IMPROVE.md's step 3 example, which still said the `ConfirmDelete` check was only proposed.
 
 ## Companies: merged, reviewed and fixed (23 Dec 2026)
 
@@ -49,7 +69,7 @@ Branch `feat/companies`, from `main` after PR #27, folder [changes/feat-companie
 - The local file in `data/` was from before companies, so `npm run dev:local` stopped with its message; `npm run seed:local` rebuilt it, with the old one in `data/backups/`.
 - Not done: the plan's by-hand run of `0005` and the one-company reset on a local Postgres.
 - On the fixes and the IMPROVE pass, `npm run check` passed in one run on `550b4a6` (23 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 966 tests at 99.23%; frontend 700 tests in 51 files at 97.19% of statements; end to end 272 of 272 in 14.1 min. Pushed at the person's word; **CI passed on `5a36797`** (as the person reports, 27 Dec 2026).
-- Next: CI's result on `docs/improve-companies`, then the `ConfirmDelete` change the person asked for, as its own branch. The import (`feat/import`) follows.
+- Done since: CI passed on `5a36797` and the branch was merged (PRs #30 and #32); the `ConfirmDelete` change is above.
 
 ## IMPROVE pass after companies (23 Dec 2026)
 
