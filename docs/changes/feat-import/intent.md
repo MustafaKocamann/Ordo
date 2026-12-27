@@ -97,9 +97,9 @@ Notes on the formats:
 - **Amounts and dates:** Data Loader writes amounts with a `.` and dates as `2026-12-27`, so these files need no plan.
 - **Contacts:** a Salesforce Contact has no status like Ordo's, so imported contacts start as leads, as in the form.
 
-## Questions to confirm
+## Questions decided
 
-Questions 7 to 9 were left for this change. Each has my proposal first.
+Questions 7 to 9 were left for this change. The person approved the proposal in each, on 27 December 2026.
 
 7. **Which kinds of record?** Organizations, contacts, deals and products. Quotes, invoices and bills are left out because they make entries in the books. Activities are left out because a timeline's history needs care of its own.
 8. **A duplicate:** skip it, as above, and say so in the preview. The alternative is to update the existing record with the file's values. That would make a second import change data the person may have edited in Ordo since, so I'd leave it out.
