@@ -23,7 +23,8 @@ backend/
     auth.py           checking tokens, writing people's rows, who added what, local sign-in
     companies.py      the companies and memberships tables, the company of a request, the company routes
     seed.py           sample data and the reset command
-    copilot.py        Copilot's two routes, its system prompt and the call to OpenRouter
+    openrouter.py     the one request to OpenRouter, shared by Copilot and the import, and its four failure reasons
+    copilot.py        Copilot's two routes, its system prompt, and its messages for the model's failures
     migrations/       Alembic: env.py and versions/
     crm/              the sales CRM, Ordo's first business area
       tables.py       every CRM table (SQLAlchemy Core)
@@ -100,7 +101,7 @@ Popular, well-supported libraries are used for anything a mature one does well. 
 | Fonts, bundled | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` |
 | Sign-in and session in the browser | `@supabase/supabase-js` |
 | Backend | Python 3.13 with FastAPI, uvicorn, Pydantic, SQLAlchemy Core, `email-validator` |
-| Copilot's call to OpenRouter | Python's own `urllib.request`, run in a worker thread; no new library |
+| The call to OpenRouter (Copilot and the import) | Python's own `urllib.request`, run in a worker thread; no new library |
 | Postgres driver | `psycopg` 3 |
 | Migrations | Alembic |
 | Checking sign-in tokens | PyJWT, with its crypto extra |

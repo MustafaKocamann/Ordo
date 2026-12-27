@@ -7,8 +7,6 @@ imports nothing from crm/ or billing/: Copilot reaches the data only through the
 
 import json
 import logging
-import urllib.error
-import urllib.request
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -16,7 +14,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from ordo import settings
+from ordo import openrouter, settings
 from ordo.errors import ApiError
 
 # A child of uvicorn's own logger, so the line shows in the server's output on Render.
@@ -168,41 +166,32 @@ class StepIn(BaseModel):
     language: Language
 
 
+_FAILURES = {
+    "key_refused": (502, "copilot_key_refused", KEY_REFUSED),
+    "no_credit": (502, "copilot_no_credit", NO_CREDIT),
+    "limit": (429, "copilot_limit", LIMIT),
+    "unreachable": (502, "copilot_unreachable", UNREACHABLE),
+}
+
+
+def _failure(reason: openrouter.Reason) -> ApiError:
+    return ApiError(*_FAILURES[reason])
+
+
 def _model_error(status: int) -> ApiError:
-    if status in (401, 403):
-        return ApiError(502, "copilot_key_refused", KEY_REFUSED)
-    if status == 402:
-        return ApiError(502, "copilot_no_credit", NO_CREDIT)
-    if status == 429:
-        return ApiError(429, "copilot_limit", LIMIT)
-    return _unreachable()
+    return _failure(openrouter.reason_for(status))
 
 
 def _unreachable() -> ApiError:
-    return ApiError(502, "copilot_unreachable", UNREACHABLE)
+    return _failure("unreachable")
 
 
 def send_to_model(config: settings.OpenRouter, body: dict) -> dict:
-    """The one request to OpenRouter. Every failure becomes Ordo's own error, raised from None,
-    so neither the request, its headers nor the key can reach a response or a log line."""
-    request = urllib.request.Request(
-        f"{config.base_url}/chat/completions",
-        data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {config.key}", "Content-Type": "application/json"},
-        method="POST",
-    )
+    """The one request to OpenRouter, with Copilot's timeout and Copilot's messages."""
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            reply = json.loads(response.read())
-    except urllib.error.HTTPError as exc:
-        raise _model_error(exc.code) from None
-    except (OSError, ValueError):
-        # URLError, a refused connection and a timeout are OSErrors; a body that isn't JSON is a
-        # ValueError.
-        raise _unreachable() from None
-    if not isinstance(reply, dict):
-        raise _unreachable()
-    return reply
+        return openrouter.send(config, body, TIMEOUT_SECONDS)
+    except openrouter.ModelFailure as failure:
+        raise _failure(failure.reason) from None
 
 
 def _check_length(messages: list[Message]) -> None:
