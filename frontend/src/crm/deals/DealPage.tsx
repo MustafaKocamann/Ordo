@@ -116,7 +116,9 @@ export function DealPage() {
             id={stageId}
             className="input !w-48"
             value={d.stage}
-            disabled={moving}
+            // Not disabled while a move saves, which would drop its focus to the page: changeStage
+            // ignores a change then, and the select keeps showing the deal's stage.
+            aria-disabled={moving || undefined}
             onChange={(e) => changeStage(e.target.value)}
           >
             {stages.map((s) => (

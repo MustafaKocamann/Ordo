@@ -150,6 +150,29 @@ describe("DealPage", () => {
     });
   });
 
+  it("keeps the stage select, and its focus, while a move saves, and sends one move", async () => {
+    // jsdom doesn't move focus off a disabled select as Chrome does, so the test checks the select
+    // is never disabled; deals.spec.ts sees the focus in Chrome.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const requests = fakeServer({
+      "POST /deals/101/move": async () => (await gate, { deal: ALPHA_DEAL, columns: {} }),
+    });
+    renderApp("/deals/101");
+    const select = await screen.findByLabelText("Move to stage");
+    select.focus();
+    await user.selectOptions(select, "qualified");
+    await waitFor(() => expect(select).toHaveAttribute("aria-disabled", "true"));
+    expect(select).toBeEnabled();
+    expect(select).toHaveFocus();
+    await user.selectOptions(select, "proposal");
+    release();
+    expect(await screen.findByText("Moved to Qualified")).toBeInTheDocument();
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+    expect(select).toHaveFocus();
+    expect(select).not.toHaveAttribute("aria-disabled");
+  });
+
   it("says so when the move fails", async () => {
     fakeServer({
       "POST /deals/101/move": status(409, {
