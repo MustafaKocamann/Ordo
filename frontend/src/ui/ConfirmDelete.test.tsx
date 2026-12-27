@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { useRef, useState } from "react";
@@ -49,7 +49,13 @@ describe("ConfirmDelete when the delete fails", () => {
 });
 
 /** A page with a row whose Delete opens the dialog; the row goes when the delete succeeds. */
-function Page({ focusAfter }: { focusAfter: "next" | "new page" }) {
+function Page({
+  focusAfter,
+  deleting: wait = Promise.resolve(),
+}: {
+  focusAfter: "next" | "new page";
+  deleting?: Promise<void>;
+}) {
   const [gone, setGone] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const next = useRef<HTMLButtonElement>(null);
@@ -72,7 +78,10 @@ function Page({ focusAfter }: { focusAfter: "next" | "new page" }) {
           title="Delete it?"
           description="Gone for good."
           deletedMessage="Deleted"
-          onConfirm={async () => setGone(true)}
+          onConfirm={async () => {
+            await wait;
+            setGone(true);
+          }}
           focusAfterDelete={target}
         />
       )}
@@ -80,9 +89,9 @@ function Page({ focusAfter }: { focusAfter: "next" | "new page" }) {
   );
 }
 
-async function openByKeyboard(focusAfter: "next" | "new page") {
+async function openByKeyboard(focusAfter: "next" | "new page", deleting?: Promise<void>) {
   const user = userEvent.setup({ delay: null });
-  render(<Page focusAfter={focusAfter} />);
+  render(<Page focusAfter={focusAfter} deleting={deleting} />);
   screen.getByRole("button", { name: "Delete thing" }).focus();
   await user.keyboard("{Enter}");
   await screen.findByRole("alertdialog");
@@ -107,6 +116,19 @@ describe("ConfirmDelete's focus", () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.getByRole("button", { name: "Next thing" })).not.toHaveFocus();
     expect(screen.getByRole("heading", { name: "Things" })).not.toHaveFocus();
+  });
+
+  it("stays open while deleting, so Esc and Cancel can't leave focus on the page", async () => {
+    let finish = () => {};
+    const user = await openByKeyboard("next", new Promise<void>((resolve) => (finish = resolve)));
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("button", { name: "Deleting…" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await act(async () => finish());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next thing" })).toHaveFocus());
   });
 
   it("sends focus back to the button that opened it on Cancel", async () => {

@@ -80,8 +80,9 @@ function MemberRow({ member: m, onRemove }: { member: Member; onRemove: () => vo
 }
 
 /** After a removal, focus goes to the next member's Remove, else the one before it, else the
- * Members heading, worked out from the list before the removal. Until the refreshed list is drawn
- * the removed member's row is still there, so it answers null and ConfirmDelete waits. */
+ * Members heading. It's worked out from the list when Remove is pressed: the refreshed list can be
+ * drawn before the dialog closes, and the removed member isn't in it. Until the refreshed list is
+ * drawn the removed member's row is still there, so it answers null and ConfirmDelete waits. */
 function focusAfterRemoving(members: Member[], removing: Member) {
   const others = members.filter((m) => !m.is_you);
   const at = others.findIndex((m) => m.id === removing.id);
@@ -101,7 +102,10 @@ export function CompanySettingsPage() {
   const refresh = useRefreshAll();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [removing, setRemoving] = useState<Member | null>(null);
+  const [removing, setRemoving] = useState<{
+    member: Member;
+    focusAfter: () => HTMLElement | null;
+  } | null>(null);
 
   if (company.isPending || members.isPending) return <Loading />;
   if (!company.data || members.data === undefined)
@@ -132,7 +136,13 @@ export function CompanySettingsPage() {
         </div>
         <ul>
           {members.data.map((m) => (
-            <MemberRow key={m.id} member={m} onRemove={() => setRemoving(m)} />
+            <MemberRow
+              key={m.id}
+              member={m}
+              onRemove={() =>
+                setRemoving({ member: m, focusAfter: focusAfterRemoving(members.data, m) })
+              }
+            />
           ))}
         </ul>
       </section>
@@ -143,14 +153,14 @@ export function CompanySettingsPage() {
         <ConfirmDelete
           open
           onOpenChange={(open) => !open && setRemoving(null)}
-          title={t("Remove {{name}}?", { name: memberName(removing) })}
+          title={t("Remove {{name}}?", { name: memberName(removing.member) })}
           description={t("They'll no longer see this company's data.")}
           confirmLabel={t("Remove")}
           busyLabel={t("Removing…")}
           deletedMessage={t("Member removed")}
-          focusAfterDelete={focusAfterRemoving(members.data, removing)}
+          focusAfterDelete={removing.focusAfter}
           onConfirm={async () => {
-            await api.del(`/company/members/${removing.id}`);
+            await api.del(`/company/members/${removing.member.id}`);
             await refresh();
           }}
         />

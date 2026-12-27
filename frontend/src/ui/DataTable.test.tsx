@@ -210,6 +210,35 @@ describe("DataTable after a delete", () => {
     };
   }
 
+  it("asks for the delete once the menu has given focus back to the row's actions", async () => {
+    let focusedThen: Element | null = null;
+    render(
+      <MemoryRouter>
+        <DataTable
+          rows={rows}
+          columns={columns}
+          noun="organizations"
+          icon={Users}
+          hrefFor={(r) => `/o/${r.id}`}
+          defaultSort={{ id: "name" }}
+          onEdit={vi.fn()}
+          onDelete={() => (focusedThen = document.activeElement)}
+          newAction={<button type="button">New organization</button>}
+        />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup({ delay: null });
+    const actions = screen.getByRole("button", { name: "Actions for Corbel Packaging" });
+    actions.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("menuitem", { name: "Edit" })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    // The delete dialog takes whatever has focus as the button that opened it, for Cancel and Esc.
+    await waitFor(() => expect(focusedThen).toBe(actions));
+  });
+
   it("waits while the deleted row is still drawn, then gives the row now in its place", async () => {
     const { focusAfter, redraw } = await deleteRow("Corbel Packaging");
     expect(focusAfter()).toBeNull();
