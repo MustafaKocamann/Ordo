@@ -4,6 +4,29 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Importing records: built, not yet pushed (27 Dec 2026)
+
+Branch `feat/import`, from `main` after PR #34, folder [changes/feat-import/](changes/feat-import/). The person agreed the [intent](changes/feat-import/intent.md), with the proposals for its questions 7 to 9, on 27 Dec 2026. [Plan](changes/feat-import/plan.md), in eight steps. Spec: [import.md](specs/import.md).
+
+- **What it does:** Import records, in the user menu, brings organizations, contacts, deals or products in from a CSV file or pasted rows, up to 1 MB and 1,000 rows. Data Loader's columns and Ordo's own, in English or Turkish, are read by fixed rules and never go to the model. For other columns, the person can ask Ordo's model for a plan, after seeing what would be sent (the column names and the first 20 rows), or map them by hand. The model answers with a mapping only, checked like any other; Ordo's own code reads every row.
+- **The preview** checks each row with the area's own model, as its form would, links contacts and deals to organizations by name in the importer's company, and skips duplicates of records already there or of rows above. Nothing is saved until the person accepts. Accepting does the preview again in one write and saves nothing if the number to add has changed (409).
+- **Steps** (each its own commit): `ea382ab` one OpenRouter client shared with Copilot; `880c7b4` reading the text, the mapping and the fixed rules; `80c27fc` the preview; `797ebf7` accepting; `04fd756` the model's plan; `eb9740e` the screen; `4687bb9` end to end; `6c6c857` the account menu's Linux baseline; `e3b6788` `ui-check`'s fixes.
+- **Tests:** backend `test_openrouter.py`, `test_import_parse.py`, `test_import_rows.py`, `test_import_commit.py` and `test_import_plan.py`, with Data Loader and Turkish sample files in `backend/tests/fixtures/import/`; frontend `imports/ImportPage.test.tsx` (20) and `imports/readText.test.ts` (5); end to end `import.spec.ts` (3), a dark check in `theme.spec.ts`, and `/import` in the four walks. The fake OpenRouter answers the import's prompt.
+- **Screenshots:** the account menu's baseline was remade for its new item, on Windows and on Linux; only that row differs. Both Linux runs had one other screen time out in the container (a different one each time), so the script kept the old set; its other 34 shots were byte for byte the old ones, and the account menu was taken from the second run.
+- **`ui-check`**, in both languages and themes at 1440 and 1280, found five Important and four Minor issues, all on this screen. They were fixed in `e3b6788`, and a second pass saw them fixed. The stale preview, the stale message and the preview's fields and cells each have a test that failed first; the button's dimming and the Turkish word have none, and the last two Minor points went into the spec:
+  - a preview stayed, with a live Import button, after the data changed or a read failed;
+  - the off Import button looked the same as an enabled one;
+  - the preview left out mapped fields (a contact's phone, a deal's probability);
+  - money and dates weren't in JetBrains Mono, and a date broke over two lines at 1280;
+  - values broke mid-word at 1280;
+  - minor: an old message stayed after switching source; "İçe aktarma" for "Don't import" read as the noun (now "İçe aktarılmasın"); the spec put the button under the preview, where it's beside the heading; the file field is the browser's own, in the browser's language (now a decision in import.md).
+- **Open, older than this change:**
+  - Ordo's buttons have no disabled look (`styles.css` has no `.btn:disabled`), so a disabled Save or Send looks like an enabled one. The import's button dims itself for now.
+  - A select's empty first choice is drawn in the placeholder colour, about 2.8:1 on white, as `interface.md` (Forms) says. On this screen "Don't import" and "Work it out from the columns" are real choices, so they look disabled.
+- `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint (with the walk check), types and gitleaks; backend 1,174 tests at 99.38%; frontend 743 tests in 54 files at 97.53% of statements; end to end 285 of 285 in 11.2 min. CI not yet run.
+- Not pushed. Push only when the person says so; the review follows on a branch from `main` once CI has passed.
+- `ui-check` imported two organizations and a product into the local data, which `npm run seed:local` reset afterwards.
+
 ## Where focus goes after a delete: merged, reviewed and fixed (27 Dec 2026)
 
 Branch `fix/confirm-delete-focus`, from `docs/improve-companies`, folder [changes/fix-confirm-delete-focus/](changes/fix-confirm-delete-focus/). The person chose the first of the IMPROVE pass's two options (below) and agreed the [intent](changes/fix-confirm-delete-focus/intent.md) on 27 Dec 2026. [Plan](changes/fix-confirm-delete-focus/plan.md).
