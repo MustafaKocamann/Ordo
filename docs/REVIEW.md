@@ -186,7 +186,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M3 | Minor | `copilot/cards.test.tsx` | The running-state test checks the attribute and that a click does nothing, not Enter or Space, nor that focus stays on the card's heading | Enter and Space on a button call the same `onClick`, so the code is covered; only the test is thinner than the stage select's |
 | M4 | Minor | `billing/documents/DocumentPage.tsx` | The fieldset is `disabled={!editable}`, so if a reload brings a status that's no longer a draft while a field has focus, the focus falls to the page | Only when the document's status changes under the person, from another tab or person, while they're in a field |
 
-- **Checks on the fixes:** documents only, so the code is `665fd7f`'s, where `npm run check` passed (above). `npm run check:quick` on the fixes, and lefthook's lint, types and gitleaks on each commit.
+- **Checks on the fixes:** documents only, so the code is `665fd7f`'s, where `npm run check` passed (above). `npm run check:quick` on the fixes, and lefthook's lint, types and gitleaks on each commit. Pushed at the person's word; **CI passed on `f495b04`**, the branch's last commit with the IMPROVE pass (`gh run list`, run 52256222143, 28 Dec 2026).
 - **Not checked:** a screen reader; Copilot's buttons by keyboard in Chrome.
 
 ### 27 Dec 2026: importing records

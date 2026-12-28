@@ -14,7 +14,7 @@ On `docs/improve-busy-controls`, from `main` after PR #36 (`5fc015d`), after the
 - **A rule that slipped again, made stronger:** REVIEW.md's Known trap "The spec left behind by a ruling" now covers sentences written from the plan too, and says a sentence about what a test or a rule does is written from the code.
 - **Stale text removed:** the GitHub CLI is installed and signed in, so AGENTS.md and IMPROVE.md say to read the last commit's run with `gh run list`, and to ask the person only when `gh` can't. `gh` shows CI passed on `5fc015d`, PR #36's merge commit.
 - **IMPROVE.md:** its opening says to look at the merged PRs with `gh pr list --state merged`, since a stacked branch's PR brings the branch below it into `main`.
-- **Checks:** documents only: `npm run check:quick`, and lefthook's lint, types and gitleaks on each commit.
+- **Checks:** documents only: `npm run check:quick`, and lefthook's lint, types and gitleaks on each commit. Pushed at the person's word; **CI passed on `f495b04`** (`gh run list`, run 52256222143, 28 Dec 2026).
 
 ## Busy controls keep their focus: merged as PR #36, reviewed and fixed (28 Dec 2026)
 
@@ -25,7 +25,7 @@ Branch `fix/busy-controls`, from `docs/improve-import`, folder [changes/fix-busy
 - **The spec and the review** (`ce86a1d`): `interface.md` (the rule and a Decision), `testing.md` (the lint item and the tests), REVIEW.md's Keyboard item.
 - **Checks:** `npm run check` passed on `ce86a1d`: lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests at 97.55%; end-to-end 287 of 287. Pushed at the person's word; **CI passed on `665fd7f`** (as the person reports, 28 Dec 2026).
 - **Review** (28 Dec 2026, on `docs/improve-busy-controls`, from `main` after PR #36, `5fc015d`): Gemini Helium (medium) as the reviewer, each finding checked by the main agent. Ready to merge, with fixes: no Critical or Important findings; three Minor fixed in the documents (M2, M5, M6), three open (M1 a `disabled` in a spread gets past lint, M3 Copilot's test thinner than the stage select's, M4 the document fieldset if its status changes under the person). Entry: [REVIEW.md](REVIEW.md#28-dec-2026-busy-controls-keep-their-focus).
-- **Next:** CI on the pushed branch; the IMPROVE pass is the section above.
+- **Next:** the person merges `docs/improve-busy-controls`, where CI passed on `f495b04`; the IMPROVE pass is the section above.
 
 ## The IMPROVE pass after importing records (27 Dec 2026)
 
