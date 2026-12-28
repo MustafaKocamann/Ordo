@@ -165,6 +165,11 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 28 Dec 2026: busy controls keep their focus
+
+- **Range:** `50c67bf..665fd7f`, 5 commits on `fix/busy-controls`, from `docs/improve-import` (`0977050`). Planned in [changes/fix-busy-controls/plan.md](changes/fix-busy-controls/plan.md). `npm run check` passed in one run on `ce86a1d` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests in 54 files at 97.55% of statements; end to end 287 of 287 in 12.0 min. **CI passed on `665fd7f`** after the push (as the person reports, 28 Dec 2026). The person merged it as PR #36 (`5fc015d`) before the review, together with `docs/improve-import`'s four commits, as the branch sat on it; the review, its fixes and the IMPROVE pass are on `docs/improve-busy-controls`.
+- **Review:** not yet run.
+
 ### 27 Dec 2026: importing records
 
 - **Range:** `a3ffb0c..3bd1b07`, 13 commits on `feat/import`, from `main` after PR #34. Planned in [changes/feat-import/plan.md](changes/feat-import/plan.md). `npm run check` passed in one run on `e3b6788` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,174 tests, 99.38%; frontend 743 tests, 97.53% of statements; end to end 285 of 285 in 11.2 minutes. **CI passed on `3bd1b07`** after the push (as the person reports, 27 Dec 2026). The person merged it as PR #35 (`6fa5376`) before the review; the review, its fixes and the IMPROVE pass are on `docs/improve-import`.
@@ -198,7 +203,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | --- | --- | --- | --- | --- |
 | U2 | Minor | Columns | Mapping a money column by hand keeps the amounts at `1,234.56`, so `1.234,56` gives "Enter an amount of $0 or more" until the person changes the style | The guess runs only on the fixed rules' columns (`import.md`, The guesses). Left: the person can see and change the style beside the columns |
 
-- **Checks on the fixes:** `npm run check` passed in one run on `3df70b9`, with the IMPROVE pass's guard and documents not yet committed (27 Dec 2026, PowerShell, `C:\` path, 20:12 to 20:30): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 751 tests in 54 files at 97.54% of statements; end to end 286 of 286 in 13.0 min. The three runs before it failed on timing alone, each test passing again by itself (see the IMPROVE pass in STATUS). CI not yet run: the branch isn't pushed.
+- **Checks on the fixes:** `npm run check` passed in one run on `3df70b9`, with the IMPROVE pass's guard and documents not yet committed (27 Dec 2026, PowerShell, `C:\` path, 20:12 to 20:30): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 751 tests in 54 files at 97.54% of statements; end to end 286 of 286 in 13.0 min. The three runs before it failed on timing alone, each test passing again by itself (see the IMPROVE pass in STATUS). Pushed at the person's word; **CI passed on `0977050`**, the branch's last commit with the IMPROVE pass (as the person reports, 28 Dec 2026). `docs/improve-import` reached `main` through PR #36 (`5fc015d`).
 - **Not checked:** a screen reader; the native file picker; a real model; Postgres, for I7 (the test watches the connection).
 
 ### 27 Dec 2026: where focus goes after a delete

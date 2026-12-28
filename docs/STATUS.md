@@ -1,18 +1,18 @@
-27.12.2026
+28.12.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Busy controls keep their focus: built, waiting for CI (27 Dec 2026)
+## Busy controls keep their focus: merged as PR #36, review on `docs/improve-busy-controls` (27 Dec 2026)
 
 Branch `fix/busy-controls`, from `docs/improve-import`, folder [changes/fix-busy-controls/](changes/fix-busy-controls/). The person chose the IMPROVE pass's first option (below) and agreed the [intent](changes/fix-busy-controls/intent.md) on 27 Dec 2026. [Plan](changes/fix-busy-controls/plan.md), in four steps: the deal page's stage select, an ESLint rule that every `disabled` has a reason, the spec and the review, the checks.
 
 - **The deal page's stage select** (`81e1402`): `aria-disabled` while a move saves, in place of `disabled`, so it keeps its focus and a second change is ignored. `deals.test.tsx` holds the move and checks the select stays enabled and focused and sends one move; `deals.spec.ts` changes the stage by keyboard with the move held 300 ms and checks the focus in Chrome. Both failed on the old code.
 - **An ESLint rule** (`ac5e314`): `no-restricted-syntax` on any JSX `disabled` but an `<option>`'s. The seven controls that are off before they're ever pressed keep `disabled` with an `eslint-disable-next-line` and their reason. Copilot's Confirm and Cancel use `aria-disabled` while the change saves and ignore a press; `cards.test.tsx` checks it.
 - **The spec and the review** (`ce86a1d`): `interface.md` (the rule and a Decision), `testing.md` (the lint item and the tests), REVIEW.md's Keyboard item.
-- **Checks:** `npm run check` passed on `ce86a1d`: lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests at 97.55%; end-to-end 287 of 287.
-- **Next:** CI on the pushed branch, then the review.
+- **Checks:** `npm run check` passed on `ce86a1d`: lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests at 97.55%; end-to-end 287 of 287. Pushed at the person's word; **CI passed on `665fd7f`** (as the person reports, 28 Dec 2026).
+- **Next:** the review, on `docs/improve-busy-controls`, from `main` after PR #36 (`5fc015d`).
 
 ## The IMPROVE pass after importing records (27 Dec 2026)
 
@@ -38,7 +38,7 @@ The review, its fixes and the IMPROVE pass are on `docs/improve-import`, from `m
   - a value over 128 KB and more than 500 columns no longer give a 500 (I6), and the preview reads in `db.read()` (I7);
   - Import ignores a press while a new preview is out, a failed change goes back, the result shows though the data changed meanwhile (M2), Import more clears the kind (M3), the counts and lines are in JetBrains Mono (M4, U4), the mapping's messages are fixed text in the catalogs (M5), an empty filter says "No rows like this." (U3), and the preview's table is in `PreviewTable.tsx` (M7).
 - **Open:** U2, Minor: mapping a money column by hand keeps the amounts at `1,234.56` until the person changes the style.
-- **Tests:** backend 1,192 (18 new); frontend `ImportPage.test.tsx` 28 (8 new); `import.spec.ts` 4 (1 new). `npm run check` passed in one run on `3df70b9`, with the IMPROVE pass's guard and documents not yet committed (27 Dec 2026, PowerShell, `C:\` path, 20:12 to 20:30): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 751 tests in 54 files at 97.54% of statements; end to end 286 of 286 in 13.0 min. The three runs before it failed on timing alone, each test passing again by itself (see the IMPROVE pass in STATUS). CI not yet run: the branch isn't pushed.
+- **Tests:** backend 1,192 (18 new); frontend `ImportPage.test.tsx` 28 (8 new); `import.spec.ts` 4 (1 new). `npm run check` passed in one run on `3df70b9`, with the IMPROVE pass's guard and documents not yet committed (27 Dec 2026, PowerShell, `C:\` path, 20:12 to 20:30): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 751 tests in 54 files at 97.54% of statements; end to end 286 of 286 in 13.0 min. The three runs before it failed on timing alone, each test passing again by itself (see the IMPROVE pass in STATUS). Pushed at the person's word; **CI passed on `0977050`** (as the person reports, 28 Dec 2026); merged into main with PR #36 (`5fc015d`).
 
 
 Branch `feat/import`, from `main` after PR #34, folder [changes/feat-import/](changes/feat-import/). The person agreed the [intent](changes/feat-import/intent.md), with the proposals for its questions 7 to 9, on 27 Dec 2026. [Plan](changes/feat-import/plan.md), in eight steps. Spec: [import.md](specs/import.md).
