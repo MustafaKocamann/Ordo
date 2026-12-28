@@ -24,8 +24,9 @@ const PAGES: {
     path: "/accounting/profit-and-loss",
     en: "Profit and loss",
     tr: "Kâr ve zarar",
-    soon: "Coming soon: what the business earned and spent each month, and the profit or loss that leaves.",
-    soonTr: "Yakında: işletmenin her ay kazandığı ve harcadığı, ve geriye kalan kâr ya da zarar.",
+    // Built: its own tests are in ProfitLossPage.test.tsx.
+    soon: null,
+    soonTr: null,
   },
   {
     path: "/accounting/balance-sheet",

@@ -223,6 +223,7 @@ def test_signed_out_every_accounting_route_refuses(anon_client):
         "/api/accounting/accounts",
         "/api/accounting/accounts/cash/months?from=2026-01&to=2026-02",
         "/api/accounting/entries?account=cash&from=2026-01-01&to=2026-02-01",
+        "/api/accounting/profit-and-loss?from=2026-01&to=2026-02",
     ):
         r = anon_client.get(path)
         assert r.status_code == 401, path
@@ -245,6 +246,7 @@ def test_cash_today_equals_paid_invoices_minus_paid_bills(client):
         ("/api/accounting/accounts", {}),
         ("/api/accounting/accounts/cash/months", {"from": "2026-10", "to": "2026-11"}),
         ("/api/accounting/entries", {"account": "cash", "from": "2026-11-01", "to": "2026-11-30"}),
+        ("/api/accounting/profit-and-loss", {"from": "2026-10", "to": "2026-11"}),
     ],
 )
 def test_every_accounting_read_runs_in_one_read_transaction(client, monkeypatch, path, params):

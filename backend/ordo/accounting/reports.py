@@ -50,7 +50,7 @@ def balance(conn: Connection, company_id: int, account: str, on: str) -> int:
     return int(total)
 
 
-def _months(start: str, end: str) -> list[str]:
+def months_between(start: str, end: str) -> list[str]:
     """Every month from start to end, both YYYY-MM and inclusive."""
     first, last = _index(start), _index(end)
     return [_month_name(n) for n in range(first, last + 1)]
@@ -85,7 +85,7 @@ def monthly(conn: Connection, company_id: int, account: str, start: str, end: st
             "debit_cents": totals.get(m, (0, 0))[0],
             "credit_cents": totals.get(m, (0, 0))[1],
         }
-        for m in _months(start, end)
+        for m in months_between(start, end)
     ]
 
 

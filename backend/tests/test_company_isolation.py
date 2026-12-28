@@ -301,6 +301,13 @@ def _ledger(t) -> None:
     assert ledger["months"][-2]["balance_cents"] == 0
 
 
+def _profit_loss(t) -> None:
+    months = _get(t.lale, "/api/accounting/profit-and-loss", **{"from": "2026-10", "to": "2026-11"})
+    assert [m["revenue_cents"] for m in months] == [0, 5000]
+    assert {k: v for k, v in months[1]["expenses"].items() if v} == {"raw_materials": 3000}
+    assert not any(months[0]["expenses"].values())
+
+
 def _lales_sources(t) -> set[tuple[str, int]]:
     return {("invoice", t.ids["invoice_id"]), ("bill", t.ids["bill_id"])}
 
@@ -348,6 +355,7 @@ READS = {
     "/api/accounting/accounts/{account}/ledger": _ledger,
     "/api/accounting/entries": _entries,
     "/api/accounting/journal": _journal,
+    "/api/accounting/profit-and-loss": _profit_loss,
 }
 
 
@@ -400,6 +408,16 @@ def test_the_sample_company_sees_none_of_lale_s(two):
     journal = _get(two.ayse, "/api/accounting/journal", limit=100)
     lales = _lales_sources(two)
     assert not [e for e in journal["entries"] if (e["source"]["kind"], e["source"]["id"]) in lales]
+    # Lale's $50 and $30 are in November: the sample's figures still add up to its own balances.
+    balances = {
+        a["account"]: a["balance_cents"] for a in _get(two.ayse, "/api/accounting/accounts")
+    }
+    months = _get(
+        two.ayse, "/api/accounting/profit-and-loss", **{"from": "2016-12", "to": "2026-11"}
+    )
+    assert sum(m["revenue_cents"] for m in months) == -balances["revenue"]
+    spent = sum(m["expenses"]["raw_materials"] for m in months)
+    assert spent == balances["expense_raw_materials"]
 
 
 # --- Writes

@@ -92,7 +92,7 @@ def test_delete_keeps_contacts_and_deals_unlinked_and_impact_matches(client):
         for path in ("/api/quotes", "/api/invoices")
         for r in client.get(path).json()
     )
-    assert documents == 2
+    assert documents == 3
     assert impact == {
         "contacts": len(org["contacts"]),
         "deals": len(org["deals"]),

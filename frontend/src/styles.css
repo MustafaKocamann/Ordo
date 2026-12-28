@@ -197,7 +197,11 @@
     border-radius: 8px;
     color: var(--color-ink-muted);
   }
-  .icon-btn:hover {
+  .icon-btn[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .icon-btn:not([aria-disabled="true"]):hover {
     background: var(--color-mist-tint);
     color: var(--color-ink);
   }
@@ -213,6 +217,7 @@
     box-shadow: none;
   }
   .seg [role="radio"],
+  .seg [aria-pressed],
   .seg a {
     font-size: 13px;
     font-weight: 500;
@@ -224,6 +229,7 @@
     align-items: center;
   }
   .seg [role="radio"][aria-checked="true"],
+  .seg [aria-pressed="true"],
   .seg a[aria-current="page"] {
     background: var(--color-ink);
     color: var(--color-panel);
