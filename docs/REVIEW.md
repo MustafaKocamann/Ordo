@@ -165,10 +165,11 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
-### 28 Dec 2026: Profit and loss (before review)
+### 28 Dec 2026: Profit and loss
 
-- **Range:** `5dbf1a7..108552f` and the record commits after it, on `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`). Planned in [changes/feat-profit-loss/plan.md](changes/feat-profit-loss/plan.md). `npm run check` on `108552f` (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,207 tests at 99.39%; frontend 824 tests in 56 files at 97.41% of statements; end to end 294 of 295, with `billing.spec.ts`'s bill test out of its 30 seconds on the busy machine, which passed alone (4 of 4). No single run passed every suite in one go (see STATUS). Pushed at the person's word; **CI passed on `ea1297a`** (`gh run list`, run 52340605398, 28 Dec 2026).
-- **Reviewer:** not yet reviewed. `ui-check` walked the page in local mode, in both themes and languages, at 1440 and 1280, before the review.
+- **Range:** `5dbf1a7..542089d`, 16 commits on `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`). Planned in [changes/feat-profit-loss/plan.md](changes/feat-profit-loss/plan.md). `npm run check` on `108552f` (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,207 tests at 99.39%; frontend 824 tests in 56 files at 97.41% of statements; end to end 294 of 295, with `billing.spec.ts`'s bill test out of its 30 seconds on the busy machine, which passed alone (4 of 4). No single run passed every suite in one go (see STATUS). **CI passed on `ea1297a`** (`gh run list`, run 52340605398). The person merged it before the review in two PRs: #38 (`0bda1db`, up to `9399fc2`) and #39 (`1e87174`, up to `542089d`); CI passed on `1e87174` too (run 52341481509). The review, its fixes and the IMPROVE pass are on `docs/improve-profit-loss`, from `1e87174`.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only (it ran no tests). The main agent checked each finding: I1 and M5 with a test that failed on the old code, M1 and M2 by printing the sample company's months on the tests' date (18 Nov 2026), the rest by reading. `ui-check` had walked the page before the review, in both themes and languages, at 1440 and 1280; it wasn't run again, as no screen changed after `108552f` but the tooltip check and the one-point text.
+- **Verdict:** ready to merge, with fixes (it was merged first). No Critical. Two Important, both small and local: Earlier then Later before a redraw dropped the Later (I1), and `interface.md` still gave the page a coming-soon line (I2). The endpoint is scoped to the company and reads in one `db.read()`; the figures, the change rules and the Journal links add up.
 - **Fixed before review** (`108552f`, each with an end-to-end check that failed first):
 
 | # | Severity | Finding | Fix |
@@ -176,15 +177,30 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | U2 | Minor | Revenue's linked amount took a link's 500 in its bold row | The link takes its row's weight |
 | U4 | Minor | The focus ring on Later at the current period was dimmed with the whole button | Only the arrow is dimmed |
 
+- **Fixed after merge** (on `docs/improve-profit-loss`):
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| I1 | Important | `ProfitLossPage.tsx`: Later checked the current period on the drawn page, so from the current month Earlier then Later before a redraw left the address at October | The check runs on the period last asked for (`3996e73`); `ProfitLossPage.test.tsx` presses both in one `act`, and failed first |
+| I2 | Important | `interface.md`'s empty states gave Profit and loss a coming-soon line it no longer has | Its own empty message, and the coming-soon row for the other two (`64ac386`) |
+| L1 | Minor | The Linux `accounting.png` was behind the page | `npm run baselines:linux` from `1e87174`; only it changed, and it matches the Windows one (`9aa183c`) |
+| M1 | Minor | `sample-data.md`'s figures were off on the tests' date: January's revenue is $6,555, October's expenses $15,389 | It gives the tests' date's figures, and says they move with today (`64ac386`) |
+| M2 | Minor | The rent is a bill every 30 days, so on 18 Nov 2026 October has two ($9,000) and November none, while the spec said every month | The spec and the seed's comment say every 30 days; the seed stays, as its figures are in the end-to-end tests and baselines (`64ac386`) |
+| M3 | Minor | `testing.md` said the Journal's query test counts 27 and 87 entries (it's 147 and 207), and "the three" no longer named the Journal, a ledger and the panel | Both fixed (`3996e73`) |
+| M5 | Minor | A one-point change of margin read "+1 pts" | A count form, "+1 pt" (`547dd89`); the new test failed first |
+| M6 | Minor | A period "so far" holds entries dated after today, and the spec didn't say so | Kept, as the Journal's links on the period's dates do; `accounting.md` says so and `test_accounting_profit_loss.py` pins it (`64ac386`) |
+| M7 | Minor | Nothing tested the tooltip's category lines | `profit-loss.spec.ts` checks December's Rent and Raw materials and no Shipping (`9711d49`) |
+
 - **Open:**
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
 | U1 | Important | every recharts chart (`ProfitLossChart.tsx`, the dashboard's, a ledger's) | Tab stops on the chart's `g.recharts-zIndex-layer_*` groups (5 here, 5 on a ledger, 9 on the dashboard), each with a focus box, though the chart is `aria-hidden` | On `main` too, so not this change's. The layers have no `tabindex` and `tabIndex` -1, don't scroll, and recharts 3.11 renders them bare on purpose; the cause in Chrome isn't found yet. A change of its own fixes it once for every chart |
 | U3 | Minor | `ProfitLossChart.tsx` | On a small range recharts' ticks are round only to the half (`$10.5k` on a local database whose figures run from about -$12k to $21k), with the lower half mostly empty | The sample year gives `-$9k` to `$27k`, which the end-to-end test checks; a range near a tick step can still give a half |
-| L1 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/accounting.png` | Behind the page since `6c1edc7` (round ticks, then the bold Revenue link): Docker Desktop wasn't running for the last run | `npm run baselines:linux` from the last commit; nothing on CI compares the Linux set (Known traps, "Linux baselines left behind") |
+| M4 | Minor | `profitLoss.ts` (`monthsOf`, `step`) | A year before 1000 in the address isn't padded, so `?period=year&at=1000` asks for `999-01`, the server answers 422 and the table shows the error panel | Only a hand-typed address. A fix needs a first period Earlier stops at, which nothing else needs |
 
-- **Not checked:** a screen reader; the empty and error states in the browser (they're in `ProfitLossPage.test.tsx`).
+- **Checks after the fixes:** `npm run check` on `9711d49`, after the fixes, passed in one run (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,208 tests at 99.39%; frontend 826 tests in 56 files at 97.41% of statements; end to end 295 of 295 in 20.6 min. Before it, `profit-loss.spec.ts` alone failed once in the setup step, the sign-in out of time on a cold start (24 s on the next try, where all 9 passed). CI on the review branch's last commit: not yet run (it's pushed at the person's word).
+- **Not checked:** a screen reader; Postgres; the empty and error states in the browser (they're in `ProfitLossPage.test.tsx`).
 
 ### 28 Dec 2026: busy controls keep their focus
 
