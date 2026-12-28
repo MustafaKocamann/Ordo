@@ -87,7 +87,9 @@ test("the chart shows the last 12 months, each with revenue and expenses", async
   }
 });
 
-test("clicking a month in the chart shows that month", async ({ page }) => {
+test("hovering a month shows its categories, and clicking it shows that month", async ({
+  page,
+}) => {
   await open(page);
   await expect(periodName(page)).toHaveText("November 2026 so far");
   const surface = page.locator(
@@ -99,9 +101,12 @@ test("clicking a month in the chart shows that month", async ({ page }) => {
   // The chart learns which month is under the pointer as it moves there, as a person's mouse
   // does: the click comes once the tooltip shows December, not before the chart knows it.
   await surface.hover({ position: december });
-  await expect(
-    page.locator(".recharts-tooltip-wrapper").getByText("December 2025"),
-  ).toBeVisible();
+  const tooltip = page.locator(".recharts-tooltip-wrapper");
+  await expect(tooltip.getByText("December 2025")).toBeVisible();
+  // Each category with an amount that month, under Revenue, and none without one.
+  await expect(tooltip.getByText("Rent: $4,500")).toBeVisible();
+  await expect(tooltip.getByText("Raw materials: $3,200")).toBeVisible();
+  await expect(tooltip.getByText(/^Shipping:/)).toHaveCount(0);
   await surface.click({ position: december });
   await expect(page).toHaveURL(/\?period=month&at=2025-12$/);
   await expect(periodName(page)).toHaveText("December 2025");
