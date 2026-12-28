@@ -165,6 +165,27 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 28 Dec 2026: Profit and loss (before review)
+
+- **Range:** `5dbf1a7..108552f` and the record commits after it, on `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`). Planned in [changes/feat-profit-loss/plan.md](changes/feat-profit-loss/plan.md). `npm run check` on `108552f` (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,207 tests at 99.39%; frontend 824 tests in 56 files at 97.41% of statements; end to end 294 of 295, with `billing.spec.ts`'s bill test out of its 30 seconds on the busy machine, which passed alone (4 of 4). No single run passed every suite in one go (see STATUS). CI not yet run.
+- **Reviewer:** not yet reviewed. `ui-check` walked the page in local mode, in both themes and languages, at 1440 and 1280, before the review.
+- **Fixed before review** (`108552f`, each with an end-to-end check that failed first):
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| U2 | Minor | Revenue's linked amount took a link's 500 in its bold row | The link takes its row's weight |
+| U4 | Minor | The focus ring on Later at the current period was dimmed with the whole button | Only the arrow is dimmed |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| U1 | Important | every recharts chart (`ProfitLossChart.tsx`, the dashboard's, a ledger's) | Tab stops on the chart's `g.recharts-zIndex-layer_*` groups (5 here, 5 on a ledger, 9 on the dashboard), each with a focus box, though the chart is `aria-hidden` | On `main` too, so not this change's. The layers have no `tabindex` and `tabIndex` -1, don't scroll, and recharts 3.11 renders them bare on purpose; the cause in Chrome isn't found yet. A change of its own fixes it once for every chart |
+| U3 | Minor | `ProfitLossChart.tsx` | On a small range recharts' ticks are round only to the half (`$10.5k` on a local database whose figures run from about -$12k to $21k), with the lower half mostly empty | The sample year gives `-$9k` to `$27k`, which the end-to-end test checks; a range near a tick step can still give a half |
+| L1 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/accounting.png` | Behind the page since `6c1edc7` (round ticks, then the bold Revenue link): Docker Desktop wasn't running for the last run | `npm run baselines:linux` from the last commit; nothing on CI compares the Linux set (Known traps, "Linux baselines left behind") |
+
+- **Not checked:** a screen reader; the empty and error states in the browser (they're in `ProfitLossPage.test.tsx`).
+
 ### 28 Dec 2026: busy controls keep their focus
 
 - **Range:** `50c67bf..665fd7f`, 5 commits on `fix/busy-controls`, from `docs/improve-import` (`0977050`). Planned in [changes/fix-busy-controls/plan.md](changes/fix-busy-controls/plan.md). `npm run check` passed in one run on `ce86a1d` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests in 54 files at 97.55% of statements; end to end 287 of 287 in 12.0 min. **CI passed on `665fd7f`** after the push (as the person reports, 28 Dec 2026). The person merged it as PR #36 (`5fc015d`) before the review, together with `docs/improve-import`'s four commits, as the branch sat on it; the review, its fixes and the IMPROVE pass are on `docs/improve-busy-controls`. CI passed on the merge commit `5fc015d` too (`gh run list`, run 52153707683).
