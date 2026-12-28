@@ -108,6 +108,18 @@ describe("Profit and loss", () => {
     expect(line(t, "Profit margin")).toEqual(["Profit margin", "72%", "60%", "+12 pts"]);
   });
 
+  it("writes a change of one point in the singular", async () => {
+    fakeServer({
+      "GET /accounting/profit-and-loss": books({
+        "2026-11": { revenue: 1_000_000, expenses: { rent: 300_000 } },
+        "2026-10": { revenue: 1_000_000, expenses: { rent: 310_000 } },
+      }),
+    });
+    renderApp("/accounting/profit-and-loss");
+    const t = await table("November 2026 so far");
+    expect(line(t, "Profit margin")).toEqual(["Profit margin", "70%", "69%", "+1 pt"]);
+  });
+
   it("lists only the categories with an amount in either period, in the chart of accounts' order", async () => {
     fakeServer({ "GET /accounting/profit-and-loss": books() });
     renderApp("/accounting/profit-and-loss");

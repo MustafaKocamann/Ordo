@@ -69,7 +69,9 @@ function marginText(share: number | null): string {
 
 function pointsText(points: number | null): string {
   if (points === null) return DASH;
-  return t("{{points}} pts", { points: signed(points, { maximumFractionDigits: 1 }) });
+  // The count picks "pt" or "pts"; the shown number keeps its sign.
+  const shown = signed(points, { maximumFractionDigits: 1 });
+  return t("{{count}} pts", { count: Math.abs(points), points: shown });
 }
 
 /** A profit's change in dollars, with its sign, since a profit can turn into a loss. */
