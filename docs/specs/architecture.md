@@ -44,6 +44,7 @@ backend/
       tables.py       journal_entries and journal_lines
       journal.py      the chart of accounts, post and reverse, each billing action's entries, opening the books
       reports.py      a balance, an account's months and its entries, the Journal's page of entries and an account's ledger, with their routes
+      profit_loss.py  each month's revenue and each category's expenses, with its route
   tests/              pytest, one file per module
 frontend/
   src/
