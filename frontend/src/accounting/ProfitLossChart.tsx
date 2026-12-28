@@ -108,7 +108,6 @@ export function ProfitLossChart({
             />
             <YAxis
               tickFormatter={(v: number) => moneyShort(v)}
-              domain={[(min: number) => Math.min(min, 0), (max: number) => Math.max(max, 0)]}
               tick={AXIS}
               axisLine={false}
               tickLine={false}

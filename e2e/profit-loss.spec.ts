@@ -51,6 +51,14 @@ test("the chart shows the last 12 months, each with revenue and expenses", async
   await expect(
     chart.locator(".recharts-xAxis .recharts-cartesian-axis-tick"),
   ).toHaveCount(12);
+  // The money axis has round ticks, as the dashboard's and a ledger's do, with $0 among them for
+  // the line at zero: not the data's own top and bottom ($21.3k, -$8.6k).
+  const ticks = await chart
+    .locator(".recharts-yAxis-tick-labels text")
+    .allTextContents();
+  expect(ticks.length, "the money axis has ticks").toBeGreaterThan(2);
+  expect(ticks).toContain("$0");
+  for (const tick of ticks) expect(tick, "a round tick").toMatch(/^-?\$\d+k?$/);
   // The chart's text alternative holds the same 12 months, December 2025 to November 2026.
   await expect(
     chart.getByText(
@@ -111,6 +119,17 @@ test("the table adds up: Total expenses is the sum of the categories, and Profit
     await open(page, query);
     const t = table(page, name);
     await expect(t).toBeVisible();
+    // Revenue, the totals and Profit stand out; a category and the margin are in the regular weight.
+    const weight = (name: string) =>
+      t
+        .getByRole("rowheader", { name, exact: true })
+        .evaluate((th) => Number(getComputedStyle(th).fontWeight));
+    for (const strong of ["Revenue", "Total expenses", "Profit"])
+      expect(await weight(strong), `${strong} is bold`).toBeGreaterThanOrEqual(
+        600,
+      );
+    for (const plain of ["Rent", "Profit margin"])
+      expect(await weight(plain), `${plain} is regular`).toBe(400);
     // Both amount columns: the period and the period before.
     for (const col of [0, 1]) {
       const revenue = cents(await row(t, "Revenue").nth(col).innerText());

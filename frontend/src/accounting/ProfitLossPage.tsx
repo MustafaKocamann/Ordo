@@ -149,7 +149,8 @@ function Row({
 }) {
   return (
     <tr className={`border-t border-grid/70 ${strong ? "font-semibold" : ""}`}>
-      <th scope="row" className="px-3 py-2 text-left font-[inherit]">
+      {/* A th is bold by default: a category and the margin are in the row's own weight. */}
+      <th scope="row" className={`px-3 py-2 text-left ${strong ? "font-semibold" : "font-normal"}`}>
         {name}
       </th>
       <td className={CELL}>
