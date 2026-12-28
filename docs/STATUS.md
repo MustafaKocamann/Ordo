@@ -8,6 +8,8 @@ Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. 
 
 Branch `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`), folder [changes/feat-profit-loss/](changes/feat-profit-loss/), for issue #8. The person agreed the [intent](changes/feat-profit-loss/intent.md) on 28 Dec 2026, with its four departures from the issue: Revenue against Expenses in the chart, with the categories in the tooltip and the table, rather than ten category colours; a year of older sample invoices and bills; only revenue and each category linking to the Journal; and the 5-second test rule kept. [Plan](changes/feat-profit-loss/plan.md), in seven steps: the endpoint, a year of sample data, the period and change rules as pure functions, the page, end to end, the spec, and the checks.
 
+- **End to end** (step 5): `profit-loss.spec.ts` on the sample company (the chart's 12 months and a click on one, the table adding up, Revenue's link to the Journal adding up to the figure, the period control by keyboard, the chart's colours in both modes, Turkish in dark mode); `states.spec.ts` no longer expects Profit and loss's coming-soon line. The walk lost a Later on a busy machine: the page stepped from the period it had drawn, not the address, fixed in `efdd62c` with a unit test that failed first. `accounting.png` remade on Windows for the page; the other 29 light-mode shots still matched. `testing.md` describes the change's tests.
+
 ## The IMPROVE pass after busy controls (28 Dec 2026)
 
 On `docs/improve-busy-controls`, from `main` after PR #36 (`5fc015d`), after the review's fixes, following [IMPROVE.md](IMPROVE.md).
