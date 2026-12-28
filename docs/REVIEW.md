@@ -92,7 +92,7 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 
 - [ ] Server data goes through TanStack Query. An optimistic change rolls back on failure and shows a toast. *(specs/pipeline.md: Board; specs/interface.md: Error states)*
 - [ ] Forms use React Hook Form with the shared Zod schema, and the rules and messages match the backend's. Save is never disabled. *(specs/interface.md: Forms)*
-- [ ] **Keyboard:** every new control can be reached and used without a mouse, shows the focus ring, and leaves focus in the right place after an action. A button that disappears once it's pressed hands the focus on (to a heading or the next control), and a test presses it by keyboard and checks where the focus went: missed three times, by billing's status actions (I7), Copilot's Confirm and Cancel (I1) and companies' Remove member (I2). A control that's disabled while it works loses its focus too, missed by the import's Read the data and Import (I8, 27 Dec 2026): lint now errors on any `disabled` without a reason (`interface.md`, Decisions), so check that each disable comment's reason is true, and that a control off before use can't be turned off while it has focus. For a delete, `ConfirmDelete`'s required `focusAfterDelete` prop makes the caller say where focus goes, so check that the place is right and that a test confirms by keyboard and checks it. Any other button that goes away still needs checking by hand. No positive `tabindex`. *(specs/interface.md: Keyboard and focus)*
+- [ ] **Keyboard:** every new control can be reached and used without a mouse, shows the focus ring, and leaves focus in the right place after an action. A button that disappears once it's pressed hands the focus on (to a heading or the next control), and a test presses it by keyboard and checks where the focus went: missed three times, by billing's status actions (I7), Copilot's Confirm and Cancel (I1) and companies' Remove member (I2). A control that's disabled while it works loses its focus too, missed by the import's Read the data and Import (I8, 27 Dec 2026): lint now errors on any `disabled` without a reason (`interface.md`, Decisions), so check that each disable comment's reason is true, that a control off before use can't be turned off while it has focus, and that no `disabled` comes in a spread (`{...props}`), which lint can't see. For a delete, `ConfirmDelete`'s required `focusAfterDelete` prop makes the caller say where focus goes, so check that the place is right and that a test confirms by keyboard and checks it. Any other button that goes away still needs checking by hand. No positive `tabindex`. *(specs/interface.md: Keyboard and focus)*
 - [ ] **Console:** no `console.error`, React warning, uncaught exception or unhandled rejection on any screen. Expected 404, 409 and 422 responses are shown in the UI, not logged. *(specs/interface.md: Browser console)*
 - [ ] No raw error text, stack trace or blank screen can reach the user. A screen that already shows its data keeps it when loading again fails; the lint refuses `isError` (see Known traps).
 - [ ] Icons without text have labels. Charts keep a hidden summary and table.
@@ -168,7 +168,26 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 ### 28 Dec 2026: busy controls keep their focus
 
 - **Range:** `50c67bf..665fd7f`, 5 commits on `fix/busy-controls`, from `docs/improve-import` (`0977050`). Planned in [changes/fix-busy-controls/plan.md](changes/fix-busy-controls/plan.md). `npm run check` passed in one run on `ce86a1d` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests in 54 files at 97.55% of statements; end to end 287 of 287 in 12.0 min. **CI passed on `665fd7f`** after the push (as the person reports, 28 Dec 2026). The person merged it as PR #36 (`5fc015d`) before the review, together with `docs/improve-import`'s four commits, as the branch sat on it; the review, its fixes and the IMPROVE pass are on `docs/improve-busy-controls`.
-- **Review:** not yet run.
+- **Reviewer:** Gemini Helium (medium) through the `gemini` subagent, reading code and documents only (it ran no tests). The main agent checked each finding: it ran ESLint on a probe file for the rule's reach, and read the tests and the code behind the rest. No `ui-check`: the one screen change, the stage select's focus, is checked in Chrome by `deals.spec.ts`.
+- **Verdict:** ready to merge, with fixes (it was merged first, as PR #36). No Critical or Important findings. The rule catches a `disabled` on any element or component, a member tag such as `<Foo.Bar disabled>` included, and leaves `<option>` alone; the stage select and Copilot's Confirm and Cancel keep their focus and ignore a press while they work; the tests failed on the old code. A seventh finding, that a member tag might get past the rule, was tested and isn't one.
+- **Fixed after merge** (on `docs/improve-busy-controls`, in the documents only, as the code was right):
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| M2 | Minor | `testing.md` said the stage select's unit test changes it by keyboard; it chooses with `selectOptions`, and only `deals.spec.ts` uses the keyboard | It says the select keeps the focus it had when an option is chosen |
+| M5 | Minor | `interface.md` and `testing.md` said only a select's placeholder option is left out; the rule leaves out every `<option>` | Both say an `<option>` |
+| M6 | Minor | STATUS said all seven `disabled` that are kept are off before they're ever pressed; `ui/fields.tsx` passes on its caller's prop, and Import turns off after a 409 that leaves nothing to add (focus then goes to the Preview heading) | STATUS names the three kinds |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `frontend/eslint.config.js` | A `disabled` passed in a spread (`{...rest}`, `{...{ disabled: busy }}`) gets past the rule (the probe file showed it); none does today | Lint can only see an attribute that's written out. `interface.md`, `testing.md` and the Keyboard item say so, and the review checks spreads |
+| M3 | Minor | `copilot/cards.test.tsx` | The running-state test checks the attribute and that a click does nothing, not Enter or Space, nor that focus stays on the card's heading | Enter and Space on a button call the same `onClick`, so the code is covered; only the test is thinner than the stage select's |
+| M4 | Minor | `billing/documents/DocumentPage.tsx` | The fieldset is `disabled={!editable}`, so if a reload brings a status that's no longer a draft while a field has focus, the focus falls to the page | Only when the document's status changes under the person, from another tab or person, while they're in a field |
+
+- **Checks on the fixes:** documents only, so the code is `665fd7f`'s, where `npm run check` passed (above). `npm run check:quick` on the fixes, and lefthook's lint, types and gitleaks on each commit.
+- **Not checked:** a screen reader; Copilot's buttons by keyboard in Chrome.
 
 ### 27 Dec 2026: importing records
 

@@ -4,15 +4,16 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
-## Busy controls keep their focus: merged as PR #36, review on `docs/improve-busy-controls` (27 Dec 2026)
+## Busy controls keep their focus: merged as PR #36, reviewed and fixed (28 Dec 2026)
 
 Branch `fix/busy-controls`, from `docs/improve-import`, folder [changes/fix-busy-controls/](changes/fix-busy-controls/). The person chose the IMPROVE pass's first option (below) and agreed the [intent](changes/fix-busy-controls/intent.md) on 27 Dec 2026. [Plan](changes/fix-busy-controls/plan.md), in four steps: the deal page's stage select, an ESLint rule that every `disabled` has a reason, the spec and the review, the checks.
 
 - **The deal page's stage select** (`81e1402`): `aria-disabled` while a move saves, in place of `disabled`, so it keeps its focus and a second change is ignored. `deals.test.tsx` holds the move and checks the select stays enabled and focused and sends one move; `deals.spec.ts` changes the stage by keyboard with the move held 300 ms and checks the focus in Chrome. Both failed on the old code.
-- **An ESLint rule** (`ac5e314`): `no-restricted-syntax` on any JSX `disabled` but an `<option>`'s. The seven controls that are off before they're ever pressed keep `disabled` with an `eslint-disable-next-line` and their reason. Copilot's Confirm and Cancel use `aria-disabled` while the change saves and ignore a press; `cards.test.tsx` checks it.
+- **An ESLint rule** (`ac5e314`): `no-restricted-syntax` on any JSX `disabled` but an `<option>`'s. Seven `disabled` are kept, each with an `eslint-disable-next-line` and its reason: five controls that are off before they're ever used (the quote or invoice fieldset and its Combobox, a line's Remove when it's the only line, and the activity and deal forms' Combobox), `ui/fields.tsx`'s input, which passes on its caller's prop, and Import, off with nothing to add, which after a 409 that leaves nothing sends the focus to the Preview heading. Copilot's Confirm and Cancel use `aria-disabled` while the change saves and ignore a press; `cards.test.tsx` checks it.
 - **The spec and the review** (`ce86a1d`): `interface.md` (the rule and a Decision), `testing.md` (the lint item and the tests), REVIEW.md's Keyboard item.
 - **Checks:** `npm run check` passed on `ce86a1d`: lint, types and gitleaks; backend 1,194 tests at 99.39%; frontend 752 tests at 97.55%; end-to-end 287 of 287. Pushed at the person's word; **CI passed on `665fd7f`** (as the person reports, 28 Dec 2026).
-- **Next:** the review, on `docs/improve-busy-controls`, from `main` after PR #36 (`5fc015d`).
+- **Review** (28 Dec 2026, on `docs/improve-busy-controls`, from `main` after PR #36, `5fc015d`): Gemini Helium (medium) as the reviewer, each finding checked by the main agent. Ready to merge, with fixes: no Critical or Important findings; three Minor fixed in the documents (M2, M5, M6), three open (M1 a `disabled` in a spread gets past lint, M3 Copilot's test thinner than the stage select's, M4 the document fieldset if its status changes under the person). Entry: [REVIEW.md](REVIEW.md#28-dec-2026-busy-controls-keep-their-focus).
+- **Next:** the IMPROVE pass, then CI on the pushed branch.
 
 ## The IMPROVE pass after importing records (27 Dec 2026)
 
