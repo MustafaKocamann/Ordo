@@ -5,9 +5,10 @@ import { expect, reseed, test } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
-// What each page says: its coming-soon line, or for the Journal (built, see journal.spec.ts) its count.
+// What each page says: its coming-soon line, or for the built ones their own line (Profit and loss, see
+// profit-loss.spec.ts) or count (the Journal, see journal.spec.ts).
 const PAGES = [
-  { path: "/accounting/profit-and-loss", en: "Profit and loss", tr: "Kâr ve zarar", soonEn: /^Coming soon: what the business earned/, soonTr: /^Yakında: işletmenin her ay/ },
+  { path: "/accounting/profit-and-loss", en: "Profit and loss", tr: "Kâr ve zarar", soonEn: /^Revenue counts when an invoice is sent/, soonTr: /^Gelir fatura gönderildiğinde/ },
   { path: "/accounting/balance-sheet", en: "Balance sheet", tr: "Bilanço", soonEn: /^Coming soon: what the business owns/, soonTr: /^Yakında: işletmenin seçtiğiniz/ },
   { path: "/accounting/journal", en: "Journal", tr: "Yevmiye defteri", soonEn: /^Showing \d+ of \d+$/, soonTr: /^\d+ kaydın \d+ tanesi gösteriliyor$/ },
   { path: "/accounting/aged-balances", en: "Aged balances", tr: "Yaşlandırılmış bakiyeler", soonEn: /^Coming soon: what customers owe/, soonTr: /^Yakında: müşterilerin/ },

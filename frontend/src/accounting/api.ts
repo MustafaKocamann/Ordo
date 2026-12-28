@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "../api";
+import type { MonthFigures } from "./profitLoss";
 
 export type Line = { account: string; debit_cents: number; credit_cents: number };
 
@@ -97,5 +98,13 @@ export function useSourceEntries(kind: Source["kind"], id: number) {
   return useQuery({
     queryKey: ["accounting", "source", kind, id],
     queryFn: () => api.get<JournalPage>(`/accounting/journal?${query({ kind, id, limit: 100 })}`),
+  });
+}
+
+/** Each month's revenue and expenses by category, from `from` to `to` (YYYY-MM), both included. */
+export function useProfitLoss(from: string, to: string) {
+  return useQuery({
+    queryKey: ["accounting", "profit-and-loss", from, to],
+    queryFn: () => api.get<MonthFigures[]>(`/accounting/profit-and-loss?${query({ from, to })}`),
   });
 }

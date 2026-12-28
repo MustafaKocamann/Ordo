@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  byMonth,
   change,
+  chartRange,
   firstDay,
   isCurrent,
+  isEmpty,
   key,
   lastDay,
   margin,
@@ -13,6 +16,7 @@ import {
   parsePeriod,
   previous,
   sum,
+  tableRange,
   toKind,
   type Period,
 } from "./profitLoss";
@@ -185,5 +189,52 @@ describe("margin", () => {
       marginChange({ revenue: 10_000, profit: 1_000 }, { revenue: 0, profit: -500 }),
     ).toBeNull();
     expect(marginChange({ revenue: 0, profit: 0 }, { revenue: 10_000, profit: 1_000 })).toBeNull();
+  });
+});
+
+describe("the months asked for", () => {
+  it("are the 12 ending with today's month for the chart", () => {
+    expect(chartRange(TODAY)).toEqual({ from: "2025-12", to: "2026-11" });
+    expect(chartRange("2026-12-31")).toEqual({ from: "2026-01", to: "2026-12" });
+  });
+
+  it.each([
+    [month(2026, 1), { from: "2025-12", to: "2026-01" }],
+    [quarter(2026, 1), { from: "2025-10", to: "2026-03" }],
+    [year(2020), { from: "2019-01", to: "2020-12" }],
+  ])("for the table of %o are %o, the period before included", (p, expected) => {
+    expect(tableRange(p)).toEqual(expected);
+  });
+});
+
+describe("each month's figures", () => {
+  const rows = [
+    { month: "2026-10", revenue_cents: 0, expenses: { rent: 0, software: 0 } },
+    { month: "2026-11", revenue_cents: 9_000, expenses: { rent: 5_000, software: 6_000 } },
+  ];
+
+  it("are summed month by month, a loss included", () => {
+    expect(byMonth(rows)).toEqual([
+      {
+        month: "2026-10",
+        revenue: 0,
+        expenses: { rent: 0, software: 0 },
+        totalExpenses: 0,
+        profit: 0,
+      },
+      {
+        month: "2026-11",
+        revenue: 9_000,
+        expenses: { rent: 5_000, software: 6_000 },
+        totalExpenses: 11_000,
+        profit: -2_000,
+      },
+    ]);
+  });
+
+  it("are empty only when no month has revenue or an expense", () => {
+    expect(isEmpty(rows.slice(0, 1))).toBe(true);
+    expect(isEmpty(rows)).toBe(false);
+    expect(isEmpty([{ month: "2026-10", revenue_cents: 0, expenses: { rent: -1 } }])).toBe(false);
   });
 });

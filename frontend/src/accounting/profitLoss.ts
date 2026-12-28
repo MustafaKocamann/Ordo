@@ -1,9 +1,9 @@
-﻿// Profit and loss's periods and figures: what the page reads from the address, which months a
+// Profit and loss's periods and figures: what the page reads from the address, which months a
 // period holds, and how a figure changed from the period before. Pure, so the rules are tested
 // on their own (profitLoss.test.ts).
 
 export type Kind = "month" | "quarter" | "year";
-/** A month (index 1â€“12), a quarter (1â€“4) or a year (index 1). */
+/** A month (index 1–12), a quarter (1–4) or a year (index 1). */
 export type Period = { kind: Kind; year: number; index: number };
 /** One month of the API's answer. */
 export type MonthFigures = {
@@ -17,6 +17,7 @@ export type Totals = {
   totalExpenses: number;
   profit: number;
 };
+export type MonthTotals = Totals & { month: string };
 export type Change = { kind: "percent"; value: number } | { kind: "new" } | { kind: "none" };
 
 export const KINDS: Kind[] = ["month", "quarter", "year"];
@@ -78,6 +79,19 @@ function step(p: Period, by: number): Period {
 export const previous = (p: Period) => step(p, -1);
 export const next = (p: Period) => step(p, 1);
 
+export type Range = { from: string; to: string };
+
+/** The chart's months: the 12 ending with today's. */
+export function chartRange(today: string): Range {
+  const now = current("month", today);
+  return { from: key(step(now, -11)), to: key(now) };
+}
+
+/** The table's months: the period before's first to the period's last, so at most 24. */
+export function tableRange(p: Period): Range {
+  return { from: monthsOf(previous(p))[0], to: monthsOf(p).at(-1)! };
+}
+
 export function isCurrent(p: Period, today: string): boolean {
   return start(p) === start(current(p.kind, today));
 }
@@ -125,6 +139,22 @@ export function sum(rows: MonthFigures[], p: Period): Totals {
   const totalExpenses = Object.values(expenses).reduce((a, b) => a + b, 0);
   return { revenue, expenses, totalExpenses, profit: revenue - totalExpenses };
 }
+
+/** Each month's own figures, as `sum` gives a period's. */
+export function byMonth(rows: MonthFigures[]): MonthTotals[] {
+  return rows.map((r) => ({
+    month: r.month,
+    ...sum([r], {
+      kind: "month",
+      year: Number(r.month.slice(0, 4)),
+      index: Number(r.month.slice(5)),
+    }),
+  }));
+}
+
+/** Nothing earned or spent in any of the months. */
+export const isEmpty = (rows: MonthFigures[]) =>
+  rows.every((r) => r.revenue_cents === 0 && Object.values(r.expenses).every((c) => c === 0));
 
 /** The change from the period before, as a share of its size: "new" from nothing, none from none. */
 export function change(now: number, before: number): Change {

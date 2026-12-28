@@ -49,6 +49,8 @@ Ordo speaks English and Turkish.
 | Balance sheet | Bilanço | Journal | Yevmiye defteri |
 | Aged balances | Yaşlandırılmış bakiyeler | Coming soon | Yakında |
 | Cash / Receivable / Payable | Kasa / Alacaklar / Borçlar | Revenue | Gelir |
+| Expenses / Total expenses | Giderler / Toplam gider | Profit / Profit margin | Kâr / Kâr marjı |
+| Quarter / Year | Çeyrek / Yıl | So far (a period still going on) | Şimdiye kadar |
 | Tax payable | Ödenecek vergi | Owner's equity | Özkaynak |
 | Debit / Credit | Borç / Alacak | Account | Hesap |
 | Company (the business using Ordo) | Şirket | Company settings | Şirket ayarları |
