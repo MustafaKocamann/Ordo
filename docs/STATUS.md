@@ -6,7 +6,7 @@ Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. 
 
 ## Profit and loss: in progress (28 Dec 2026)
 
-Branch `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`), folder [changes/feat-profit-loss/](changes/feat-profit-loss/), for issue #8. The person agreed the [intent](changes/feat-profit-loss/intent.md) on 28 Dec 2026, with its four departures from the issue: Revenue against Expenses in the chart, with the categories in the tooltip and the table, rather than ten category colours; a year of older sample invoices and bills; only revenue and each category linking to the Journal; and the 5-second test rule kept. The plan comes next.
+Branch `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`), folder [changes/feat-profit-loss/](changes/feat-profit-loss/), for issue #8. The person agreed the [intent](changes/feat-profit-loss/intent.md) on 28 Dec 2026, with its four departures from the issue: Revenue against Expenses in the chart, with the categories in the tooltip and the table, rather than ten category colours; a year of older sample invoices and bills; only revenue and each category linking to the Journal; and the 5-second test rule kept. [Plan](changes/feat-profit-loss/plan.md), in seven steps: the endpoint, a year of sample data, the period and change rules as pure functions, the page, end to end, the spec, and the checks.
 
 ## The IMPROVE pass after busy controls (28 Dec 2026)
 
