@@ -167,7 +167,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 28 Dec 2026: Profit and loss (before review)
 
-- **Range:** `5dbf1a7..108552f` and the record commits after it, on `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`). Planned in [changes/feat-profit-loss/plan.md](changes/feat-profit-loss/plan.md). `npm run check` on `108552f` (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,207 tests at 99.39%; frontend 824 tests in 56 files at 97.41% of statements; end to end 294 of 295, with `billing.spec.ts`'s bill test out of its 30 seconds on the busy machine, which passed alone (4 of 4). No single run passed every suite in one go (see STATUS). CI not yet run.
+- **Range:** `5dbf1a7..108552f` and the record commits after it, on `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`). Planned in [changes/feat-profit-loss/plan.md](changes/feat-profit-loss/plan.md). `npm run check` on `108552f` (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,207 tests at 99.39%; frontend 824 tests in 56 files at 97.41% of statements; end to end 294 of 295, with `billing.spec.ts`'s bill test out of its 30 seconds on the busy machine, which passed alone (4 of 4). No single run passed every suite in one go (see STATUS). Pushed at the person's word; **CI passed on `ea1297a`** (`gh run list`, run 52340605398, 28 Dec 2026).
 - **Reviewer:** not yet reviewed. `ui-check` walked the page in local mode, in both themes and languages, at 1440 and 1280, before the review.
 - **Fixed before review** (`108552f`, each with an end-to-end check that failed first):
 
