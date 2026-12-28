@@ -197,9 +197,12 @@
     border-radius: 8px;
     color: var(--color-ink-muted);
   }
+  /* Only the icon is dimmed, so the focus ring on a button that does nothing stays at full strength. */
   .icon-btn[aria-disabled="true"] {
-    opacity: 0.4;
     cursor: default;
+  }
+  .icon-btn[aria-disabled="true"] > svg {
+    opacity: 0.4;
   }
   .icon-btn:not([aria-disabled="true"]):hover {
     background: var(--color-mist-tint);

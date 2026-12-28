@@ -82,7 +82,8 @@ function PeriodControl({
 }: {
   period: Period;
   now: string;
-  onChange: (p: Period) => void;
+  /** Moves the period: `to` gets the address's latest period, which may not be drawn yet. */
+  onChange: (to: (p: Period) => Period) => void;
 }) {
   const atNow = isCurrent(period, now);
   return (
@@ -93,7 +94,7 @@ function PeriodControl({
             key={kind}
             type="button"
             aria-pressed={period.kind === kind}
-            onClick={() => onChange(toKind(period, kind, now))}
+            onClick={() => onChange((p) => toKind(p, kind, now))}
           >
             {KIND_NAME[kind]()}
           </button>
@@ -104,7 +105,7 @@ function PeriodControl({
           type="button"
           className="icon-btn"
           aria-label={t("Earlier")}
-          onClick={() => onChange(previous(period))}
+          onClick={() => onChange(previous)}
         >
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
@@ -117,7 +118,7 @@ function PeriodControl({
           aria-label={t("Later")}
           aria-disabled={atNow || undefined}
           onClick={() => {
-            if (!atNow) onChange(next(period));
+            if (!atNow) onChange(next);
           }}
         >
           <ChevronRight size={18} aria-hidden="true" />
@@ -148,12 +149,13 @@ function Row({
 }) {
   return (
     <tr className={`border-t border-grid/70 ${strong ? "font-semibold" : ""}`}>
-      <th scope="row" className="px-3 py-2 text-left font-[inherit]">
+      {/* A th is bold by default: a category and the margin are in the row's own weight. */}
+      <th scope="row" className={`px-3 py-2 text-left ${strong ? "font-semibold" : "font-normal"}`}>
         {name}
       </th>
       <td className={CELL}>
         {href ? (
-          <Link to={href} className="link">
+          <Link to={href} className={`link ${strong ? "font-semibold" : ""}`}>
             {now}
           </Link>
         ) : (
@@ -302,8 +304,13 @@ export function ProfitLossPage() {
   const now = today();
   const [params, edit] = useAddressParams();
   const period = parsePeriod({ period: params.get("period"), at: params.get("at") }, now);
-  const go = (p: Period) =>
+  // Each move starts from the period last asked for, not the one drawn: two presses before the page
+  // redraws (a busy machine) are two steps, and a Later past today's period stops at it.
+  const go = (to: (p: Period) => Period) =>
     edit((address) => {
+      const asked = to(parsePeriod({ period: address.get("period"), at: address.get("at") }, now));
+      // Read back as the address would be, so a period after today's becomes today's.
+      const p = parsePeriod({ period: asked.kind, at: key(asked) }, now);
       address.set("period", p.kind);
       address.set("at", key(p));
     });
@@ -324,7 +331,7 @@ export function ProfitLossPage() {
         table={table}
         period={period}
         now={now}
-        onMonth={(m) => go(parsePeriod({ period: "month", at: m }, now))}
+        onMonth={(m) => go(() => parsePeriod({ period: "month", at: m }, now))}
       />
     </AccountingShell>
   );

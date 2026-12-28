@@ -1,5 +1,5 @@
 import { focusManager } from "@tanstack/react-query";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
@@ -189,6 +189,33 @@ describe("Profit and loss", () => {
     await userEvent.click(within(group).getByRole("button", { name: "Month" }));
     expect(location(router)).toBe("?period=month&at=2026-11");
     await table("November 2026 so far");
+  });
+
+  it("counts every press made before the page redraws, from the address, and stops at today's", async () => {
+    fakeServer({ "GET /accounting/profit-and-loss": books() });
+    const router = renderApp("/accounting/profit-and-loss");
+    await table("November 2026 so far");
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    // One act: no render between the presses, as on a busy machine (the end-to-end walk lost one).
+    act(() => {
+      press("Earlier");
+      press("Earlier");
+    });
+    expect(location(router)).toBe("?period=month&at=2026-09");
+    act(() => {
+      press("Later");
+      press("Later");
+      press("Later");
+    });
+    expect(location(router)).toBe("?period=month&at=2026-11");
+    // September's quarter, not this month's.
+    act(() => {
+      press("Earlier");
+      press("Earlier");
+      press("Quarter");
+    });
+    expect(location(router)).toBe("?period=quarter&at=2026-Q3");
+    await table("Q3 2026");
   });
 
   it("keeps Later enabled and focused at the current period, where a press does nothing", async () => {

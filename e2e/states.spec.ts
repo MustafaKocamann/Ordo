@@ -27,7 +27,6 @@ test("each table's empty state, with the action that fills it", async ({ page })
 
 test("each Accounting report still to come says so, with its four links", async ({ page }) => {
   for (const [path, soon] of [
-    ["/accounting/profit-and-loss", /^Coming soon: what the business earned/],
     ["/accounting/balance-sheet", /^Coming soon: what the business owns/],
     ["/accounting/aged-balances", /^Coming soon: what customers owe/],
   ] as const) {

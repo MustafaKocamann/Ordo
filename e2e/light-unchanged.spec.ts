@@ -4,7 +4,9 @@
 // screenshots taken then: the top bar with the search box and the account menu, the ten sections,
 // and the sidebar foot with only Language. The PDF preview is masked: Chrome draws it. The Journal,
 // the Cash ledger and the Accounting panel on a bill came with the journal change (21 Dec 2026):
-// journal.png and ledger.png were added and bill.png remade then.
+// journal.png and ledger.png were added and bill.png remade then. Profit and loss (28 Dec 2026) remade
+// accounting.png for its page in place of the coming-soon line, and the invoice and bill lists, a
+// bill's page, the Journal and the Cash ledger for the sample data's older paid invoices and bills.
 import type { Locator, Page } from "@playwright/test";
 import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 import { SIGNED_OUT } from "./global-setup";
