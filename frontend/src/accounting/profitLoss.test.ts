@@ -1,0 +1,189 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  change,
+  firstDay,
+  isCurrent,
+  key,
+  lastDay,
+  margin,
+  marginChange,
+  monthsOf,
+  next,
+  parsePeriod,
+  previous,
+  sum,
+  toKind,
+  type Period,
+} from "./profitLoss";
+
+const TODAY = "2026-11-18";
+const month = (year: number, index: number): Period => ({ kind: "month", year, index });
+const quarter = (year: number, index: number): Period => ({ kind: "quarter", year, index });
+const year = (y: number): Period => ({ kind: "year", year: y, index: 1 });
+
+describe("parsePeriod", () => {
+  it.each([
+    [{}, month(2026, 11)],
+    [{ period: "month", at: "2026-03" }, month(2026, 3)],
+    [{ period: "quarter", at: "2026-Q2" }, quarter(2026, 2)],
+    [{ period: "year", at: "2025" }, year(2025)],
+    [{ period: "quarter" }, quarter(2026, 4)],
+    [{ period: "year" }, year(2026)],
+  ])("reads %o", (params, expected) => {
+    expect(parsePeriod(params, TODAY)).toEqual(expected);
+  });
+
+  it.each([
+    [{ period: "week", at: "2026-03" }, month(2026, 11)],
+    [{ period: "month", at: "2026-13" }, month(2026, 11)],
+    [{ period: "month", at: "March" }, month(2026, 11)],
+    [{ period: "quarter", at: "2026-Q5" }, quarter(2026, 4)],
+    [{ period: "quarter", at: "2026-03" }, quarter(2026, 4)],
+    [{ period: "year", at: "26" }, year(2026)],
+  ])("falls back to the current period for %o", (params, expected) => {
+    expect(parsePeriod(params, TODAY)).toEqual(expected);
+  });
+
+  it.each([
+    [{ period: "month", at: "2026-12" }, month(2026, 11)],
+    [{ period: "quarter", at: "2027-Q1" }, quarter(2026, 4)],
+    [{ period: "year", at: "2027" }, year(2026)],
+  ])("falls back to the current period for one after today, %o", (params, expected) => {
+    expect(parsePeriod(params, TODAY)).toEqual(expected);
+  });
+});
+
+describe("stepping", () => {
+  it.each([
+    [month(2026, 1), month(2025, 12)],
+    [month(2026, 7), month(2026, 6)],
+    [quarter(2026, 1), quarter(2025, 4)],
+    [quarter(2026, 3), quarter(2026, 2)],
+    [year(2026), year(2025)],
+  ])("before %o is %o, and after it again", (p, before) => {
+    expect(previous(p)).toEqual(before);
+    expect(next(before)).toEqual(p);
+  });
+
+  it("knows the current period of each kind", () => {
+    expect(isCurrent(month(2026, 11), TODAY)).toBe(true);
+    expect(isCurrent(month(2026, 10), TODAY)).toBe(false);
+    expect(isCurrent(quarter(2026, 4), TODAY)).toBe(true);
+    expect(isCurrent(quarter(2026, 3), TODAY)).toBe(false);
+    expect(isCurrent(year(2026), TODAY)).toBe(true);
+    expect(isCurrent(year(2025), TODAY)).toBe(false);
+  });
+
+  it.each([
+    [month(2026, 5), "quarter", quarter(2026, 2)],
+    [month(2026, 5), "year", year(2026)],
+    [quarter(2025, 4), "month", month(2025, 12)],
+    [year(2025), "quarter", quarter(2025, 4)],
+    [year(2025), "month", month(2025, 12)],
+    [year(2026), "month", month(2026, 11)],
+    [quarter(2026, 4), "month", month(2026, 11)],
+  ] as const)("%o as a %s is %o, never after today", (p, kind, expected) => {
+    expect(toKind(p, kind, TODAY)).toEqual(expected);
+  });
+
+  it.each([
+    [month(2026, 3), "2026-03"],
+    [quarter(2026, 4), "2026-Q4"],
+    [year(2026), "2026"],
+  ])("writes %o as %s, which parsePeriod reads back", (p, text) => {
+    expect(key(p)).toBe(text);
+    expect(parsePeriod({ period: p.kind, at: text }, "2027-06-01")).toEqual(p);
+  });
+});
+
+describe("months and days", () => {
+  it("lists a period's months", () => {
+    expect(monthsOf(month(2026, 3))).toEqual(["2026-03"]);
+    expect(monthsOf(quarter(2025, 4))).toEqual(["2025-10", "2025-11", "2025-12"]);
+    expect(monthsOf(year(2026))).toHaveLength(12);
+    expect(monthsOf(year(2026))[0]).toBe("2026-01");
+    expect(monthsOf(year(2026))[11]).toBe("2026-12");
+  });
+
+  it.each([
+    [month(2024, 2), "2024-02-01", "2024-02-29"],
+    [month(2026, 2), "2026-02-01", "2026-02-28"],
+    [month(2026, 4), "2026-04-01", "2026-04-30"],
+    [quarter(2026, 1), "2026-01-01", "2026-03-31"],
+    [quarter(2025, 4), "2025-10-01", "2025-12-31"],
+    [year(2026), "2026-01-01", "2026-12-31"],
+  ])("%o runs from %s to %s", (p, first, last) => {
+    expect(firstDay(p)).toBe(first);
+    expect(lastDay(p)).toBe(last);
+  });
+});
+
+describe("sum", () => {
+  const rows = [
+    { month: "2026-01", revenue_cents: 10_000, expenses: { rent: 4_000, shipping: 0 } },
+    { month: "2026-02", revenue_cents: 20_000, expenses: { rent: 4_000, shipping: 1_500 } },
+    { month: "2026-03", revenue_cents: 0, expenses: { rent: 4_000, shipping: 0 } },
+    { month: "2026-04", revenue_cents: 99_999, expenses: { rent: 99_999, shipping: 0 } },
+  ];
+
+  it("adds up a period's months, and only those", () => {
+    expect(sum(rows, quarter(2026, 1))).toEqual({
+      revenue: 30_000,
+      expenses: { rent: 12_000, shipping: 1_500 },
+      totalExpenses: 13_500,
+      profit: 16_500,
+    });
+  });
+
+  it("gives a loss as a negative profit", () => {
+    expect(sum(rows, month(2026, 3)).profit).toBe(-4_000);
+  });
+
+  it("is zero for a period with no months loaded", () => {
+    expect(sum(rows, month(2025, 6))).toEqual({
+      revenue: 0,
+      expenses: {},
+      totalExpenses: 0,
+      profit: 0,
+    });
+  });
+});
+
+describe("change", () => {
+  it.each([
+    [150, 100, { kind: "percent", value: 0.5 }],
+    [50, 100, { kind: "percent", value: -0.5 }],
+    [0, 100, { kind: "percent", value: -1 }],
+    [100, 100, { kind: "percent", value: 0 }],
+    [100, 0, { kind: "new" }],
+    [0, 0, { kind: "none" }],
+  ] as const)("from %d after %d is %o", (now, before, expected) => {
+    expect(change(now, before)).toEqual(expected);
+  });
+
+  it("measures from a negative amount by its size", () => {
+    expect(change(-50, -100)).toEqual({ kind: "percent", value: 0.5 });
+  });
+});
+
+describe("margin", () => {
+  it("is profit as a share of revenue, and none without revenue", () => {
+    expect(margin(10_000, 2_500)).toBe(0.25);
+    expect(margin(10_000, -5_000)).toBe(-0.5);
+    expect(margin(0, -4_000)).toBeNull();
+  });
+
+  it("changes by points, and has no change without revenue in either period", () => {
+    expect(
+      marginChange({ revenue: 10_000, profit: 3_000 }, { revenue: 10_000, profit: 2_000 }),
+    ).toBe(10);
+    expect(
+      marginChange({ revenue: 10_000, profit: 1_000 }, { revenue: 20_000, profit: 4_000 }),
+    ).toBe(-10);
+    expect(
+      marginChange({ revenue: 10_000, profit: 1_000 }, { revenue: 0, profit: -500 }),
+    ).toBeNull();
+    expect(marginChange({ revenue: 0, profit: 0 }, { revenue: 10_000, profit: 1_000 })).toBeNull();
+  });
+});
