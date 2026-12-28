@@ -21,10 +21,10 @@ def add_bill(client, **changes) -> dict:
     return r.json()
 
 
-def sent_invoice(client, issue_date: str, cents: int = 37_800) -> dict:
+def sent_invoice(client, issue_date: str, cents: int = 37_800, due_date: str = TODAY) -> dict:
     org = client.post("/api/organizations", json={"name": "Acme Supply"}).json()["id"]
     line = {"description": "Steel shelving", "quantity": 1, "unit_price_cents": cents}
-    body = {"organization_id": org, "issue_date": issue_date, "due_date": TODAY, "lines": [line]}
+    body = {"organization_id": org, "issue_date": issue_date, "due_date": due_date, "lines": [line]}
     invoice = client.post("/api/invoices", json=body).json()
     assert client.post(f"/api/invoices/{invoice['id']}/send").status_code == 200
     return invoice
@@ -82,6 +82,15 @@ def test_a_bill_on_a_month_s_last_day_counts_in_that_month(empty_client):
     add_bill(empty_client, bill_date="2026-02-28", due_date="2026-03-28")
     feb, mar = months(empty_client, "2026-02", "2026-03")
     assert (feb["expenses"]["rent"], mar["expenses"]["rent"]) == (125_050, 0)
+
+
+def test_an_entry_dated_after_today_counts_in_its_month_so_far(empty_client):
+    """The month in progress holds its whole month, as the Journal's link on its dates does."""
+    later = f"{TODAY[:7]}-30"
+    add_bill(empty_client, bill_date=later, due_date=later)
+    sent_invoice(empty_client, later, due_date=later)
+    month = months(empty_client, TODAY[:7], TODAY[:7])[0]
+    assert (month["revenue_cents"], month["expenses"]["rent"]) == (37_800, 125_050)
 
 
 def test_the_totals_equal_the_accounts_balances(client):
