@@ -49,7 +49,7 @@ def test_amounts(data):
     assert len(d["deals"]) == 80
     assert len(d["products"]) == 16
     assert sum(p["archived"] for p in d["products"]) == 3
-    assert (len(d["quotes"]), len(d["invoices"]), len(d["bills"])) == (10, 8, 12)
+    assert (len(d["quotes"]), len(d["invoices"]), len(d["bills"])) == (10, 30, 50)
 
 
 def test_billing_documents_go_to_a_contact_at_their_organization(data):

@@ -1,4 +1,4 @@
-// The Journal, a ledger and the Accounting panel end to end, on the sample data's 27 entries. The tests
+// The Journal, a ledger and the Accounting panel end to end, on the sample data's 147 entries. The tests
 // run in order on one reseed: those that add entries come last. The console fixture fails any test
 // on a console error.
 import { apiPost, expect, reseed, test } from "./fixtures";
@@ -11,26 +11,25 @@ test("Accounting, Journal lists the sample data's entries, newest first", async 
   await page.goto("/accounting");
   await page.getByRole("navigation", { name: "Accounting" }).getByRole("link", { name: "Journal" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeFocused();
-  await expect(page.getByText("Showing 27 of 27")).toBeVisible();
-  await expect(entries(page)).toHaveCount(27);
+  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
+  await expect(entries(page)).toHaveCount(50);
   await expect(entries(page).nth(0)).toHaveAccessibleName("Bill Brightwork Equipment Hire BEH-7781 added");
   await expect(entries(page).nth(4)).toHaveAccessibleName("Invoice INV-0007 issued");
-  await expect(entries(page).last()).toHaveAccessibleName("Invoice INV-0001 issued");
-  await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show more" })).toBeVisible();
 });
 
 test("choosing Cash keeps the entries with a line on it", async ({ page }) => {
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 27 of 27")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
   await page.getByLabel("Account", { exact: true }).selectOption({ label: "Cash" });
-  await expect(page.getByText("Showing 8 of 8")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 68")).toBeVisible();
   await expect(page).toHaveURL(/\?account=cash$/);
   for (const entry of await entries(page).all()) await expect(entry.getByRole("link", { name: "Cash" })).toBeVisible();
 });
 
 test("From and To keep the entries dated between them, both days included", async ({ page }) => {
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 27 of 27")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
   await page.getByLabel("From").fill("2026-11-06");
   await page.getByLabel("To").fill("2026-11-14");
   await expect(page.getByText("Showing 5 of 5")).toBeVisible();
@@ -40,9 +39,9 @@ test("From and To keep the entries dated between them, both days included", asyn
 
 test("a search for a supplier finds its bills' entries, and a link opens the bill", async ({ page }) => {
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 27 of 27")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search the journal" }).fill("riverbank");
-  await expect(page.getByText("Showing 3 of 3")).toBeVisible();
+  await expect(page.getByText("Showing 13 of 13")).toBeVisible();
   await expect(page).toHaveURL(/\?q=riverbank$/);
   await page.getByRole("link", { name: "Riverbank Logistics RL-5604" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /RL-5604/ })).toBeVisible();
@@ -53,14 +52,14 @@ test("a search for a supplier finds its bills' entries, and a link opens the bil
 
 test("an account's name opens its ledger, whose newest running balance is the balance today", async ({ page }) => {
   await page.goto("/accounting/journal?account=cash");
-  await expect(page.getByText("Showing 8 of 8")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 68")).toBeVisible();
   await entries(page).first().getByRole("link", { name: "Cash" }).click();
   await expect(page).toHaveURL(/\/accounting\/accounts\/cash$/);
   await expect(page.getByRole("heading", { level: 1, name: "Cash" })).toBeFocused();
   await expect(page.locator(".recharts-surface").first()).toBeVisible();
   const today = await page.getByText("Balance today").locator("xpath=following-sibling::p").textContent();
   const ledger = page.getByRole("table", { name: "Ledger" });
-  await expect(ledger.locator("tbody tr")).toHaveCount(8);
+  await expect(ledger.locator("tbody tr")).toHaveCount(50);
   await expect(ledger.locator("tbody tr").first().locator("td").last()).toHaveText(today!);
   await page.getByRole("link", { name: "Back to the journal" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeVisible();
@@ -103,7 +102,7 @@ test.describe("in Turkish and dark mode", () => {
 });
 
 test("Show more is reached with Tab and adds the next entries", async ({ page }) => {
-  // 25 more bills make 53 entries (the reversal above is the 28th): two pages.
+  // 25 more bills make 173 entries (the reversal above is the 148th): four pages.
   for (let n = 1; n <= 25; n++)
     await apiPost(page, "/bills", {
       number: `JS-${n}`,
@@ -115,14 +114,14 @@ test("Show more is reached with Tab and adds the next entries", async ({ page })
       notes: null,
     });
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 50 of 53")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 173")).toBeVisible();
   await entries(page).nth(49).getByRole("link").last().focus();
   await page.keyboard.press("Tab");
   const more = page.getByRole("button", { name: "Show more" });
   await expect(more).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Showing 53 of 53")).toBeVisible();
-  await expect(entries(page)).toHaveCount(53);
+  await expect(page.getByText("Showing 100 of 173")).toBeVisible();
+  await expect(entries(page)).toHaveCount(100);
   await expect(entries(page).nth(50)).toBeFocused();
-  await expect(more).toHaveCount(0);
+  await expect(more).toBeVisible();
 });

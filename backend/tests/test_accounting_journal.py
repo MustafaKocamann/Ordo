@@ -23,6 +23,16 @@ def read(client, **params) -> dict:
     return r.json()
 
 
+def everything(client) -> list[dict]:
+    """Every entry, newest first, page by page (the route's limit is at most 100)."""
+    entries: list[dict] = []
+    while True:
+        page = read(client, limit=100, offset=len(entries))
+        entries += page["entries"]
+        if not page["entries"] or len(entries) >= page["total"]:
+            return entries
+
+
 def add_bill(client, **changes) -> dict:
     r = client.post("/api/bills", json={**BILL, **changes})
     assert r.status_code == 201, r.text
@@ -41,38 +51,36 @@ def paid_invoice(client) -> dict:
 
 def test_the_journal_lists_every_entry_newest_first(client):
     page = read(client)
-    assert page["total"] == 27
+    assert page["total"] == 147
     entries = page["entries"]
-    assert len(entries) == 27
-    keys = [(e["entry_date"], e["id"]) for e in entries]
+    assert len(entries) == 50
+    keys = [(e["entry_date"], e["id"]) for e in everything(client)]
     assert keys == sorted(keys, reverse=True)
     assert all(set(e) == ENTRY_KEYS | {"source"} for e in entries)
     assert all(set(e["source"]) == {"kind", "id", "label", "exists"} for e in entries)
 
 
 def test_an_account_filter_keeps_entries_with_a_line_on_it_and_all_their_lines(client):
-    entries = read(client, account="cash")["entries"]
+    entries = read(client, account="cash", limit=100)["entries"]
     assert entries
     for e in entries:
         accounts = [line["account"] for line in e["lines"]]
         assert "cash" in accounts and len(accounts) == 2
-    everything = read(client)["entries"]
-    on_cash = [e["id"] for e in everything if any(ln["account"] == "cash" for ln in e["lines"])]
+    every = everything(client)
+    on_cash = [e["id"] for e in every if any(ln["account"] == "cash" for ln in e["lines"])]
     assert [e["id"] for e in entries] == on_cash
 
 
 def test_dates_are_inclusive_and_either_may_be_left_out(client):
-    everything = read(client)["entries"]
+    every = everything(client)
     day = "2026-10-24"
-    on_the_day = [e["id"] for e in everything if e["entry_date"] == day]
+    on_the_day = [e["id"] for e in every if e["entry_date"] == day]
     assert len(on_the_day) == 2
     assert [e["id"] for e in read(client, **{"from": day, "to": day})["entries"]] == on_the_day
-    since = read(client, **{"from": day})
-    assert [e["id"] for e in since["entries"]] == [
-        e["id"] for e in everything if e["entry_date"] >= day
-    ]
+    since = read(client, **{"from": day}, limit=100)
+    assert [e["id"] for e in since["entries"]] == [e["id"] for e in every if e["entry_date"] >= day]
     until = read(client, to=day)
-    assert until["total"] == len([e for e in everything if e["entry_date"] <= day])
+    assert until["total"] == len([e for e in every if e["entry_date"] <= day])
     assert all(e["entry_date"] <= day for e in until["entries"])
 
 
@@ -114,34 +122,34 @@ def test_search_finds_a_document_number(client):
 
 
 def test_search_also_finds_the_events_the_page_names(client):
-    everything = read(client)["entries"]
-    paid = [e["id"] for e in everything if e["event"] == "invoice_paid"]
+    every = everything(client)
+    paid = [e["id"] for e in every if e["event"] == "invoice_paid"]
     assert paid
-    page = read(client, q="received", events="invoice_paid")
+    page = read(client, q="received", events="invoice_paid", limit=100)
     assert [e["id"] for e in page["entries"]] == paid
-    both = read(client, q="riverbank", events="invoice_paid,bill_paid")
+    both = read(client, q="riverbank", events="invoice_paid,bill_paid", limit=100)
     expected = [
         e["id"]
-        for e in everything
+        for e in every
         if e["event"] in ("invoice_paid", "bill_paid") or "Riverbank" in e["source"]["label"]
     ]
     assert [e["id"] for e in both["entries"]] == expected
     # Without a search, the events the page names filter nothing.
-    assert read(client, events="invoice_paid")["total"] == 27
+    assert read(client, events="invoice_paid")["total"] == 147
 
 
 def test_a_page_is_limit_entries_and_total_counts_them_all(client):
-    everything = read(client)["entries"]
+    every = everything(client)
     page = read(client, limit=5, offset=5)
-    assert page["total"] == 27
-    assert [e["id"] for e in page["entries"]] == [e["id"] for e in everything[5:10]]
-    past = read(client, offset=30)
-    assert past == {"total": 27, "entries": []}
+    assert page["total"] == 147
+    assert [e["id"] for e in page["entries"]] == [e["id"] for e in every[5:10]]
+    past = read(client, offset=200)
+    assert past == {"total": 147, "entries": []}
     # A search pages the matches, not the entries: the second match is on the second page.
-    riverbank = [e["id"] for e in everything if "Riverbank" in e["source"]["label"]]
-    assert len(riverbank) == 3
+    riverbank = [e["id"] for e in every if "Riverbank" in e["source"]["label"]]
+    assert len(riverbank) == 13
     second = read(client, q="riverbank", limit=1, offset=1)
-    assert second["total"] == 3
+    assert second["total"] == 13
     assert [e["id"] for e in second["entries"]] == riverbank[1:2]
 
 
@@ -175,7 +183,7 @@ def test_the_queries_dont_grow_with_the_entries(client):
                 lines=[("expense_other", 100, 0), ("payable", 0, 100)],
                 user_id=None,
             )
-    assert read(client)["total"] == 87
+    assert read(client)["total"] == 207
     assert count_selects(client) == few
     assert count_selects(client, q="a") == few_search
 
@@ -197,7 +205,7 @@ def test_a_bad_limit_date_or_account_is_refused(client):
     assert fields(kind="quote", id=1) == {"kind": "This value isn't valid"}
     assert fields(kind="invoice") == {"id": "This value isn't valid"}
     assert fields(id=1) == {"kind": "This value isn't valid"}
-    assert read(client, limit=100)["total"] == 27
+    assert read(client, limit=100)["total"] == 147
     r = client.get(JOURNAL, params={"account": "petty_cash"})
     assert r.status_code == 404, r.text
     assert r.json()["error"]["message"] == "This account doesn't exist."

@@ -68,7 +68,7 @@ test("an accepted quote becomes an invoice, which is sent and paid", async ({ pa
   await expect(page.getByText("Quote marked as accepted")).toBeVisible();
   await header(page).getByRole("button", { name: "Create invoice" }).click();
   await expect(page.getByText("Invoice created")).toBeVisible();
-  await expect(page).toHaveURL(/\/invoices\/9$/);
+  await expect(page).toHaveURL(/\/invoices\/31$/);
   await expect(page.getByText("From Q-0008")).toBeVisible();
 
   await header(page).getByRole("button", { name: "Mark as sent" }).click();
@@ -78,20 +78,20 @@ test("an accepted quote becomes an invoice, which is sent and paid", async ({ pa
   await expect(header(page).getByText("Paid", { exact: true })).toBeVisible();
 
   await page.goto("/quotes/8");
-  await expect(page.getByText("Invoiced as INV-0009")).toBeVisible();
+  await expect(page.getByText("Invoiced as INV-0031")).toBeVisible();
   await header(page).getByRole("button", { name: "Open invoice" }).click();
-  await expect(page).toHaveURL(/\/invoices\/9$/);
+  await expect(page).toHaveURL(/\/invoices\/31$/);
   await expect(page.getByText("From Q-0008")).toBeVisible();
   await page.goto("/invoices?show=paid");
-  await expect(page.getByRole("link", { name: "INV-0009" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "INV-0031" })).toBeVisible();
 });
 
 test("add, filter, pay and delete a bill", async ({ page }) => {
   const number = unique("ZB");
   await page.goto("/bills");
   const show = page.getByRole("radiogroup", { name: "Show" });
-  await expect(show.getByRole("radio", { name: "All 12" })).toBeChecked();
-  for (const name of ["Unpaid 8", "Overdue 4", "Paid 4"]) await expect(show.getByRole("radio", { name })).toBeVisible();
+  await expect(show.getByRole("radio", { name: "All 50" })).toBeChecked();
+  for (const name of ["Unpaid 8", "Overdue 4", "Paid 42"]) await expect(show.getByRole("radio", { name })).toBeVisible();
 
   await page.getByRole("button", { name: "New bill" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New bill" });
