@@ -117,9 +117,9 @@ function PeriodControl({
           className="icon-btn"
           aria-label={t("Later")}
           aria-disabled={atNow || undefined}
-          onClick={() => {
-            if (!atNow) onChange(next);
-          }}
+          // Checked on the period last asked for, not the drawn one: after an Earlier the page
+          // hasn't drawn yet, Later still counts. At today's period it changes nothing.
+          onClick={() => onChange((p) => (isCurrent(p, now) ? p : next(p)))}
         >
           <ChevronRight size={18} aria-hidden="true" />
         </button>

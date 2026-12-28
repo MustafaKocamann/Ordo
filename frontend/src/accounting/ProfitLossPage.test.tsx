@@ -218,6 +218,19 @@ describe("Profit and loss", () => {
     await table("Q3 2026");
   });
 
+  it("counts a Later pressed at the current period after an Earlier the page hasn't drawn", async () => {
+    fakeServer({ "GET /accounting/profit-and-loss": books() });
+    const router = renderApp("/accounting/profit-and-loss");
+    await table("November 2026 so far");
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    // The page still draws November, where Later does nothing; the address is at October.
+    act(() => {
+      press("Earlier");
+      press("Later");
+    });
+    expect(location(router)).toBe("?period=month&at=2026-11");
+  });
+
   it("keeps Later enabled and focused at the current period, where a press does nothing", async () => {
     fakeServer({ "GET /accounting/profit-and-loss": books() });
     const router = renderApp("/accounting/profit-and-loss?period=month&at=2026-10");
