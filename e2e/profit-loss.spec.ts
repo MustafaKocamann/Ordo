@@ -128,6 +128,12 @@ test("the table adds up: Total expenses is the sum of the categories, and Profit
       expect(await weight(strong), `${strong} is bold`).toBeGreaterThanOrEqual(
         600,
       );
+    // Revenue's amount is a link, and as bold as its row (a link's own weight is 500).
+    const revenueLink = row(t, "Revenue").first().getByRole("link");
+    expect(
+      await revenueLink.evaluate((a) => Number(getComputedStyle(a).fontWeight)),
+      "Revenue's link is bold",
+    ).toBeGreaterThanOrEqual(600);
     for (const plain of ["Rent", "Profit margin"])
       expect(await weight(plain), `${plain} is regular`).toBe(400);
     // Both amount columns: the period and the period before.
@@ -257,6 +263,9 @@ test("Month, Quarter, Year, Earlier and Later work by keyboard, and Later at the
   await expect(page).toHaveURL(/\?period=month&at=2026-11$/);
   await expect(periodName(page)).toHaveText("November 2026 so far");
   await expect(later).toHaveAttribute("aria-disabled", "true");
+  // Only its arrow is dimmed: the button, and so its focus ring, stays at full strength.
+  await expect(later).toHaveCSS("opacity", "1");
+  await expect(later.locator("svg")).toHaveCSS("opacity", "0.4");
   await expect(later).toBeFocused();
 
   // At the current period a press does nothing, and the focus stays on Later.

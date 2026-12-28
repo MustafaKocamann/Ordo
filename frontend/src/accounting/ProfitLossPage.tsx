@@ -155,7 +155,7 @@ function Row({
       </th>
       <td className={CELL}>
         {href ? (
-          <Link to={href} className="link">
+          <Link to={href} className={`link ${strong ? "font-semibold" : ""}`}>
             {now}
           </Link>
         ) : (
