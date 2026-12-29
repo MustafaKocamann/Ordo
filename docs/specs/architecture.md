@@ -60,7 +60,7 @@ frontend/
     theme.ts          light, dark or system: read, save, follow the device, put on <html>; index.html sets it before the first paint
     locales/          en.json (count forms) and tr.json (Turkish)
     styles.css        Tailwind, brand tokens, focus ring
-    ui/               pieces two or more areas use: layout, sign-in gate (which also asks for the company) and screen, user menu, added-by line, table, form dialog, fields, badges, states, tokens, chartParts.tsx (`ChartArea`, the `aria-hidden` box every recharts chart sits in and that keeps its layers out of the Tab order, and a chart's axis, money tooltip and text alternative), and address.ts (useAddressParams, the one way a page changes its query)
+    ui/               pieces two or more areas use: layout, sign-in gate (which also asks for the company) and screen, user menu, added-by line, table, form dialog, fields, badges, states, tokens, chartParts.tsx (`ChartArea`, the `aria-hidden` box every recharts chart sits in and that keeps its layers out of the Tab order, a chart's axis, money tooltip and text alternative, and the round ticks of every money axis, `moneyTicks` and `axisTicks`), and address.ts (useAddressParams, the one way a page changes its query)
     crm/              organizations/, contacts/, deals/, products/, activities/, pipeline/, dashboard/, search/
                       each holds its pages, its form and an api.ts (types, queries, Zod schema)
       testing.tsx     test helpers: a filled query cache, or the whole app on a fake backend
