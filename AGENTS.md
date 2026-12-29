@@ -18,7 +18,7 @@
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: how changes are reviewed, what to check, and the findings still open
 - `.claude/agents/`: two subagents, both on Sonnet. `reviewer` reviews a branch against `docs/REVIEW.md` and only reads. `ui-check` walks the running app in local mode (`npm run dev:local`, signed in as `ayse@ordo.local`) through the Playwright MCP server and saves its screenshots to `.playwright-mcp/`. Use them for a change's review.
-- If port 8000 or 5173 is taken, `npm run dev` and `npm run dev:local` start nothing and name the process holding it. On Windows, stopping a dev server from outside its terminal can leave its backend running; stop such a leftover only if you started it.
+- If port 8000 or 5173 is taken, `npm run dev` and `npm run dev:local` start nothing and name the process holding it. On Windows, stopping a dev server from outside its terminal (a background task's stop, `Stop-Process`) leaves its backend and Vite holding their ports, so stop a dev server you started with `npm run dev:stop`: it stops the Ordo server on both ports, every process under it, and nothing else. Run it only for a server you started.
 - `npm run dev` runs against Supabase and needs `.env` with `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Without them, use `npm run dev:local`: SQLite and two local accounts, `ayse@ordo.local` and `sam@ordo.local`, password `ordo-local`. Agents work in local mode and never change the team's data.
 
 Update `docs/STATUS.md` when you finish a piece of work

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:local": "node scripts/dev.mjs --local",
+    "dev:stop": "node scripts/dev-stop.mjs",
     "seed": "uv run --env-file .env python -m ordo.seed",
     "seed:local": "uv run python -m ordo.seed --local",
     "books:check": "uv run --env-file .env python backend/tests/check_books.py",
