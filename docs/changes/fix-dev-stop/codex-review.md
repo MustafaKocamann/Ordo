@@ -1,6 +1,6 @@
 # Codex review prompt for `fix/dev-stop`
 
-The person runs this in Codex from the repository root (`C:\Users\musta\OneDrive\Desktop\Ordo`), on `fix/dev-stop`, after `npm run check` has passed on the branch's last commit. Paste everything between the two lines.
+The person runs this in Codex from the repository root (`C:\Users\musta\OneDrive\Desktop\Ordo`), on `fix/dev-stop`, once every suite has passed on the branch (STATUS's section for it gives the runs). One full `npm run check` follows Codex's fixes, so it covers them too. Paste everything between the two lines.
 
 ---
 
