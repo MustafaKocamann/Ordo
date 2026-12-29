@@ -23,9 +23,9 @@ Branch `fix/dashboard-ticks`, from `docs/improve-chart-follow-ups` (`2a30118`, p
 - The funnel, which has no axis.
 - Any change to how a tick is written (`moneyShort`).
 
-## For the person
+## Rulings
 
-- **The ledger is in scope here, though U1 named only the dashboard.** It's the same axis and the same fix, and leaving it is how U1 came about. Say if it should wait.
+- **The ledger is in scope, though U1 named only the dashboard** (the person, 29 Dec 2026): it's the same axis and the same fix, and leaving it is how U1 came about.
 
 ## Area files
 
