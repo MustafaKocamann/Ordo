@@ -44,7 +44,7 @@ Rules:
 
 ## Checks and testing
 
-`npm run check` runs every check and exits non-zero at the first one that fails. Run it before you call a piece of work done, and fix failures until it passes. A pass here isn't enough for a change: push its branch and wait for CI to pass on its last commit before you ask for a review. CI runs `npm run check:quick` and the secrets scan only, so the tests have to pass here. The GitHub CLI is installed and signed in here: read the last commit's run with `gh run list --branch <branch> --limit 1` (or `gh pr checks <number>`), and report CI as passed only when that run says success. If `gh` can't read it, ask the person, and don't report CI as passed until they say so. Either way, write the result in the change's entry in `docs/REVIEW.md`'s Review log and in `docs/STATUS.md`, in the same commit (see the Review log's intro). In order:
+`npm run check` runs every check and exits non-zero at the first one that fails (lint and types run side by side, as `npm run check:quick`, and both finish). Run it before you call a piece of work done, and fix failures until it passes. A pass here isn't enough for a change: push its branch and wait for CI to pass on its last commit before you ask for a review. CI runs `npm run check:quick` and the secrets scan only, so the tests have to pass here. The GitHub CLI is installed and signed in here: read the last commit's run with `gh run list --branch <branch> --limit 1` (or `gh pr checks <number>`), and report CI as passed only when that run says success. If `gh` can't read it, ask the person, and don't report CI as passed until they say so. Either way, write the result in the change's entry in `docs/REVIEW.md`'s Review log and in `docs/STATUS.md`, in the same commit (see the Review log's intro). In order:
 
 | Script | What it checks |
 | --- | --- |
@@ -53,7 +53,7 @@ Rules:
 | `npm run secrets` | gitleaks over every commit and the uncommitted files |
 | `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |
 
-Hooks run some of these for you (see `docs/specs/testing.md`): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, unless nothing has changed since it last passed, and if it fails you're sent back once to fix it; editing `.env` files is blocked. The `reviewer` subagent can run only reading commands, and `ui-check` can save screenshots only in `.playwright-mcp/`.
+Hooks run some of these for you (see `docs/specs/testing.md`): lefthook runs formatting, then lint, types and gitleaks side by side before each commit, skipping the frontend's or the backend's tools when none of their files is staged; when you end a turn, `npm run check:quick` (lint and types) runs, unless nothing has changed since it last passed, and if it fails you're sent back once to fix it; editing `.env` files is blocked. The `reviewer` subagent can run only reading commands, and `ui-check` can save screenshots only in `.playwright-mcp/`.
 
 `npm run format` fixes formatting and the safe lint findings. Don't switch a rule off to pass a check: fix the code. If a rule is wrong for one line, disable it on that line with the reason (`-- reason` in ESLint, a comment above a `# noqa` in Python).
 
