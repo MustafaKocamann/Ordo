@@ -2,7 +2,7 @@ import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
-import { fakeServer, renderApp } from "../crm/testing";
+import { fakeServer, renderApp, WARM_UP } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 import { setThemeChoice } from "../theme";
 
@@ -28,7 +28,7 @@ function stubDevice(dark: boolean) {
 beforeAll(async () => {
   fakeServer();
   renderApp("/nowhere");
-  await screen.findByRole("heading", { level: 1 });
+  await screen.findByRole("heading", { level: 1 }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

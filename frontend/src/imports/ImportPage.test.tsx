@@ -4,7 +4,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { PointerEventsCheckLevel } from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
-import { fakeServer, renderApp, status, type FakeRequest } from "../crm/testing";
+import { fakeServer, renderApp, status, type FakeRequest, WARM_UP } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 import type { Mapping, Preview, PreviewRow } from "./api";
 import { PRIVACY } from "./ImportParts";
@@ -12,7 +12,7 @@ import { PRIVACY } from "./ImportParts";
 beforeAll(async () => {
   fakeServer();
   renderApp("/nowhere");
-  await screen.findByRole("heading", { level: 1 });
+  await screen.findByRole("heading", { level: 1 }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

@@ -11,6 +11,7 @@ import {
   renderApp,
   rowAction,
   status,
+  WARM_UP,
 } from "../testing";
 
 const IMPACT = { activities: 2, activities_on_contacts: 1, activities_dashboard_only: 0 };
@@ -21,7 +22,7 @@ const ALPHA_DEAL = { ...DEALS[0], contact_name: "Ann Alpha" };
 beforeAll(async () => {
   fakeServer();
   renderApp("/deals");
-  await screen.findByRole("link", { name: "Beta order" });
+  await screen.findByRole("link", { name: "Beta order" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

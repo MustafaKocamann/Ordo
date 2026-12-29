@@ -12,6 +12,7 @@ import {
   renderApp,
   rowAction,
   status,
+  WARM_UP,
 } from "../testing";
 import { productToApi, readShow } from "./api";
 
@@ -19,7 +20,7 @@ import { productToApi, readShow } from "./api";
 beforeAll(async () => {
   fakeServer();
   renderApp("/products");
-  await screen.findByRole("link", { name: "Steel shelving" });
+  await screen.findByRole("link", { name: "Steel shelving" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

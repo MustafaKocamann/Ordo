@@ -13,6 +13,7 @@ import {
   REPLIES,
   rowAction,
   status,
+  WARM_UP,
 } from "../testing";
 
 const ALPHA = REPLIES["GET /organizations/1"] as Record<string, unknown>;
@@ -22,7 +23,7 @@ const ALPHA = REPLIES["GET /organizations/1"] as Record<string, unknown>;
 beforeAll(async () => {
   fakeServer();
   renderApp("/organizations");
-  await screen.findByRole("link", { name: "Alpha Supply" });
+  await screen.findByRole("link", { name: "Alpha Supply" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

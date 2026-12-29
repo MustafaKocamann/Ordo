@@ -11,6 +11,7 @@ import {
   renderApp,
   rowAction,
   status,
+  WARM_UP,
 } from "../../crm/testing";
 import {
   BILLING_REPLIES,
@@ -30,7 +31,7 @@ vi.mock("../pdf/render", () => pdf);
 beforeAll(async () => {
   fakeServer(BILLING_REPLIES);
   renderApp("/quotes");
-  await screen.findByRole("link", { name: "Q-0001" });
+  await screen.findByRole("link", { name: "Q-0001" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

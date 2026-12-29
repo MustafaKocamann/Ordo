@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import { applyLanguage } from "../../i18n";
-import { fakeServer, renderApp } from "../../crm/testing";
+import { fakeServer, renderApp, WARM_UP } from "../../crm/testing";
 import { BILLING_REPLIES, invoiceWithLines, stubObjectUrls } from "../testing";
 
 vi.mock("../pdf/render", () => ({ pdfBlob: vi.fn(async () => new Blob(["%PDF-1.7"])) }));
@@ -11,7 +11,7 @@ vi.mock("../pdf/render", () => ({ pdfBlob: vi.fn(async () => new Blob(["%PDF-1.7
 beforeAll(async () => {
   fakeServer(BILLING_REPLIES);
   renderApp("/invoices");
-  await screen.findByRole("link", { name: "INV-0001" });
+  await screen.findByRole("link", { name: "INV-0001" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

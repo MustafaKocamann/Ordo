@@ -33,6 +33,11 @@ You are reviewing the Ordo repository (a small CRM and billing app: FastAPI and 
 
 - OpenCodeReview (delegation mode, 29 Dec 2026) read the 18 source files of the first two branches. It found M1 (a bare prefix match on the checkout's path) and M2 (a failed `taskkill` reported as stopped) in `scripts/dev-stop.mjs`, which `fix/dev-stop` fixes. Check that those fixes are right, but don't report the original faults.
 - Anything `docs/REVIEW.md` already marks fixed or settled.
+- A flake, F1 in the review log's entry for this branch, now fixed here:
+  - In full `npm run check` runs on 29 Dec 2026, `organizations.test.tsx` failed once and `quotes.test.tsx` once. Both pass alone.
+  - The cause is the `beforeAll` warm-up's `findBy…`: the first whole-app render costs about 0.8 s, and under load it outlasts the global `asyncUtilTimeout: 900` (`frontend/src/test-setup.ts`). The whole file is then skipped.
+  - The fix is `WARM_UP = { timeout: 5_000 }` in `frontend/src/crm/testing.tsx`, used by all 15 warm-ups. The tests' own 900 ms is unchanged.
+  - Don't report the flake. Do say whether the fix is sound, and whether any warm-up was missed.
 
 **Where to look hardest**
 

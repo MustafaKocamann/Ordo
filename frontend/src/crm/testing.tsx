@@ -9,6 +9,14 @@ import { afterEach, beforeEach, expect, vi } from "vitest";
 import { keepLocalSession, stopAuth, type Account } from "../auth";
 import { routes } from "../routes";
 
+/**
+ * The wait for a file's `beforeAll` warm-up, the first whole-app render (about 0.8 s alone). Under a
+ * full `npm run check` it outlasted the tests' own 900 ms (`asyncUtilTimeout`) and the whole file
+ * was skipped, `organizations.test.tsx` once and `quotes.test.tsx` once (29 Dec 2026). Vitest's
+ * hook limit is 10 s; the tests keep their 900 ms.
+ */
+export const WARM_UP = { timeout: 5_000 };
+
 // Each test starts signed out, with nothing in storage, as after closing the browser, even when a
 // warm-up before it signed in.
 function closeTheBrowser() {
