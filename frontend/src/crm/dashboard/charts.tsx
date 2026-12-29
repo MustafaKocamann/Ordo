@@ -16,7 +16,7 @@ import { money, moneyShort, monthLabel, monthYear, percent } from "../../format"
 import { t } from "../../i18n";
 import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
-import { axis, MoneyTooltip, TextAlternative } from "../../ui/chartParts";
+import { axis, ChartArea, MoneyTooltip, TextAlternative } from "../../ui/chartParts";
 import { FIXED, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
@@ -48,7 +48,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
   );
   return (
     <div className="relative">
-      <div aria-hidden="true" className="h-[340px]">
+      <ChartArea className="h-[340px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={data}
@@ -103,7 +103,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
             />
           </ComposedChart>
         </ResponsiveContainer>
-      </div>
+      </ChartArea>
       {empty && <NoData text={t("No deals closed in this period")} />}
       <TextAlternative
         summary={
@@ -145,7 +145,7 @@ export function WonLostChart({ months }: { months: Month[] }) {
   }));
   return (
     <div className="relative">
-      <div aria-hidden="true" className="h-[320px]">
+      <ChartArea className="h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
@@ -197,7 +197,7 @@ export function WonLostChart({ months }: { months: Month[] }) {
             />
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </ChartArea>
       {empty && <NoData text={t("No deals closed in this period")} />}
       <TextAlternative
         summary={t("Deals won and lost by month: {{won}} won and {{lost}} lost.", {

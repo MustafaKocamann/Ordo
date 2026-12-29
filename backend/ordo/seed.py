@@ -249,8 +249,9 @@ SAMPLE_BILLS = [
     ("Riverbank Logistics", "RL-5604", "shipping", 97_320, 6, 30, None),
     ("Allied Steel Mills", "ASM-21044", "raw_materials", 935_500, 4, 45, None),
     ("Brightwork Equipment Hire", "BEH-7781", "equipment", 128_000, 2, 30, None),
-    # A year of paid ones before them, for Profit and loss's chart: the rent every month, the
-    # power, the software each quarter, and the materials, shipping and stock as orders came in.
+    # A year of paid ones before them, for Profit and loss's chart: the rent every 30 days (so a
+    # month can have two), the power, the software each quarter, and the materials, shipping and
+    # stock as orders came in.
     ("Crown Property Partners", "CPP-2026-01", "rent", 450_000, 348, 14, 336),
     ("Crown Property Partners", "CPP-2026-02", "rent", 450_000, 318, 14, 306),
     ("Crown Property Partners", "CPP-2026-03", "rent", 450_000, 288, 14, 276),

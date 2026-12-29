@@ -116,6 +116,30 @@ for (const mode of ["light", "dark"])
     });
   }
 
+// A chart is aria-hidden and has no Tab stop (interface.md). In Chrome, Tab stopped on recharts'
+// layers, which a portal gives focus listeners (REVIEW.md, Profit and loss's U1).
+for (const screen of ["/", "/accounting/profit-and-loss", "/accounting/accounts/cash"])
+  test(`Tab never stops inside a chart on ${screen}`, async ({ page }) => {
+    await page.goto(screen);
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator(".recharts-surface").first()).toBeVisible();
+    await page.locator("body").focus();
+    for (let i = 0; i < 150; i++) {
+      await page.keyboard.press("Tab");
+      const stop = await page.evaluate(() => {
+        const el = document.activeElement;
+        return {
+          body: !el || el === document.body,
+          hidden: !!el?.closest('[aria-hidden="true"]'),
+          name: `${el?.tagName} ${el?.getAttribute("class") ?? ""}`,
+        };
+      });
+      if (stop.body) return;
+      expect(stop.hidden, `a Tab stop inside a hidden chart: ${stop.name}`).toBe(false);
+    }
+    throw new Error("Tab never came back to the page");
+  });
+
 for (const mode of ["light", "dark"])
   test(`Tab reaches every control on the setup screen, each with a visible focus ring (${mode} mode)`, async ({
     page,

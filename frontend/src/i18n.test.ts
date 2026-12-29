@@ -183,6 +183,30 @@ describe("Turkish catalog", () => {
     expect(missing).toEqual([]);
   });
 
+  it("has every message interface.md's Empty states and Error states tables quote", () => {
+    // The spec kept Profit and loss's coming-soon line after the page dropped it (its review's I2).
+    const spec = readFileSync(join(SRC, "..", "..", "docs", "specs", "interface.md"), "utf8");
+    const blank = (s: string) => s.replace(/\{\{\w+\}\}/g, "…");
+    // The tables fill a placeholder with an example: a search for "smith", the Proposal stage.
+    const example = (s: string) => s.replace(/"smith"/g, '"…"').replace(/\bProposal\b/g, "…");
+    const known = new Set(trKeys.map((k) => blank(k.replace(/_(one|other|status)$/, ""))));
+    const rows = spec
+      .split(/^## /m)
+      .filter((section) => /^(Empty|Error) states\n/.test(section))
+      .flatMap((section) =>
+        section
+          .split("\n")
+          .filter((l) => /^\| (?!---)/.test(l))
+          .slice(1),
+      );
+    // A message is in double quotes, and may hold a quoted example word.
+    const quoted = rows.flatMap((row) =>
+      [...row.split("|")[2].matchAll(/"((?:[^"]|"\w+")*)"/g)].map((m) => m[1]),
+    );
+    expect(quoted.length).toBeGreaterThan(20);
+    expect(quoted.filter((q) => !known.has(blank(example(q))))).toEqual([]);
+  });
+
   it("has every file converted", () => expect(NOT_YET).toEqual([]));
 
   it("has no invisible control characters in the code, which an editor hides and retyping loses", () => {

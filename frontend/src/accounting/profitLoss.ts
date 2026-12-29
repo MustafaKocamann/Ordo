@@ -44,7 +44,19 @@ function start(p: Period): number {
   return p.year * 12 + (p.index - 1) * perMonth;
 }
 
-/** `?period=&at=`: an unknown kind is a month; a missing, bad or later `at` is today's period. */
+/**
+ * The address writes a year in four digits, so the earliest period starts in January 1000. Earlier
+ * stops there, and the table asks for no month before it (M4: the server refused `999-01`).
+ */
+const FIRST_YEAR = 1000;
+
+/** Whether the period is the earliest of its kind, the one that starts in January 1000. */
+export const isFirst = (p: Period) => p.year === FIRST_YEAR && p.index === 1;
+
+/**
+ * `?period=&at=`: an unknown kind is a month; a missing, bad, earlier than the year 1000 or later
+ * `at` is today's period.
+ */
 export function parsePeriod(
   params: { period?: string | null; at?: string | null },
   today: string,
@@ -53,7 +65,7 @@ export function parsePeriod(
   const kind = params.period as Kind;
   const now = current(kind, today);
   const match = PATTERN[kind].exec(params.at ?? "");
-  if (!match) return now;
+  if (!match || Number(match[1]) < FIRST_YEAR) return now;
   const p: Period = { kind, year: Number(match[1]), index: kind === "year" ? 1 : Number(match[2]) };
   return start(p) > start(now) ? now : p;
 }
@@ -87,9 +99,12 @@ export function chartRange(today: string): Range {
   return { from: key(step(now, -11)), to: key(now) };
 }
 
-/** The table's months: the period before's first to the period's last, so at most 24. */
+/**
+ * The table's months: the period before's first to the period's last, so at most 24. Before the
+ * earliest period there are none, so its period before counts as nothing.
+ */
 export function tableRange(p: Period): Range {
-  return { from: monthsOf(previous(p))[0], to: monthsOf(p).at(-1)! };
+  return { from: monthsOf(isFirst(p) ? p : previous(p))[0], to: monthsOf(p).at(-1)! };
 }
 
 export function isCurrent(p: Period, today: string): boolean {
@@ -175,4 +190,32 @@ export function marginChange(
   const a = margin(now.revenue, now.profit);
   const b = margin(before.revenue, before.profit);
   return a === null || b === null ? null : Math.round((a - b) * 1000) / 10;
+}
+
+/** Whether a tick reads whole in its own unit: $500 or $500k, never $1.5k or $1.5M. */
+function whole(cents: number): boolean {
+  const size = Math.abs(cents);
+  const unit = size >= 100_000_000 ? 100_000_000 : size >= 100_000 ? 100_000 : 100;
+  return size % unit === 0;
+}
+
+/**
+ * The money axis's ticks, in cents: a step of 1, 2 or 5 times a power of ten dollars, the
+ * smallest that needs at most `most` ticks, each whole in its unit, with $0 among them. Recharts'
+ * own steps can be 3.5k, which gave `$10.5k` (U3).
+ */
+export function moneyTicks(values: number[], most = 6): number[] {
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  if (low === high) return [0];
+  for (let power = 100; ; power *= 10)
+    for (const times of [1, 2, 5]) {
+      const step = times * power;
+      const first = Math.floor(low / step) * step;
+      const count = (Math.ceil(high / step) * step - first) / step + 1;
+      if (count > most) continue;
+      // `+ 0` turns -0 into 0.
+      const ticks = Array.from({ length: count }, (_, i) => first + i * step + 0);
+      if (ticks.every(whole)) return ticks;
+    }
 }

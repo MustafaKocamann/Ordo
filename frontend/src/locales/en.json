@@ -1,4 +1,6 @@
 {
+  "{{count}} pts_one": "{{points}} pt",
+  "{{count}} pts_other": "{{points}} pts",
   "{{count}} days late_one": "{{count}} day late",
   "{{count}} days late_other": "{{count}} days late",
   "{{count}} min ago_one": "{{count}} min ago",

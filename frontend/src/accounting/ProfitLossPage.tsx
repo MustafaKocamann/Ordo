@@ -13,6 +13,7 @@ import {
   chartRange,
   firstDay,
   isCurrent,
+  isFirst,
   isEmpty,
   key,
   KINDS,
@@ -69,7 +70,9 @@ function marginText(share: number | null): string {
 
 function pointsText(points: number | null): string {
   if (points === null) return DASH;
-  return t("{{points}} pts", { points: signed(points, { maximumFractionDigits: 1 }) });
+  // The count picks "pt" or "pts"; the shown number keeps its sign.
+  const shown = signed(points, { maximumFractionDigits: 1 });
+  return t("{{count}} pts", { count: Math.abs(points), points: shown });
 }
 
 /** A profit's change in dollars, with its sign, since a profit can turn into a loss. */
@@ -86,6 +89,7 @@ function PeriodControl({
   onChange: (to: (p: Period) => Period) => void;
 }) {
   const atNow = isCurrent(period, now);
+  const atFirst = isFirst(period);
   return (
     <div className="mb-4 flex flex-wrap items-center gap-4">
       <div role="group" aria-label={t("Period")} className="seg">
@@ -105,7 +109,9 @@ function PeriodControl({
           type="button"
           className="icon-btn"
           aria-label={t("Earlier")}
-          onClick={() => onChange(previous)}
+          aria-disabled={atFirst || undefined}
+          // As Later: checked on the period last asked for. At the earliest it changes nothing.
+          onClick={() => onChange((p) => (isFirst(p) ? p : previous(p)))}
         >
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
@@ -117,9 +123,9 @@ function PeriodControl({
           className="icon-btn"
           aria-label={t("Later")}
           aria-disabled={atNow || undefined}
-          onClick={() => {
-            if (!atNow) onChange(next);
-          }}
+          // Checked on the period last asked for, not the drawn one: after an Earlier the page
+          // hasn't drawn yet, Later still counts. At today's period it changes nothing.
+          onClick={() => onChange((p) => (isCurrent(p, now) ? p : next(p)))}
         >
           <ChevronRight size={18} aria-hidden="true" />
         </button>
