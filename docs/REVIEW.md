@@ -395,7 +395,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | U3 | Minor | Setup screen | Create company with no name shows the field's message but no "1 field needs fixing" line, as the dialogs do | The sign-in screen may share it |
 | U5 | Minor | Company settings | The title sits about 5px higher than on other pages, for the name under it | Cosmetic |
 | U6 | Minor | Top bar at 1280 with the Copilot panel open | The company's name keeps its 240px and the search box shrinks (to about 180px with a 90-character name) | Nothing is pushed out of place; the spec sets no minimum for the box |
-| U7 | Minor | Discard dialog, Turkish | "Sil ve kapat" ("Delete and close") where English says "Discard" | Older than this change |
+| U7 | Minor | Discard dialog, Turkish | "Sil ve kapat" ("Delete and close") where English says "Discard" | Older than this change. **Settled** (29 Dec 2026): the person keeps "Sil ve kapat", as it says the button drops the changes and closes the form; `languages.md`'s glossary and Decisions say so |
 
 - **Not checked:** `0005` and the one-company reset on a real Postgres (the plan's by-hand step); actually removing a member in `ui-check` (the unit and end-to-end tests do), Sam claiming his membership by signing in, and the setup screen in light Turkish, dark English and at 1280.
 
