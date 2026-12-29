@@ -29,7 +29,9 @@ Every screenshot is saved with an explicit file name: `.playwright-mcp/ui-check-
 
 ## The walk
 
-Cover each screen in **light and dark** and in **English and Turkish**, at **1440 wide**, and at **1280 wide** once per screen in light English (the spec says nothing breaks down to 1280). Switch the theme only from the user menu (the initials button at the right of the top bar), and the language only with the sidebar's Language / Dil switch, as a user would.
+If you were given a brief that names the screens, themes, languages or widths to cover, cover those, and don't redo a check it says an end-to-end test already makes (a Tab walk, say): look at what no test sees. The walk below is for a brief that names none (docs/REVIEW.md, How a review runs).
+
+Otherwise cover each screen in **light and dark** and in **English and Turkish**, at **1440 wide**, and at **1280 wide** once per screen in light English (the spec says nothing breaks down to 1280). Switch the theme only from the user menu (the initials button at the right of the top bar), and the language only with the sidebar's Language / Dil switch, as a user would.
 
 - Routes: `/` (dashboard, with both chart tooltips on hover), `/pipeline`, `/deals`, `/contacts` (with the status filter), `/organizations`, one record page each for a deal, a contact and an organization (open the first row), and a not-found address such as `/nowhere`.
 - On the way: the top bar's search with results open (type part of a name) and with no matches, the user menu open, a table search with no results, a row's "⋯" menu, the "New deal" dialog with a picker's list open, the dialog's validation messages (press Save on the empty form), keyboard focus (Tab through a page and look at the focus ring).

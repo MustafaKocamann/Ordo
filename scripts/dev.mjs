@@ -1,8 +1,10 @@
 // One command to start Ordo: installs packages on a fresh clone, loads .env (or, with --local,
 // leaves the Supabase settings out and keeps only Copilot's from .env), then runs the backend on port 8000 and the frontend on
 // port 5173, and opens the browser.
-// If a port is taken, uvicorn and Vite (strictPort) stop with a message naming it.
+// If a port is taken, nothing starts, and the message names the process holding it: on Windows a
+// server stopped from outside its terminal can leave its backend running (19 and 29 Dec 2026).
 import { spawnSync } from "node:child_process";
+import { createServer } from "node:net";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +43,40 @@ if (local) {
     );
     process.exit(1);
   }
+}
+
+/** Whether something already listens on the port, as uvicorn and Vite would find it. */
+const taken = (port) =>
+  new Promise((done) => {
+    const probe = createServer()
+      .once("error", () => done(true))
+      .once("listening", () => probe.close(() => done(false)))
+      .listen(port, "127.0.0.1");
+  });
+
+/** The process holding the port, as "PID 1234: its command line", where the system says. */
+function holder(port) {
+  const ask =
+    process.platform === "win32"
+      ? spawnSync(
+          "powershell",
+          [
+            "-NoProfile",
+            "-Command",
+            `$id = (Get-NetTCPConnection -State Listen -LocalPort ${port} -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess; if ($id) { "PID $id" + ": " + (Get-CimInstance Win32_Process -Filter "ProcessId=$id").CommandLine }`,
+          ],
+          { encoding: "utf8" },
+        )
+      : spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" });
+  return ask.stdout?.trim() || "a process the system didn't name";
+}
+
+const busy = [];
+for (const port of [8000, 5173]) if (await taken(port)) busy.push(`port ${port}: ${holder(port)}`);
+if (busy.length > 0) {
+  console.error(`Ordo: a port is already in use, so nothing was started.\n  ${busy.join("\n  ")}`);
+  console.error("If it's an Ordo server left running, stop that process (Task Manager, or Stop-Process -Id <PID>).");
+  process.exit(1);
 }
 
 const { default: concurrently } = await import("concurrently");

@@ -11,12 +11,14 @@ Part of the [spec](../spec.md).
 
 `npm run check:quick` runs only the first two steps, lint and types.
 
+On a developer's computer Prettier, ESLint and `tsc` keep caches in `frontend/node_modules/.cache/ordo/` (Prettier and ESLint by each file's content, `tsc` with `--incremental`), so a second run reads only what changed: `check:quick` took 27.5 s without them and about 16 s with them after an edit (29 Dec 2026). They're safe where ruff's wasn't (see Lint): ESLint here has no type-aware rules, so a file's result depends only on its own text and the config, and `tsc`'s build info follows the files a file imports. With a warm cache, a `debugger` added to one file still failed ESLint, and a changed signature that broke another file still failed `tsc`. CI starts with no cache, so it always checks everything; ruff stays `--no-cache`, and takes a tenth of a second.
+
 On GitHub, every push to any branch runs the `check` job in `.github/workflows/ci.yml` on Ubuntu. It first installs gitleaks and scans the whole repo, so a leaked secret fails the run before anything else. Then it installs Node and uv and runs `npm run check:quick`: lint and types. CI runs no tests, so the unit tests and the end-to-end suite run only on the developer's machine. It needs no secrets.
 
 Three hooks run these checks without being asked:
 
 - **Before each commit** (lefthook, `lefthook.yml`, installed by `npm install`): the staged files are formatted (Prettier on `frontend/`, `ruff format --force-exclude` on `backend/`, so the frozen file is never reformatted even when it's staged) and staged again, then lint, types and gitleaks on the staged changes run. The first failure stops the commit. Tests are left out to keep commits fast.
-- **When the coding agent ends a turn** (Claude Code Stop hook, `.claude/hooks/stop-check.mjs`): `npm run check:quick` runs. If it fails, the agent is sent back once with the errors to fix them. The next time it stops, it is let through, with a warning if the checks still fail, so it can't loop.
+- **When the coding agent ends a turn** (Claude Code Stop hook, `.claude/hooks/stop-check.mjs`): `npm run check:quick` runs, unless nothing has changed since its last pass: the hook keeps a fingerprint of HEAD, every change against it and every untracked file's content in `.git/ordo-check-quick-pass`, written only after a pass, so a turn that changed nothing ends in 0.3 s instead of the checks' 16 to 27 s, and a failure always runs again. If it fails, the agent is sent back once with the errors to fix them. The next time it stops, it is let through, with a warning if the checks still fail, so it can't loop.
 - **When the coding agent edits a file** (Claude Code PreToolUse hook, `.claude/hooks/block-env-edits.mjs`): writing, editing, moving or deleting a `.env` file (`.env`, `.env.local`, ...) is refused, through the edit tools or the shell. Templates such as `.env.example` stay editable.
 
 Two subagents in `.claude/agents/`, both on Sonnet, do a change's review. Each carries its own PreToolUse hook, which applies only while it runs:

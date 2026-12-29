@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "lint": "prettier --check . && eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/ordo/tsc.tsbuildinfo",
+    "lint": "prettier --check . --cache --cache-location node_modules/.cache/ordo/prettier && eslint . --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/ordo/eslint",
     "format": "prettier --write . && eslint . --fix",
     "test": "vitest run --coverage"
   },
