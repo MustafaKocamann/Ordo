@@ -109,3 +109,41 @@ export function MoneyTooltip({
     </div>
   );
 }
+
+/** Each unit a short amount is written in, in cents, largest first: Turkish has billions. */
+const UNITS = [100_000_000_000, 100_000_000, 100_000, 100];
+
+/** Whether a tick reads whole in its own unit: $500 or $500k, never $1.5k, $1.5M or "$1,5 Mr". */
+function whole(cents: number): boolean {
+  const size = Math.abs(cents);
+  return size % (UNITS.find((unit) => size >= unit) ?? 100) === 0;
+}
+
+/**
+ * The money axis's ticks, in cents: a step of 1, 2 or 5 times a power of ten dollars, the
+ * smallest that needs at most `most` ticks, each whole in its unit, with $0 among them. Recharts'
+ * own steps can be 3.5k, which gave `$10.5k` (U3).
+ */
+export function moneyTicks(values: number[], most = 6): number[] {
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  if (low === high) return [0];
+  for (let power = 100; ; power *= 10)
+    for (const times of [1, 2, 5]) {
+      const step = times * power;
+      const first = Math.floor(low / step) * step;
+      const count = (Math.ceil(high / step) * step - first) / step + 1;
+      if (count > most) continue;
+      // `+ 0` turns -0 into 0.
+      const ticks = Array.from({ length: count }, (_, i) => first + i * step + 0);
+      if (ticks.every(whole)) return ticks;
+    }
+}
+
+/**
+ * The ticks of a chart that is drawn even with nothing in it (the dashboard's revenue, a ledger):
+ * `moneyTicks` over the values, or $0 to $100k when every one is zero, so the axis still shows.
+ */
+export function axisTicks(values: number[]): number[] {
+  return moneyTicks(values.some((v) => v !== 0) ? values : [10_000_000]);
+}

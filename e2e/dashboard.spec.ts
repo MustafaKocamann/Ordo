@@ -44,6 +44,37 @@ test("the line chart, bar chart and funnel render", async ({ page }) => {
   await expect(page.getByTestId("funnel")).toContainText("moved on");
 });
 
+/** The revenue chart's money axis, top to bottom as drawn. */
+async function revenueTicks(page: Page) {
+  const axis = page.locator('section[aria-labelledby="revenue-heading"] .recharts-yAxis-tick-labels text');
+  await expect(axis.first()).toBeVisible();
+  return axis.allTextContents();
+}
+
+function expectRound(ticks: string[]) {
+  expect(ticks.length, "the money axis has ticks").toBeGreaterThan(2);
+  expect(ticks).toContain("$0");
+  for (const tick of ticks) expect(tick, "a round tick").toMatch(/^\$\d+[kM]?$/);
+}
+
+test("the revenue chart's money axis has round ticks, with $0 among them", async ({ page }) => {
+  await page.goto("/");
+  expectRound(await revenueTicks(page));
+});
+
+test("the revenue chart's axis stays round when a month's revenue would end it at a half", async ({ page }) => {
+  // Recharts ended the axis at the data's top: $314.4k on the sample data (U1). With one month at
+  // $12,350 and nothing else, it ended at $12.4k.
+  await page.route("**/api/dashboard*", async (route) => {
+    const d = await (await route.fetch()).json();
+    for (const m of d.months) Object.assign(m, { revenue_cents: 0, expected_cents: 0 });
+    d.months[0].revenue_cents = 1_235_000;
+    await route.fulfill({ json: d });
+  });
+  await page.goto("/");
+  expect(await revenueTicks(page)).toEqual(["$0", "$5k", "$10k", "$15k"]);
+});
+
 test("the period switch changes the monthly charts and is kept in the address", async ({ page }) => {
   await page.goto("/");
   const revenueTable = page.getByRole("region", { name: "Revenue won" }).locator("table tbody tr");

@@ -16,7 +16,7 @@ import { money, moneyShort, monthLabel, monthYear, percent } from "../../format"
 import { t } from "../../i18n";
 import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
-import { axis, ChartArea, MoneyTooltip, TextAlternative } from "../../ui/chartParts";
+import { axis, axisTicks, ChartArea, MoneyTooltip, TextAlternative } from "../../ui/chartParts";
 import { FIXED, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
@@ -31,6 +31,11 @@ function NoData({ text }: { text: string }) {
   );
 }
 
+/** The revenue chart's money ticks, over revenue won and expected revenue. */
+export function revenueTicks(months: Month[]): number[] {
+  return axisTicks(months.flatMap((m) => [m.revenue_cents, m.expected_cents]));
+}
+
 /** Revenue won per month, with a light fill, and a dashed line for expected revenue. */
 export function RevenueChart({ months }: { months: Month[] }) {
   const c = useColors();
@@ -42,6 +47,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
     expected: m.expected_cents || null,
   }));
   const empty = months.every((m) => m.revenue_cents === 0);
+  const ticks = revenueTicks(months);
   const peak = months.reduce(
     (best, m) => (m.revenue_cents > best.revenue_cents ? m : best),
     months[0],
@@ -70,8 +76,10 @@ export function RevenueChart({ months }: { months: Month[] }) {
               tickLine={false}
             />
             <YAxis
+              ticks={ticks}
+              domain={[ticks[0], ticks.at(-1)!]}
+              interval={0}
               tickFormatter={(v: number) => moneyShort(v)}
-              domain={[0, (max: number) => (max > 0 ? max : 10_000_000)]}
               tick={AXIS}
               axisLine={false}
               tickLine={false}

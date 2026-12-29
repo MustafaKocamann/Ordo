@@ -184,11 +184,11 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M4 | Minor | From $1B a $500M step gave `$1,5 Mr` in Turkish | A billion is a unit a tick must be whole in (`3b7fc78`); the new range failed first |
 | M5 | Minor | `architecture.md` didn't name `ChartArea`, `testing.md`'s "that file" read as the Linux script, and `chartParts.test.tsx` wasn't listed | All three (`d2f89a0`) |
 
-- **Open:**
+- **Fixed later**, on `fix/dashboard-ticks` ([its plan](changes/fix-dashboard-ticks/plan.md)):
 
-| # | Severity | Where | Finding | How it shows |
-| --- | --- | --- | --- | --- |
-| U1 | Minor | `crm/dashboard/charts.tsx` | The dashboard's revenue chart keeps recharts' ticks, which top out at a half | `$314.4k` (`$314,4 B`) on a local database, both modes and languages; `moneyTicks` would fix it, with the dashboard's baselines remade on both platforms |
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| U1 | Minor | The dashboard's revenue chart kept recharts' ticks, which topped out at a half: `$314.4k` (`$314,4 B`), on the sample data too, not only a local database | `axisTicks` in `ui/chartParts.tsx` gives it `moneyTicks`' round ticks (`db1bbd6`), and a ledger's chart too (`09ab4f3`); the end-to-end checks failed first. Five light-mode shots remade on Windows (`32b83a0`) and Linux (`9805855`) |
 
 - **Merged before the review** as PR #40 (`06e7f3b`); CI passed on it (run 52489390657). The fixes were picked onto `docs/improve-chart-follow-ups` from `main`, each with the same tree as before. **CI passed on `89019aa`**, the fixes and the IMPROVE pass (`gh run list`, run 52496537156, 29 Dec 2026).
 - **Checks after the fixes:** `npm run check` on `dbae75c` (the same tree as `3b7fc78`) passed in one run (29 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,208 tests at 99.39%; frontend 866 tests in 57 files at 97.42% of statements; end to end 298 of 298 in 12.9 min.
