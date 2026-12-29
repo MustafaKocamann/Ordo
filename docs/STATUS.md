@@ -4,6 +4,18 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The review log's open findings worth fixing (29 Dec 2026)
+
+Branch `fix/open-findings`, from `docs/improve-dashboard-ticks` (`296570a`). Folder [changes/fix-open-findings/](changes/fix-open-findings/). The person asked for the best way forward on the review log's open Minor findings; the intent picks the one Important among them, four small faults a person or a request can meet, and the log's own stale rows, and says why the rest stay open.
+
+- **No request for a record after its delete** (`27e449c`, the 27 Dec review's U2, Important): `leaveDeleted` in `api.ts` goes to the list, reloads everything but the record's own queries (its page, its timeline, its Accounting panel) and drops those once nothing watches them. Dropping them right after the reload still refetched, as the page leaves the screen only once the navigation is drawn. All six record pages use it; each page's delete test now counts the requests after the `DELETE`. On the old pages the deal test saw `GET /deals/101` and `GET /activities?deal_id=101` twice, and the contact, organization, product and bill tests failed too; the quote page's test passed before as well.
+- **A ledger before the year 1000** (`51400fa`, the Journal's M3): `?on=0999-05-01` was a 500 (`'999-04-01'` isn't an ISO date); it's a 422 "Choose a date" now, as anything before 1000-01-01 is, and the months write four digits.
+- **The notifications region in Turkish** (`e9d4eb1`, dark mode's U4): "Bildirimler", through sonner's `containerAriaLabel`.
+- **No Try again on a conversation too long** (`bd7ee8a`, Copilot's M2): the same conversation would be refused again; New conversation is the way on.
+- **The log:** the four above marked fixed; billing's M1, dark mode's two D1 and D7 marked settled, with why. The address hook's U1, the books' M6 and billing's U3 already said so in their rows.
+- **Left open, with why (intent):** the won-and-lost tooltip's order and colon (dark mode's U3) changes a light-mode shot whose Linux set needs Docker Desktop, so it goes with the next change that remakes the shots; Discard's Turkish, "Sil ve kapat" (companies' U7), is a wording choice for the person, as the glossary says "Değişiklikler silinsin mi?"; the by-hand dark-mode pass (D2) is the person's; the rest are tidy-ups, thin tests for code that works, cosmetic offsets and 400-line files.
+- **Checks:** to come with the full run.
+
 ## The IMPROVE pass after the dashboard ticks, faster checks, and two tools (29 Dec 2026)
 
 On `docs/improve-dashboard-ticks`, from `main` after PR #43 (`4f55ad5`), after the review, following [IMPROVE.md](IMPROVE.md). The change was merged before its review, which is the way here; nothing was left unpushed on its branch. The person asked for the review and the IMPROVE pass, for the two speed-ups the last pass left for them, and to choose the best way forward on the first deploy's M4 and the review log's open Minor findings.

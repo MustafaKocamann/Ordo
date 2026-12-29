@@ -329,7 +329,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| U2 | Important | The six record pages | After a delete, the page still shown asks for the record again, and its timeline too (`GET /deals/101` and `GET /activities?deal_id=101` after `DELETE /deals/101` in the fake server's log). The record's 404 shows as Chrome's own console line, against `interface.md`'s "not refetching a record it has just deleted" | Older than this change, and not about focus. Left for a change of its own |
+| U2 | Important | The six record pages | After a delete, the page still shown asks for the record again, and its timeline too (`GET /deals/101` and `GET /activities?deal_id=101` after `DELETE /deals/101` in the fake server's log). The record's 404 shows as Chrome's own console line, against `interface.md`'s "not refetching a record it has just deleted" | Older than this change, and not about focus. Left for a change of its own. **Fixed** on `fix/open-findings` (`27e449c`): `leaveDeleted` in `api.ts`; each record page's delete test counts the requests after the `DELETE` |
 
 - **Checks on the fixes:** `npm run check` passed on `df727fe` (27 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 966 tests at 99.23%; frontend 717 tests in 52 files at 97.38% of statements; end to end 276 of 276 in 20.7 min. The run before it failed one test, `billing.spec.ts`'s quote, as a page load passed 30 s on a busy machine (22 min for the run, with `npm run dev:local` still going); the file passed 4 of 4 alone. **CI passed on `a2f2718`** (as the person reports, 27 Dec 2026). The IMPROVE pass, on `docs/improve-confirm-delete-focus` (Edit opens after the row's menu too, `b889f8d`): `npm run check` passed in one run on `e175f2c`, and **CI passed on `820ddcf`** (as the person reports, 27 Dec 2026); merged as PR #34.
 - **Not checked:** a screen reader; 1280 wide; deleting a table's only row in `ui-check` (the unit test covers the search box).
@@ -406,7 +406,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | --- | --- | --- | --- | --- |
 | M1 | Minor | `accounting/api.ts`, `JournalPage.tsx` | Offset paging with two pages loaded can show an entry twice after a refetch | A teammate adds an entry while two pages are shown; a duplicate-key warning |
 | M2 | Minor | `JournalPage.tsx`, `useSettledSearch` | The search box doesn't follow the address | From `?q=allied`, the Journal link in the row doesn't clear the search |
-| M3 | Minor | `reports.py`, `_month_name` | A ledger with `on` before the year 1000 is a 500 | `.../cash/ledger?on=0999-05-01`; the page can't send it |
+| M3 | Minor | `reports.py`, `_month_name` | A ledger with `on` before the year 1000 is a 500 | `.../cash/ledger?on=0999-05-01`; the page can't send it. **Fixed** on `fix/open-findings` (`51400fa`): a 422, and the months in four digits |
 | M4 | Minor | `accounting/api.ts`, `useSourceEntries` | The panel stops at 100 entries with no note | An invoice paid and unpaid over 50 times |
 | M5 | Minor | `words.ts`, `words.test.ts` | Nothing ties the frontend's `ACCOUNTS` to the backend's | A new backend account is missing from the filter |
 | M6 | Minor | `languages.md` | The glossary lacks Ledger, Balance, Running balance, Reversing, Payment, Entry | Plan Review Focus 7 |
@@ -506,7 +506,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
 | M1 | Minor | `backend/ordo/copilot.py`, `send_to_model` | A failed OpenRouter call writes no log line | A 404 under `require_parameters` reads "can't reach its model" and leaves nothing in the log |
-| M2 | Minor | `CopilotPanel.tsx`, the error block | `copilot_too_long` shows a Try again that can't work | A long question past 256 KB |
+| M2 | Minor | `CopilotPanel.tsx`, the error block | `copilot_too_long` shows a Try again that can't work | A long question past 256 KB. **Fixed** on `fix/open-findings` (`bd7ee8a`) |
 | M3 | Minor | `copilot.py`, `_check_length` | The size limit counts Turkish letters as 6 bytes (`ensure_ascii`) | A Turkish conversation reaches the limit sooner |
 | M4 | Minor | `CopilotPanel.tsx`, `announcement` | The error, "Working…" and notices aren't in the live region | A screen-reader user hears nothing on a 429 |
 | M5 | Minor | `ui/contrast.test.ts` | `ink-muted`, `sea-green-text` and `raspberry-strong` on `cerulean-tint` (the cards) aren't tested | Light `ink-muted` on that tint is about 4.59:1, with no guard |
@@ -549,7 +549,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| M1 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/` | Linux light baselines not remade since before Products, with no billing screens | Nothing on CI compares them; Docker Desktop wasn't running |
+| M1 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/` | Linux light baselines not remade since before Products, with no billing screens | Nothing on CI compares them; Docker Desktop wasn't running. **Settled** (29 Dec 2026): `npm run baselines:linux` makes the set, and `scripts/check-linux-baselines.mjs` in `npm run lint` fails while it's behind (`c4aaf11`) |
 | M2 | Minor | `pdf/render.test.tsx` | No test proves Turkish letters in the PDF; checked by eye in the downloaded PDF only | Removing the Latin Extended font keeps the tests green |
 | M3 | Minor | `pdf/PdfPreview.tsx` | Nothing guards that the PDF library loads only on quote and invoice pages | A static import would pass |
 | M9b | Minor | `billing/documents.py` `insert` | Deleting the newest quote frees its number for the next one, though the customer may hold its PDF | Delete Q-0011, add a quote: it is Q-0011 again |
@@ -646,13 +646,13 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| D1 | Important | CI on the fixes' commit | It needs to be pushed and pass on GitHub. The flaky test from `0cf9e78` is unnamed. | If it comes back, download the run's `playwright-report` to name it. |
+| D1 | Important | CI on the fixes' commit | It needs to be pushed and pass on GitHub. The flaky test from `0cf9e78` is unnamed. | If it comes back, download the run's `playwright-report` to name it. **Settled** (29 Dec 2026): CI no longer runs the end-to-end suite (`npm run check:quick` and gitleaks only), and has passed on every change since |
 | D2 | Important | `docs/STATUS.md`, Dark mode | Success criterion 5: the by-hand pass by a person. `ui-check` covered the screens in both languages and themes by screenshot, but not native date pickers or scrollbars by hand. | Not looked at by a person. |
-| D7 | Minor | `docs/IMPROVE.md` step 4, `d590fcd` | The IMPROVE pass ran before the review fixes, and its edits share a commit with the review log. | Process only: run it again after D1 and D2. |
+| D7 | Minor | `docs/IMPROVE.md` step 4, `d590fcd` | The IMPROVE pass ran before the review fixes, and its edits share a commit with the review log. | Process only: run it again after D1 and D2. **Settled** (29 Dec 2026): IMPROVE.md now runs after the review's fixes, and every change since has had its pass in a commit of its own |
 | U1 | Minor | Pipeline at 1280 wide, both modes | The Negotiation column title is cut to "Negotiati…". Not caused by dark mode. | The spec says nothing breaks down to 1280. |
 | U2 | Minor | Dashboard funnel at 1280 wide | The funnel scales down, and its labels drop to ≈10 px, under the 12 px minimum. Not caused by dark mode. | Small labels at 1280. |
 | U3 | Minor | Dashboard, won-and-lost tooltip | It reads "Lost : 2" before "Won : 2": a space before the colon, and the reverse of the legend's order. | Recharts' default format. |
-| U4 | Minor | Toaster | Its region is labelled "Notifications alt+T" in English on a Turkish screen (sonner's default). Not visible, but read by screen readers. | English in Turkish for screen-reader users. |
+| U4 | Minor | Toaster | Its region is labelled "Notifications alt+T" in English on a Turkish screen (sonner's default). Not visible, but read by screen readers. | English in Turkish for screen-reader users. **Fixed** on `fix/open-findings` (`e9d4eb1`): "Bildirimler" |
 
 ### 20 Nov 2026: dark mode
 
@@ -664,7 +664,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| D1 | Important | CI run 44738200576 on `0cf9e78`, step "Run every check" | CI fails in the end-to-end suite: lint, types, secrets and both unit suites passed, and the Playwright report was uploaded. The failing test isn't known yet: the log needs a GitHub sign-in. The first suspect is `light-unchanged.spec.ts` on Linux, with `maxDiffPixels: 0` (`e2e/playwright.config.ts:31`), but that is a guess. | Success criterion 1 and plan Phase 5 step 4 ("confirm CI is green") aren't met. The light-mode guard isn't known to work on GitHub. |
+| D1 | Important | CI run 44738200576 on `0cf9e78`, step "Run every check" | CI fails in the end-to-end suite: lint, types, secrets and both unit suites passed, and the Playwright report was uploaded. The failing test isn't known yet: the log needs a GitHub sign-in. The first suspect is `light-unchanged.spec.ts` on Linux, with `maxDiffPixels: 0` (`e2e/playwright.config.ts:31`), but that is a guess. | Success criterion 1 and plan Phase 5 step 4 ("confirm CI is green") aren't met. The light-mode guard isn't known to work on GitHub. **Settled** (29 Dec 2026): CI no longer runs the end-to-end suite, which runs here before every push, and has passed on every change since; the light-mode shots run here, the Linux set kept up by `npm run lint` |
 | D2 | Important | `docs/STATUS.md`, Dark mode, "Still to do by a person" | Success criterion 5, every screen checked by hand in dark mode in English and Turkish, isn't done. | Native date pickers, scrollbars and Turkish dark screens haven't been looked at by a person. |
 | D3 | Minor | `frontend/index.html:18-20` | The inline script's tab fallback (storage blocked) copies `theme.ts`'s pattern, and no test runs that path. | If the two patterns drift apart, a dark tab with storage blocked flashes light on every reload, and every test still passes. |
 
