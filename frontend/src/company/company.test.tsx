@@ -13,6 +13,7 @@ import {
   renderApp,
   status,
   type FakeRequest,
+  WARM_UP,
 } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 
@@ -20,7 +21,7 @@ import { applyLanguage } from "../i18n";
 beforeAll(async () => {
   fakeServer();
   renderApp("/nowhere");
-  await screen.findByRole("heading", { level: 1 });
+  await screen.findByRole("heading", { level: 1 }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

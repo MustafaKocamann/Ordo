@@ -11,6 +11,7 @@ import {
   renderApp,
   rowAction,
   status,
+  WARM_UP,
 } from "../../crm/testing";
 import { bill, BILLING_REPLIES, BILLS } from "../testing";
 import { readShow, shows } from "./api";
@@ -18,7 +19,7 @@ import { readShow, shows } from "./api";
 beforeAll(async () => {
   fakeServer(BILLING_REPLIES);
   renderApp("/bills");
-  await screen.findByRole("link", { name: "ASM-1" });
+  await screen.findByRole("link", { name: "ASM-1" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

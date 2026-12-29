@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
 import { BILLING_REPLIES, bill, invoiceWithLines, stubObjectUrls } from "../billing/testing";
-import { fakeServer, renderApp, status, type FakeRequest } from "../crm/testing";
+import { fakeServer, renderApp, status, type FakeRequest, WARM_UP } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 import type { Entry } from "./api";
 
@@ -14,7 +14,7 @@ vi.mock("../billing/pdf/render", () => ({ pdfBlob: vi.fn(async () => new Blob(["
 beforeAll(async () => {
   fakeServer({ ...BILLING_REPLIES, "GET /invoices/1": invoiceWithLines(1, "draft") });
   renderApp("/invoices/1");
-  await screen.findByRole("heading", { level: 1, name: /INV-0001/ });
+  await screen.findByRole("heading", { level: 1, name: /INV-0001/ }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

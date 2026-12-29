@@ -11,6 +11,7 @@ import {
   renderApp,
   rowAction,
   status,
+  WARM_UP,
 } from "../../crm/testing";
 import {
   BILLING_REPLIES,
@@ -30,7 +31,7 @@ vi.mock("../pdf/render", () => pdf);
 beforeAll(async () => {
   fakeServer(BILLING_REPLIES);
   renderApp("/quotes");
-  await screen.findByRole("link", { name: "Q-0001" });
+  await screen.findByRole("link", { name: "Q-0001" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();
@@ -338,6 +339,19 @@ describe("A draft quote", () => {
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/quotes/1")).toBe(true);
     await listShown();
     expect(askedAfterDelete(requests, "/quotes/1")).toEqual([]);
+  });
+
+  it("with unsaved changes, is deleted without asking to discard them", async () => {
+    // Codex's finding 1 (29 Dec 2026): the delete goes through `open`, which lets LeaveGuard pass.
+    serve({ "GET /quotes/1": quoteWithLines(1, "draft") });
+    const router = renderApp("/quotes/1");
+    await user.type(await screen.findByLabelText("Notes"), "Half typed");
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await confirmDeleteByKeyboard();
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/quotes"));
+    await listShown();
+    expect(screen.queryByRole("alertdialog", { name: "Discard changes?" })).toBeNull();
   });
 });
 

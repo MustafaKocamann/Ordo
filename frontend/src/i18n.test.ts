@@ -185,7 +185,11 @@ describe("Turkish catalog", () => {
 
   it("has every message interface.md's Empty states and Error states tables quote", () => {
     // The spec kept Profit and loss's coming-soon line after the page dropped it (its review's I2).
-    const spec = readFileSync(join(SRC, "..", "..", "docs", "specs", "interface.md"), "utf8");
+    // A checkout on Windows (core.autocrlf) has CRLF line ends, and the sections are found by `\n`.
+    const spec = readFileSync(
+      join(SRC, "..", "..", "docs", "specs", "interface.md"),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
     const blank = (s: string) => s.replace(/\{\{\w+\}\}/g, "…");
     // The tables fill a placeholder with an example: a search for "smith", the Proposal stage.
     const example = (s: string) => s.replace(/"smith"/g, '"…"').replace(/\bProposal\b/g, "…");

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import { applyLanguage } from "../../i18n";
-import { fakeServer, renderApp } from "../testing";
+import { fakeServer, renderApp, WARM_UP } from "../testing";
 
 const FOUND = {
   organizations: [{ id: 1, name: "Northgate Supply", hint: "Wholesale" }],
@@ -16,7 +16,7 @@ const NOTHING = { organizations: [], contacts: [], deals: [] };
 beforeAll(async () => {
   fakeServer();
   renderApp("/nowhere");
-  await screen.findByRole("heading", { level: 1 });
+  await screen.findByRole("heading", { level: 1 }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

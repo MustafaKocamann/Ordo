@@ -2,14 +2,14 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
-import { DASHBOARD, fakeServer, renderApp, status } from "../testing";
+import { DASHBOARD, fakeServer, renderApp, status, WARM_UP } from "../testing";
 
 // The first whole-app render in a file pays for loading every screen and the first navigation, about
 // 0.8 s that none of the tests is about. It's paid here, outside the 1 s a test gets.
 beforeAll(async () => {
   fakeServer();
   renderApp("/");
-  await screen.findByTestId("revenue-won");
+  await screen.findByTestId("revenue-won", undefined, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();

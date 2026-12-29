@@ -9,6 +9,14 @@ import { afterEach, beforeEach, expect, vi } from "vitest";
 import { keepLocalSession, stopAuth, type Account } from "../auth";
 import { routes } from "../routes";
 
+/**
+ * The wait for a file's `beforeAll` warm-up, the first whole-app render (about 0.8 s alone). Under a
+ * full `npm run check` it outlasted the tests' own 900 ms (`asyncUtilTimeout`) and the whole file
+ * was skipped, `organizations.test.tsx` once and `quotes.test.tsx` once (29 Dec 2026). Vitest's
+ * hook limit is 10 s; the tests keep their 900 ms.
+ */
+export const WARM_UP = { timeout: 5_000 };
+
 // Each test starts signed out, with nothing in storage, as after closing the browser, even when a
 // warm-up before it signed in.
 function closeTheBrowser() {
@@ -338,7 +346,11 @@ export function fakeServer(replies: Record<string, unknown> = {}) {
 const notFound = { error: { code: "not_found", message: "Not found", fields: {} } };
 
 /** The whole app at `path`, talking to fakeServer(), signed in as Ayşe unless `signedIn` is false. */
-export function renderApp(path: string, { signedIn = true }: { signedIn?: boolean } = {}) {
+/** `staleTime` 5_000 is the app's own (`main.tsx`): a list come back to within it is the cached one. */
+export function renderApp(
+  path: string,
+  { signedIn = true, staleTime = 0 }: { signedIn?: boolean; staleTime?: number } = {},
+) {
   if (signedIn) keepLocalSession({ access_token: TOKENS[AYSE.email], user: AYSE });
   // React Router builds a Request on every navigation, and Node's Request refuses jsdom's AbortSignal.
   vi.stubGlobal(
@@ -350,7 +362,7 @@ export function renderApp(path: string, { signedIn = true }: { signedIn?: boolea
     },
   );
   const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    defaultOptions: { queries: { retry: false, staleTime }, mutations: { retry: false } },
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(

@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
-import { DEALS, fakeServer, renderApp, status } from "../crm/testing";
+import { DEALS, fakeServer, renderApp, status, WARM_UP } from "../crm/testing";
 import { applyLanguage } from "../i18n";
 import { scriptModel } from "./testing";
 
@@ -10,7 +10,7 @@ import { scriptModel } from "./testing";
 beforeAll(async () => {
   fakeServer();
   renderApp("/nowhere");
-  await screen.findByRole("heading", { level: 1, name: "Page not found" });
+  await screen.findByRole("heading", { level: 1, name: "Page not found" }, WARM_UP);
   cleanup();
   stopAuth();
   localStorage.clear();
