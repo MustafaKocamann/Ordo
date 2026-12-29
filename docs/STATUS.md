@@ -15,6 +15,7 @@ On `docs/improve-chart-follow-ups`, from `main` after PR #40 (`06e7f3b`), after 
 - **Rules made stronger** (REVIEW.md): "The spec left behind" now says a sentence about a screen the change doesn't touch is written only after looking at it. "How a review runs" now says how to brief `ui-check` so it costs less: its walk took about 300k tokens, 375 browser steps and 9 minutes on three screens, much of it a Tab walk that `keyboard.spec.ts` already makes. `ui-check`'s own instructions say a brief narrows its walk.
 - **Not done, for the person:** running lint and types side by side in `check:quick` and the commit hook would save about 4 s more on a warm run and 10 s on a cold one, but mixes their output, which the hook passes back; skipping ESLint and `tsc` in the commit hook when only documents are staged would save about 6 s on a documents-only commit. Neither seemed worth the change.
 - **Stale text:** the hashes the review entry and the section below cite were changed by the cherry-pick to this branch; each picked commit has the same tree as before, so the checks still hold.
+- **IMPROVE.md:** after a cherry-pick, update the hashes the records cite and compare the trees; step 2 tries a commit-hook check at the hook's own moment, with the change staged (I2); a new step 4 measures each part before making the work cheaper, proves a warm cache still catches an error in the file and across files, and counts a subagent's cost.
 
 ## What Profit and loss's review left open, and the Linux baselines as a check (29 Dec 2026)
 
