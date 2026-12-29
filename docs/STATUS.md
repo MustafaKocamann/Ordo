@@ -4,6 +4,18 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## `dev:stop` stops only this checkout's server, after an OpenCodeReview pass (29 Dec 2026)
+
+Branch `fix/dev-stop`, from `fix/open-findings` (`64404ef`); nothing in the stack is pushed. Folder [changes/fix-dev-stop/](changes/fix-dev-stop/). The person had the stack reviewed with Alibaba's OpenCodeReview (`ocr` 1.15.5, installed for this checkout only in the git-excluded `.tools/ocr/`, with its Claude Code plugin in local scope), then asked for the best of its risks and advice as the next work, done, with Codex as the next reviewer.
+
+- **M1** (`865c009`): a process is this checkout's only when its command line names the folder as a whole folder and no other worktree names it more closely; tried with stand-ins on port 8000: one under `Ordo-yedek` was left alone, one under this checkout stopped.
+- **M2** (`865c009`): a stop `taskkill` or `kill` refuses is printed with its reason, not counted, and `dev:stop` exits with 1.
+- **Scripts get tests:** `scripts/dev-stop.test.mjs` with `node --test`, `npm run test:scripts`, the first suite of `npm test` (AGENTS.md, `testing.md`, `architecture.md`).
+- **F1** (`c45b0d3`): the full check skipped `organizations.test.tsx`, then `quotes.test.tsx`, when the warm-up outlasted 900 ms; the 15 warm-ups wait with `WARM_UP` (5 s).
+- **F2** (`2104a0c`): `billing.spec.ts`'s delete check waits for the list, as the bill's page now stays until it's drawn (`27e449c`).
+- **Checks:** `npm run check` on `865c009`: lint and types (`check:quick`) and gitleaks passed; scripts 12 of 12; backend 1,213 tests at 99.39%; the frontend suite failed on `organizations.test.tsx`'s warm-up (F1), and a second run on `quotes.test.tsx`'s (F1). On `c45b0d3`: frontend 877 tests in 58 files at 97.43% of statements; end to end 301 of 302, `billing.spec.ts:89` failing, alone too (F2). On `2104a0c`: `billing.spec.ts` 4 of 4 alone. Not yet one run of everything: the other end-to-end files weren't run again after `2104a0c`, which changed only that test.
+- **Next:** the person runs Codex with [codex-review.md](changes/fix-dev-stop/codex-review.md); its report goes to `.tools/reviews/`, and Claude weighs each finding, fixes the real ones test first, and logs them. Then the push, by the person.
+
 ## The review log's open findings worth fixing (29 Dec 2026)
 
 Branch `fix/open-findings`, from `docs/improve-dashboard-ticks` (`296570a`). Folder [changes/fix-open-findings/](changes/fix-open-findings/). The person asked for the best way forward on the review log's open Minor findings; the intent picks the one Important among them, four small faults a person or a request can meet, and the log's own stale rows, and says why the rest stay open.
@@ -14,7 +26,7 @@ Branch `fix/open-findings`, from `docs/improve-dashboard-ticks` (`296570a`). Fol
 - **No Try again on a conversation too long** (`bd7ee8a`, Copilot's M2): the same conversation would be refused again; New conversation is the way on.
 - **The log:** the four above marked fixed; billing's M1, dark mode's two D1 and D7 marked settled, with why. The address hook's U1, the books' M6 and billing's U3 already said so in their rows.
 - **Left open, with why (intent):** the won-and-lost tooltip's order and colon (dark mode's U3) changes a light-mode shot whose Linux set needs Docker Desktop, so it goes with the next change that remakes the shots; Discard's Turkish, "Sil ve kapat" (companies' U7), is a wording choice for the person, as the glossary says "Değişiklikler silinsin mi?"; the by-hand dark-mode pass (D2) is the person's; the rest are tidy-ups, thin tests for code that works, cosmetic offsets and 400-line files.
-- **Checks:** to come with the full run.
+- **Checks:** run with `fix/dev-stop`'s, on the stack: see [its section](#devstop-stops-only-this-checkouts-server-after-an-opencodereview-pass-29-dec-2026).- **Checks:** to come with the full run.
 
 ## The IMPROVE pass after the dashboard ticks, faster checks, and two tools (29 Dec 2026)
 
