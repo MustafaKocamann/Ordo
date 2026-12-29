@@ -165,6 +165,32 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 29 Dec 2026: chart follow-ups and the Linux baseline check
+
+- **Range:** `ae11f91..f117577`, 5 commits on `fix/chart-follow-ups`, from `docs/improve-profit-loss`. Planned in [changes/fix-chart-follow-ups/plan.md](changes/fix-chart-follow-ups/plan.md). Before the review: `npm run check`'s parts on `eef6808` (lint apart, as the Linux shot wasn't in yet), types and gitleaks, backend 1,208 tests at 99.39%, frontend 862 at 97.42%, end to end 298 of 298. **CI passed on `f117577`** (`gh run list`, run 52489150488, 29 Dec 2026).
+- **Reviewers:** the `reviewer` subagent, reading code and documents only; each finding was checked by the main agent, I1, I2 and M4 by a test or a scratch run that failed first. `ui-check` against `npm run dev:local`: the dashboard, Profit and loss and the Cash ledger, both themes and both languages at 1440, light English at 1280. Its first minutes had no app (a backend left from an earlier `dev:local` held port 8000, so the new one stopped); it redid those steps. No Tab stop inside a chart, tooltips and a month's click work, every Profit and loss tick round, the earliest period works, no console errors. It saw "February 999-" once, before I1's fix reached the page.
+- **Verdict:** ready to merge, with fixes. No Critical. Two Important, both fixed.
+- **Fixed before merge:**
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| I1 | Important | At `?period=month&at=1000-01` the period-before column read "February 999-", and in Turkish the page threw (`key()` wrote year 999 as `999-12`) | A period's key and months write the year in four digits, and `monthYear` shows it as a number (`0348ca9`); a page test in both languages failed first |
+| I2 | Important | The Linux check read the Windows shots from disk, so the commit bringing a new one was refused, though the Linux set can only be made after it | Only committed Windows shots are checked (`82f7b8e`); a staged new shot failed in a scratch worktree first, and nine cases were run after |
+| M1 | Minor | The failure didn't say how to get out when the Linux run leaves a shot as it was | The message names `SAME_ON_LINUX` (`82f7b8e`) |
+| M2 | Minor | A shot changed in a merge commit (a conflict settled with a new one) was invisible | `git log --diff-merges=c` (`82f7b8e`); a scratch merge fails |
+| M3 | Minor | The Linux trap still said to list the set as open, which the check refuses | Reworded (`82f7b8e`) |
+| M4 | Minor | From $1B a $500M step gave `$1,5 Mr` in Turkish | A billion is a unit a tick must be whole in (`dbae75c`); the new range failed first |
+| M5 | Minor | `architecture.md` didn't name `ChartArea`, `testing.md`'s "that file" read as the Linux script, and `chartParts.test.tsx` wasn't listed | All three (`82f7b8e`) |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| U1 | Minor | `crm/dashboard/charts.tsx` | The dashboard's revenue chart keeps recharts' ticks, which top out at a half | `$314.4k` (`$314,4 B`) on a local database, both modes and languages; `moneyTicks` would fix it, with the dashboard's baselines remade on both platforms |
+
+- **Checks after the fixes:** `npm run check` on `dbae75c` passed in one run (29 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,208 tests at 99.39%; frontend 866 tests in 57 files at 97.42% of statements; end to end 298 of 298 in 12.9 min.
+- **Not checked:** a screen reader; Postgres; dark mode and Turkish at 1280.
+
 ### 28 Dec 2026: Profit and loss
 
 - **Range:** `5dbf1a7..542089d`, 16 commits on `feat/profit-loss`, from `main` after PR #37 (`5dbf1a7`). Planned in [changes/feat-profit-loss/plan.md](changes/feat-profit-loss/plan.md). `npm run check` on `108552f` (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,207 tests at 99.39%; frontend 824 tests in 56 files at 97.41% of statements; end to end 294 of 295, with `billing.spec.ts`'s bill test out of its 30 seconds on the busy machine, which passed alone (4 of 4). No single run passed every suite in one go (see STATUS). **CI passed on `ea1297a`** (`gh run list`, run 52340605398). The person merged it before the review in two PRs: #38 (`0bda1db`, up to `9399fc2`) and #39 (`1e87174`, up to `542089d`); CI passed on `1e87174` too (run 52341481509). The review, its fixes and the IMPROVE pass are on `docs/improve-profit-loss`, from `1e87174`.
