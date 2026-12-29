@@ -155,7 +155,12 @@ function Layout() {
           </Suspense>
         </div>
       )}
-      <Toaster theme={theme} position="bottom-right" toastOptions={{ className: "!font-sans" }} />
+      <Toaster
+        theme={theme}
+        position="bottom-right"
+        containerAriaLabel={t("Notifications")}
+        toastOptions={{ className: "!font-sans" }}
+      />
     </div>
   );
 }
