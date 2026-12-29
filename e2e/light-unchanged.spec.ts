@@ -7,6 +7,7 @@
 // journal.png and ledger.png were added and bill.png remade then. Profit and loss (28 Dec 2026) remade
 // accounting.png for its page in place of the coming-soon line, and the invoice and bill lists, a
 // bill's page, the Journal and the Cash ledger for the sample data's older paid invoices and bills.
+// accounting.png was remade again when the page worked out its own money ticks (29 Dec 2026).
 import type { Locator, Page } from "@playwright/test";
 import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 import { SIGNED_OUT } from "./global-setup";

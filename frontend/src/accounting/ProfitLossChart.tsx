@@ -16,7 +16,7 @@ import { money, moneyShort, monthLabel, monthYear } from "../format";
 import { t } from "../i18n";
 import { axis, ChartArea, TextAlternative } from "../ui/chartParts";
 import { FIXED, useColors } from "../ui/tokens";
-import { byMonth, type MonthFigures, type MonthTotals } from "./profitLoss";
+import { byMonth, moneyTicks, type MonthFigures, type MonthTotals } from "./profitLoss";
 
 /** The month, its revenue, each category with an amount, its expenses and its profit. */
 function MonthTooltip({
@@ -69,6 +69,7 @@ export function ProfitLossChart({
   const c = useColors();
   const AXIS = axis(c);
   const points = byMonth(rows);
+  const ticks = moneyTicks(points.flatMap((p) => [p.revenue, p.totalExpenses, p.profit]));
   const legend = [
     { name: t("Revenue"), color: FIXED.seaGreen, line: false },
     { name: t("Expenses"), color: FIXED.raspberry, line: false },
@@ -107,6 +108,9 @@ export function ProfitLossChart({
               tickLine={false}
             />
             <YAxis
+              ticks={ticks}
+              domain={[ticks[0], ticks.at(-1)!]}
+              interval={0}
               tickFormatter={(v: number) => moneyShort(v)}
               tick={AXIS}
               axisLine={false}
