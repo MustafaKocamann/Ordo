@@ -4,7 +4,15 @@ import { applyLanguage } from "../../i18n";
 import { setThemeChoice } from "../../theme";
 import { COLORS, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month } from "./api";
-import { Funnel, funnelBands, funnelCaption, RevenueChart, StageBar, WonLostChart } from "./charts";
+import {
+  Funnel,
+  funnelBands,
+  funnelCaption,
+  RevenueChart,
+  revenueTicks,
+  StageBar,
+  WonLostChart,
+} from "./charts";
 
 const NAMES = {
   new: "New",
@@ -41,6 +49,37 @@ const months: Month[] = [
   },
   { month: "2026-12", revenue_cents: 0, won: 0, lost: 0, expected_cents: 900_000, future: true },
 ];
+
+describe("the revenue chart's money ticks", () => {
+  const month = (revenue_cents: number, expected_cents = 0): Month => ({
+    month: "2026-01",
+    revenue_cents,
+    won: 0,
+    lost: 0,
+    expected_cents,
+    future: false,
+  });
+
+  it("run from $0 past the highest revenue won, $238.1k, in steps of $50k", () => {
+    expect(revenueTicks(months)).toEqual([
+      0, 5_000_000, 10_000_000, 15_000_000, 20_000_000, 25_000_000,
+    ]);
+  });
+
+  it("stay round where the data's top is a half: $12,350 gave $10.5k and $12.4k", () => {
+    expect(revenueTicks([month(1_235_000), month(0)])).toEqual([0, 500_000, 1_000_000, 1_500_000]);
+  });
+
+  it("reach expected revenue above revenue won", () => {
+    expect(revenueTicks([month(100_000, 31_440_000)]).at(-1)).toBe(40_000_000);
+  });
+
+  it("run from $0 to $100k when every month is zero", () => {
+    expect(revenueTicks([month(0), month(0)])).toEqual([
+      0, 2_000_000, 4_000_000, 6_000_000, 8_000_000, 10_000_000,
+    ]);
+  });
+});
 
 describe("funnel geometry", () => {
   it("makes each band's top edge as wide as the value reached, relative to the first stage", () => {

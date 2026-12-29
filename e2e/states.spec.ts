@@ -74,6 +74,15 @@ test("the dashboard with no deals shows its axes with a short line, and nothing 
   await expect(page.getByTestId("win-rate")).toHaveText("–");
   await expect(page.getByText("No follow-ups due. You're up to date.")).toBeVisible();
   await expect(page.locator("svg text").filter({ hasText: /^Jan$/ }).first()).toBeVisible();
+  // The money axis still runs from $0 to $100k, in round steps.
+  await expect(page.locator('section[aria-labelledby="revenue-heading"] .recharts-yAxis-tick-labels text')).toHaveText([
+    "$0",
+    "$20k",
+    "$40k",
+    "$60k",
+    "$80k",
+    "$100k",
+  ]);
   await expect(page.getByRole("button", { name: "New deal" })).toHaveCount(2);
 });
 
