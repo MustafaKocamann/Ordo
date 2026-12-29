@@ -12,7 +12,7 @@ import {
 import { dateLabel, monthLabel, monthYear, moneyShort, price } from "../format";
 import { t } from "../i18n";
 import { PageHeader } from "../ui/AppLayout";
-import { axis, ChartArea, MoneyTooltip, TextAlternative } from "../ui/chartParts";
+import { axis, axisTicks, ChartArea, MoneyTooltip, TextAlternative } from "../ui/chartParts";
 import { EmptyState, LoadError, Loading, NotFoundPage } from "../ui/states";
 import { FIXED, useColors } from "../ui/tokens";
 import { useLedger, type Ledger, type LedgerLine } from "./api";
@@ -25,6 +25,7 @@ const SEA = FIXED.seaGreen;
 function BalanceChart({ name, months }: { name: string; months: Ledger["months"] }) {
   const c = useColors();
   const AXIS = axis(c);
+  const ticks = axisTicks(months.map((m) => m.balance_cents));
   return (
     <div className="relative">
       <ChartArea className="h-[260px]">
@@ -49,6 +50,9 @@ function BalanceChart({ name, months }: { name: string; months: Ledger["months"]
               tickLine={false}
             />
             <YAxis
+              ticks={ticks}
+              domain={[ticks[0], ticks.at(-1)!]}
+              interval={0}
               tickFormatter={(v: number) => moneyShort(v)}
               tick={AXIS}
               axisLine={false}

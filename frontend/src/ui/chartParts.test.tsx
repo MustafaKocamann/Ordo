@@ -1,7 +1,7 @@
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { moneyShort } from "../format";
-import { ChartArea, moneyTicks } from "./chartParts";
+import { axisTicks, ChartArea, moneyTicks } from "./chartParts";
 
 const layers = (container: HTMLElement) =>
   [...container.querySelectorAll("g")].map((g) => g.getAttribute("tabindex"));
@@ -79,5 +79,21 @@ describe("the money axis's ticks", () => {
       expect(moneyShort(t, "en")).toMatch(/^-?\$\d+[kM]?$/);
       expect(moneyShort(t, "tr")).not.toMatch(/,/);
     }
+  });
+});
+
+describe("the ticks of a chart drawn with nothing in it", () => {
+  const k = (dollars: number) => dollars * 100_000;
+
+  it("are moneyTicks' over the values", () => {
+    expect(axisTicks([k(12.35), 0])).toEqual([0, k(5), k(10), k(15)]);
+  });
+
+  it("hold $0 and the lowest value when every value is below zero, as a credit account's", () => {
+    expect(axisTicks([k(-3), k(-12.35)])).toEqual([k(-15), k(-10), k(-5), 0]);
+  });
+
+  it("run from $0 to $100k when every value is zero", () => {
+    expect(axisTicks([0, 0, 0])).toEqual([0, k(20), k(40), k(60), k(80), k(100)]);
   });
 });

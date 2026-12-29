@@ -139,3 +139,11 @@ export function moneyTicks(values: number[], most = 6): number[] {
       if (ticks.every(whole)) return ticks;
     }
 }
+
+/**
+ * The ticks of a chart that is drawn even with nothing in it (the dashboard's revenue, a ledger):
+ * `moneyTicks` over the values, or $0 to $100k when every one is zero, so the axis still shows.
+ */
+export function axisTicks(values: number[]): number[] {
+  return moneyTicks(values.some((v) => v !== 0) ? values : [10_000_000]);
+}

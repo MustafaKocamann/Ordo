@@ -16,7 +16,7 @@ import { money, moneyShort, monthLabel, monthYear, percent } from "../../format"
 import { t } from "../../i18n";
 import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
-import { axis, ChartArea, MoneyTooltip, moneyTicks, TextAlternative } from "../../ui/chartParts";
+import { axis, axisTicks, ChartArea, MoneyTooltip, TextAlternative } from "../../ui/chartParts";
 import { FIXED, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
@@ -31,13 +31,9 @@ function NoData({ text }: { text: string }) {
   );
 }
 
-/**
- * The revenue chart's money ticks: round, over revenue won and expected revenue, and $0 to $100k
- * when every month is zero, so the empty chart still shows its axis.
- */
+/** The revenue chart's money ticks, over revenue won and expected revenue. */
 export function revenueTicks(months: Month[]): number[] {
-  const values = months.flatMap((m) => [m.revenue_cents, m.expected_cents]);
-  return moneyTicks(values.some((v) => v !== 0) ? values : [10_000_000]);
+  return axisTicks(months.flatMap((m) => [m.revenue_cents, m.expected_cents]));
 }
 
 /** Revenue won per month, with a light fill, and a dashed line for expected revenue. */

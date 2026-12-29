@@ -65,6 +65,33 @@ test("an account's name opens its ledger, whose newest running balance is the ba
   await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeVisible();
 });
 
+/** A ledger chart's money axis, as drawn. */
+async function balanceTicks(page: import("@playwright/test").Page) {
+  const axis = page.locator(".recharts-yAxis-tick-labels text");
+  await expect(axis.first()).toBeVisible();
+  return axis.allTextContents();
+}
+
+test("a ledger's chart has round money ticks, with $0 among them", async ({ page }) => {
+  await page.goto("/accounting/accounts/cash");
+  const ticks = await balanceTicks(page);
+  expect(ticks.length, "the money axis has ticks").toBeGreaterThan(2);
+  expect(ticks).toContain("$0");
+  for (const tick of ticks) expect(tick, "a round tick").toMatch(/^-?\$\d+[kM]?$/);
+});
+
+test("a ledger's axis stays round when a balance would give it halves", async ({ page }) => {
+  // With one month at $12,350 and nothing else, recharts' own steps were $3.5k, to $14k.
+  await page.route("**/api/accounting/accounts/cash/ledger*", async (route) => {
+    const d = await (await route.fetch()).json();
+    for (const m of d.months) m.balance_cents = 0;
+    d.months[0].balance_cents = 1_235_000;
+    await route.fulfill({ json: d });
+  });
+  await page.goto("/accounting/accounts/cash");
+  expect(await balanceTicks(page)).toEqual(["$0", "$5k", "$10k", "$15k"]);
+});
+
 test("an invoice's page shows its entries, and Mark as unpaid adds the reversal", async ({ page }) => {
   await page.goto("/invoices/6");
   const accounting = page.getByRole("region", { name: "Accounting" });

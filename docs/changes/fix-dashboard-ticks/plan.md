@@ -9,11 +9,13 @@ From [intent.md](intent.md). Each step is its own commit, after its checks pass.
 2. **The dashboard's revenue chart.**
    - End to end first, in `dashboard.spec.ts`: on the sample data, every tick of the revenue chart's money axis is round (`/^\$\d+k?$/`, or `M`) with `$0` among them; then the same with the answer changed by `page.route` so one month's revenue won is `$314,400`, which gives the half today; and the empty dashboard's axis ends at `$100k` (in `states.spec.ts`, beside its empty test). Run on today's code: the `$314,400` case fails.
    - `revenueTicks(months)` in `charts.tsx`: `moneyTicks` over each month's revenue won and expected revenue, or over `$100k` when every month is zero. Unit tests in `charts.test.tsx`: the sample-like months, the `$314,400` month, all zero.
+   - *As built:* the sample data itself gave `$314.4k`, so `$314,400` told nothing the sample didn't. The changed answer is one month of $12,350 and every other figure zero, which gave `$3.5k` steps to `$12.4k`; the axis must read `$0`, `$5k`, `$10k`, `$15k`. The empty axis is checked as `$0` to `$100k` in `$20k` steps (recharts gave `$25k` steps).
    - `RevenueChart`'s `YAxis` gets `ticks`, `domain={[ticks[0], ticks.at(-1)]}` and `interval={0}`, as Profit and loss's does.
    - `dashboard.md`: the revenue chart's axis.
 3. **A ledger's chart.**
    - End to end first, in `journal.spec.ts`: on the Cash ledger every money tick is round with `$0` among them; and the same with the ledger's answer changed so a month's balance gives a half today (the value found by a run on today's code, written in the test's comment). Run on today's code: the changed case fails.
    - `balanceTicks(months)` in `LedgerPage.tsx`, or the chart passing `moneyTicks` over the balances straight, whichever reads plainer; unit tests in `ledger.test.tsx` for a positive, a negative and an all-zero year.
+   - *As built:* a ledger's chart is drawn even for an account with no lines, so it needs the dashboard's `$0` to `$100k` for an all-zero year too. That rule became `axisTicks` in `ui/chartParts.tsx`, used by both charts, and its tests (positive, all below zero, all zero) are in `chartParts.test.tsx`, not `ledger.test.tsx`.
    - The `YAxis` as in step 2.
    - `accounting.md`: a ledger's chart, and the Decision on the ticks reworded (every money axis works out its own). The comment in `profit-loss.spec.ts` now holds; reread it against the code.
 4. **The baselines.**
