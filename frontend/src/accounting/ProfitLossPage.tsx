@@ -13,6 +13,7 @@ import {
   chartRange,
   firstDay,
   isCurrent,
+  isFirst,
   isEmpty,
   key,
   KINDS,
@@ -88,6 +89,7 @@ function PeriodControl({
   onChange: (to: (p: Period) => Period) => void;
 }) {
   const atNow = isCurrent(period, now);
+  const atFirst = isFirst(period);
   return (
     <div className="mb-4 flex flex-wrap items-center gap-4">
       <div role="group" aria-label={t("Period")} className="seg">
@@ -107,7 +109,9 @@ function PeriodControl({
           type="button"
           className="icon-btn"
           aria-label={t("Earlier")}
-          onClick={() => onChange(previous)}
+          aria-disabled={atFirst || undefined}
+          // As Later: checked on the period last asked for. At the earliest it changes nothing.
+          onClick={() => onChange((p) => (isFirst(p) ? p : previous(p)))}
         >
           <ChevronLeft size={18} aria-hidden="true" />
         </button>

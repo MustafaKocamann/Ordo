@@ -7,6 +7,7 @@ import {
   firstDay,
   isCurrent,
   isEmpty,
+  isFirst,
   key,
   lastDay,
   margin,
@@ -55,6 +56,35 @@ describe("parsePeriod", () => {
     [{ period: "year", at: "2027" }, year(2026)],
   ])("falls back to the current period for one after today, %o", (params, expected) => {
     expect(parsePeriod(params, TODAY)).toEqual(expected);
+  });
+
+  it.each([
+    [{ period: "month", at: "0999-05" }, month(2026, 11)],
+    [{ period: "quarter", at: "0999-Q2" }, quarter(2026, 4)],
+    [{ period: "year", at: "0999" }, year(2026)],
+  ])("falls back to the current period for one before the year 1000, %o", (params, expected) => {
+    expect(parsePeriod(params, TODAY)).toEqual(expected);
+  });
+
+  it.each([
+    [{ period: "month", at: "1000-01" }, month(1000, 1)],
+    [{ period: "quarter", at: "1000-Q1" }, quarter(1000, 1)],
+    [{ period: "year", at: "1000" }, year(1000)],
+  ])("reads the earliest period, %o", (params, expected) => {
+    expect(parsePeriod(params, TODAY)).toEqual(expected);
+  });
+});
+
+describe("the earliest period", () => {
+  it.each([month(1000, 1), quarter(1000, 1), year(1000)])(
+    "is the one from January 1000, %o",
+    (p) => {
+      expect(isFirst(p)).toBe(true);
+    },
+  );
+
+  it.each([month(1000, 2), quarter(1000, 2), year(1001), month(2026, 11)])("isn't %o", (p) => {
+    expect(isFirst(p)).toBe(false);
   });
 });
 
@@ -203,6 +233,15 @@ describe("the months asked for", () => {
     [quarter(2026, 1), { from: "2025-10", to: "2026-03" }],
     [year(2020), { from: "2019-01", to: "2020-12" }],
   ])("for the table of %o are %o, the period before included", (p, expected) => {
+    expect(tableRange(p)).toEqual(expected);
+  });
+
+  it.each([
+    [month(1000, 1), { from: "1000-01", to: "1000-01" }],
+    [quarter(1000, 1), { from: "1000-01", to: "1000-03" }],
+    [year(1000), { from: "1000-01", to: "1000-12" }],
+    [month(1000, 2), { from: "1000-01", to: "1000-02" }],
+  ])("for the table of %o start no earlier than January 1000", (p, expected) => {
     expect(tableRange(p)).toEqual(expected);
   });
 });

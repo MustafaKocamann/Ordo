@@ -264,6 +264,27 @@ describe("Profit and loss", () => {
     expect(screen.getByText("November 2026 so far", { selector: "p" })).toBeInTheDocument();
   });
 
+  it("stops Earlier at the earliest period, January 1000's, and asks for nothing before it", async () => {
+    const requests = fakeServer({ "GET /accounting/profit-and-loss": books() });
+    const router = renderApp("/accounting/profit-and-loss?period=year&at=1000");
+    const t = await table("1000");
+    expect(line(t, "Revenue")).toEqual(["Revenue", "$0", "$0", "–"]);
+    expect(plRequests(requests)).toContainEqual(["1000-01", "1000-12"]);
+    const earlier = screen.getByRole("button", { name: "Earlier" });
+    expect(earlier).toHaveAttribute("aria-disabled", "true");
+    expect(earlier).toBeEnabled();
+
+    earlier.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(location(router)).toBe("?period=year&at=1000");
+    expect(earlier).toHaveFocus();
+    expect(screen.queryByText("Something went wrong. Try again.")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(location(router)).toBe("?period=year&at=1001");
+    expect(screen.getByRole("button", { name: "Earlier" })).not.toHaveAttribute("aria-disabled");
+  });
+
   it("shows a loss with its minus sign, and no margin without revenue", async () => {
     fakeServer({ "GET /accounting/profit-and-loss": books() });
     renderApp("/accounting/profit-and-loss?period=month&at=2026-08");
