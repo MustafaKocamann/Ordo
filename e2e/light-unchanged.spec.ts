@@ -8,6 +8,9 @@
 // accounting.png for its page in place of the coming-soon line, and the invoice and bill lists, a
 // bill's page, the Journal and the Cash ledger for the sample data's older paid invoices and bills.
 // accounting.png was remade again when the page worked out its own money ticks (29 Dec 2026).
+// The dashboard's revenue chart and the Cash ledger's chart got the same ticks the same day:
+// dashboard.png, tooltip-revenue.png, ledger.png, and copilot-empty.png and user-menu.png, which
+// show the dashboard behind them, were remade; only the charts' axes and plots differ.
 import type { Locator, Page } from "@playwright/test";
 import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 import { SIGNED_OUT } from "./global-setup";
