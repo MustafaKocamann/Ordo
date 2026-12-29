@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { AccountingPanel } from "../../accounting/AccountingPanel";
-import { api, errorMessage, leaveDeleted, useRefreshAll } from "../../api";
+import { api, errorMessage, useLeaveDeleted, useRefreshAll } from "../../api";
 import { dateLabel, price } from "../../format";
 import { t } from "../../i18n";
 import { AddedBy } from "../../ui/AddedBy";
@@ -24,8 +24,9 @@ export function BillPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const deleted = useLeaveDeleted();
 
-  if (bill.isPending) return <Loading />;
+  if (bill.isPending || deleted.leaving) return <Loading />;
   if (bill.data === undefined || isNotFound(bill.error))
     return (
       <LoadError
@@ -130,10 +131,13 @@ export function BillPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/bills/${id}`);
-            await leaveDeleted(qc, () => navigate("/bills"), [
-              ["bills", id],
-              ["accounting", "source", "bill", id],
-            ]);
+            await deleted.leave(
+              () => navigate("/bills"),
+              [
+                ["bills", id],
+                ["accounting", "source", "bill", id],
+              ],
+            );
           }}
         />
       )}
