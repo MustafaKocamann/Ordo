@@ -1,6 +1,13 @@
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+  type QueryKey,
+} from "@tanstack/react-query";
+import { act, renderHook } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, leaveDeleted, UNREACHABLE } from "./api";
+import { ApiError, api, UNREACHABLE, useLeaveDeleted } from "./api";
 import { currentAccount, keepLocalSession, signOut, startAuth, stopAuth } from "./auth";
 
 function reply(status: number, body: unknown) {
@@ -144,11 +151,18 @@ describe("the session", () => {
   });
 });
 
-// Every record page leaves through leaveDeleted, so what it reloads is tested here once: the
+// Every record page leaves through useLeaveDeleted, so what it reloads is tested here once: the
 // pages' own tests start on the record, with no list in the cache to go stale (Codex's
 // finding 2, 29 Dec 2026).
-describe("leaveDeleted", () => {
+describe("useLeaveDeleted", () => {
   const client = () => new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  async function leaveDeleted(qc: QueryClient, go: () => void, gone: QueryKey[]) {
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: qc }, children);
+    const { result } = renderHook(() => useLeaveDeleted(), { wrapper });
+    await act(() => result.current.leave(go, gone));
+    return result.current.leaving;
+  }
 
   it("goes to the list, reloads everything but the deleted record, and drops it once unwatched", async () => {
     const qc = client();
@@ -168,9 +182,10 @@ describe("leaveDeleted", () => {
     asked.length = 0;
     const go = vi.fn();
 
-    await leaveDeleted(qc, go, [["organizations", 1]]);
+    const leaving = await leaveDeleted(qc, go, [["organizations", 1]]);
 
     expect(go).toHaveBeenCalledOnce();
+    expect(leaving).toBe(true);
     expect(qc.getQueryState(["organizations"])?.isInvalidated).toBe(true);
     expect(qc.getQueryState(["dashboard"])?.isInvalidated).toBe(true);
     expect(qc.getQueryState(["organizations", 1])?.isInvalidated).toBe(false);

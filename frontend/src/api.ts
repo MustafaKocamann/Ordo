@@ -9,6 +9,7 @@ import {
 // The one way the frontend talks to the backend. Expected failures (404, 409, 422, server
 // down) become an ApiError that the screens show; nothing here logs to the console.
 
+import { useState } from "react";
 import { currentSession, expireSession, getToken, type AuthConfig } from "./auth";
 import { t } from "./i18n";
 export const UNREACHABLE = "Ordo can't reach its server. Check that it's running, then try again.";
@@ -132,13 +133,34 @@ export function refreshAll(qc: QueryClient, except: ReadonlySet<Query> = new Set
  * (the page leaves the screen only after the navigation is drawn), made the page ask for the
  * deleted record and its timeline again, a 404 in the console (27 Dec 2026, U2).
  */
-export async function leaveDeleted(qc: QueryClient, go: () => void, gone: QueryKey[]) {
+async function leaveDeleted(qc: QueryClient, go: () => void, gone: QueryKey[]) {
   const cache = qc.getQueryCache();
   const loaded = new Set(gone.flatMap((queryKey) => cache.findAll({ queryKey })));
   await Promise.all(gone.map((queryKey) => qc.cancelQueries({ queryKey })));
   go();
   dropWhenUnwatched(cache, loaded);
   await refreshAll(qc, loaded);
+}
+
+/**
+ * For a record page: `leave` runs `leaveDeleted`, and `leaving` turns true as it navigates, so the
+ * page shows Loading instead of the deleted record until it leaves the screen, as it did when the
+ * record's query was dropped first (and fetched again). A page can stay up for seconds after
+ * the navigation (the end-to-end bill test saw its Accounting panel for over 7 s).
+ */
+export function useLeaveDeleted() {
+  const qc = useQueryClient();
+  const [leaving, setLeaving] = useState(false);
+  const leave = (go: () => void, gone: QueryKey[]) =>
+    leaveDeleted(
+      qc,
+      () => {
+        setLeaving(true);
+        go();
+      },
+      gone,
+    );
+  return { leaving, leave };
 }
 
 function dropWhenUnwatched(cache: QueryCache, queries: ReadonlySet<Query>) {

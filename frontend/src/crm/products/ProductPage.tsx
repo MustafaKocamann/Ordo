@@ -1,8 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, leaveDeleted } from "../../api";
+import { api, useLeaveDeleted } from "../../api";
 import { price } from "../../format";
 import { t } from "../../i18n";
 import { AddedBy } from "../../ui/AddedBy";
@@ -16,11 +15,11 @@ export function ProductPage() {
   const id = Number(useParams().id);
   const product = useProduct(id);
   const navigate = useNavigate();
-  const qc = useQueryClient();
+  const deleted = useLeaveDeleted();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (product.isPending) return <Loading />;
+  if (product.isPending || deleted.leaving) return <Loading />;
   // A reload that fails for a moment keeps the page and an open form; a deleted one doesn't.
   if (product.data === undefined || isNotFound(product.error))
     return (
@@ -97,7 +96,7 @@ export function ProductPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/products/${id}`);
-            await leaveDeleted(qc, () => navigate("/products"), [["products", id]]);
+            await deleted.leave(() => navigate("/products"), [["products", id]]);
           }}
         />
       )}

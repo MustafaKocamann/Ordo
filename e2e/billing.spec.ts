@@ -128,8 +128,8 @@ test("add, filter, pay and delete a bill", async ({ page }) => {
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Bill deleted")).toBeVisible();
-  // The bill's page stays until the list is drawn (leaveDeleted), its Accounting panel's two links
-  // to the bill with it, so the list comes first; `/\/bills/` matched `/bills/51` too.
+  // The list comes first: `/\/bills/` matched `/bills/51` too, where the page showed its Accounting
+  // panel's two links to the bill until 3372cb0 put Loading in its place.
   await expect(page).toHaveURL(/\/bills$/);
   await expect(page.getByRole("heading", { level: 1, name: "Bills" })).toBeVisible();
   await expect(page.getByRole("link", { name: number })).toBeHidden();
