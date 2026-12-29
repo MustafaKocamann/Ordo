@@ -5,19 +5,75 @@
 // So this starts from the process listening on each port, checks its command line runs from
 // this checkout, climbs to the highest live ancestor that is still part of the server (uv,
 // uvicorn, Python, Node, and cmd shells running a command, never a terminal window), and
-// stops that tree. A port held by anything else
-// is named and left alone.
+// stops that tree. A port held by anything else is named and left alone; a stop that fails is
+// named with its reason, and the run exits with 1.
 import { spawnSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORTS = [8000, 5173];
 const SERVER_PARTS = new Set(["uv.exe", "uvicorn.exe", "python.exe", "node.exe", "cmd.exe"]);
+const ON_WINDOWS = process.platform === "win32";
+
+function pathForm(text, windows) {
+  return windows ? text.replaceAll("/", "\\").toLowerCase() : text;
+}
+
+/** Whether `commandLine` names `folder` as a whole folder: `Ordo\`, `Ordo"` or `Ordo` at the end, never `Ordo-yedek`. */
+function names(commandLine, folder, windows) {
+  const line = pathForm(commandLine, windows);
+  const path = pathForm(folder, windows).replace(/[\\/]+$/, "");
+  for (let at = line.indexOf(path); at >= 0; at = line.indexOf(path, at + 1)) {
+    const next = line[at + path.length];
+    if (next === undefined || /[\\/"'\s]/.test(next)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a process runs from the checkout at `root` (OpenCodeReview's M1, 29 Dec 2026): its
+ * command line names that folder, and no other worktree of the repository (`others`) names it
+ * more closely, so a worktree inside the checkout, or the checkout around a worktree, is another's.
+ */
+export function fromCheckout(commandLine, root, others = [], { windows = ON_WINDOWS } = {}) {
+  const owner = [root, ...others]
+    .filter((folder) => names(commandLine, folder, windows))
+    .sort((a, b) => b.length - a.length)[0];
+  return owner === root;
+}
+
+/** Stops `pid` and every process under it; a failure gives taskkill's reason (OpenCodeReview's M2). */
+export function stopTree(pid, run = spawnSync) {
+  const result = run("taskkill", ["/PID", String(pid), "/T", "/F"], { encoding: "utf8" });
+  if (result.status === 0) return { stopped: true };
+  const said = `${result.stderr ?? ""}${result.stdout ?? ""}`.trim();
+  return { stopped: false, reason: said || result.error?.message || `taskkill exited with ${result.status}` };
+}
+
+/** Sends the listener SIGTERM; a refusal (`EPERM`) or a process already gone (`ESRCH`) is reported, not thrown. */
+export function stopListener(pid, kill = (id, signal) => process.kill(id, signal)) {
+  try {
+    kill(pid, "SIGTERM");
+    return { stopped: true };
+  } catch (error) {
+    return { stopped: false, reason: error.code ?? error.message };
+  }
+}
 
 function powershell(command) {
   const run = spawnSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" });
   return run.stdout?.trim() ?? "";
+}
+
+/** The repository's other worktrees, which are never this checkout's. */
+function otherWorktrees() {
+  const run = spawnSync("git", ["worktree", "list", "--porcelain"], { cwd: root, encoding: "utf8" });
+  return (run.stdout ?? "")
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("worktree "))
+    .map((line) => resolve(line.slice("worktree ".length)))
+    .filter((folder) => pathForm(folder, ON_WINDOWS) !== pathForm(resolve(root), ON_WINDOWS));
 }
 
 /** Every process as id -> { name, parent, commandLine }, from one call. */
@@ -63,50 +119,70 @@ function top(id, table, mine) {
   }
 }
 
-function stopWindows() {
+function leftAlone(port, id) {
+  console.log(`port ${port}: held by PID ${id}, which isn't this checkout's Ordo, so it was left alone`);
+}
+
+function stopWindows(others) {
   const table = processes();
   const mine = own(table);
-  const fromHere = (id) => table.get(id)?.commandLine.toLowerCase().includes(root.toLowerCase());
-  let stopped = 0;
+  const tally = { stopped: 0, failed: 0 };
   for (const port of PORTS) {
     const id = listener(port);
     if (!id) {
       console.log(`port ${port}: free`);
       continue;
     }
-    if (!fromHere(id)) {
-      console.log(`port ${port}: held by PID ${id}, which isn't this checkout's Ordo, so it was left alone`);
+    if (!fromCheckout(table.get(id)?.commandLine ?? "", root, others)) {
+      leftAlone(port, id);
       continue;
     }
     const head = top(id, table, mine);
-    spawnSync("taskkill", ["/PID", String(head), "/T", "/F"], { encoding: "utf8" });
-    console.log(`port ${port}: stopped PID ${head} (${table.get(head).name}) and everything under it`);
-    stopped += 1;
+    const result = stopTree(head);
+    if (result.stopped) {
+      console.log(`port ${port}: stopped PID ${head} (${table.get(head).name}) and everything under it`);
+      tally.stopped += 1;
+    } else {
+      console.error(`port ${port}: couldn't stop PID ${head} (${table.get(head).name}): ${result.reason}`);
+      tally.failed += 1;
+    }
   }
-  return stopped;
+  return tally;
 }
 
-function stopPosix() {
-  let stopped = 0;
+function stopPosix(others) {
+  const tally = { stopped: 0, failed: 0 };
   for (const port of PORTS) {
-    const ids = spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" })
-      .stdout.split("\n")
+    const ids = (spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout ?? "")
+      .split("\n")
       .filter(Boolean)
       .map(Number);
     if (ids.length === 0) console.log(`port ${port}: free`);
     for (const id of ids) {
-      const commandLine = spawnSync("ps", ["-o", "command=", "-p", String(id)], { encoding: "utf8" }).stdout;
-      if (!commandLine.includes(root)) {
-        console.log(`port ${port}: held by PID ${id}, which isn't this checkout's Ordo, so it was left alone`);
+      const commandLine = spawnSync("ps", ["-o", "command=", "-p", String(id)], { encoding: "utf8" }).stdout ?? "";
+      if (!fromCheckout(commandLine, root, others)) {
+        leftAlone(port, id);
         continue;
       }
-      process.kill(id, "SIGTERM");
-      console.log(`port ${port}: stopped PID ${id}`);
-      stopped += 1;
+      const result = stopListener(id);
+      if (result.stopped) {
+        console.log(`port ${port}: stopped PID ${id}`);
+        tally.stopped += 1;
+      } else {
+        console.error(`port ${port}: couldn't stop PID ${id}: ${result.reason}`);
+        tally.failed += 1;
+      }
     }
   }
-  return stopped;
+  return tally;
 }
 
-const stopped = process.platform === "win32" ? stopWindows() : stopPosix();
-if (stopped === 0) console.log("No Ordo dev server was running.");
+function main() {
+  const others = otherWorktrees();
+  const { stopped, failed } = ON_WINDOWS ? stopWindows(others) : stopPosix(others);
+  if (stopped === 0 && failed === 0) console.log("No Ordo dev server was running.");
+  if (failed > 0) process.exitCode = 1;
+}
+
+// Run as `node scripts/dev-stop.mjs`, not when the tests import it.
+if (process.argv[1] && pathForm(resolve(process.argv[1]), ON_WINDOWS) === pathForm(fileURLToPath(import.meta.url), ON_WINDOWS)) main();

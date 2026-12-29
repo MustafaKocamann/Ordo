@@ -59,10 +59,11 @@ Hooks run some of these for you (see `docs/specs/testing.md`): lefthook runs for
 
 `npm test` runs every test and exits non-zero if any of them fails or coverage is under 80%.
 
-It runs three suites in order and stops at the first one that fails:
+It runs four suites in order and stops at the first one that fails:
 
 | Script | Suite | Tests in |
 | --- | --- | --- |
+| `npm run test:scripts` | The repository's Node scripts (`node --test`) | `scripts/*.test.mjs` |
 | `npm run test:backend` | Backend unit tests (pytest) | `backend/tests/test_*.py` |
 | `npm run test:frontend` | Frontend unit and component tests (Vitest) | `frontend/src/**/*.test.{ts,tsx}` |
 | `npm run test:e2e` | End-to-end tests (Playwright, in Google Chrome) | `e2e/*.spec.ts` |
