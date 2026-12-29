@@ -191,13 +191,13 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M6 | Minor | A period "so far" holds entries dated after today, and the spec didn't say so | Kept, as the Journal's links on the period's dates do; `accounting.md` says so and `test_accounting_profit_loss.py` pins it (`64ac386`) |
 | M7 | Minor | Nothing tested the tooltip's category lines | `profit-loss.spec.ts` checks December's Rent and Raw materials and no Shipping (`9711d49`) |
 
-- **Open:**
+- **Fixed afterwards** (on `fix/chart-follow-ups`, from `docs/improve-profit-loss`; [changes/fix-chart-follow-ups/](changes/fix-chart-follow-ups/intent.md)), each with a test that failed first:
 
-| # | Severity | Where | Finding | How it shows |
-| --- | --- | --- | --- | --- |
-| U1 | Important | every recharts chart (`ProfitLossChart.tsx`, the dashboard's, a ledger's) | Tab stops on the chart's `g.recharts-zIndex-layer_*` groups (5 here, 5 on a ledger, 9 on the dashboard), each with a focus box, though the chart is `aria-hidden` | On `main` too, so not this change's. The layers have no `tabindex` and `tabIndex` -1, don't scroll, and recharts 3.11 renders them bare on purpose; the cause in Chrome isn't found yet. A change of its own fixes it once for every chart |
-| U3 | Minor | `ProfitLossChart.tsx` | On a small range recharts' ticks are round only to the half (`$10.5k` on a local database whose figures run from about -$12k to $21k), with the lower half mostly empty | The sample year gives `-$9k` to `$27k`, which the end-to-end test checks; a range near a tick step can still give a half |
-| M4 | Minor | `profitLoss.ts` (`monthsOf`, `step`) | A year before 1000 in the address isn't padded, so `?period=year&at=1000` asks for `999-01`, the server answers 422 and the table shows the error panel | Only a hand-typed address. A fix needs a first period Earlier stops at, which nothing else needs |
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| U1 | Important | Tab stopped on every recharts chart's `g.recharts-zIndex-layer_*` groups (6 on Profit and loss, more on the dashboard and a ledger), though each chart is `aria-hidden`. On `main` too | The cause, shown on a bare page: React's portals put focus listeners on recharts' layer groups, and Chrome makes an SVG `<g>` with a focus listener a Tab stop. `ChartArea` (`ui/chartParts.tsx`), the `aria-hidden` box every recharts chart now sits in, gives each layer `tabindex="-1"` as it's drawn (`ab2e9d8`). `keyboard.spec.ts` tabs round the dashboard, Profit and loss and the Cash ledger and failed on all three before |
+| U3 | Minor | On a small range recharts' ticks were round only to the half (`$10.5k`) | `moneyTicks` (`profitLoss.ts`): a step of 1, 2 or 5 times a power of ten, `$0` among at most six ticks, each whole in its unit (`eef6808`). `accounting.png` remade on Windows and on Linux; only the chart's plot differs, its axis now `-$10k` to `$30k` |
+| M4 | Minor | `?period=year&at=1000` asked the server for `999-01`, so the table showed the error panel | The earliest period starts in January 1000: a year before it in the address is today's period, Earlier there is `aria-disabled` and does nothing, and the table asks for no month before `1000-01` (`fe97c04`) |
 
 - **Checks after the fixes:** `npm run check` on `9711d49`, after the fixes, passed in one run (28 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,208 tests at 99.39%; frontend 826 tests in 56 files at 97.41% of statements; end to end 295 of 295 in 20.6 min. Before it, `profit-loss.spec.ts` alone failed once in the setup step, the sign-in out of time on a cold start (24 s on the next try, where all 9 passed). CI on the review branch's last commit: not yet run (it's pushed at the person's word).
 - **Not checked:** a screen reader; Postgres; the empty and error states in the browser (they're in `ProfitLossPage.test.tsx`).
