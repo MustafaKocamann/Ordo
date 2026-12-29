@@ -123,65 +123,74 @@ function leftAlone(port, id) {
   console.log(`port ${port}: held by PID ${id}, which isn't this checkout's Ordo, so it was left alone`);
 }
 
-function stopWindows(others) {
-  const table = processes();
-  const mine = own(table);
+/**
+ * Stops each listener on `port` that this checkout `owned`, and adds up what came of it: a stop
+ * that fails is printed with its reason and counted as failed (OpenCodeReview's M2, Codex's 3).
+ * `tree` says the stop took the processes under it too.
+ */
+export function stopPort(port, ids, { owned, stop, label, tree = false }) {
   const tally = { stopped: 0, failed: 0 };
-  for (const port of PORTS) {
-    const id = listener(port);
-    if (!id) {
-      console.log(`port ${port}: free`);
-      continue;
-    }
-    if (!fromCheckout(table.get(id)?.commandLine ?? "", root, others)) {
+  if (ids.length === 0) console.log(`port ${port}: free`);
+  for (const id of ids) {
+    if (!owned(id)) {
       leftAlone(port, id);
       continue;
     }
-    const head = top(id, table, mine);
-    const result = stopTree(head);
+    const result = stop(id);
     if (result.stopped) {
-      console.log(`port ${port}: stopped PID ${head} (${table.get(head).name}) and everything under it`);
+      console.log(`port ${port}: stopped ${label(id)}${tree ? " and everything under it" : ""}`);
       tally.stopped += 1;
     } else {
-      console.error(`port ${port}: couldn't stop PID ${head} (${table.get(head).name}): ${result.reason}`);
+      console.error(`port ${port}: couldn't stop ${label(id)}: ${result.reason}`);
       tally.failed += 1;
     }
   }
   return tally;
 }
 
+/** The run's exit status: 1 when any stop failed. */
+export function exitCode({ stopped, failed }) {
+  if (stopped === 0 && failed === 0) console.log("No Ordo dev server was running.");
+  return failed > 0 ? 1 : 0;
+}
+
+function add(a, b) {
+  return { stopped: a.stopped + b.stopped, failed: a.failed + b.failed };
+}
+
+function stopWindows(others) {
+  const table = processes();
+  const mine = own(table);
+  const head = (id) => top(id, table, mine);
+  return PORTS.map((port) => {
+    const id = listener(port);
+    return stopPort(port, id ? [id] : [], {
+      owned: (pid) => fromCheckout(table.get(pid)?.commandLine ?? "", root, others),
+      stop: (pid) => stopTree(head(pid)),
+      label: (pid) => `PID ${head(pid)} (${table.get(head(pid)).name})`,
+      tree: true,
+    });
+  }).reduce(add, { stopped: 0, failed: 0 });
+}
+
 function stopPosix(others) {
-  const tally = { stopped: 0, failed: 0 };
-  for (const port of PORTS) {
+  const commandLine = (pid) => spawnSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout ?? "";
+  return PORTS.map((port) => {
     const ids = (spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout ?? "")
       .split("\n")
       .filter(Boolean)
       .map(Number);
-    if (ids.length === 0) console.log(`port ${port}: free`);
-    for (const id of ids) {
-      const commandLine = spawnSync("ps", ["-o", "command=", "-p", String(id)], { encoding: "utf8" }).stdout ?? "";
-      if (!fromCheckout(commandLine, root, others)) {
-        leftAlone(port, id);
-        continue;
-      }
-      const result = stopListener(id);
-      if (result.stopped) {
-        console.log(`port ${port}: stopped PID ${id}`);
-        tally.stopped += 1;
-      } else {
-        console.error(`port ${port}: couldn't stop PID ${id}: ${result.reason}`);
-        tally.failed += 1;
-      }
-    }
-  }
-  return tally;
+    return stopPort(port, ids, {
+      owned: (pid) => fromCheckout(commandLine(pid), root, others),
+      stop: (pid) => stopListener(pid),
+      label: (pid) => `PID ${pid}`,
+    });
+  }).reduce(add, { stopped: 0, failed: 0 });
 }
 
 function main() {
   const others = otherWorktrees();
-  const { stopped, failed } = ON_WINDOWS ? stopWindows(others) : stopPosix(others);
-  if (stopped === 0 && failed === 0) console.log("No Ordo dev server was running.");
-  if (failed > 0) process.exitCode = 1;
+  process.exitCode = exitCode(ON_WINDOWS ? stopWindows(others) : stopPosix(others));
 }
 
 // Run as `node scripts/dev-stop.mjs`, not when the tests import it.

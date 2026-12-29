@@ -346,7 +346,11 @@ export function fakeServer(replies: Record<string, unknown> = {}) {
 const notFound = { error: { code: "not_found", message: "Not found", fields: {} } };
 
 /** The whole app at `path`, talking to fakeServer(), signed in as Ayşe unless `signedIn` is false. */
-export function renderApp(path: string, { signedIn = true }: { signedIn?: boolean } = {}) {
+/** `staleTime` 5_000 is the app's own (`main.tsx`): a list come back to within it is the cached one. */
+export function renderApp(
+  path: string,
+  { signedIn = true, staleTime = 0 }: { signedIn?: boolean; staleTime?: number } = {},
+) {
   if (signedIn) keepLocalSession({ access_token: TOKENS[AYSE.email], user: AYSE });
   // React Router builds a Request on every navigation, and Node's Request refuses jsdom's AbortSignal.
   vi.stubGlobal(
@@ -358,7 +362,7 @@ export function renderApp(path: string, { signedIn = true }: { signedIn?: boolea
     },
   );
   const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    defaultOptions: { queries: { retry: false, staleTime }, mutations: { retry: false } },
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(

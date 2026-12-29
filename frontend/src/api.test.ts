@@ -1,5 +1,6 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, UNREACHABLE } from "./api";
+import { ApiError, api, leaveDeleted, UNREACHABLE } from "./api";
 import { currentAccount, keepLocalSession, signOut, startAuth, stopAuth } from "./auth";
 
 function reply(status: number, body: unknown) {
@@ -140,5 +141,64 @@ describe("the session", () => {
     answer!(new Response(JSON.stringify(ended), { status: 401 }));
     expect((await late).status).toBe(401);
     expect(currentAccount()).toEqual(SAM);
+  });
+});
+
+// Every record page leaves through leaveDeleted, so what it reloads is tested here once: the
+// pages' own tests start on the record, with no list in the cache to go stale (Codex's
+// finding 2, 29 Dec 2026).
+describe("leaveDeleted", () => {
+  const client = () => new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+
+  it("goes to the list, reloads everything but the deleted record, and drops it once unwatched", async () => {
+    const qc = client();
+    const asked: string[] = [];
+    const answer = (name: string) => () => {
+      asked.push(name);
+      return Promise.resolve(name);
+    };
+    await qc.fetchQuery({ queryKey: ["organizations"], queryFn: answer("list") });
+    await qc.fetchQuery({ queryKey: ["dashboard"], queryFn: answer("dashboard") });
+    const page = new QueryObserver(qc, {
+      queryKey: ["organizations", 1],
+      queryFn: answer("record"),
+    });
+    const leave = page.subscribe(() => {});
+    await vi.waitFor(() => expect(asked).toContain("record"));
+    asked.length = 0;
+    const go = vi.fn();
+
+    await leaveDeleted(qc, go, [["organizations", 1]]);
+
+    expect(go).toHaveBeenCalledOnce();
+    expect(qc.getQueryState(["organizations"])?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(["dashboard"])?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(["organizations", 1])?.isInvalidated).toBe(false);
+    expect(asked).not.toContain("record");
+    expect(qc.getQueryCache().find({ queryKey: ["organizations", 1], exact: true })).toBeDefined();
+    leave();
+    expect(
+      qc.getQueryCache().find({ queryKey: ["organizations", 1], exact: true }),
+    ).toBeUndefined();
+  });
+
+  it("drops a record's queries nothing watches at once, and keeps the list", async () => {
+    const qc = client();
+    await qc.fetchQuery({ queryKey: ["contacts"], queryFn: () => Promise.resolve([]) });
+    await qc.fetchQuery({ queryKey: ["contacts", 11], queryFn: () => Promise.resolve({}) });
+    await qc.fetchQuery({
+      queryKey: ["activities", { contactId: 11 }],
+      queryFn: () => Promise.resolve([]),
+    });
+
+    await leaveDeleted(qc, () => {}, [
+      ["contacts", 11],
+      ["activities", { contactId: 11 }],
+    ]);
+
+    const cache = qc.getQueryCache();
+    expect(cache.find({ queryKey: ["contacts", 11], exact: true })).toBeUndefined();
+    expect(cache.find({ queryKey: ["activities", { contactId: 11 }] })).toBeUndefined();
+    expect(cache.find({ queryKey: ["contacts"], exact: true })).toBeDefined();
   });
 });

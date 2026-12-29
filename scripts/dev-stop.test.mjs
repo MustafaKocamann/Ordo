@@ -1,8 +1,8 @@
 // `npm run test:scripts`: dev-stop.mjs's two guards, which process is this checkout's and what a
 // failed stop says (OpenCodeReview's M1 and M2, 29 Dec 2026). Nothing here starts or stops a process.
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { fromCheckout, stopListener, stopTree } from "./dev-stop.mjs";
+import { describe, it, mock } from "node:test";
+import { exitCode, fromCheckout, stopListener, stopPort, stopTree } from "./dev-stop.mjs";
 
 const ROOT = "C:\\Users\\ayse\\Desktop\\Ordo";
 const windows = { windows: true };
@@ -39,6 +39,12 @@ describe("fromCheckout on Windows", () => {
     const worktree = `${ROOT}\\.claude\\worktrees\\tidy`;
     assert.equal(fromCheckout(`node ${worktree}\\scripts\\dev.mjs`, worktree, [ROOT], windows), true);
     assert.equal(fromCheckout(`node ${ROOT}\\scripts\\dev.mjs`, worktree, [ROOT], windows), false);
+  });
+
+  it("leaves a path in 8.3 short names alone, never stopping what it can't place", () => {
+    // Codex's finding 4: a short spelling of the checkout counts as another's. Node and npm give
+    // long paths, and leaving a server running is the safe way to be wrong.
+    assert.equal(fromCheckout("node C:\\Users\\AYSE~1\\Desktop\\Ordo\\scripts\\dev.mjs", ROOT, [], windows), false);
   });
 
   it("leaves a process that doesn't name the checkout alone", () => {
@@ -99,5 +105,56 @@ describe("stopListener", () => {
       throw refused;
     });
     assert.deepEqual(result, { stopped: false, reason: "EPERM" });
+  });
+});
+
+// Codex's finding 3 (29 Dec 2026): what a port's stops add up to, and the run's exit status.
+describe("stopPort", () => {
+  const quiet = () => {
+    mock.method(console, "log", () => {});
+    return mock.method(console, "error", () => {});
+  };
+
+  it("counts a failed stop as failed, with its reason on stderr, and not as stopped", (t) => {
+    t.after(() => mock.restoreAll());
+    const errors = quiet();
+    const tally = stopPort(8000, [12], {
+      owned: () => true,
+      stop: () => ({ stopped: false, reason: "Access is denied." }),
+      label: (id) => `PID ${id} (node.exe)`,
+    });
+    assert.deepEqual(tally, { stopped: 0, failed: 1 });
+    assert.match(errors.mock.calls[0].arguments[0], /port 8000: couldn't stop PID 12 \(node\.exe\): Access is denied\./);
+    assert.equal(exitCode(tally), 1);
+  });
+
+  it("stops only the listeners this checkout owns", (t) => {
+    t.after(() => mock.restoreAll());
+    quiet();
+    const asked = [];
+    const tally = stopPort(5173, [12, 13], {
+      owned: (id) => id === 13,
+      stop: (id) => (asked.push(id), { stopped: true }),
+      label: (id) => `PID ${id}`,
+    });
+    assert.deepEqual(asked, [13]);
+    assert.deepEqual(tally, { stopped: 1, failed: 0 });
+    assert.equal(exitCode(tally), 0);
+  });
+
+  it("says a port is free, and a run that stopped nothing exits 0", (t) => {
+    t.after(() => mock.restoreAll());
+    const logs = mock.method(console, "log", () => {});
+    const tally = stopPort(8000, [], { owned: () => true, stop: () => ({ stopped: true }), label: String });
+    assert.deepEqual(tally, { stopped: 0, failed: 0 });
+    assert.equal(exitCode(tally), 0);
+    assert.deepEqual(
+      logs.mock.calls.map((call) => call.arguments[0]),
+      ["port 8000: free", "No Ordo dev server was running."],
+    );
+  });
+
+  it("exits 1 when any stop failed, though another stopped", () => {
+    assert.equal(exitCode({ stopped: 1, failed: 1 }), 1);
   });
 });

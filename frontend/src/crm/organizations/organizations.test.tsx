@@ -195,6 +195,25 @@ describe("OrganizationPage", () => {
     expect(askedAfterDelete(requests, "/organizations/1")).toEqual([]);
   });
 
+  it("opened from the list and deleted, is gone from the list it goes back to", async () => {
+    // The list was loaded before, so only leaveDeleted's reload can drop the row (Codex's finding 2).
+    const requests = fakeServer({
+      ...losing("/organizations", ORGS, 1),
+      "GET /organizations/1/delete-impact": { contacts: 0, deals: 0 },
+    });
+    const router = renderApp("/organizations", { staleTime: 5_000 });
+    await user.click(await screen.findByRole("link", { name: "Alpha Supply" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await confirmDeleteByKeyboard();
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/organizations"));
+    await screen.findByRole("link", { name: "Beta Foods" });
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Alpha Supply" })).toBeNull());
+    const deleted = requests.findIndex((r) => r.method === "DELETE");
+    expect(
+      requests.slice(deleted + 1).some((r) => r.method === "GET" && r.path === "/organizations"),
+    ).toBe(true);
+  });
+
   it("says the organization is gone when it doesn't exist", async () => {
     fakeServer();
     renderApp("/organizations/99");

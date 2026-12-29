@@ -340,6 +340,19 @@ describe("A draft quote", () => {
     await listShown();
     expect(askedAfterDelete(requests, "/quotes/1")).toEqual([]);
   });
+
+  it("with unsaved changes, is deleted without asking to discard them", async () => {
+    // Codex's finding 1 (29 Dec 2026): the delete goes through `open`, which lets LeaveGuard pass.
+    serve({ "GET /quotes/1": quoteWithLines(1, "draft") });
+    const router = renderApp("/quotes/1");
+    await user.type(await screen.findByLabelText("Notes"), "Half typed");
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await confirmDeleteByKeyboard();
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/quotes"));
+    await listShown();
+    expect(screen.queryByRole("alertdialog", { name: "Discard changes?" })).toBeNull();
+  });
 });
 
 describe("A quote that isn't a draft", () => {
