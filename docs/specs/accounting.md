@@ -131,7 +131,7 @@ JSON under `/api/accounting`, behind sign-in like every route.
 | Choose at most 120 months | En fazla 120 ay seçin | more than 120 months from `from` to `to` |
 | Choose a date on or after the start date | Başlangıç tarihinde veya sonrasında bir tarih seçin | the entries' or the journal's `to` before `from` (the Journal page never sends one, see [The Journal](#the-journal)) |
 
-A bad `on`, or a bad date for the entries, says "Choose a date", as billing's dates do. All five are in `shared/cases.json` and `tr.json`.
+A bad `on`, or a bad date for the entries, says "Choose a date", as billing's dates do; so does a ledger's `on` before 1000-01-01, where Profit and loss's earliest period starts too (before 29 Dec 2026 `?on=0999-05-01` was a 500). A ledger's months write the year in four digits, so `on=1000-03-01`'s run from `0999-04`. All five are in `shared/cases.json` and `tr.json`.
 
 ## Pages
 

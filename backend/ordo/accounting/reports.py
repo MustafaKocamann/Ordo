@@ -22,6 +22,9 @@ router = APIRouter(prefix="/accounting")
 
 UNKNOWN_ACCOUNT = "This account doesn't exist."
 MAX_MONTHS = 120
+# A ledger's `on` can't be before this: Profit and loss's earliest period starts here too, and a
+# year below 1000 isn't a four-digit YYYY-MM-DD.
+EARLIEST_DAY = "1000-01-01"
 TOO_MANY_MONTHS = "Choose at most 120 months"
 SOURCE_TABLES = {"invoice": invoices, "bill": bills}
 INVALID = "This value isn't valid"
@@ -62,7 +65,8 @@ def _index(month: str) -> int:
 
 
 def _month_name(index: int) -> str:
-    return f"{index // 12}-{index % 12 + 1:02d}"
+    """YYYY-MM, the year in four digits as the stored dates have it: 999 is 0999."""
+    return f"{index // 12:04d}-{index % 12 + 1:02d}"
 
 
 def monthly(conn: Connection, company_id: int, account: str, start: str, end: str) -> list[dict]:
@@ -318,7 +322,13 @@ class OnQuery(BaseModel):
     @field_validator("on")
     @classmethod
     def _on(cls, v):
-        return settings.today().isoformat() if v is None else iso_date(v, "Choose a date")
+        if v is None:
+            return settings.today().isoformat()
+        day = iso_date(v, "Choose a date")
+        # The books start in the year 1000, as Profit and loss's earliest period does.
+        if day < EARLIEST_DAY:
+            raise ValueError("Choose a date")
+        return day
 
 
 class LedgerQuery(OnQuery):
