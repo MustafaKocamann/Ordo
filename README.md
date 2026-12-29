@@ -155,6 +155,7 @@ Uçtan uca testler **Google Chrome** kullanır. Tam denetim için ayrıca **Gitl
 | `npm test` | Sırasıyla pytest, Vitest ve Playwright. Arka ve ön yüz birim testlerinde en az %80 kapsam gerekir. |
 | `npm run check:quick` | Lint ve tip denetimi |
 | `npm run format` | Biçimlendirme ve otomatik uygulanabilen lint düzeltmeleri |
+| `npm run books:check` | Ekip veritabanındaki her şirketin defterinde yedi denetimi yalnızca okuyarak çalıştırır (deploy sonrası). Yerel dosya için `npm run books:check:local`. |
 
 Testler geçici SQLite veritabanları kullanır. GitHub Actions, hızlı denetimleri ve gizli bilgi taramasını çalıştırır. [Test stratejisi](docs/specs/testing.md)
 

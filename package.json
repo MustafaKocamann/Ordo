@@ -10,6 +10,8 @@
     "dev:local": "node scripts/dev.mjs --local",
     "seed": "uv run --env-file .env python -m ordo.seed",
     "seed:local": "uv run python -m ordo.seed --local",
+    "books:check": "uv run --env-file .env python backend/tests/check_books.py",
+    "books:check:local": "uv run python backend/tests/check_books.py --local",
     "check": "npm run check:quick && npm run secrets && npm test",
     "check:quick": "concurrently --group --no-color --names lint:,typecheck: \"npm:lint:*\" \"npm:typecheck:*\"",
     "lint": "npm run lint:repo && npm run lint:frontend && npm run lint:backend",
