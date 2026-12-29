@@ -14,9 +14,9 @@ import {
 import { CATEGORIES, categoryLabel } from "../billing/bills/api";
 import { money, moneyShort, monthLabel, monthYear } from "../format";
 import { t } from "../i18n";
-import { axis, ChartArea, TextAlternative } from "../ui/chartParts";
+import { axis, ChartArea, moneyTicks, TextAlternative } from "../ui/chartParts";
 import { FIXED, useColors } from "../ui/tokens";
-import { byMonth, moneyTicks, type MonthFigures, type MonthTotals } from "./profitLoss";
+import { byMonth, type MonthFigures, type MonthTotals } from "./profitLoss";
 
 /** The month, its revenue, each category with an amount, its expenses and its profit. */
 function MonthTooltip({

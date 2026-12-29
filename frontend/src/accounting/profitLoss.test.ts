@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { moneyShort } from "../format";
-
 import {
   byMonth,
   change,
@@ -13,7 +11,6 @@ import {
   lastDay,
   margin,
   marginChange,
-  moneyTicks,
   monthsOf,
   next,
   parsePeriod,
@@ -284,46 +281,5 @@ describe("each month's figures", () => {
     expect(isEmpty(rows.slice(0, 1))).toBe(true);
     expect(isEmpty(rows)).toBe(false);
     expect(isEmpty([{ month: "2026-10", revenue_cents: 0, expenses: { rent: -1 } }])).toBe(false);
-  });
-});
-
-describe("the money axis's ticks", () => {
-  const k = (dollars: number) => dollars * 100_000;
-  it.each([
-    ["-$12k to $21k, which gave $10.5k", [k(-12), k(21)], [k(-20), k(-10), 0, k(10), k(20), k(30)]],
-    ["the sample year's -$9k to $27k", [k(-9), k(27)], [k(-10), 0, k(10), k(20), k(30)]],
-    ["all above zero", [k(1), k(3.8)], [0, k(1), k(2), k(3), k(4)]],
-    ["all below zero", [k(-4.5), k(-0.1)], [k(-5), k(-4), k(-3), k(-2), k(-1), 0]],
-    ["under $1k", [0, 80_000], [0, 20_000, 40_000, 60_000, 80_000]],
-    ["$0 to $1.2M, where $1.5M would be a half", [0, k(1200)], [0, k(1000), k(2000)]],
-    ["$0 to $1M", [0, k(1000)], [0, k(200), k(400), k(600), k(800), k(1000)]],
-  ])("for %s are round", (_, values, expected) => {
-    expect(moneyTicks(values)).toEqual(expected);
-  });
-
-  it("are just $0 when everything is zero", () => {
-    expect(moneyTicks([0, 0])).toEqual([0]);
-  });
-
-  it.each([
-    [k(-12.3), k(21.7)],
-    [k(-0.35), k(1.05)],
-    [3_333, 777_777],
-    [k(-999), k(1)],
-    [0, k(7_654)],
-    [k(-1.5), k(10.5)],
-    [0, k(1_200_000)],
-  ])("from %i to %i hold $0 and both ends, at most six, each whole in its unit", (low, high) => {
-    const ticks = moneyTicks([low, 0, high]);
-    expect(ticks).toContain(0);
-    expect(ticks.length).toBeLessThanOrEqual(6);
-    expect(ticks[0]).toBeLessThanOrEqual(low);
-    expect(ticks.at(-1)).toBeGreaterThanOrEqual(high);
-    const step = ticks[1] - ticks[0];
-    ticks.forEach((t, i) => expect(t).toBe(ticks[0] + i * step));
-    for (const t of ticks) {
-      expect(moneyShort(t, "en")).toMatch(/^-?\$\d+[kM]?$/);
-      expect(moneyShort(t, "tr")).not.toMatch(/,/);
-    }
   });
 });
