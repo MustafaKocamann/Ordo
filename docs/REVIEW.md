@@ -190,7 +190,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | --- | --- | --- | --- | --- |
 | U1 | Minor | `crm/dashboard/charts.tsx` | The dashboard's revenue chart keeps recharts' ticks, which top out at a half | `$314.4k` (`$314,4 B`) on a local database, both modes and languages; `moneyTicks` would fix it, with the dashboard's baselines remade on both platforms |
 
-- **Merged before the review** as PR #40 (`06e7f3b`); CI passed on it (run 52489390657). The fixes were picked onto `docs/improve-chart-follow-ups` from `main`, each with the same tree as before.
+- **Merged before the review** as PR #40 (`06e7f3b`); CI passed on it (run 52489390657). The fixes were picked onto `docs/improve-chart-follow-ups` from `main`, each with the same tree as before. **CI passed on `89019aa`**, the fixes and the IMPROVE pass (`gh run list`, run 52496537156, 29 Dec 2026).
 - **Checks after the fixes:** `npm run check` on `dbae75c` (the same tree as `3b7fc78`) passed in one run (29 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,208 tests at 99.39%; frontend 866 tests in 57 files at 97.42% of statements; end to end 298 of 298 in 12.9 min.
 - **Not checked:** a screen reader; Postgres; dark mode and Turkish at 1280.
 
