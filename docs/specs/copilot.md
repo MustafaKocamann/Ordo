@@ -132,7 +132,7 @@ What the panel says when the model can't be used:
 | OpenRouter wants credit on the account (402) | "OpenRouter needs credit on its account before Copilot can go on." |
 | OpenRouter can't be reached, takes more than 60 seconds, or sends something else | "Copilot can't reach its model right now. Try again in a moment." |
 
-Apart from the missing key, each message shows in `raspberry-strong` under the last line of the conversation, with "Try again", which sends the same step again. The conversation is kept.
+Apart from the missing key, each message shows in `raspberry-strong` under the last line of the conversation, with "Try again", which sends the same step again. The conversation is kept. A conversation too long (`copilot_too_long`) shows its message with no Try again, since the same conversation would be refused again; New conversation, in the panel's header, is the way on (Copilot's M2, 19 Dec 2026).
 
 ## API
 

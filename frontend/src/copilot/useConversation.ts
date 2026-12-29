@@ -4,7 +4,7 @@
 // (run, failed, refused, cancelled or stopped), since OpenRouter refuses a conversation without.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, errorMessage, refreshAll } from "../api";
+import { api, ApiError, errorMessage, refreshAll } from "../api";
 import type { Stage } from "../crm/deals/api";
 import { lang, t, type Lang } from "../i18n";
 import { sendStep, type CopilotMessage, type ToolCall } from "./api";
@@ -53,7 +53,8 @@ type Answer = "yes" | "no" | "stopped";
 type Io = {
   update: (change: (entries: Entry[]) => Entry[]) => void;
   setWorking: (working: boolean) => void;
-  setError: (message: string | null) => void;
+  /** `canRetry` false: sending the same conversation again can't work, so no Try again. */
+  setError: (message: string | null, canRetry?: boolean) => void;
   refresh: () => void;
   words: () => Words;
   language: () => Lang;
@@ -162,7 +163,9 @@ export function createConversation(io: Io) {
     } catch (err) {
       if (mine === run) {
         io.setWorking(false);
-        io.setError(errorMessage(err));
+        // Too long stays too long: only a new conversation gets past it (Copilot's M2).
+        const tooLong = err instanceof ApiError && err.code === "copilot_too_long";
+        io.setError(errorMessage(err), !tooLong);
       }
       return null;
     }
@@ -284,7 +287,7 @@ function wordsFrom(stages: Stage[] | undefined): Words {
 export function useConversation() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ message: string; canRetry: boolean } | null>(null);
   const qc = useQueryClient();
   // Loaded here so the tool lines and cards can name the stages.
   useQuery({
@@ -296,14 +299,17 @@ export function useConversation() {
     createConversation({
       update: setEntries,
       setWorking,
-      setError,
+      setError: (message, canRetry = true) =>
+        setProblem(message === null ? null : { message, canRetry }),
       refresh: () => void refreshAll(qc),
       words: () => wordsFrom(qc.getQueryData<Stage[]>(["stages"])),
       language: () => lang,
     }),
   );
   const waiting = entries.some((e) => e.type === "card" && e.state === "waiting");
-  return { entries, working, waiting, error, ...conversation };
+  const error = problem?.message ?? null;
+  const canRetry = problem?.canRetry ?? false;
+  return { entries, working, waiting, error, canRetry, ...conversation };
 }
 
 export type Conversation = ReturnType<typeof useConversation>;

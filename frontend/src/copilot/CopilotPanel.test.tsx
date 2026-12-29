@@ -259,6 +259,17 @@ describe("the panel", () => {
     expect(within(panel).queryByText(message)).toBeNull();
   });
 
+  it("shows a conversation too long without a Try again, which would send it again", async () => {
+    const message = "This conversation is too long. Start a new one.";
+    const { panel } = await openPanel("/nowhere", [
+      status(422, { error: { code: "copilot_too_long", message, fields: {} } }),
+    ]);
+    await user.type(within(panel).getByRole("textbox", { name: "Ask Copilot" }), "Hi{Enter}");
+    expect(await within(panel).findByText(message)).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(within(panel).getByRole("button", { name: "New conversation" })).toBeInTheDocument();
+  });
+
   it("New conversation clears it", async () => {
     const { panel } = await openPanel("/nowhere", [{ content: "Hello there." }]);
     await user.type(within(panel).getByRole("textbox", { name: "Ask Copilot" }), "Hi{Enter}");
