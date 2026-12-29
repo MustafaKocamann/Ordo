@@ -194,11 +194,13 @@ export function marginChange(
   return a === null || b === null ? null : Math.round((a - b) * 1000) / 10;
 }
 
-/** Whether a tick reads whole in its own unit: $500 or $500k, never $1.5k or $1.5M. */
+/** Each unit a short amount is written in, in cents, largest first: Turkish has billions. */
+const UNITS = [100_000_000_000, 100_000_000, 100_000, 100];
+
+/** Whether a tick reads whole in its own unit: $500 or $500k, never $1.5k, $1.5M or "$1,5 Mr". */
 function whole(cents: number): boolean {
   const size = Math.abs(cents);
-  const unit = size >= 100_000_000 ? 100_000_000 : size >= 100_000 ? 100_000 : 100;
-  return size % unit === 0;
+  return size % (UNITS.find((unit) => size >= unit) ?? 100) === 0;
 }
 
 /**

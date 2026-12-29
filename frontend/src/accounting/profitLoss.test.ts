@@ -312,6 +312,7 @@ describe("the money axis's ticks", () => {
     [k(-999), k(1)],
     [0, k(7_654)],
     [k(-1.5), k(10.5)],
+    [0, k(1_200_000)],
   ])("from %i to %i hold $0 and both ends, at most six, each whole in its unit", (low, high) => {
     const ticks = moneyTicks([low, 0, high]);
     expect(ticks).toContain(0);
