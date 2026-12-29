@@ -1,10 +1,9 @@
 import { t } from "../../i18n";
-import { useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { api, errorMessage, useRefreshAll } from "../../api";
+import { api, errorMessage, useLeaveDeleted } from "../../api";
 import { dateLabel, money } from "../../format";
 import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
@@ -19,12 +18,11 @@ export function ContactPage() {
   const id = Number(useParams().id);
   const contact = useContact(id);
   const navigate = useNavigate();
-  const refresh = useRefreshAll();
-  const qc = useQueryClient();
+  const deleted = useLeaveDeleted();
   const [editing, setEditing] = useState(false);
   const [impact, setImpact] = useState<ContactImpact | null>(null);
 
-  if (contact.isPending) return <Loading />;
+  if (contact.isPending || deleted.leaving) return <Loading />;
   // A reload that fails for a moment keeps the page and an open form; a deleted contact doesn't.
   if (contact.data === undefined || isNotFound(contact.error))
     return (
@@ -155,9 +153,13 @@ export function ContactPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/contacts/${id}`);
-            qc.removeQueries({ queryKey: ["contacts", id] });
-            navigate("/contacts");
-            await refresh();
+            await deleted.leave(
+              () => navigate("/contacts"),
+              [
+                ["contacts", id],
+                ["activities", { contactId: id }],
+              ],
+            );
           }}
         />
       )}

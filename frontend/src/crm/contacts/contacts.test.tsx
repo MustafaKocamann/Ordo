@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import {
+  askedAfterDelete,
   confirmDeleteByKeyboard,
   CONTACTS,
   fakeServer,
+  listShown,
   losing,
   renderApp,
   rowAction,
@@ -230,6 +232,8 @@ describe("ContactPage", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Contacts" })).toHaveFocus(),
     );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/contacts/11")).toBe(true);
+    await listShown();
+    expect(askedAfterDelete(requests, "/contacts/11", "contact_id=11")).toEqual([]);
   });
 
   it("says the contact is gone when it doesn't exist", async () => {

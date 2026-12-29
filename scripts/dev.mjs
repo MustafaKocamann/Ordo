@@ -75,7 +75,7 @@ const busy = [];
 for (const port of [8000, 5173]) if (await taken(port)) busy.push(`port ${port}: ${holder(port)}`);
 if (busy.length > 0) {
   console.error(`Ordo: a port is already in use, so nothing was started.\n  ${busy.join("\n  ")}`);
-  console.error("If it's an Ordo server left running, stop that process (Task Manager, or Stop-Process -Id <PID>).");
+  console.error("If it's an Ordo server left running, npm run dev:stop stops it and everything under it.");
   process.exit(1);
 }
 

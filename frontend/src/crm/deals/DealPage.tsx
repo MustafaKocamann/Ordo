@@ -1,10 +1,9 @@
 import { t } from "../../i18n";
-import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Repeat2, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { api, errorMessage, useRefreshAll } from "../../api";
+import { api, errorMessage, useLeaveDeleted, useRefreshAll } from "../../api";
 import { dateLabel, money, percent } from "../../format";
 import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
@@ -32,14 +31,14 @@ export function DealPage() {
   const stageName = useStageName();
   const navigate = useNavigate();
   const refresh = useRefreshAll();
-  const qc = useQueryClient();
+  const deleted = useLeaveDeleted();
   const stageId = useId();
   const [editing, setEditing] = useState(false);
   const [impact, setImpact] = useState<DealImpact | null>(null);
   const [moving, setMoving] = useState(false);
   const [repeating, setRepeating] = useState(false);
 
-  if (deal.isPending) return <Loading />;
+  if (deal.isPending || deleted.leaving) return <Loading />;
   // A reload that fails for a moment keeps the page and an open form; a deleted deal doesn't.
   if (deal.data === undefined || isNotFound(deal.error))
     return (
@@ -150,9 +149,13 @@ export function DealPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/deals/${id}`);
-            qc.removeQueries({ queryKey: ["deals", id] });
-            navigate("/deals");
-            await refresh();
+            await deleted.leave(
+              () => navigate("/deals"),
+              [
+                ["deals", id],
+                ["activities", { dealId: id }],
+              ],
+            );
           }}
         />
       )}

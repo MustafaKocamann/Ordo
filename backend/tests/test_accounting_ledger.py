@@ -131,6 +131,13 @@ def test_the_months_are_twelve_month_ends_ending_at_on(empty_client):
     ]
 
 
+def test_the_earliest_day_names_its_months_in_four_digits(empty_client):
+    months = ledger(empty_client, "cash", on="1000-03-01")["months"]
+    assert [m["month"] for m in months][:3] == ["0999-04", "0999-05", "0999-06"]
+    assert months[-1]["month"] == "1000-03"
+    assert {m["balance_cents"] for m in months} == {0}
+
+
 def test_a_second_page_keeps_the_running_balance(client):
     first = ledger(client, "payable", limit=5)
     second = ledger(client, "payable", limit=5, offset=5)
@@ -187,6 +194,9 @@ def test_a_bad_day_or_page_is_refused(client):
         return r.json()["error"]["fields"]
 
     assert fields(on="2026-02-30") == {"on": "Choose a date"}
+    # The books start in the year 1000, as Profit and loss's earliest period does.
+    assert fields(on="0999-05-01") == {"on": "Choose a date"}
+    assert fields(on="0999-12-31") == {"on": "Choose a date"}
     assert fields(limit=0) == {"limit": "This value isn't valid"}
     assert fields(limit=101) == {"limit": "This value isn't valid"}
     assert fields(offset=-1) == {"offset": "This value isn't valid"}

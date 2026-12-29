@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import {
+  askedAfterDelete,
   confirmDeleteByKeyboard,
   fakeServer,
+  listShown,
   losing,
   PRODUCTS,
   renderApp,
@@ -267,6 +269,8 @@ describe("ProductPage", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Products" })).toHaveFocus(),
     );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/products/1")).toBe(true);
+    await listShown();
+    expect(askedAfterDelete(requests, "/products/1")).toEqual([]);
   });
 
   it("says when the product doesn't exist", async () => {

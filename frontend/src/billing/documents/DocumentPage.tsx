@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch, type Path, type UseFormReturn } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { api, ApiError, errorMessage, useRefreshAll } from "../../api";
+import { api, ApiError, errorMessage, useLeaveDeleted, useRefreshAll } from "../../api";
 import { useContacts } from "../../crm/contacts/api";
 import { useOrganizations } from "../../crm/organizations/api";
 import { t } from "../../i18n";
@@ -42,7 +42,9 @@ export function DocumentPage({ kind }: { kind: DocumentKind }) {
   const id = param === undefined ? null : Number(param);
   const doc = useDocument(kind, id);
   const words = kind.words();
+  const deleted = useLeaveDeleted();
 
+  if (deleted.leaving) return <Loading />;
   if (id !== null) {
     if (doc.isPending) return <Loading />;
     if (doc.data === undefined || isNotFound(doc.error))
@@ -59,10 +61,19 @@ export function DocumentPage({ kind }: { kind: DocumentKind }) {
         />
       );
   }
-  return <Editor key={id ?? "new"} kind={kind} doc={doc.data ?? null} />;
+  return <Editor key={id ?? "new"} kind={kind} doc={doc.data ?? null} leave={deleted.leave} />;
 }
 
-function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines | null }) {
+function Editor({
+  kind,
+  doc,
+  leave,
+}: {
+  kind: DocumentKind;
+  doc: SalesDocumentWithLines | null;
+  /** Leaves the page after a delete; the page shows Loading meanwhile. */
+  leave: ReturnType<typeof useLeaveDeleted>["leave"];
+}) {
   const words = kind.words();
   const navigate = useNavigate();
   const refresh = useRefreshAll();
@@ -254,9 +265,13 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/${kind.plural}/${doc.id}`);
-            qc.removeQueries({ queryKey: [kind.plural, doc.id] });
-            open(`/${kind.plural}`);
-            await refresh();
+            await leave(
+              () => open(`/${kind.plural}`),
+              [
+                [kind.plural, doc.id],
+                ["accounting", "source", "invoice", doc.id],
+              ],
+            );
           }}
         />
       )}

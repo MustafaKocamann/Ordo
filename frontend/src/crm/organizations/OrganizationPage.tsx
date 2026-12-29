@@ -1,10 +1,9 @@
 import { t } from "../../i18n";
-import { useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { api, errorMessage, useRefreshAll } from "../../api";
+import { api, errorMessage, useLeaveDeleted } from "../../api";
 import { dateLabel, money } from "../../format";
 import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
@@ -21,13 +20,12 @@ export function OrganizationPage() {
   const org = useOrganization(id);
   const stages = useStageMap();
   const navigate = useNavigate();
-  const refresh = useRefreshAll();
-  const qc = useQueryClient();
+  const deleted = useLeaveDeleted();
   const [editing, setEditing] = useState(false);
   const [addingContact, setAddingContact] = useState(false);
   const [impact, setImpact] = useState<OrganizationImpact | null>(null);
 
-  if (org.isPending) return <Loading />;
+  if (org.isPending || deleted.leaving) return <Loading />;
   // A reload that fails for a moment keeps the page and an open form; a deleted one doesn't.
   if (org.data === undefined || isNotFound(org.error))
     return (
@@ -190,9 +188,7 @@ export function OrganizationPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/organizations/${id}`);
-            qc.removeQueries({ queryKey: ["organizations", id] });
-            navigate("/organizations");
-            await refresh();
+            await deleted.leave(() => navigate("/organizations"), [["organizations", id]]);
           }}
         />
       )}

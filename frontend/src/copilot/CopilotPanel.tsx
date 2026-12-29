@@ -160,7 +160,7 @@ export function CopilotPanel() {
   const headingId = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const { entries, working, error } = conversation;
+  const { entries, working, error, canRetry } = conversation;
 
   // Opened from the button, focus goes to the box.
   useEffect(() => box.current?.focus(), []);
@@ -219,9 +219,11 @@ export function CopilotPanel() {
                 <AlertCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
                 {error}
               </p>
-              <button type="button" className="btn btn-secondary" onClick={conversation.retry}>
-                {t("Try again")}
-              </button>
+              {canRetry && (
+                <button type="button" className="btn btn-secondary" onClick={conversation.retry}>
+                  {t("Try again")}
+                </button>
+              )}
             </div>
           )}
         </div>

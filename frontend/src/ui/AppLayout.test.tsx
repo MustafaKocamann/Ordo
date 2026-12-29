@@ -36,6 +36,17 @@ afterEach(() => {
 });
 
 describe("AppLayout", () => {
+  it("labels the notifications region in the interface's language", async () => {
+    fakeServer();
+    renderApp("/contacts");
+    expect(await screen.findByRole("region", { name: /^Notifications/ })).toBeInTheDocument();
+    cleanup();
+    applyLanguage("tr");
+    fakeServer();
+    renderApp("/contacts");
+    expect(await screen.findByRole("region", { name: /^Bildirimler/ })).toBeInTheDocument();
+  });
+
   it("marks the current section", async () => {
     fakeServer();
     renderApp("/contacts");

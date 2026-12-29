@@ -1,8 +1,15 @@
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useQueryClient,
+  type Query,
+  type QueryCache,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 
 // The one way the frontend talks to the backend. Expected failures (404, 409, 422, server
 // down) become an ApiError that the screens show; nothing here logs to the console.
 
+import { useState } from "react";
 import { currentSession, expireSession, getToken, type AuthConfig } from "./auth";
 import { t } from "./i18n";
 export const UNREACHABLE = "Ordo can't reach its server. Check that it's running, then try again.";
@@ -113,10 +120,63 @@ export function errorMessage(err: unknown): string {
 }
 
 /** Every save or delete can change counts on other screens, so everything is refreshed. */
-export function refreshAll(qc: QueryClient) {
+export function refreshAll(qc: QueryClient, except: ReadonlySet<Query> = new Set()) {
   return qc.invalidateQueries({
-    predicate: (q) => q.queryKey[0] !== "stages" && q.queryKey[0] !== "health",
+    predicate: (q) => q.queryKey[0] !== "stages" && q.queryKey[0] !== "health" && !except.has(q),
   });
+}
+
+/**
+ * Leaves the page of a record just deleted from it: goes to its list (`go`), reloads everything
+ * but what was loaded for the record (`gone`, such as its own key and its timeline's), and drops
+ * that once nothing watches it. Reloading everything, or dropping a query the page still watched
+ * (the page leaves the screen only after the navigation is drawn), made the page ask for the
+ * deleted record and its timeline again, a 404 in the console (27 Dec 2026, U2).
+ */
+async function leaveDeleted(qc: QueryClient, go: () => void, gone: QueryKey[]) {
+  const cache = qc.getQueryCache();
+  const loaded = new Set(gone.flatMap((queryKey) => cache.findAll({ queryKey })));
+  await Promise.all(gone.map((queryKey) => qc.cancelQueries({ queryKey })));
+  go();
+  dropWhenUnwatched(cache, loaded);
+  await refreshAll(qc, loaded);
+}
+
+/**
+ * For a record page: `leave` runs `leaveDeleted`, and `leaving` turns true as it navigates, so the
+ * page shows Loading instead of the deleted record until it leaves the screen, as it did when the
+ * record's query was dropped first (and fetched again). A page can stay up for seconds after
+ * the navigation (the end-to-end bill test saw its Accounting panel for over 7 s).
+ */
+export function useLeaveDeleted() {
+  const qc = useQueryClient();
+  const [leaving, setLeaving] = useState(false);
+  const leave = (go: () => void, gone: QueryKey[]) =>
+    leaveDeleted(
+      qc,
+      () => {
+        setLeaving(true);
+        go();
+      },
+      gone,
+    );
+  return { leaving, leave };
+}
+
+function dropWhenUnwatched(cache: QueryCache, queries: ReadonlySet<Query>) {
+  const left = new Set(queries);
+  const drop = () => {
+    for (const query of left) {
+      if (query.getObserversCount() > 0) continue;
+      cache.remove(query);
+      left.delete(query);
+    }
+    if (left.size === 0) stop();
+  };
+  const stop = cache.subscribe((event) => {
+    if (event.type === "observerRemoved") drop();
+  });
+  drop();
 }
 
 export function useRefreshAll() {

@@ -131,7 +131,7 @@ JSON under `/api/accounting`, behind sign-in like every route.
 | Choose at most 120 months | En fazla 120 ay seçin | more than 120 months from `from` to `to` |
 | Choose a date on or after the start date | Başlangıç tarihinde veya sonrasında bir tarih seçin | the entries' or the journal's `to` before `from` (the Journal page never sends one, see [The Journal](#the-journal)) |
 
-A bad `on`, or a bad date for the entries, says "Choose a date", as billing's dates do. All five are in `shared/cases.json` and `tr.json`.
+A bad `on`, or a bad date for the entries, says "Choose a date", as billing's dates do; so does a ledger's `on` before 1000-01-01, where Profit and loss's earliest period starts too (before 29 Dec 2026 `?on=0999-05-01` was a 500). A ledger's months write the year in four digits, so `on=1000-03-01`'s run from `0999-04`. All five are in `shared/cases.json` and `tr.json`.
 
 ## Pages
 
@@ -213,7 +213,7 @@ Under the sentence: the date, "Entry {{id}}" (Kayıt {{id}}), the source as a li
 6. Revenue, as a credit, equals the totals of the sent and paid invoices.
 7. Each expense account equals the amounts of its category's bills, paid or not; one with no bills is zero.
 
-Each check is over every entry, whatever its date, so an invoice dated in the future counts in all of them while a balance "on today" leaves its entry out: the reports choose their day, the checks don't. The file is frozen: `scripts/check-frozen.mjs` keeps its hash, and no change may edit it (see [testing.md](testing.md)). When a check fails, the code is wrong.
+Each check is over every entry, whatever its date, so an invoice dated in the future counts in all of them while a balance "on today" leaves its entry out: the reports choose their day, the checks don't. The file is frozen: `scripts/check-frozen.mjs` keeps its hash, and no change may edit it (see [testing.md](testing.md)). When a check fails, the code is wrong. `npm run books:check` runs the same seven checks on every company in the shared database, reading only, so the person can see after a deploy that the real books hold (`npm run books:check:local` on the local file; see [testing.md](testing.md#the-frozen-books-checks)).
 
 On the sample data, Cash today equals the paid invoices' totals minus the paid bills' amounts (`test_cash_today_equals_paid_invoices_minus_paid_bills`).
 

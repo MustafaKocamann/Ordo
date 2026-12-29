@@ -379,6 +379,30 @@ export async function confirmDeleteByKeyboard(label = "Delete") {
   await userEvent.keyboard("{Enter}");
 }
 
+/** Waits for the list a delete went back to: its table has a row besides the headings. */
+export async function listShown() {
+  await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(1));
+}
+
+/**
+ * The requests made after the DELETE of `path` for the deleted record (`path` itself) or for
+ * anything whose query names it (`timeline`, such as "deal_id=101"): there should be none.
+ */
+export function askedAfterDelete(requests: FakeRequest[], path: string, timeline?: string) {
+  const deleted = requests.findIndex((r) => r.method === "DELETE" && r.path === path);
+  if (deleted < 0) throw new Error(`No DELETE ${path}`);
+  return requests
+    .slice(deleted + 1)
+    .filter(
+      (r) =>
+        r.method === "GET" &&
+        (r.path === path ||
+          r.path.startsWith(`${path}/`) ||
+          (timeline !== undefined && r.path.includes(timeline))),
+    )
+    .map((r) => `${r.method} ${r.path}`);
+}
+
 /** Replies for a list at `path` whose record `id` goes from it once it's deleted, as the backend does. */
 export function losing<T extends { id: number }>(path: string, rows: T[], id: number) {
   let gone = false;
