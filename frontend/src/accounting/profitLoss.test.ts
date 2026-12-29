@@ -88,6 +88,13 @@ describe("the earliest period", () => {
   it.each([month(1000, 2), quarter(1000, 2), year(1001), month(2026, 11)])("isn't %o", (p) => {
     expect(isFirst(p)).toBe(false);
   });
+
+  it("has a period before written in four digits, as every key and month is", () => {
+    expect(key(previous(month(1000, 1)))).toBe("0999-12");
+    expect(key(previous(quarter(1000, 1)))).toBe("0999-Q4");
+    expect(key(previous(year(1000)))).toBe("0999");
+    expect(monthsOf(previous(month(1000, 1)))).toEqual(["0999-12"]);
+  });
 });
 
 describe("stepping", () => {
