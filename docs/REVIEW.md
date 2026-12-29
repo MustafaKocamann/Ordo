@@ -167,6 +167,20 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 29 Dec 2026: round money ticks on the dashboard and a ledger
+
+- **Range:** `aa2c077..e2c0702`, 8 commits on `fix/dashboard-ticks` (`1442fa4`..`e2c0702`). Planned in [changes/fix-dashboard-ticks/plan.md](changes/fix-dashboard-ticks/plan.md). `npm run check` passed in one run on `9805855` (29 Dec 2026, PowerShell, `C:\` path): lint, types and gitleaks; backend 1,208 tests at 99.39%; frontend 873 tests in 57 files at 97.42% of statements; end to end 302 of 302. **CI passed on `e2c0702`** (`gh run list`, run 52507265088). The person merged it as PR #43 (`4f55ad5`) before the review; CI passed on the merge commit too (run 52507457491). The review, its fixes and the IMPROVE pass are on `docs/improve-dashboard-ticks`, from `4f55ad5`.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only (it ran no tests; 131k tokens, 30 steps, 74 s). `ui-check` against `npm run dev:local` had walked the dashboard's three periods and the Cash, Revenue, Receivable and Tax payable ledgers before, both themes and languages at 1440: every tick round, no finding.
+- **Verdict:** ready to merge (it was merged first). No Critical or Important findings. All three money axes take their ticks from `moneyTicks`, directly or through `axisTicks`; the moved code reads as before; the changed-answer checks expect ticks the old axes wouldn't give.
+- **Fixed after merge** (on `docs/improve-dashboard-ticks`):
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| M1 | Minor | `architecture.md`'s list of `ui/chartParts.tsx` didn't name `moneyTicks` and `axisTicks`, the second time the line was left behind (chart follow-ups' M5) | Both named (`4b89d9f`); then every export by its name, and `ui/architecture.test.ts` fails on one left out (`650424d`), which failed first |
+| M2 | Minor | STATUS still said the change waited for a push, and neither file recorded its CI | Both runs and the merge recorded, with this entry |
+
+- **Not checked:** the empty dashboard in the running app (`states.spec.ts` covers its axis); 1280 wide; a screen reader.
+
 ### 29 Dec 2026: chart follow-ups and the Linux baseline check
 
 - **Range:** `ae11f91..f117577`, 5 commits on `fix/chart-follow-ups`, from `docs/improve-profit-loss`. Planned in [changes/fix-chart-follow-ups/plan.md](changes/fix-chart-follow-ups/plan.md). Before the review: `npm run check`'s parts on `eef6808` (lint apart, as the Linux shot wasn't in yet), types and gitleaks, backend 1,208 tests at 99.39%, frontend 862 at 97.42%, end to end 298 of 298. **CI passed on `f117577`** (`gh run list`, run 52489150488, 29 Dec 2026).
@@ -447,7 +461,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | --- | --- | --- | --- | --- |
 | M2 | Minor | SQLite only (local mode, tests) | A deleted record's id can be given to a new record, so an old entry's `exists` turns true for another record | Recorded in `accounting.md` Decisions, not changed; Postgres sequences never reuse an id |
 | M3 | Minor | `keyboard.spec.ts` | The Tab walk's 25-stop window is one stop shorter, because of the new sidebar item | A control near the end of a page may fall outside the window |
-| M4 | Minor | The first deploy to Render | The old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries | For the person at [IMPROVE.md](IMPROVE.md) time: change no invoice or bill during the deploy, and run the frozen checks' queries on the real data afterwards (STATUS) |
+| M4 | Minor | The first deploy to Render | The old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries | For the person at [IMPROVE.md](IMPROVE.md) time: change no invoice or bill during the deploy, and run the frozen checks' queries on the real data afterwards, now one command, `npm run books:check`, which reads only (29 Dec 2026, `953a3a2`) (STATUS) |
 | M6 | Minor | The Turkish link row | Might overflow on a narrow screen | Settled: `ui-check` saw it fit at 1280, 1024 and 768 |
 | M7 | Minor | `light-unchanged.spec.ts` | The dialog-delete baseline has 44 pixels of render noise baked in | Passed in the full run and again alone |
 | M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | – |
