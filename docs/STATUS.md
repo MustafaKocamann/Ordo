@@ -4,6 +4,18 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Round money ticks on the dashboard and a ledger (29 Dec 2026)
+
+Branch `fix/dashboard-ticks`, from `docs/improve-chart-follow-ups` (`2a30118`, pushed, not merged; `main` after PR #41 with the commit recording CI on `89019aa`). Folder [changes/fix-dashboard-ticks/](changes/fix-dashboard-ticks/). The person asked for U1 from [the chart follow-ups' review](REVIEW.md#29-dec-2026-chart-follow-ups-and-the-linux-baseline-check), and ruled that a ledger's chart, with the same axis, comes too.
+
+- **One rule for every money axis** (`c173641`, `09ab4f3`): `moneyTicks` moved from `profitLoss.ts` to `ui/chartParts.tsx`, with its tests, unchanged. `axisTicks` there is `moneyTicks` over a chart's values, or `$0` to `$100k` when every one is zero, since the dashboard's revenue chart and a ledger's are drawn even with nothing in them. Its tests: positive values, all below zero, all zero.
+- **The dashboard's revenue chart** (`db1bbd6`): `revenueTicks` gives it `axisTicks` over revenue won and expected revenue. The sample data itself read `$314.4k`, so the end-to-end check failed on it first; a second one changes the answer to one month of $12,350, which gave `$3.5k` steps to `$12.4k` and now gives `$0`, `$5k`, `$10k`, `$15k`. The empty dashboard's axis is checked as `$0` to `$100k` in `$20k` steps; it had `$25k` steps.
+- **A ledger's chart** (`09ab4f3`): `axisTicks` over the 12 balances. The sample Cash ledger was round already; the same changed answer gave `$3.5k` steps to `$14k` and failed first.
+- **The baselines** (`32b83a0`, `9805855`): `dashboard.png`, `tooltip-revenue.png`, `ledger.png`, and `copilot-empty.png` and `user-menu.png`, which show the dashboard behind them, remade on Windows and then on Linux (Docker Desktop started for it). On both, the changed pixels lie inside the chart's box and nothing else moved; the dashboard's axis now runs `$0` to `$400k`, the Cash ledger's `-$20k` to `$60k`. The other 30 shots still matched, and the Linux run passed at its first try.
+- **`ui-check`** on the dashboard (its three periods) and the Cash, Revenue, Receivable and Tax payable ledgers in local mode, both themes and languages at 1440: every tick round, `$0` among them, at most six, tooltips as before, no console errors; no finding. Not seen: the empty dashboard (the end-to-end check covers it), 1280.
+- **Checks** (29 Dec 2026, PowerShell, `C:\` path): `npm run check` on `9805855` passed in one run: lint (the Linux check included), types and gitleaks; backend 1,208 tests at 99.39%; frontend 873 tests in 57 files at 97.42% of statements; end to end 302 of 302 in 12.7 min.
+- **Next:** the person pushes; then CI's result here and in REVIEW.md, and the change's review.
+
 ## The IMPROVE pass after the chart follow-ups, and cheaper checks (29 Dec 2026)
 
 On `docs/improve-chart-follow-ups`, from `main` after PR #40 (`06e7f3b`), after the review's fixes, following [IMPROVE.md](IMPROVE.md). Pushed by the person; **CI passed on `89019aa`** (run 52496537156). The person also asked for ways to make the work cheaper and faster; each change below was measured before and after on this machine.
