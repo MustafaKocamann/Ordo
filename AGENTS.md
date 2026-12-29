@@ -18,6 +18,7 @@
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: how changes are reviewed, what to check, and the findings still open
 - `.claude/agents/`: two subagents, both on Sonnet. `reviewer` reviews a branch against `docs/REVIEW.md` and only reads. `ui-check` walks the running app in local mode (`npm run dev:local`, signed in as `ayse@ordo.local`) through the Playwright MCP server and saves its screenshots to `.playwright-mcp/`. Use them for a change's review.
+- If port 8000 or 5173 is taken, `npm run dev` and `npm run dev:local` start nothing and name the process holding it. On Windows, stopping a dev server from outside its terminal can leave its backend running; stop such a leftover only if you started it.
 - `npm run dev` runs against Supabase and needs `.env` with `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Without them, use `npm run dev:local`: SQLite and two local accounts, `ayse@ordo.local` and `sam@ordo.local`, password `ordo-local`. Agents work in local mode and never change the team's data.
 
 Update `docs/STATUS.md` when you finish a piece of work
@@ -52,7 +53,7 @@ Rules:
 | `npm run secrets` | gitleaks over every commit and the uncommitted files |
 | `npm test` | every test, with at least 80% unit test coverage on the backend and the frontend |
 
-Hooks run some of these for you (see `docs/specs/testing.md`): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, and if it fails you're sent back once to fix it; editing `.env` files is blocked. The `reviewer` subagent can run only reading commands, and `ui-check` can save screenshots only in `.playwright-mcp/`.
+Hooks run some of these for you (see `docs/specs/testing.md`): lefthook runs formatting, lint, types and gitleaks before each commit; when you end a turn, `npm run check:quick` (lint and types) runs, unless nothing has changed since it last passed, and if it fails you're sent back once to fix it; editing `.env` files is blocked. The `reviewer` subagent can run only reading commands, and `ui-check` can save screenshots only in `.playwright-mcp/`.
 
 `npm run format` fixes formatting and the safe lint findings. Don't switch a rule off to pass a check: fix the code. If a rule is wrong for one line, disable it on that line with the reason (`-- reason` in ESLint, a comment above a `# noqa` in Python).
 

@@ -161,7 +161,7 @@ export function monthName(ym: string, l: Lang = lang): string {
 /** "November 2026"; "Kasım 2026" */
 export function monthYear(ym: string, l: Lang = lang): string {
   if (l === "tr") return turkish(ym, { month: "long", year: "numeric" });
-  return `${FULL_MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+  return `${FULL_MONTHS[Number(ym.slice(5, 7)) - 1]} ${Number(ym.slice(0, 4))}`;
 }
 
 const percentTr = new Intl.NumberFormat("tr-TR", { style: "percent" });

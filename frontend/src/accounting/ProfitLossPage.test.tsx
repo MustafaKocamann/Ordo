@@ -285,6 +285,20 @@ describe("Profit and loss", () => {
     expect(screen.getByRole("button", { name: "Earlier" })).not.toHaveAttribute("aria-disabled");
   });
 
+  it.each([
+    ["en", "January 1000", "December 999"],
+    ["tr", "Ocak 1000", "Aralık 999"],
+  ] as const)(
+    "names the month before January 1000 in %s, which counts as nothing",
+    async (language, name, before) => {
+      applyLanguage(language);
+      fakeServer({ "GET /accounting/profit-and-loss": books() });
+      renderApp("/accounting/profit-and-loss?period=month&at=1000-01");
+      const t = await table(name);
+      expect(within(t).getAllByRole("columnheader")[1]).toHaveTextContent(before);
+    },
+  );
+
   it("shows a loss with its minus sign, and no margin without revenue", async () => {
     fakeServer({ "GET /accounting/profit-and-loss": books() });
     renderApp("/accounting/profit-and-loss?period=month&at=2026-08");

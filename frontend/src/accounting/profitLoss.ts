@@ -28,6 +28,8 @@ const PATTERN: Record<Kind, RegExp> = {
 };
 
 const two = (n: number) => String(n).padStart(2, "0");
+/** A year in four digits, so the month before January 1000 is `0999-12`, not `999-12`. */
+const four = (n: number) => String(n).padStart(4, "0");
 
 /** The period of the given kind that holds today. */
 function current(kind: Kind, today: string): Period {
@@ -72,9 +74,9 @@ export function parsePeriod(
 
 /** How the address writes a period: 2026-03, 2026-Q1, 2026. */
 export function key(p: Period): string {
-  if (p.kind === "month") return `${p.year}-${two(p.index)}`;
-  if (p.kind === "quarter") return `${p.year}-Q${p.index}`;
-  return String(p.year);
+  if (p.kind === "month") return `${four(p.year)}-${two(p.index)}`;
+  if (p.kind === "quarter") return `${four(p.year)}-Q${p.index}`;
+  return four(p.year);
 }
 
 const PER_YEAR: Record<Kind, number> = { month: 12, quarter: 4, year: 1 };
@@ -124,7 +126,7 @@ export function monthsOf(p: Period): string[] {
   const first = start(p);
   return Array.from({ length: 12 / PER_YEAR[p.kind] }, (_, i) => {
     const n = first + i;
-    return `${Math.floor(n / 12)}-${two((n % 12) + 1)}`;
+    return `${four(Math.floor(n / 12))}-${two((n % 12) + 1)}`;
   });
 }
 
@@ -192,11 +194,13 @@ export function marginChange(
   return a === null || b === null ? null : Math.round((a - b) * 1000) / 10;
 }
 
-/** Whether a tick reads whole in its own unit: $500 or $500k, never $1.5k or $1.5M. */
+/** Each unit a short amount is written in, in cents, largest first: Turkish has billions. */
+const UNITS = [100_000_000_000, 100_000_000, 100_000, 100];
+
+/** Whether a tick reads whole in its own unit: $500 or $500k, never $1.5k, $1.5M or "$1,5 Mr". */
 function whole(cents: number): boolean {
   const size = Math.abs(cents);
-  const unit = size >= 100_000_000 ? 100_000_000 : size >= 100_000 ? 100_000 : 100;
-  return size % unit === 0;
+  return size % (UNITS.find((unit) => size >= unit) ?? 100) === 0;
 }
 
 /**

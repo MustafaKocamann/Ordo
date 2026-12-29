@@ -88,6 +88,13 @@ describe("the earliest period", () => {
   it.each([month(1000, 2), quarter(1000, 2), year(1001), month(2026, 11)])("isn't %o", (p) => {
     expect(isFirst(p)).toBe(false);
   });
+
+  it("has a period before written in four digits, as every key and month is", () => {
+    expect(key(previous(month(1000, 1)))).toBe("0999-12");
+    expect(key(previous(quarter(1000, 1)))).toBe("0999-Q4");
+    expect(key(previous(year(1000)))).toBe("0999");
+    expect(monthsOf(previous(month(1000, 1)))).toEqual(["0999-12"]);
+  });
 });
 
 describe("stepping", () => {
@@ -305,6 +312,7 @@ describe("the money axis's ticks", () => {
     [k(-999), k(1)],
     [0, k(7_654)],
     [k(-1.5), k(10.5)],
+    [0, k(1_200_000)],
   ])("from %i to %i hold $0 and both ends, at most six, each whole in its unit", (low, high) => {
     const ticks = moneyTicks([low, 0, high]);
     expect(ticks).toContain(0);
