@@ -14,7 +14,7 @@ import {
 import { CATEGORIES, categoryLabel } from "../billing/bills/api";
 import { money, moneyShort, monthLabel, monthYear } from "../format";
 import { t } from "../i18n";
-import { axis, TextAlternative } from "../ui/chartParts";
+import { axis, ChartArea, TextAlternative } from "../ui/chartParts";
 import { FIXED, useColors } from "../ui/tokens";
 import { byMonth, type MonthFigures, type MonthTotals } from "./profitLoss";
 
@@ -86,7 +86,7 @@ export function ProfitLossChart({
           </span>
         ))}
       </div>
-      <div aria-hidden="true" className="h-[320px]">
+      <ChartArea className="h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={points}
@@ -142,7 +142,7 @@ export function ProfitLossChart({
             />
           </ComposedChart>
         </ResponsiveContainer>
-      </div>
+      </ChartArea>
       <TextAlternative
         summary={t("Revenue, expenses and profit by month from {{from}} to {{to}}.", {
           from: monthYear(first),

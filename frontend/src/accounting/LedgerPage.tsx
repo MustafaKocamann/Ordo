@@ -12,7 +12,7 @@ import {
 import { dateLabel, monthLabel, monthYear, moneyShort, price } from "../format";
 import { t } from "../i18n";
 import { PageHeader } from "../ui/AppLayout";
-import { axis, MoneyTooltip, TextAlternative } from "../ui/chartParts";
+import { axis, ChartArea, MoneyTooltip, TextAlternative } from "../ui/chartParts";
 import { EmptyState, LoadError, Loading, NotFoundPage } from "../ui/states";
 import { FIXED, useColors } from "../ui/tokens";
 import { useLedger, type Ledger, type LedgerLine } from "./api";
@@ -27,7 +27,7 @@ function BalanceChart({ name, months }: { name: string; months: Ledger["months"]
   const AXIS = axis(c);
   return (
     <div className="relative">
-      <div aria-hidden="true" className="h-[260px]">
+      <ChartArea className="h-[260px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={months}
@@ -69,7 +69,7 @@ function BalanceChart({ name, months }: { name: string; months: Ledger["months"]
             />
           </ComposedChart>
         </ResponsiveContainer>
-      </div>
+      </ChartArea>
       <TextAlternative
         caption={t("Last 12 months")}
         summary={t("{{account}} at the end of each month from {{from}} to {{to}}.", {

@@ -1,7 +1,36 @@
 // What every chart shares. A chart is hidden from screen readers and paired with a visually
 // hidden summary and table (TextAlternative), so nothing it shows is mouse-only.
+import { useEffect, useRef, type ReactNode } from "react";
 import { money, monthYear } from "../format";
 import type { Colors } from "./tokens";
+
+// Recharts draws a chart's layers into `<g class="recharts-zIndex-layer_…">` through React
+// portals, and React puts its focus listeners on a portal's node. Chrome makes an SVG `<g>` with
+// a focus listener a Tab stop, so Tab stopped inside every chart (Profit and loss's U1).
+const LAYER = 'g[class*="recharts-zIndex-layer_"]:not([tabindex])';
+
+/**
+ * The drawn chart: hidden from screen readers and never a Tab stop. Every recharts chart sits in
+ * one, beside its TextAlternative. Its layers get `tabindex="-1"` as recharts draws them, which
+ * is after the first render, once ResponsiveContainer has measured.
+ */
+export function ChartArea({ className, children }: { className: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const untab = () => el.querySelectorAll(LAYER).forEach((g) => g.setAttribute("tabindex", "-1"));
+    untab();
+    const watch = new MutationObserver(untab);
+    watch.observe(el, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <div ref={box} aria-hidden="true" className={className}>
+      {children}
+    </div>
+  );
+}
 
 /** The axes' tick text: numbers in the mono face, in the muted ink. */
 export const axis = (c: Colors) => ({
