@@ -4,7 +4,7 @@ import { BriefcaseBusiness, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { api, errorMessage, useRefreshAll } from "../../api";
+import { api, errorMessage, leaveDeleted } from "../../api";
 import { dateLabel, money } from "../../format";
 import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
@@ -21,7 +21,6 @@ export function OrganizationPage() {
   const org = useOrganization(id);
   const stages = useStageMap();
   const navigate = useNavigate();
-  const refresh = useRefreshAll();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [addingContact, setAddingContact] = useState(false);
@@ -190,9 +189,7 @@ export function OrganizationPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/organizations/${id}`);
-            qc.removeQueries({ queryKey: ["organizations", id] });
-            navigate("/organizations");
-            await refresh();
+            await leaveDeleted(qc, () => navigate("/organizations"), [["organizations", id]]);
           }}
         />
       )}

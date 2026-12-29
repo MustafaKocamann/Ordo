@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import {
+  askedAfterDelete,
   confirmDeleteByKeyboard,
   DEALS,
   fakeServer,
@@ -20,7 +21,7 @@ const ALPHA_DEAL = { ...DEALS[0], contact_name: "Ann Alpha" };
 beforeAll(async () => {
   fakeServer();
   renderApp("/deals");
-  await screen.findByRole("link", { name: "Alpha order" });
+  await screen.findByRole("link", { name: "Beta order" });
   cleanup();
   stopAuth();
   localStorage.clear();
@@ -204,6 +205,8 @@ describe("DealPage", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Deals" })).toHaveFocus(),
     );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/deals/101")).toBe(true);
+    await screen.findByRole("link", { name: "Beta order" });
+    expect(askedAfterDelete(requests, "/deals/101", "deal_id=101")).toEqual([]);
   });
 
   it("says the deal is gone when it doesn't exist", async () => {

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch, type Path, type UseFormReturn } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { api, ApiError, errorMessage, useRefreshAll } from "../../api";
+import { api, ApiError, errorMessage, leaveDeleted, useRefreshAll } from "../../api";
 import { useContacts } from "../../crm/contacts/api";
 import { useOrganizations } from "../../crm/organizations/api";
 import { t } from "../../i18n";
@@ -254,9 +254,10 @@ function Editor({ kind, doc }: { kind: DocumentKind; doc: SalesDocumentWithLines
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/${kind.plural}/${doc.id}`);
-            qc.removeQueries({ queryKey: [kind.plural, doc.id] });
-            open(`/${kind.plural}`);
-            await refresh();
+            await leaveDeleted(qc, () => open(`/${kind.plural}`), [
+              [kind.plural, doc.id],
+              ["accounting", "source", "invoice", doc.id],
+            ]);
           }}
         />
       )}

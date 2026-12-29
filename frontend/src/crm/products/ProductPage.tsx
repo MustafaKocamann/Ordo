@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, useRefreshAll } from "../../api";
+import { api, leaveDeleted } from "../../api";
 import { price } from "../../format";
 import { t } from "../../i18n";
 import { AddedBy } from "../../ui/AddedBy";
@@ -16,7 +16,6 @@ export function ProductPage() {
   const id = Number(useParams().id);
   const product = useProduct(id);
   const navigate = useNavigate();
-  const refresh = useRefreshAll();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -98,9 +97,7 @@ export function ProductPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/products/${id}`);
-            qc.removeQueries({ queryKey: ["products", id] });
-            navigate("/products");
-            await refresh();
+            await leaveDeleted(qc, () => navigate("/products"), [["products", id]]);
           }}
         />
       )}

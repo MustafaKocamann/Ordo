@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import {
+  askedAfterDelete,
   confirmDeleteByKeyboard,
   fakeServer,
+  listShown,
   losing,
   renderApp,
   rowAction,
@@ -334,6 +336,8 @@ describe("A draft quote", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Quotes" })).toHaveFocus(),
     );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/quotes/1")).toBe(true);
+    await listShown();
+    expect(askedAfterDelete(requests, "/quotes/1")).toEqual([]);
   });
 });
 

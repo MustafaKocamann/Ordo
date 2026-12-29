@@ -4,7 +4,7 @@ import { Pencil, Repeat2, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { api, errorMessage, useRefreshAll } from "../../api";
+import { api, errorMessage, leaveDeleted, useRefreshAll } from "../../api";
 import { dateLabel, money, percent } from "../../format";
 import { AddedBy } from "../../ui/AddedBy";
 import { Detail, Muted, PageHeader } from "../../ui/AppLayout";
@@ -150,9 +150,10 @@ export function DealPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/deals/${id}`);
-            qc.removeQueries({ queryKey: ["deals", id] });
-            navigate("/deals");
-            await refresh();
+            await leaveDeleted(qc, () => navigate("/deals"), [
+              ["deals", id],
+              ["activities", { dealId: id }],
+            ]);
           }}
         />
       )}

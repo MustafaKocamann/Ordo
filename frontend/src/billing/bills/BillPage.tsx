@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { AccountingPanel } from "../../accounting/AccountingPanel";
-import { api, errorMessage, useRefreshAll } from "../../api";
+import { api, errorMessage, leaveDeleted, useRefreshAll } from "../../api";
 import { dateLabel, price } from "../../format";
 import { t } from "../../i18n";
 import { AddedBy } from "../../ui/AddedBy";
@@ -130,9 +130,10 @@ export function BillPage() {
           focusAfterDelete="new page"
           onConfirm={async () => {
             await api.del(`/bills/${id}`);
-            qc.removeQueries({ queryKey: ["bills", id] });
-            navigate("/bills");
-            await refresh();
+            await leaveDeleted(qc, () => navigate("/bills"), [
+              ["bills", id],
+              ["accounting", "source", "bill", id],
+            ]);
           }}
         />
       )}

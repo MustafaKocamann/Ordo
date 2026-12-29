@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../../auth";
 import {
+  askedAfterDelete,
   confirmDeleteByKeyboard,
   fakeServer,
+  listShown,
   losing,
   ORGS,
   renderApp,
@@ -188,6 +190,8 @@ describe("OrganizationPage", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Organizations" })).toHaveFocus(),
     );
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/organizations/1")).toBe(true);
+    await listShown();
+    expect(askedAfterDelete(requests, "/organizations/1")).toEqual([]);
   });
 
   it("says the organization is gone when it doesn't exist", async () => {
