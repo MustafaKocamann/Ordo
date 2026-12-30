@@ -63,26 +63,37 @@ export async function chooseTheme(page: Page, theme: string, menuName = "Account
 type Fixtures = {
   /** Set to true in a test that stops the backend on purpose: the browser's own failed-request messages for /api are then allowed. */
   allowApiNetworkErrors: boolean;
+  /**
+   * The statuses a test gets on purpose beyond 401, 404, 409 and 422: a 403 from /api (a member
+   * removed from their company, a stage change), or Copilot's 429, 502 or 503. Anywhere else they
+   * fail the test, as an unexpected one is a bug (REVIEW.md, companies' M3, Copilot's M9).
+   */
+  expectedApiErrors: number[];
 };
 
 export const test = base.extend<Fixtures>({
   allowApiNetworkErrors: [false, { option: true }],
+  expectedApiErrors: [[], { option: true }],
   // The test's own API calls go as Ayşe, as the browser's do.
   request: async ({ playwright }, use) => {
     const request = await playwright.request.newContext({ extraHTTPHeaders: authHeaders() });
     await use(request);
     await request.dispose();
   },
-  page: async ({ page, allowApiNetworkErrors }, use) => {
+  page: async ({ page, allowApiNetworkErrors, expectedApiErrors }, use) => {
     const errors: string[] = [];
     // Chrome prints its own "Failed to load resource" line for every 4xx response. For API
-    // responses the screen handles on purpose (401, 403, 404, 409, 422) that line is not Ordo's
-    // error. A 403 is a member removed from their company (the setup screen) or a stage change.
+    // responses the screen handles on purpose (401, 404, 409, 422) that line is not Ordo's
+    // error. A 403, and Copilot's 429, 502 and 503, only where a test expects them.
     const handled = new Set<string>();
     page.on("response", (res) => {
-      if (res.url().includes("/api/") && [401, 403, 404, 409, 422].includes(res.status())) handled.add(res.url());
+      const url = res.url();
+      const code = res.status();
+      if (url.includes("/api/") && [401, 404, 409, 422].includes(code)) handled.add(url);
+      if (url.includes("/api/") && code === 403 && expectedApiErrors.includes(403)) handled.add(url);
       // Copilot shows the model's limit and outages in its panel, with Try again.
-      if (res.url().includes("/api/copilot/") && [429, 502, 503].includes(res.status())) handled.add(res.url());
+      if (url.includes("/api/copilot/") && [429, 502, 503].includes(code) && expectedApiErrors.includes(code))
+        handled.add(url);
     });
     page.on("console", (msg) => {
       const text = msg.text();

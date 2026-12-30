@@ -1,5 +1,7 @@
 // The theme: the default, keeping the choice, putting the mode on <html>, following the device for
 // System, and sharing the tab's fallback with the language.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readChoice, saveChoice } from "./i18n";
@@ -129,5 +131,55 @@ describe("theme", () => {
     expect(result.current).toEqual(["light", "system"]);
     act(() => setDevice(true));
     expect(result.current).toEqual(["dark", "system"]);
+  });
+});
+
+// index.html sets the mode before the first paint, with its own copy of the reading above: a
+// script there can't import theme.ts. If the two drift apart, a dark tab with storage blocked
+// flashes light on every reload (REVIEW.md, dark mode's D3).
+describe("index.html's first-paint script", () => {
+  const html = readFileSync(join(__dirname, "..", "index.html"), "utf8");
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+
+  /** The mode the script puts on <html>, then the one theme.ts gives for the same browser. */
+  const both = () => {
+    delete document.documentElement.dataset.theme;
+    new Function(script)();
+    const first = mode();
+    setThemeChoice(readThemeChoice());
+    return [first, mode()];
+  };
+
+  it("is there to run", () => {
+    expect(script).toContain("ordo.theme");
+  });
+
+  it.each([
+    ["a stored dark", () => localStorage.setItem("ordo.theme", "dark"), "dark"],
+    [
+      "a stored System on a dark device",
+      () => {
+        localStorage.setItem("ordo.theme", "system");
+        stubDevice(true);
+      },
+      "dark",
+    ],
+    [
+      "a stored System that can't tell the device's",
+      () => localStorage.setItem("ordo.theme", "system"),
+      "light",
+    ],
+    [
+      "storage blocked, with dark kept in the tab",
+      () => {
+        window.name = "someone-else;ordo.theme=dark";
+        blockStorage();
+      },
+      "dark",
+    ],
+    ["nothing chosen", () => {}, "light"],
+  ])("picks the mode theme.ts does for %s", (_, given, expected) => {
+    given();
+    expect(both()).toEqual([expected, expected]);
   });
 });

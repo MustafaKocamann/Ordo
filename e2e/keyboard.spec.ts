@@ -49,6 +49,9 @@ async function tabTo(page: Page, match: (f: Focused) => boolean, max = 80) {
 }
 
 // One test per screen and theme, so each stays well inside the 30-second test limit.
+/** More than any page has; past it, the walk fails rather than going on. */
+const MAX_TAB_STOPS = 200;
+
 const screens = [
   "/",
   "/pipeline",
@@ -113,15 +116,21 @@ for (const mode of ["light", "dark"])
         expect((await focused(page)).text, `first stop on ${path}`).toBe(
           "Skip to content",
         );
-        for (let i = 0; i < 25; i++) {
+        // The walk goes to the end of the page, where focus leaves it (BODY) or comes back round
+        // to the skip link, not a fixed number of stops: a new control near the end of a page
+        // fell outside the old 25 (REVIEW.md, the books' M3).
+        let round = false;
+        for (let i = 0; i < MAX_TAB_STOPS && !round; i++) {
           await page.keyboard.press("Tab");
           const f = await focused(page);
-          if (f.tag === "BODY") break;
-          expect(
-            f.ring,
-            `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`,
-          ).toBe(true);
+          round = f.tag === "BODY" || f.text === "Skip to content";
+          if (!round)
+            expect(
+              f.ring,
+              `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`,
+            ).toBe(true);
         }
+        expect(round, `${path}: ${MAX_TAB_STOPS} Tab stops without reaching the end`).toBe(true);
         // A screen that draws a chart is in CHART_SCREENS, so the walk below covers it.
         if (!CHART_SCREENS.includes(screen))
           await expect(

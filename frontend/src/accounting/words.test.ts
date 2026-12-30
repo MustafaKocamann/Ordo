@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { categoryLabel, CATEGORIES } from "../billing/bills/api";
 import { applyLanguage } from "../i18n";
@@ -61,6 +63,18 @@ describe("account names", () => {
       ...NAMED.map(([key]) => key),
       ...CATEGORIES.map((c) => `expense_${c}`),
     ]);
+  });
+
+  it("lists the backend's chart of accounts, in its order", () => {
+    // journal.py's ACCOUNTS: the keys the API and the entries use (REVIEW.md, the Journal's M5).
+    const source = readFileSync(
+      join(__dirname, "..", "..", "..", "backend", "ordo", "accounting", "journal.py"),
+      "utf8",
+    );
+    const block = /^ACCOUNTS: tuple\[str, \.\.\.\] = \(([^)]*)\)/m.exec(source)?.[1] ?? "";
+    const keys = [...block.matchAll(/"(\w+)"/g)].map((m) => m[1]);
+    expect(keys.length).toBeGreaterThan(10);
+    expect(ACCOUNTS).toEqual(keys);
   });
 
   it.each(NAMED)("names %s in English and Turkish", (key, en, tr) => {

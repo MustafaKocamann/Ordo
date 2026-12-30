@@ -6,7 +6,7 @@ Nobody enters an entry by hand: each one is made by an action on an invoice or a
 
 ## Chart of accounts
 
-Fixed in code (`ACCOUNTS` in `journal.py`, and the same list in `frontend/src/accounting/words.ts`), in this order. An account's key is what the API and the entries use; the English name is the key of its translation. `accountName(key)` gives the name in the chosen language: the six named ones from the catalog, and an expense account as its bill category's own name, so no name is translated twice.
+Fixed in code (`ACCOUNTS` in `journal.py`, and the same list in `frontend/src/accounting/words.ts`, which `words.test.ts` keeps equal to the backend's by reading `journal.py`), in this order. An account's key is what the API and the entries use; the English name is the key of its translation. `accountName(key)` gives the name in the chosen language: the six named ones from the catalog, and an expense account as its bill category's own name, so no name is translated twice.
 
 | Key | Name | Turkish |
 | --- | --- | --- |

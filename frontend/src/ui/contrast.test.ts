@@ -62,6 +62,10 @@ const CHIPS: [ColorName, ColorName][] = [
   ["mistTint", "inkMuted"],
   // The highlighted item in row menus, the pipeline's menus and the combobox list.
   ["ceruleanTint", "ink"],
+  // Copilot's change card: its labels and arrow, Confirmed, and a refused change's message.
+  ["ceruleanTint", "inkMuted"],
+  ["ceruleanTint", "seaGreenText"],
+  ["ceruleanTint", "raspberryStrong"],
 ];
 
 /** Secondary buttons (Cancel) carry ink, at rest and on hover. */

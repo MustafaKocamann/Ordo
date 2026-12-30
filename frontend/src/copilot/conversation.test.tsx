@@ -211,6 +211,38 @@ describe("a change", () => {
     expect(steps).toHaveLength(1);
   });
 
+  it("Stop while a change saves tells the model it may have been saved, once", async () => {
+    let release = () => {};
+    const saved = new Promise<void>((resolve) => (release = resolve));
+    const { result, steps, moves } = start([{ calls: [MOVE] }, { content: "It moved." }], {
+      "POST /deals/101/move": async () => {
+        await saved;
+        return { deal: { ...DEAL, stage: "negotiation" }, columns: {} };
+      },
+    });
+    act(() => result.current.ask("Move it"));
+    const card = await waitForCard(result);
+    act(() => result.current.confirm(card.id));
+    await waitFor(() => expect(moves()).toHaveLength(1));
+    act(() => result.current.stop());
+    release();
+    await waitFor(() =>
+      expect(ofType(result.current.entries, "card")[0].state).not.toBe("running"),
+    );
+    act(() => result.current.ask("Did it move?"));
+    await waitFor(() => expect(steps).toHaveLength(2));
+    expect(toolMessages(steps[1])).toEqual([
+      [
+        "call_1_0",
+        {
+          done: false,
+          message:
+            "The person stopped the question while this change was being saved. Read the record to see whether it was saved.",
+        },
+      ],
+    ]);
+  });
+
   it("makes no call after New conversation, which clears it", async () => {
     const { result, moves } = start([{ calls: [MOVE] }]);
     act(() => result.current.ask("Move it"));
