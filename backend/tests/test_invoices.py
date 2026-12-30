@@ -97,7 +97,7 @@ def test_signed_out_every_route_refuses(anon_client):
 def test_the_sample_invoices(client):
     rows = client.get("/api/invoices").json()
     statuses = sorted(r["status"] for r in rows)
-    assert statuses == ["draft", "overdue", "overdue", *["paid"] * 26, "sent"]
+    assert statuses == ["draft", *["overdue"] * 5, *["paid"] * 23, "sent"]
     from_quote = client.get("/api/invoices/1").json()
     assert from_quote["quote_number"] == 1
     assert from_quote["total_cents"] == client.get("/api/quotes/1").json()["total_cents"]
