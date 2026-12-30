@@ -576,6 +576,8 @@
   "What the business owns and owes will appear here once you send an invoice or add a bill.": "Bir fatura gönderdiğinizde ya da bir gider faturası eklediğinizde işletmenin sahip olduğu ve borçlu olduğu her şey burada görünür.",
   "What the business owns and owes: {{day}}.": "İşletmenin sahip olduğu ve borçlu olduğu: {{day}}.",
   "Part": "Kalem",
+  "Nothing in the books at the end of this day": "Bu günün sonunda defterlerde bir şey yok",
+  "Nothing in the books at the end of this day: {{day}}.": "Bu günün sonunda defterlerde bir şey yok: {{day}}.",
   "Side": "Taraf",
   "Account": "Hesap",
   "Debit": "Borç",

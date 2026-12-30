@@ -3,7 +3,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { money, moneyShort } from "../format";
 import { t } from "../i18n";
-import { axis, ChartArea, moneyTicks, TextAlternative } from "../ui/chartParts";
+import { axis, axisTicks, ChartArea, NoData, TextAlternative } from "../ui/chartParts";
 import { FIXED, useColors, type Colors } from "../ui/tokens";
 import { parts, type Day, type Part, type PartKey } from "./balanceSheet";
 import { accountName } from "./words";
@@ -82,11 +82,15 @@ export function BalanceSheetChart({ day, name }: { day: Day; name: string }) {
   const p = parts(day);
   const sides = [side(OWNS_TITLE(), p.owns), side(OWES_TITLE(), p.owes)];
   const drawn = ORDER.filter((key) => sides.some((s) => s[key] !== undefined));
-  const ticks = moneyTicks(sides.map((s) => s.total));
+  // A day with nothing in the books keeps its axis ($0 to $100k) and says so, as the dashboard's
+  // empty charts do.
+  const ticks = axisTicks(sides.map((s) => s.total));
+  const empty = drawn.length === 0;
   return (
     <div>
       <div
-        className="mb-2 flex flex-wrap justify-end gap-x-4 gap-y-1 text-xs text-ink-muted"
+        // Its height stays on a day with no parts, so the columns under the chart don't jump.
+        className="mb-2 flex min-h-4 flex-wrap justify-end gap-x-4 gap-y-1 text-xs text-ink-muted"
         aria-hidden="true"
       >
         {drawn.map((key) => (
@@ -96,50 +100,59 @@ export function BalanceSheetChart({ day, name }: { day: Day; name: string }) {
           </span>
         ))}
       </div>
-      <ChartArea className="h-[300px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={sides}
-            margin={{ top: 8, right: 12, bottom: 4, left: 4 }}
-            accessibilityLayer={false}
-          >
-            <CartesianGrid stroke={c.grid} strokeDasharray="3 4" vertical={false} />
-            <XAxis
-              dataKey="name"
-              tick={{ ...axis(c), fontFamily: "Instrument Sans, sans-serif", fontSize: 12 }}
-              axisLine={{ stroke: c.grid }}
-              tickLine={false}
-            />
-            <YAxis
-              ticks={ticks}
-              domain={[ticks[0], ticks.at(-1)!]}
-              interval={0}
-              tickFormatter={(v: number) => moneyShort(v)}
-              tick={axis(c)}
-              axisLine={false}
-              tickLine={false}
-              width={64}
-            />
-            <Tooltip content={<SideTooltip />} cursor={{ fill: c.mistTint }} />
-            {drawn.map((key) => (
-              <Bar
-                key={key}
-                dataKey={key}
-                name={partName(key)}
-                stackId="side"
-                fill={colour(key, c)}
-                // A line of the panel's colour between the parts, so each reads on its own.
-                stroke={c.panel}
-                strokeWidth={2}
-                maxBarSize={140}
-                isAnimationActive={false}
+      <div className="relative">
+        <ChartArea className="h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={sides}
+              margin={{ top: 8, right: 12, bottom: 4, left: 4 }}
+              accessibilityLayer={false}
+            >
+              <CartesianGrid stroke={c.grid} strokeDasharray="3 4" vertical={false} />
+              <XAxis
+                dataKey="name"
+                tick={{ ...axis(c), fontFamily: "Instrument Sans, sans-serif", fontSize: 12 }}
+                axisLine={{ stroke: c.grid }}
+                tickLine={false}
               />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartArea>
+              <YAxis
+                ticks={ticks}
+                domain={[ticks[0], ticks.at(-1)!]}
+                interval={0}
+                tickFormatter={(v: number) => moneyShort(v)}
+                tick={axis(c)}
+                axisLine={false}
+                tickLine={false}
+                width={64}
+              />
+              {!empty && <Tooltip content={<SideTooltip />} cursor={{ fill: c.mistTint }} />}
+              {/* Recharts draws no axis without a bar: an empty day gets one with nothing in it. */}
+              {empty && <Bar dataKey="total" fill="transparent" isAnimationActive={false} />}
+              {drawn.map((key) => (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  name={partName(key)}
+                  stackId="side"
+                  fill={colour(key, c)}
+                  // A line of the panel's colour between the parts, so each reads on its own.
+                  stroke={c.panel}
+                  strokeWidth={2}
+                  maxBarSize={140}
+                  isAnimationActive={false}
+                />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartArea>
+        {empty && <NoData text={t("Nothing in the books at the end of this day")} />}
+      </div>
       <TextAlternative
-        summary={t("What the business owns and owes: {{day}}.", { day: name })}
+        summary={
+          empty
+            ? t("Nothing in the books at the end of this day: {{day}}.", { day: name })
+            : t("What the business owns and owes: {{day}}.", { day: name })
+        }
         head={[t("Part"), t("Side"), t("Amount")]}
         rows={sides.flatMap((s) =>
           s.parts.map((part) => [partName(part.key), s.name, money(part.cents)]),

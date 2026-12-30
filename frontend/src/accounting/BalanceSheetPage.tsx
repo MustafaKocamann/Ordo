@@ -1,5 +1,5 @@
 import { CircleCheck, Landmark } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { money, monthLabel } from "../format";
 import { t } from "../i18n";
@@ -67,11 +67,18 @@ function DaySlider({
         aria-valuetext={dayName(days, stop)}
         onKeyDown={onKeyDown}
         onChange={(e) => onMove(() => Number(e.target.value))}
-        className="w-full accent-sea-green"
+        className="range"
+        // How far along the stop is, for the track's Sea Green part (`.range` in styles.css).
+        style={{ "--p": stop / last } as CSSProperties}
       />
-      <div className="mt-1 flex justify-between text-xs text-ink-muted" aria-hidden="true">
+      <div className="relative mt-1 h-4 text-xs text-ink-muted" aria-hidden="true">
         {days.map((d, i) => (
-          <span key={d.day} className="w-8 text-center">
+          <span
+            key={d.day}
+            className="absolute -translate-x-1/2 whitespace-nowrap"
+            // Under its stop: the thumb's centre runs from 8px in to 8px from the end.
+            style={{ left: `calc(8px + (100% - 16px) * ${i / last})` }}
+          >
             {i === last ? t("Today") : monthLabel(d.day.slice(0, 7))}
           </span>
         ))}

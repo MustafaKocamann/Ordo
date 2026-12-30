@@ -173,6 +173,17 @@ describe("Balance sheet", () => {
     expect(rows).toContain(`Payable${OWES}$8,221`);
   });
 
+  it("keeps the chart's axis and says so on a day with nothing in the books", async () => {
+    await open("/accounting/balance-sheet?at=2026-01");
+    expect(await screen.findByText("End of January 2026")).toBeInTheDocument();
+    expect(screen.getByText("Nothing in the books at the end of this day")).toBeInTheDocument();
+    expect(
+      screen.getByText("Nothing in the books at the end of this day: End of January 2026."),
+    ).toBeInTheDocument();
+    expect(column(OWNS)).toEqual(["Cash$0", "Receivable$0", "Total$0"]);
+    expect(screen.getByText("Both sides are equal.")).toBeInTheDocument();
+  });
+
   it("says by how much the sides differ when the books don't balance", async () => {
     await open(
       "/accounting/balance-sheet",
