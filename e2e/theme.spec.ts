@@ -74,6 +74,37 @@ for (const mode of ["light", "dark"] as const)
     expect(seen).toEqual(HOVERS.map(({ path, chart, kind }) => ({ path, chart, ...HIGHLIGHT[mode][kind] })));
   });
 
+// The won-and-lost tooltip: its rows are in the ink in both modes (the series' Sea Green on white
+// was about 1.9:1 and Raspberry 3.6:1), Won first as in the legend, with no space before the colon.
+const INK = { light: "rgb(7, 59, 76)", dark: "rgb(205, 216, 219)" };
+
+async function wonLostRows(page: Page) {
+  await page.goto("/");
+  const chart = page.locator('section[aria-labelledby="wonlost-heading"]');
+  const surface = chart.locator(".recharts-surface").first();
+  await expect(surface).toBeVisible();
+  await surface.scrollIntoViewIfNeeded();
+  const box = (await surface.boundingBox())!;
+  await surface.hover({ position: { x: box.width * 0.3, y: box.height / 2 } });
+  const rows = chart.locator(".recharts-tooltip-item");
+  await expect(rows).toHaveCount(2);
+  return rows.evaluateAll((items) => items.map((i) => ({ text: i.textContent!.replace(/\d+/, "N"), color: getComputedStyle(i).color })));
+}
+
+for (const mode of ["light", "dark"] as const)
+  test(`in ${mode} mode the won-and-lost tooltip lists Won then Lost, in ink`, async ({ page }) => {
+    await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
+    expect(await wonLostRows(page)).toEqual(["Won: N", "Lost: N"].map((text) => ({ text, color: INK[mode] })));
+  });
+
+test.describe("in Turkish", () => {
+  test.use({ locale: "tr-TR" });
+
+  test("the won-and-lost tooltip keeps the legend's order", async ({ page }) => {
+    expect((await wonLostRows(page)).map((r) => r.text)).toEqual(["Kazanıldı: N", "Kaybedildi: N"]);
+  });
+});
+
 test("the Copilot panel is dark in dark mode, with light text", async ({ page }) => {
   await page.goto("/");
   await chooseTheme(page, "Dark");
