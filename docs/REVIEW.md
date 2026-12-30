@@ -245,7 +245,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | Outcome |
 | --- | --- | --- | --- | --- |
 | F3 | Minor | `frontend/src/i18n.test.ts` | With `core.autocrlf` the merge wrote `interface.md` back with CRLF, and `/^(Empty\|Error) states\n/` found no section: 0 messages read. A fresh Windows clone meets it too | **Fixed** (`eb4f174`): the spec is read with LF line ends; failed first |
-| F4 | Minor | The frontend suite under load | Four full runs on 29 Dec lost tests to load, every file passing alone: two warm-ups (F1), `Timeline.test.tsx` once at 900 ms, and `CopilotPanel` (18) and `ImportPage` (28) at the 5 s limit, at about twice their time alone | **Open:** not this change's; worth a look at the workers (3) and what runs beside the check |
+| F4 | Minor | The frontend suite under load | Four full runs on 29 Dec lost tests to load, every file passing alone: two warm-ups (F1), `Timeline.test.tsx` once at 900 ms, and `CopilotPanel` (18) and `ImportPage` (28) at the 5 s limit, at about twice their time alone | **Open:** not this change's; worth a look at the workers (3) and what runs beside the check. **Not reproduced** (30 Dec 2026, on `fix/minor-tests-guards`): 953 of 953 alone (slowest test 1.14 s) and twice beside the backend suite (slowest 1.25 s); nothing changed in those files or the Vitest config since 29 Dec. If it comes back, note what else was running |
 
 - **Next:** the person pushes `fix/dev-stop` again (`78a74b0` was pushed; the merge and `eb4f174` follow), and the pull request's conflict is gone; then CI on its last commit, here and in STATUS.
 
@@ -354,8 +354,8 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| M1 | Minor | `frontend/eslint.config.js` | A `disabled` passed in a spread (`{...rest}`, `{...{ disabled: busy }}`) gets past the rule (the probe file showed it); none does today | Lint can only see an attribute that's written out. `interface.md`, `testing.md` and the Keyboard item say so, and the review checks spreads |
-| M3 | Minor | `copilot/cards.test.tsx` | The running-state test checks the attribute and that a click does nothing, not Enter or Space, nor that focus stays on the card's heading | Enter and Space on a button call the same `onClick`, so the code is covered; only the test is thinner than the stage select's |
+| M1 | Minor | `frontend/eslint.config.js` | A `disabled` passed in a spread (`{...rest}`, `{...{ disabled: busy }}`) gets past the rule (the probe file showed it); none does today | Lint can only see an attribute that's written out. `interface.md`, `testing.md` and the Keyboard item say so, and the review checks spreads. **Fixed** on `fix/minor-tests-guards` (`65650bf`) for a spread of a written-out object (`{...{ disabled: busy }}`); a spread of a variable (`{...rest}`) is still out of lint's reach, as `interface.md` says |
+| M3 | Minor | `copilot/cards.test.tsx` | The running-state test checks the attribute and that a click does nothing, not Enter or Space, nor that focus stays on the card's heading | Enter and Space on a button call the same `onClick`, so the code is covered; only the test is thinner than the stage select's. **Fixed** on `fix/minor-tests-guards` (`5c0abaf`): Enter and Space too, and focus on the heading once Confirm is pressed |
 | M4 | Minor | `billing/documents/DocumentPage.tsx` | The fieldset is `disabled={!editable}`, so if a reload brings a status that's no longer a draft while a field has focus, the focus falls to the page | Only when the document's status changes under the person, from another tab or person, while they're in a field |
 
 - **Checks on the fixes:** documents only, so the code is `665fd7f`'s, where `npm run check` passed (above). `npm run check:quick` on the fixes, and lefthook's lint, types and gitleaks on each commit. Pushed at the person's word; **CI passed on `f495b04`**, the branch's last commit with the IMPROVE pass (`gh run list`, run 52256222143, 28 Dec 2026).
@@ -446,9 +446,9 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
 | M1 | Minor | `companies.py`, `current_company` | Every request takes the one write lock to look up the membership, reads included | Reads of every company queue behind a long write. Reasoned only; the plan accepted it |
-| M2 | Minor | `test_company_isolation.py`, `bodies()` | No test that two companies can share a bill's supplier and number | The bill's per-company check could lose its filter unseen |
-| M3 | Minor | `e2e/fixtures.ts` | Every 403 is accepted by the console check in every test | An unexpected `no_company` or `read_only` isn't flagged (as Copilot's 429, 502 and 503 are: Copilot's open M9) |
-| M4 | Minor | `test_company_isolation.py` writes | The 404 on another company's record is tested as Lale only | Reverse direction untested for writes |
+| M2 | Minor | `test_company_isolation.py`, `bodies()` | No test that two companies can share a bill's supplier and number | The bill's per-company check could lose its filter unseen. **Fixed** on `fix/minor-tests-guards` (`4666388`) |
+| M3 | Minor | `e2e/fixtures.ts` | Every 403 is accepted by the console check in every test | An unexpected `no_company` or `read_only` isn't flagged (as Copilot's 429, 502 and 503 are: Copilot's open M9) **Fixed** on `fix/minor-tests-guards` (`b622069`): a 403 counts only in a test that lists it in `expectedApiErrors`; none does today |
+| M4 | Minor | `test_company_isolation.py` writes | The 404 on another company's record is tested as Lale only | Reverse direction untested for writes. **Fixed** on `fix/minor-tests-guards` (`4666388`) |
 | M5 | Minor | `README.md` | Its `npm run seed` paragraph describes the old reset | The plan left it to the person |
 | U2 | Minor | Dashboard, Sales funnel | For a company with no deals the empty line sits on the Proposal band, and Negotiation and Won run wider than theirs | Older than this change; a new company is the first place it shows |
 | U3 | Minor | Setup screen | Create company with no name shows the field's message but no "1 field needs fixing" line, as the dialogs do | The sign-in screen may share it |
@@ -475,8 +475,8 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| M3 | Minor | `address.test.tsx` | Still no test for a render that draws only the first of two queued changes: React draws two changes made in one act together | Reasoned only |
-| M4 | Minor | `frontend/eslint.config.js` | The rule refuses only the named import of `useSearchParams`; `import * as R from "react-router"` and `R.useSearchParams()` pass | None today (grep) |
+| M3 | Minor | `address.test.tsx` | Still no test for a render that draws only the first of two queued changes: React draws two changes made in one act together | Reasoned only. **Skipped**, the person's choice (30 Dec 2026): React draws two changes made in one act together, so no test can make it draw only the first |
+| M4 | Minor | `frontend/eslint.config.js` | The rule refuses only the named import of `useSearchParams`; `import * as R from "react-router"` and `R.useSearchParams()` pass | None today (grep) **Not so** (30 Dec 2026, on `fix/minor-tests-guards`): ESLint's `importNames` refuses `import * as R from "react-router"` itself, as importing every name; a probe file showed it |
 | U1 | Minor | `ui/FormDialog.tsx`, outside this change | "A router only supports one blocker at a time" in the console on Back from a contact or an organization to its list | **Fixed in the IMPROVE pass** on `docs/improve-address-pass`: older than this change (multi-user's I2), and worse than a warning, as an open form with changes could be left without asking. See [the pass](STATUS.md#improve-pass-after-the-address-hook-22-dec-2026) |
 - **Not checked by `ui-check`:** two changes with no render between them (Playwright's calls run one at a time; the unit tests cover it), Forward, Deals, Organizations, Pipeline and Activities' filters and sorts, Show more on the Journal (27 entries in the sample data), and 1280 wide.
 
@@ -500,9 +500,9 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M2 | Minor | `JournalPage.tsx`, `useSettledSearch` | The search box doesn't follow the address | From `?q=allied`, the Journal link in the row doesn't clear the search |
 | M3 | Minor | `reports.py`, `_month_name` | A ledger with `on` before the year 1000 is a 500 | `.../cash/ledger?on=0999-05-01`; the page can't send it. **Fixed** on `fix/open-findings` (`51400fa`): a 422, and the months in four digits |
 | M4 | Minor | `accounting/api.ts`, `useSourceEntries` | The panel stops at 100 entries with no note | An invoice paid and unpaid over 50 times |
-| M5 | Minor | `words.ts`, `words.test.ts` | Nothing ties the frontend's `ACCOUNTS` to the backend's | A new backend account is missing from the filter |
+| M5 | Minor | `words.ts`, `words.test.ts` | Nothing ties the frontend's `ACCOUNTS` to the backend's | A new backend account is missing from the filter. **Fixed** on `fix/minor-tests-guards` (`2de4096`): `words.test.ts` reads `journal.py`'s list |
 | M6 | Minor | `languages.md` | The glossary lacks Ledger, Balance, Running balance, Reversing, Payment, Entry | Plan Review Focus 7 |
-| M7 | Minor | `e2e/light-unchanged.spec.ts` | A "21 Dec 2026" date where the work is 22 Dec | – (STATUS's stale lines were fixed with this entry) |
+| M7 | Minor | `e2e/light-unchanged.spec.ts` | A "21 Dec 2026" date where the work is 22 Dec | – (STATUS's stale lines were fixed with this entry) **Not so** (30 Dec 2026): the shots it dates were made in `fcaaf65`, on 21 Dec 2026 |
 | M8 | Minor | `reports.py` | 430 lines, past the 400-line guide | – |
 | M9 | Minor | `EntryTable.tsx` | "Reverses entry N" can point at an entry not on screen | The original on the next page, or filtered out |
 | U1 | Minor | Ledger chart, `ui/chartParts.tsx` | The lowest Y label ("-$12k", "-$12 B" in Turkish) and the first month nearly touch, 2 to 3 px apart, at every width | `ui-check-ledger-cash-*.png` in `.playwright-mcp/`; the axes are the dashboard's, so likely older than this branch |
@@ -529,8 +529,8 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| M2 | Minor | `test_reads_one_moment.py` | The route count is only asserted to be over 20 (there are 27) | Routes could drop out of the schema with the test green |
-| M3 | Minor | `test_reads_one_moment.py` | Every route is called for id 1 only | A `_get` that runs an extra query only for some records isn't seen |
+| M2 | Minor | `test_reads_one_moment.py` | The route count is only asserted to be over 20 (there are 27) | Routes could drop out of the schema with the test green. **Fixed** on `fix/minor-tests-guards` (`4666388`): `EXPECTED_GET_ROUTES`, 34 today |
+| M3 | Minor | `test_reads_one_moment.py` | Every route is called for id 1 only | A `_get` that runs an extra query only for some records isn't seen. **Fixed** on `fix/minor-tests-guards` (`4666388`): a record's route is also read for the seed's last record of its kind |
 
 ### 21 Dec 2026: the books (double-entry journal) and the Accounting pages
 
@@ -552,11 +552,11 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
 | M2 | Minor | SQLite only (local mode, tests) | A deleted record's id can be given to a new record, so an old entry's `exists` turns true for another record | Recorded in `accounting.md` Decisions, not changed; Postgres sequences never reuse an id |
-| M3 | Minor | `keyboard.spec.ts` | The Tab walk's 25-stop window is one stop shorter, because of the new sidebar item | A control near the end of a page may fall outside the window |
-| M4 | Minor | The first deploy to Render | The old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries | For the person at [IMPROVE.md](IMPROVE.md) time: change no invoice or bill during the deploy, and run the frozen checks' queries on the real data afterwards, now one command, `npm run books:check`, which reads only (29 Dec 2026, `953a3a2`) (STATUS) |
+| M3 | Minor | `keyboard.spec.ts` | The Tab walk's 25-stop window is one stop shorter, because of the new sidebar item | A control near the end of a page may fall outside the window. **Fixed** on `fix/minor-tests-guards` (`b622069`): the walk goes to the end of each page, at most 200 stops |
+| M4 | Minor | The first deploy to Render | The old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries | For the person at [IMPROVE.md](IMPROVE.md) time: change no invoice or bill during the deploy, and run the frozen checks' queries on the real data afterwards, now one command, `npm run books:check`, which reads only (29 Dec 2026, `953a3a2`) (STATUS) **Done** by the person (as they report, 30 Dec 2026) |
 | M6 | Minor | The Turkish link row | Might overflow on a narrow screen | Settled: `ui-check` saw it fit at 1280, 1024 and 768 |
 | M7 | Minor | `light-unchanged.spec.ts` | The dialog-delete baseline has 44 pixels of render noise baked in | Passed in the full run and again alone |
-| M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | – |
+| M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | –. Test half **fixed** on `fix/minor-tests-guards` (`d7d8159`): `test_journal.py` takes the helpers from the frozen `test_books_checks.py`, and `pages.test.tsx` queries by role; no e2e regex is in three or more specs. Open: `reports.py`'s `str()` dates and `.in_(dict)`, for the Accounting branch |
 
 - **Open for the person:** M4 at the deploy. The branch was pushed on 21 Dec 2026 and CI passed on `0e43385`.
 
@@ -601,11 +601,11 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M2 | Minor | `CopilotPanel.tsx`, the error block | `copilot_too_long` shows a Try again that can't work | A long question past 256 KB. **Fixed** on `fix/open-findings` (`bd7ee8a`) |
 | M3 | Minor | `copilot.py`, `_check_length` | The size limit counts Turkish letters as 6 bytes (`ensure_ascii`) | A Turkish conversation reaches the limit sooner |
 | M4 | Minor | `CopilotPanel.tsx`, `announcement` | The error, "Working…" and notices aren't in the live region | A screen-reader user hears nothing on a 429 |
-| M5 | Minor | `ui/contrast.test.ts` | `ink-muted`, `sea-green-text` and `raspberry-strong` on `cerulean-tint` (the cards) aren't tested | Light `ink-muted` on that tint is about 4.59:1, with no guard |
+| M5 | Minor | `ui/contrast.test.ts` | `ink-muted`, `sea-green-text` and `raspberry-strong` on `cerulean-tint` (the cards) aren't tested | Light `ink-muted` on that tint is about 4.59:1, with no guard. **Fixed** on `fix/minor-tests-guards` (`5c0abaf`): all three pass in both modes |
 | M6 | Minor | `copilot/tools.ts` | 1,330 lines, past the 400-line guide | A split into reading and changing tools |
-| M7 | Minor | `useConversation.ts` | No test for Stop while a change saves; a question in flight isn't stopped on sign-out | – |
+| M7 | Minor | `useConversation.ts` | No test for Stop while a change saves; a question in flight isn't stopped on sign-out | –. Test half **fixed** on `fix/minor-tests-guards` (`5c0abaf`): Stop while a change saves. Open: a question in flight on sign-out, for the Copilot branch |
 | M8 | Minor | `tools.ts`, `ChangeCard.tsx`, `keyboard.spec.ts` | A move to the current stage shows "X → X"; timelines cut at 50 without a note; a value starting with a digit is set in mono; the Turkish label of the arrow is "→"; the panel's Tab walk stops on `BODY` instead of failing | – |
-| M9 | Minor | `e2e/fixtures.ts` | Copilot's 429, 502 and 503 are accepted in every test | An unexpected 502 elsewhere isn't flagged by the console check |
+| M9 | Minor | `e2e/fixtures.ts` | Copilot's 429, 502 and 503 are accepted in every test | An unexpected 502 elsewhere isn't flagged by the console check. **Fixed** on `fix/minor-tests-guards` (`b622069`): only Copilot's limit test lists its 429 |
 | P2 | Minor | The model's own answer | In Turkish the free model once wrote "Kaybetti" for Lost (the glossary says "Kaybedildi"), "Gecikmiş (overdue)" and dates as "12 Dec 2026" | The model's text isn't covered by the catalog checks (`copilot.md`); a stronger `OPENROUTER_MODEL` would help |
 | U5 | Open, for the person | Deals table beside the panel | At 1280 (and in dark English at 1440) the last columns, Probability and Close date, sit in the table's sideways scroll, whose bar is at the foot of a long table | As the spec says (what no longer fits scrolls sideways inside its own panel). Left for the person to decide, for example fewer columns beside the panel |
 | U6 | Minor | Pipeline beside the panel | "Negotiation" is cut to "Negotiat…" in its column header; at 1280 the header's New deal drops onto its own row | – |
@@ -642,10 +642,10 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
 | M1 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/` | Linux light baselines not remade since before Products, with no billing screens | Nothing on CI compares them; Docker Desktop wasn't running. **Settled** (29 Dec 2026): `npm run baselines:linux` makes the set, and `scripts/check-linux-baselines.mjs` in `npm run lint` fails while it's behind (`c4aaf11`) |
-| M2 | Minor | `pdf/render.test.tsx` | No test proves Turkish letters in the PDF; checked by eye in the downloaded PDF only | Removing the Latin Extended font keeps the tests green |
-| M3 | Minor | `pdf/PdfPreview.tsx` | Nothing guards that the PDF library loads only on quote and invoice pages | A static import would pass |
+| M2 | Minor | `pdf/render.test.tsx` | No test proves Turkish letters in the PDF; checked by eye in the downloaded PDF only | Removing the Latin Extended font keeps the tests green. **Fixed** on `fix/minor-tests-guards` (`be6e409`): `fonts.test.ts` |
+| M3 | Minor | `pdf/PdfPreview.tsx` | Nothing guards that the PDF library loads only on quote and invoice pages | A static import would pass. **Fixed** on `fix/minor-tests-guards` (`65650bf`): an ESLint rule |
 | M9b | Minor | `billing/documents.py` `insert` | Deleting the newest quote frees its number for the next one, though the customer may hold its PDF | Delete Q-0011, add a quote: it is Q-0011 again |
-| M10 | Minor | `backend/tests` | No case for a total of exactly $100 billion being accepted | – |
+| M10 | Minor | `backend/tests` | No case for a total of exactly $100 billion being accepted | –. **Fixed** on `fix/minor-tests-guards` (`4666388`): exactly $100 billion saves and a cent more is refused, in `shared/cases.json` for quotes and invoices |
 | U1 | Minor | `billing/StatusBadge.tsx`, `ui/badges.tsx` | The neutral chip (Draft, Archived, New) has almost the page's colour, so in light mode it doesn't show on a page header | Q-0010's "Draft" badge in light mode |
 | U2 | Minor | `billing/pdf` | Instrument Sans's "fi" ligature copies out of the PDF as "f" + nothing ("fyat") | Copy "Birim fiyat" from the PDF |
 | U3 | Minor | `ui/fields.tsx` Combobox | A long product name runs under the chevron at 1280 instead of ending in "…" | Fixed after ui-check (U-I4 below): every `.input` ends long text in "…" |
@@ -684,7 +684,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| M3 | Minor | `crm/pipeline/PipelinePage.tsx:212-224` | The late-move guard is tested only in `e2e/team.spec.ts`, which CI doesn't run. A jsdom test was tried on 26 Nov: the keyboard move sends no POST there. | No unit test fails if the `session !== currentSession()` checks go. |
+| M3 | Minor | `crm/pipeline/PipelinePage.tsx:212-224` | The late-move guard is tested only in `e2e/team.spec.ts`, which CI doesn't run. A jsdom test was tried on 26 Nov: the keyboard move sends no POST there. | No unit test fails if the `session !== currentSession()` checks go. **Skipped**, the person's choice (30 Dec 2026): the keyboard move sends no POST in jsdom |
 
 ### 26 Nov 2026: independent multi-user code review
 
@@ -758,7 +758,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | --- | --- | --- | --- | --- |
 | D1 | Important | CI run 44738200576 on `0cf9e78`, step "Run every check" | CI fails in the end-to-end suite: lint, types, secrets and both unit suites passed, and the Playwright report was uploaded. The failing test isn't known yet: the log needs a GitHub sign-in. The first suspect is `light-unchanged.spec.ts` on Linux, with `maxDiffPixels: 0` (`e2e/playwright.config.ts:31`), but that is a guess. | Success criterion 1 and plan Phase 5 step 4 ("confirm CI is green") aren't met. The light-mode guard isn't known to work on GitHub. **Settled** (29 Dec 2026): CI no longer runs the end-to-end suite, which runs here before every push, and has passed on every change since; the light-mode shots run here, the Linux set kept up by `npm run lint` |
 | D2 | Important | `docs/STATUS.md`, Dark mode, "Still to do by a person" | Success criterion 5, every screen checked by hand in dark mode in English and Turkish, isn't done. | Native date pickers, scrollbars and Turkish dark screens haven't been looked at by a person. |
-| D3 | Minor | `frontend/index.html:18-20` | The inline script's tab fallback (storage blocked) copies `theme.ts`'s pattern, and no test runs that path. | If the two patterns drift apart, a dark tab with storage blocked flashes light on every reload, and every test still passes. |
+| D3 | Minor | `frontend/index.html:18-20` | The inline script's tab fallback (storage blocked) copies `theme.ts`'s pattern, and no test runs that path. | If the two patterns drift apart, a dark tab with storage blocked flashes light on every reload, and every test still passes. **Fixed** on `fix/minor-tests-guards` (`be6e409`): `theme.test.ts` runs the script |
 
 ### 19 Nov 2026: whole project
 

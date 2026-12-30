@@ -4,6 +4,22 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The open Minor findings: tests and guards (30 Dec 2026)
+
+Branch `fix/minor-tests-guards`, from `main` at `c927204`. Intent and plan in [changes/fix-minor-tests-guards/](changes/fix-minor-tests-guards/). The first of four branches the person chose for the open Minor findings: tests and guards, then Accounting, then Copilot, then the look. Nothing a person sees changed. Each new test or guard failed first, on the old code or with its bug put back by hand.
+
+- **Lint** (`65650bf`): a `disabled` in a spread of a written-out object, and a static import of `@react-pdf/renderer` or `billing/pdf/`'s render, document and fonts files outside that folder. `import * as R from "react-router"` was already refused, so address M4 was "Not so".
+- **The chart of accounts** (`2de4096`): `words.test.ts` reads `journal.py`'s `ACCOUNTS`.
+- **Backend** (`4666388`): a bill with the same supplier and number in two companies; writes to the other company's records a 404 both ways; the reads guard counts its 34 GET routes exactly and reads each record's route for the seed's last record too; exactly $100 billion saves and a cent more is refused, as cases in `shared/cases.json` for quotes and invoices.
+- **Copilot** (`5c0abaf`): the running card by Enter and Space, with focus on its heading; Stop while a change saves; the card's text on `cerulean-tint`, which passes in both modes, so no colour moves to the look branch.
+- **The PDF's Turkish letters and the first-paint theme** (`be6e409`): `fonts.test.ts`, and `theme.test.ts` running `index.html`'s script against `theme.ts`.
+- **End to end** (`b622069`): a 403, and Copilot's 429, 502 and 503, count only in a test that lists them in `expectedApiErrors`; the full run found one, Copilot's limit test (429), and none with a 403. The Tab walk goes to the end of each page, at most 200 stops.
+- **Helpers** (`d7d8159`): `test_journal.py` takes `first` and `another_category` from the frozen `test_books_checks.py`; `pages.test.tsx` queries by role. No e2e regex is in three or more specs, and the "21 Dec 2026" in `light-unchanged.spec.ts` is right (`fcaaf65`), so Journal M7 was "Not so".
+- **F4, the frontend suite under load: not reproduced.** 953 of 953 alone (slowest test 1.14 s) and twice beside the backend suite, which slowed from 98 s to 138 s and 128 s (slowest test 1.25 s). Nothing changed in those files or the Vitest config since 29 Dec. No code changed.
+- **Skipped, the person's choice:** the pipeline's late-move guard in a unit test (multi-user M3) and the address's two queued changes (address M3).
+- **Spec:** `testing.md`, `interface.md`, `billing.md`, `accounting.md`. REVIEW.md marks the 23 rows. Left for later branches: `reports.py`'s `str()` dates and `.in_(dict)` (books M8), and a Copilot question left running after sign-out (Copilot M7).
+- **Checks:** `npm run check` passed in one run on `d7d8159` plus these documents (30 Dec 2026): lint and types, gitleaks, scripts 17 of 17, backend 1,293 (99.38%), frontend 953 (97.42% of statements), end to end 318 of 318 in 13.5 min. CI not yet run.
+
 ## The person's tasks on Supabase and Render (30 Dec 2026)
 
 Branch `docs/person-tasks-done`, documents only. The person reports that [Yapılacaklar](#yapılacaklar) 2 to 4 are done (Supabase's settings, the image and its by-hand checks, the service on Render) and the books' first deploy to Render with `npm run books:check` on the real data. Recorded as they report it: nothing here touches Supabase or Render, so none of it was checked by the agent. REVIEW.md's I3 (26 Nov 2026) is marked settled. Still open: item 1, the person's own by-hand pass in both themes and both languages, with the native date picker. **CI passed on `f10196a`** (run 52790277868), merged as PR #56 (`c927204`); CI passed on the merge (run 52790674650).
