@@ -32,6 +32,15 @@ export function ChartArea({ className, children }: { className: string; children
   );
 }
 
+/** A short line over a chart drawn with nothing in it, which keeps its axes. Its parent is `relative`. */
+export function NoData({ text }: { text: string }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 grid place-items-center">
+      <p className="rounded-lg bg-panel/90 px-3 py-1.5 text-sm text-ink-muted">{text}</p>
+    </div>
+  );
+}
+
 /** The axes' tick text: numbers in the mono face, in the muted ink. */
 export const axis = (c: Colors) => ({
   fontFamily: "JetBrains Mono, monospace",

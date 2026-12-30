@@ -308,6 +308,20 @@ def _profit_loss(t) -> None:
     assert not any(months[0]["expenses"].values())
 
 
+def _balance_sheet(t) -> None:
+    days = _get(t.lale, "/api/accounting/balance-sheet", on="2026-11-30")["days"]
+    assert days[-1] == {
+        "day": "2026-11-30",
+        "cash_cents": 2000,
+        "receivable_cents": 0,
+        "payable_cents": 0,
+        "tax_payable_cents": 0,
+        "owners_equity_cents": 0,
+        "profit_cents": 2000,
+    }
+    assert not any(v for d in days[:-1] for k, v in d.items() if k != "day")
+
+
 def _lales_sources(t) -> set[tuple[str, int]]:
     return {("invoice", t.ids["invoice_id"]), ("bill", t.ids["bill_id"])}
 
@@ -356,6 +370,7 @@ READS = {
     "/api/accounting/entries": _entries,
     "/api/accounting/journal": _journal,
     "/api/accounting/profit-and-loss": _profit_loss,
+    "/api/accounting/balance-sheet": _balance_sheet,
 }
 
 
@@ -418,6 +433,11 @@ def test_the_sample_company_sees_none_of_lale_s(two):
     assert sum(m["revenue_cents"] for m in months) == -balances["revenue"]
     spent = sum(m["expenses"]["raw_materials"] for m in months)
     assert spent == balances["expense_raw_materials"]
+    today = _get(two.ayse, "/api/accounting/balance-sheet")["days"][-1]
+    assert today["cash_cents"] == balances["cash"]
+    assert today["profit_cents"] == -sum(
+        v for k, v in balances.items() if k == "revenue" or k.startswith("expense_")
+    )
 
 
 # --- Writes

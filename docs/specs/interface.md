@@ -76,7 +76,8 @@ Each empty state has an illustration-free icon, one line saying what goes there,
 | Record page panel | "No contacts at this organization yet." | "New contact" |
 | Follow-ups | "No follow-ups due. You're up to date." | none |
 | Profit and loss with nothing in the books | "Each month's revenue, expenses and profit will appear here once you send an invoice or add a bill." | none |
-| Balance sheet, Aged balances | "Coming soon: what the business owns and owes on any day you choose." (each page its own line) | none |
+| Balance sheet with nothing in the books | "What the business owns and owes will appear here once you send an invoice or add a bill." | none |
+| Aged balances | "Coming soon: what customers owe us and what we owe suppliers, by how long it has been due." | none |
 | Journal | "No entries yet.", or "No entries match these filters." when a filter or the search is set | none |
 | An account's ledger, the Accounting panel | "No entries yet." | none |
 | Dashboard with no deals | Charts show their axes with a short line instead of bars ("No deals closed in this period") | "New deal" |

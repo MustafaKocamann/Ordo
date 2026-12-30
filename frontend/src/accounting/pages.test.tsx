@@ -32,8 +32,9 @@ const PAGES: {
     path: "/accounting/balance-sheet",
     en: "Balance sheet",
     tr: "Bilanço",
-    soon: "Coming soon: what the business owns and owes on any day you choose.",
-    soonTr: "Yakında: işletmenin seçtiğiniz bir günde sahip olduğu ve borçlu olduğu her şey.",
+    // Built: its own tests are in BalanceSheetPage.test.tsx.
+    soon: null,
+    soonTr: null,
   },
   {
     path: "/accounting/journal",

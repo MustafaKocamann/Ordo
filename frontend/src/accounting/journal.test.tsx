@@ -215,13 +215,30 @@ describe("the Journal", () => {
     const options = within(screen.getByRole("combobox", { name: "Account" })).getAllByRole(
       "option",
     );
-    expect(options).toHaveLength(17);
+    expect(options).toHaveLength(18);
     expect(options.slice(0, 4).map((o) => o.textContent)).toEqual([
       "All accounts",
       "Cash",
       "Receivable",
       "Payable",
     ]);
+    // Last, after the sixteen: the Balance sheet's Profit to date links to it.
+    expect(options.at(-1)).toHaveTextContent("Revenue and expenses");
+  });
+
+  it("sends Revenue and expenses as one choice, and opens with it from the address", async () => {
+    const requests = serveJournal();
+    const router = renderApp("/accounting/journal?account=revenue_and_expenses&to=2026-11-30");
+    await screen.findByText("Showing 5 of 8");
+    expect(screen.getByLabelText("Account")).toHaveDisplayValue("Revenue and expenses");
+    const [first] = journalRequests(requests);
+    expect(first.get("account")).toBe("revenue_and_expenses");
+    expect(first.get("to")).toBe("2026-11-30");
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "Cash");
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "Revenue and expenses");
+    await waitFor(() =>
+      expect(router.state.location.search).toBe("?account=revenue_and_expenses&to=2026-11-30"),
+    );
   });
 
   it("reads in Turkish", async () => {

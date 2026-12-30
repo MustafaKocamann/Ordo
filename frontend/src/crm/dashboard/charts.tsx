@@ -16,21 +16,20 @@ import { money, moneyShort, monthLabel, monthYear, percent } from "../../format"
 import { t } from "../../i18n";
 import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
-import { axis, axisTicks, ChartArea, MoneyTooltip, TextAlternative } from "../../ui/chartParts";
+import {
+  axis,
+  axisTicks,
+  ChartArea,
+  MoneyTooltip,
+  NoData,
+  TextAlternative,
+} from "../../ui/chartParts";
 import { FIXED, useColors } from "../../ui/tokens";
 import type { FunnelStage, Month, StageTotal } from "./api";
 
 const SEA = FIXED.seaGreen;
 const MARIGOLD = FIXED.marigold;
 const RASPBERRY = FIXED.raspberry;
-function NoData({ text }: { text: string }) {
-  return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <p className="rounded-lg bg-panel/90 px-3 py-1.5 text-sm text-ink-muted">{text}</p>
-    </div>
-  );
-}
-
 /** The revenue chart's money ticks, over revenue won and expected revenue. */
 export function revenueTicks(months: Month[]): number[] {
   return axisTicks(months.flatMap((m) => [m.revenue_cents, m.expected_cents]));
