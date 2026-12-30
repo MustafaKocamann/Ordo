@@ -86,13 +86,48 @@ def _get_routes() -> list[str]:
     return [path for path, operations in paths if path.startswith("/api") and "get" in operations]
 
 
-def _url(path: str) -> str:
-    """The route with each path parameter filled in: the seed has a record with id 1 of each kind."""
-    return re.sub(r"\{(\w+)\}", lambda m: "cash" if m.group(1) == "account" else "1", path)
+# Every GET route under /api today. A route added or taken away changes it, so one that drops
+# out of the schema can't leave the checks below green with it (REVIEW.md, the books' guard's M2).
+EXPECTED_GET_ROUTES = 34
+
+# Each record's list, for the id of the seed's last record of that kind: a record's page may run
+# a query only for some records (one with links, or a paid invoice), so each is read twice.
+LISTS = {
+    "org_id": "/api/organizations",
+    "contact_id": "/api/contacts",
+    "deal_id": "/api/deals",
+    "product_id": "/api/products",
+    "quote_id": "/api/quotes",
+    "invoice_id": "/api/invoices",
+    "bill_id": "/api/bills",
+}
+
+
+def _url(client, path: str, which: str) -> str:
+    """The route with each path parameter filled in: id 1 of each kind, or the seed's last."""
+
+    def fill(m: re.Match) -> str:
+        name = m.group(1)
+        if name == "account":
+            return "cash"
+        if which == "first":
+            return "1"
+        return str(max(row["id"] for row in client.get(LISTS[name]).json()))
+
+    return re.sub(r"\{(\w+)\}", fill, path)
+
+
+def _cases() -> list[tuple[str, str]]:
+    first = [(path, "first") for path in [*_get_routes(), *READ_BODIES]]
+    last = [(path, "last") for path in _get_routes() if re.search(r"\{\w+_id\}", path)]
+    return first + last
 
 
 def test_every_get_route_is_checked():
-    assert len(_get_routes()) > 20
+    assert len(_get_routes()) == EXPECTED_GET_ROUTES, (
+        f"{len(_get_routes())} GET routes, not {EXPECTED_GET_ROUTES}: check each new one, then "
+        "change EXPECTED_GET_ROUTES"
+    )
     assert set(QUERIES) <= set(_get_routes()), "a QUERIES entry names a route that isn't there"
 
 
@@ -104,8 +139,9 @@ def test_every_route_with_a_body_that_answers_200_is_sorted():
     )
 
 
-@pytest.mark.parametrize("path", [*_get_routes(), *READ_BODIES])
-def test_a_read_of_more_than_one_query_runs_in_db_read(client, monkeypatch, path):
+@pytest.mark.parametrize(("path", "which"), _cases())
+def test_a_read_of_more_than_one_query_runs_in_db_read(client, monkeypatch, path, which):
+    url = _url(client, path, which)
     reads, writes = [], []
 
     def watch(name, opened):
@@ -135,7 +171,7 @@ def test_a_read_of_more_than_one_query_runs_in_db_read(client, monkeypatch, path
         if path in READ_BODIES:
             r = client.post(path, json=READ_BODIES[path])
         else:
-            r = client.get(_url(path), params=QUERIES.get(path, {}))
+            r = client.get(url, params=QUERIES.get(path, {}))
     finally:
         event.remove(eng, "before_cursor_execute", record)
     assert r.status_code == 200, f"{path} must answer 200 to be checked (add its query to QUERIES)"

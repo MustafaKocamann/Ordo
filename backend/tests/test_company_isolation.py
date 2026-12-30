@@ -17,6 +17,7 @@ from test_books_checks import the_books_hold
 
 from conftest import as_user_id, company_rows, links_across_companies
 from ordo import auth, db, seed
+from ordo.billing.bills import NUMBER_TAKEN
 from ordo.main import app
 
 SAMPLE = seed.SAMPLE_COMPANY_ID
@@ -482,6 +483,21 @@ def test_a_write_to_another_company_s_record_is_404(two, method, path):
     assert _sample_rows() == before
 
 
+def _lales_rows():
+    with db.engine().connect() as conn:
+        return company_rows(conn, 2)
+
+
+@pytest.mark.parametrize(("method", "path"), _write_routes())
+def test_a_write_to_lale_s_record_is_404_for_the_sample_company(two, method, path):
+    # The other way round, with a body linking the sample company's own records.
+    before = _lales_rows()
+    body = bodies(two.sample, two.sample).get(path)
+    r = two.ayse.request(method, _fill(path, two.ids), json=body)
+    assert r.status_code == 404, f"{method} {path}: {r.status_code} {r.text}"
+    assert _lales_rows() == before
+
+
 # --- Links
 
 
@@ -612,6 +628,15 @@ def test_lale_s_every_write_leaves_the_sample_company_as_it_was(fresh_two):
     the_books_hold()
     with db.engine().connect() as conn:
         assert links_across_companies(conn) == []
+
+
+def test_two_companies_can_each_have_the_same_supplier_s_bill(fresh_two):
+    # Lale has bill K-1 from Kaya İplik: the sample company may have one too, but only one.
+    bill = bodies(fresh_two.ids, fresh_two.sample)["/api/bills"]
+    _ok(fresh_two.ayse.post("/api/bills", json=bill), 201)
+    again = fresh_two.ayse.post("/api/bills", json=bill)
+    assert again.status_code == 409
+    assert again.json()["error"]["fields"] == {"number": NUMBER_TAKEN}
 
 
 def test_the_sample_data_links_stay_inside_its_company(client):
