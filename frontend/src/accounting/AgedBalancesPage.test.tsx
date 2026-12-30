@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
 import { fakeServer, renderApp, status, type FakeRequest } from "../crm/testing";
 import { applyLanguage } from "../i18n";
+import { FIXED } from "../ui/tokens";
 import type { AgedBalances, AgedDocument, AgedRow, AgedView, BucketKey } from "./agedBalances";
 
 afterEach(() => {
@@ -108,6 +109,10 @@ function rows() {
 
 const dayField = () => screen.getByLabelText("Day") as HTMLInputElement;
 
+/** A colour as jsdom writes it in a style. */
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+
 describe("Aged balances", () => {
   it("shows what customers owe today, oldest debt first, to the cent, with the total row", async () => {
     const { asked } = await open();
@@ -133,6 +138,28 @@ describe("Aged balances", () => {
     expect(dayField().max).toBe("2026-11-18");
     expect(screen.getByRole("button", { name: "Today" })).toHaveAttribute("aria-disabled", "true");
     expect(asked()).toEqual(["/accounting/aged-balances?on=2026-11-18"]);
+    // Each bucket's dot, from calm to alarm, in the colours its bar parts take.
+    const dots = screen
+      .getAllByRole("columnheader")
+      .slice(1, 6)
+      .map((h) => (h.querySelector("i") as HTMLElement).style.background);
+    expect(dots).toEqual(
+      [FIXED.seaGreen, FIXED.marigold, FIXED.coral, FIXED.raspberry, FIXED.raspberryDeep].map(rgb),
+    );
+  });
+
+  it("shows a document paid before its own date as paid ahead, below zero", async () => {
+    const ahead = { ...doc("INV-0040", "not_due", -7_500, -37), due_date: "2026-12-25" };
+    const customers = view([
+      row("6", "Alder & Finch Furniture", [doc("INV-0026", "days_1_30", 20_000, 10), ahead]),
+    ]);
+    await open("/accounting/aged-balances", books("2026-11-18", customers, SUPPLIERS));
+    expect(rows()[1]).toBe("Alder & Finch Furniture -$75.00 $200.00 $0.00 $0.00 $0.00 $125.00");
+    await userEvent.click(screen.getByRole("button", { name: "Alder & Finch Furniture" }));
+    const docs = screen.getByRole("table", { name: "Open invoices: Alder & Finch Furniture" });
+    expect(within(docs).getAllByRole("row").map(cells)[2]).toBe(
+      "INV-0040 1 Jul 2026 25 Dec 2026 Paid ahead -$75.00",
+    );
   });
 
   it("shows what we owe suppliers from the address, and switching asks for nothing", async () => {
@@ -162,6 +189,52 @@ describe("Aged balances", () => {
     expect(dayField().value).toBe("2026-11-18");
     expect(today).toHaveAttribute("aria-disabled", "true");
     expect(today).toHaveFocus();
+  });
+
+  it("keeps the last day drawn, marked busy, until the new day's answer comes", async () => {
+    let release = () => {};
+    const later = new Promise<void>((resolve) => (release = resolve));
+    const { asked } = await open("/accounting/aged-balances", async (r: FakeRequest) => {
+      if (r.path.endsWith("2026-10-03")) await later;
+      return answer(r);
+    });
+    fireEvent.change(dayField(), { target: { value: "2026-10-03" } });
+    await waitFor(() => expect(asked()).toContain("/accounting/aged-balances?on=2026-10-03"));
+    const drawn = screen.getByRole("table", {
+      name: "What customers owe us at the end of 18 Nov 2026",
+    });
+    expect(drawn.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText("Loading…")).toBeNull();
+    release();
+    const next = await screen.findByRole("table", { name: /at the end of 3 Oct 2026/ });
+    expect(next.closest("[aria-busy]")).toBeNull();
+  });
+
+  it("Today clears a later day typed while on today, and its message", async () => {
+    const { router, asked } = await open();
+    fireEvent.change(dayField(), { target: { value: "2026-12-01" } });
+    const today = screen.getByRole("button", { name: "Today" });
+    expect(today).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(today);
+    expect(dayField().value).toBe("2026-11-18");
+    expect(dayField()).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Choose a day up to today")).toBeNull();
+    expect(today).toHaveAttribute("aria-disabled", "true");
+    expect(router.state.location.search).toBe("");
+    expect(asked()).toHaveLength(1);
+  });
+
+  it("leaves a day partly cleared as it is, and Today brings the field back", async () => {
+    const { router, asked } = await open("/accounting/aged-balances?on=2026-10-03");
+    // Chrome reports an empty value while a part of the day is cleared.
+    fireEvent.change(dayField(), { target: { value: "" } });
+    expect(dayField().value).toBe("");
+    expect(router.state.location.search).toBe("?on=2026-10-03");
+    expect(screen.getByRole("table", { name: /at the end of 3 Oct 2026/ })).toBeInTheDocument();
+    expect(asked()).toEqual(["/accounting/aged-balances?on=2026-10-03"]);
+    await userEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(router.state.location.search).toBe("");
+    expect(dayField().value).toBe("2026-11-18");
   });
 
   it("keeps both of two changes made before the page redraws, from the address", async () => {
@@ -238,6 +311,14 @@ describe("Aged balances", () => {
     expect(
       screen.queryByRole("table", { name: "Open invoices: Alder & Finch Furniture" }),
     ).toBeNull();
+    // Switching the view and back closes every row.
+    await userEvent.click(screen.getByRole("button", { name: "What we owe suppliers" }));
+    await userEvent.click(screen.getByRole("button", { name: "What customers owe us" }));
+    expect(screen.queryAllByRole("table", { name: /^Open invoices/ })).toEqual([]);
+    expect(screen.getByRole("button", { name: "Summit Mechanical" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 
   it("opens a supplier on its bills", async () => {

@@ -40,7 +40,9 @@ def _open_amounts(conn: Connection, company_id: int, on: str) -> dict[tuple[str,
     """What each invoice still owes on Receivable, and each bill on Payable, at the end of `on`.
 
     From the books: an invoice's Receivable lines' debits less credits, a bill's Payable lines'
-    credits less debits, up to the day. A paid, deleted or later document nets to zero.
+    credits less debits, up to the day. A paid, deleted or later document nets to zero. One paid
+    before its own date (its payment on the day or before, its issue or bill entry after it) is
+    below zero, paid ahead, and is kept, so each view's total is Receivable or Payable in the books.
     """
     rows = conn.execute(
         select(
@@ -59,9 +61,11 @@ def _open_amounts(conn: Connection, company_id: int, on: str) -> dict[tuple[str,
     )
     owed = {}
     for r in rows:
-        if (r.source_kind, r.account) == ("invoice", "receivable") and r.net_cents > 0:
+        if not r.net_cents:
+            continue
+        if (r.source_kind, r.account) == ("invoice", "receivable"):
             owed["invoice", r.source_id] = int(r.net_cents)
-        elif (r.source_kind, r.account) == ("bill", "payable") and r.net_cents < 0:
+        elif (r.source_kind, r.account) == ("bill", "payable"):
             owed["bill", r.source_id] = -int(r.net_cents)
     return owed
 

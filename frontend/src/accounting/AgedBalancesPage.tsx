@@ -63,6 +63,8 @@ function Controls({
     setTyped(on);
   }
   const later = typed > now;
+  // Today does something unless the page is on today and the field shows it.
+  const onToday = on === now && typed === now;
   return (
     // Aligned at the top, each control under its label, so the day's message below it moves nothing.
     <section className="panel mb-4 flex flex-wrap items-start gap-x-6 gap-y-3">
@@ -70,7 +72,7 @@ function Controls({
         <span id="aged-balances-view" className="text-[13px] font-medium text-ink-muted">
           {t("View")}
         </span>
-        <div role="group" aria-labelledby="aged-balances-view" className="seg">
+        <div role="group" aria-labelledby="aged-balances-view" className="seg on-panel">
           {(Object.keys(VIEWS) as View[]).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
               {VIEWS[v]()}
@@ -92,16 +94,21 @@ function Controls({
             aria-invalid={later || undefined}
             aria-describedby={later ? "aged-balances-day-error" : undefined}
             onChange={(e) => {
+              // Chrome reports "" while a part of the day is cleared, so an empty field asks for
+              // nothing and isn't refilled under the typing; Today brings it back.
               const day = e.target.value;
               setTyped(day);
-              if (day === "" || dayFor(day, now) === day) onDay(day);
+              if (day !== "" && dayFor(day, now) === day) onDay(day);
             }}
           />
           <button
             type="button"
             className="btn btn-secondary"
-            aria-disabled={on === now || undefined}
-            onClick={() => onDay(now)}
+            aria-disabled={onToday || undefined}
+            onClick={() => {
+              setTyped(now);
+              onDay(now);
+            }}
           >
             {t("Today")}
           </button>
@@ -180,7 +187,9 @@ function Documents({ row, view, id }: { row: AgedRow; view: View; id: string }) 
                 <td className="px-3 py-1.5 num">{dateLabel(d.issue_date)}</td>
                 <td className="px-3 py-1.5 num">{dateLabel(d.due_date)}</td>
                 <td className="px-3 py-1.5 text-right">
-                  {d.days_overdue > 0 ? (
+                  {d.amount_cents < 0 ? (
+                    <span className="text-ink-muted">{t("Paid ahead")}</span>
+                  ) : d.days_overdue > 0 ? (
                     <span className="num">{d.days_overdue}</span>
                   ) : (
                     <span className="text-ink-muted">{bucketName("not_due")}</span>

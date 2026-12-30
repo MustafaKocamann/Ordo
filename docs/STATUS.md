@@ -4,6 +4,36 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Aged balances' review and the IMPROVE pass (30 Dec 2026)
+
+Branch `fix/aged-balances-review`, from `main` at `ecee007` (PR #50, which merged Aged balances before its review). The review's range is `0eadaf3..f5fa47c`. Its entry is in [REVIEW.md](REVIEW.md#30-dec-2026-aged-balances).
+
+- **The review** (the `reviewer` subagent, about 246k tokens, 52 steps, 2.6 min): no Critical, two Important, four Minor, each checked before it was fixed. All six were fixed in `841b74f`.
+  - **I1:** a document paid before its own date was left out, so the totals differed from the books. The person chose to keep it below zero, as paid ahead, over refusing such payments or making an exception in the spec.
+  - **I2:** the dimmed Today button was ≈3.4:1 in dark mode. Now a secondary button that does nothing has no fill and an outline. The same style also changed ConfirmDelete's Cancel while it deletes, which the review didn't see.
+  - **M1:** Today now clears a later day typed on today.
+  - **M2:** an emptied date field asks for nothing. Chrome reports `""` while a part is cleared; this was tried on a bare input first.
+  - **M3:** the View buttons are `on-panel`.
+  - **M4:** each stated behaviour now has a test that fails with its line broken. That was tried for eight lines, and the e2e bar scale was off by 140px without it.
+  - All of it was looked at in both modes on `dev:local`, with a paid-ahead invoice made and then deleted. That left a reversal in the local books.
+- **IMPROVE:**
+  - **What went wrong:**
+    - A new colour pair wasn't added to `contrast.test.ts`, for the third time: Copilot's M5, dark mode's D6, now I2. The rule in REVIEW.md didn't hold, so `ee5cbac` makes it a check. The test reads `styles.css` and checks each class's text on the background it ends up with: its own, or the one of the rule its state builds on. On `f5fa47c`'s styles it finds I2; a text colour it can't place fails.
+    - Its first draft crossed every colour of a class with every background and raised false alarms, so each rule is now paired with the rule it builds on.
+    - It doesn't read Tailwind classes in components, so REVIEW.md's line now points the review there.
+    - Unguarded stated behaviours were found by three reviews running (the Balance sheet's M2 and M6, now M4). REVIEW.md's "Before asking for a review" now asks the author to break each Review Focus item once and see a test fail.
+    - I1 is a first: an invariant tested only on the sample data, which had no paid-ahead document. The nearest earlier finding, Profit and loss's M6, was a gap in the spec, so no rule was added.
+    - IMPROVE.md's step 2 now says to reproduce a fixed bug with the file from before the fix, and not to loosen a check that raises false alarms but to model what pairs with what.
+  - **Left for the person:** a mutation-testing tool (Stryker for the frontend, mutmut for the backend) would turn "break each Review Focus item once" into a check. It would mean a new dependency and minutes per run, so the hand step comes first. If a fourth review finds an unguarded behaviour, I recommend trying Stryker on the changed files only.
+- **Checks:** `npm run check` passed on `ee5cbac` (30 Dec 2026, PowerShell):
+  - lint and types, and gitleaks;
+  - scripts 17 of 17;
+  - backend 1,248 tests at 99.38%;
+  - frontend 939 tests in 62 files at 97.22% of statements;
+  - end to end 313 of 313 in 14.5 min.
+- **CI:** not yet run. The person pushes `fix/aged-balances-review`.
+- Issue #11 is still open, as PR #50 doesn't name it.
+
 ## Aged balances (issue #11, 30 Dec 2026)
 
 Branch `feat/aged-balances`, from `main` after PR #49 (`0eadaf3`). Folder [changes/feat-aged-balances/](changes/feat-aged-balances/). The person chose the recommended option for all four of the intent's decisions: the buckets from Sea Green to `raspberry-deep` (the dashboard has no Money section chart to match), six older paid sample records left unpaid rather than new ones added, a row's documents opening in place, and a native date input up to today.
@@ -14,7 +44,7 @@ Branch `feat/aged-balances`, from `main` after PR #49 (`0eadaf3`). Folder [chang
 - **End to end** (`090ccbc`, `f6a39c0`): `aged-balances.spec.ts`, the empty and error states in `states.spec.ts`, the page in `CHART_SCREENS`.
 - **By eye** (`ui-check`, both themes, both languages, 1024 to 1440, on a fresh `seed:local`, its backup kept): one Important, the table spilling out of its panel at 1024 and beside Copilot, and three Minor (tiny bar parts hidden by the separator, open rows' columns not lining up, the View buttons moving under the day's message). All four fixed in `f6a39c0`: the table scrolls in its panel and the tooltip is drawn in the page's body, parts are at least 6px, the documents' columns are fixed, the View has its own label; the end-to-end check at 1024 fails without the scroll and without the minimum (tried). A second `ui-check` found nothing. Left as it is: in a narrow panel the sideways scrollbar is under the table, so the cue above the fold is a heading cut mid-word; the date field shows the browser's own date format, as the Journal's do.
 - **Checks:** `npm run check` on `f6a39c0` passed (30 Dec 2026, Git Bash): lint and types, gitleaks, scripts 17 of 17, backend 1,247 tests at 99.38%, frontend 933 tests in 62 files at 97.22% of statements, end to end 313 of 313 in 12.2 min.
-- **Next:** the person pushes; then CI, the `reviewer`'s review and the IMPROVE pass.
+- **CI:** passed on `f5fa47c`, the branch's last commit (run 52748149879). The person merged it as PR #50 (`ecee007`) before the review; CI passed on the merge (run 52748352462). The review and the IMPROVE pass are in the section above.
 
 ## The Balance sheet's review and the IMPROVE pass (30 Dec 2026)
 

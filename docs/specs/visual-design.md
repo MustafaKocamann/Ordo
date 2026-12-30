@@ -43,7 +43,7 @@ Each token has a light and a dark value. A dash means the value is the same in b
 | `veil` | `#FFFFFF` | `#12404E` | a soft lift, used at 60–70%: column counts, the sidebar's hover and its sample-data note |
 | `scrim` | Midnight at 30% | black at 60% | behind dialogs |
 | `tooltip` / `tooltip-ink` | Midnight / white | Sea Mist / Midnight | chart tooltips, the reverse of the page |
-| `secondary` / `secondary-hover` | `#EEF2F3` / `#E2E9EB` | `#21505F` / `#2A5D6D` | secondary buttons (Cancel), so they stand out on a raised dialog in dark mode; ink on them reaches 4.5:1 |
+| `secondary` / `secondary-hover` | `#EEF2F3` / `#E2E9EB` | `#21505F` / `#2A5D6D` | secondary buttons (Cancel), so they stand out on a raised dialog in dark mode; ink on them reaches 4.5:1. One that does nothing here (`aria-disabled`: Aged balances' Today on today, a dialog's Cancel while it deletes) loses its fill and keeps a 1px outline in it, its words in `ink-muted` on the surface behind, as `ink-muted` on `secondary` is ≈3.4:1 in dark mode |
 | `field-hover` | `#A9BABF` | `#EEF2F3` | an input's border on hover, which stands out more than its `sea-mist` border at rest in both modes |
 | `midnight`, `white` | `#073B4C`, `#FFFFFF` | – | text on fills that carry text |
 | `cerulean-deep`, `raspberry-deep` | `#0C6A8A`, `#C42350` | – | Qualified in the funnel, and the Delete button, both with white text |
@@ -53,7 +53,7 @@ Each token has a light and a dark value. A dash means the value is the same in b
 
 Components and the rules in `styles.css` use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, which holds both modes' values, and a test keeps that file equal to `styles.css`.
 
-The contrast figures are approximate. In both modes every text pair reaches 4.5:1, on every surface it's shown on (page, panel, raised, column, tints and veil), checked with a contrast tool.
+The contrast figures are approximate. In both modes every text pair reaches 4.5:1, on every surface it's shown on (page, panel, raised, column, tints and veil), checked with a contrast tool and by `ui/contrast.test.ts`. Besides the pairs it lists, that test reads `styles.css` and checks each class's text colour on the background it ends up with, its own or the one of the rule its state builds on (`.btn-secondary[aria-disabled]` on `.btn-secondary`'s); a text colour on no background of its own has to be one it checks on every surface. It doesn't read the Tailwind classes in components, which stay with the review.
 
 **Stage colours:** New Sea Mist, Qualified Cerulean, Proposal Marigold, Negotiation Coral, Won Sea Green and Lost Raspberry (see [Decisions](#decisions)). **Chart series** follow the brand order: Sea Green, Marigold, Coral, then Cerulean and Raspberry. **Aged balances' buckets** go from calm to alarm instead: Not yet due Sea Green, 1–30 days Marigold, 31–60 Coral, 61–90 Raspberry and more than 90 `raspberry-deep`, fixed fills the same in both modes (`FIXED` in `tokens.ts`), since what's long past due is the alert (see [accounting.md](accounting.md#decisions)).
 
