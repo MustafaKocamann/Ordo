@@ -1,9 +1,7 @@
-import { Landmark } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 import { t } from "../i18n";
 import { PageHeader } from "../ui/AppLayout";
-import { EmptyState } from "../ui/states";
 import { JournalPage } from "./JournalPage";
 
 /** The four pages, in the order of the row of links. */
@@ -15,14 +13,6 @@ const PAGES = {
 };
 
 export type AccountingPath = keyof typeof PAGES;
-
-/** The report still to come, with what it will show. */
-const REPORTS = {
-  "aged-balances": () =>
-    t("Coming soon: what customers owe us and what we owe suppliers, by how long it has been due."),
-};
-
-export type Report = keyof typeof REPORTS | "journal";
 
 /** What every Accounting page has: its name as the heading, and the row of links to the four. */
 export function AccountingShell({
@@ -49,16 +39,11 @@ export function AccountingShell({
   );
 }
 
-export function AccountingPage({ report }: { report: Report }) {
+/** The Journal, under its heading and the row of links. */
+export function AccountingPage() {
   return (
-    <AccountingShell page={report}>
-      {report === "journal" ? (
-        <JournalPage />
-      ) : (
-        <section className="panel">
-          <EmptyState icon={Landmark} message={REPORTS[report]()} />
-        </section>
-      )}
+    <AccountingShell page="journal">
+      <JournalPage />
     </AccountingShell>
   );
 }

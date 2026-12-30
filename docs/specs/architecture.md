@@ -73,7 +73,7 @@ frontend/
     accounting/       pages.tsx: the four Accounting pages, each with its row of links; JournalPage.tsx, LedgerPage.tsx and AccountingPanel.tsx;
                       ProfitLossPage.tsx, ProfitLossChart.tsx and profitLoss.ts (its periods and change rules);
                       BalanceSheetPage.tsx, BalanceSheetChart.tsx and balanceSheet.ts (its stops, columns and parts);
-                      agedBalances.ts (Aged balances' view and day in the address, its buckets and a row's bar);
+                      AgedBalancesPage.tsx, AgedBalancesBar.tsx and agedBalances.ts (Aged balances' view and day in the address, its buckets and a row's bar);
                       EntryTable.tsx (one entry), ShowMore.tsx, words.ts (account names and entry sentences) and api.ts
 e2e/                  Playwright tests
 design/               the dashboard design drafts

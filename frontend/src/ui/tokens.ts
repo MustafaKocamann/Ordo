@@ -105,4 +105,5 @@ export const FIXED = {
   midnight: LIGHT.midnight,
   white: LIGHT.white,
   ceruleanDeep: LIGHT.ceruleanDeep,
+  raspberryDeep: LIGHT.raspberryDeep,
 };
