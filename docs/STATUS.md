@@ -4,6 +4,18 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Balance sheet (issue #9, 30 Dec 2026)
+
+Branch `feat/balance-sheet`, from `main` after PR #46 (`51ee2f8`). Folder [changes/feat-balance-sheet/](changes/feat-balance-sheet/). The person chose A for both of the intent's decisions: a figure below zero moves to the other bar (Overdrawn cash, Loss to date), and the Journal gets a Revenue and expenses choice for Profit to date's link.
+
+- **The route** (`3b5322e`): `GET /api/accounting/balance-sheet?on=`, the 12 days (the end of each of the last 11 months and today) from one grouped query in one `db.read()`; in `READS` and `QUERIES`. Its test checks every day against `/accounts?on=` on the sample data, both sides equal.
+- **The Journal's Revenue and expenses** (`53021e3`): `account=revenue_and_expenses`, Revenue and the ten expense accounts, the Journal's only; a 404 on the ledger, the months and the entries.
+- **The page** (`b0ae837`, `1ed1b0a`, `19b347c`): the rules in `balanceSheet.ts`; a native range slider (not Radix's, see accounting.md's Decisions) with `?at=`, two stacked bars, two columns with links and totals, the balanced sign or the difference, the empty, loading and error states, in both languages. `NoData` moved to `chartParts.tsx`.
+- **End to end** (`584106b`): `accounting.spec.ts` walks all 12 stops with the keyboard against the route, and Cash's and Profit to date's links; `states.spec.ts` the empty panel. No screenshot baseline shows the page.
+- **By eye** (`ui-check`, both themes, both languages, 1440 and 1024): its first pass found a blank chart on a day with nothing in the books, Chrome's near-black track in light mode and the month names drifting from their stops; all three fixed in `19b347c` and checked again. Left as it was: the chart's hover box has a light outline in dark mode, as Profit and loss's does (older than this change). The local database showed no figures before October, which the sample data's fresh copy does have (the e2e walk and the backend test check it), so it's likely an older seed there.
+- **Checks:** `npm run check` on `19b347c` passed: lint and types, gitleaks, scripts 17 of 17, backend 1,228 tests at 99.40%, frontend 902 tests in 60 files at 97.38% of statements, end to end 304 of 304.
+- **Next:** the person pushes; CI on the last commit, then the `reviewer` and the IMPROVE pass.
+
 ## `dev:stop` stops only this checkout's server, after an OpenCodeReview pass (29 Dec 2026)
 
 Branch `fix/dev-stop`, from `fix/open-findings` (`64404ef`), before any of the stack was pushed. Folder [changes/fix-dev-stop/](changes/fix-dev-stop/). The person had the stack reviewed with Alibaba's OpenCodeReview (`ocr` 1.15.5, installed for this checkout only in the git-excluded `.tools/ocr/`, with its Claude Code plugin in local scope), then asked for the best of its risks and advice as the next work, done, with Codex as the next reviewer.
