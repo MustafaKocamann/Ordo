@@ -6,7 +6,7 @@ Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. 
 
 ## The person's tasks on Supabase and Render (30 Dec 2026)
 
-Branch `docs/person-tasks-done`, documents only. The person reports that [Yapılacaklar](#yapılacaklar) 2 to 4 are done (Supabase's settings, the image and its by-hand checks, the service on Render) and the books' first deploy to Render with `npm run books:check` on the real data. Recorded as they report it: nothing here touches Supabase or Render, so none of it was checked by the agent. REVIEW.md's I3 (26 Nov 2026) is marked settled. Still open: item 1, the person's own by-hand pass in both themes and both languages, with the native date picker.
+Branch `docs/person-tasks-done`, documents only. The person reports that [Yapılacaklar](#yapılacaklar) 2 to 4 are done (Supabase's settings, the image and its by-hand checks, the service on Render) and the books' first deploy to Render with `npm run books:check` on the real data. Recorded as they report it: nothing here touches Supabase or Render, so none of it was checked by the agent. REVIEW.md's I3 (26 Nov 2026) is marked settled. Still open: item 1, the person's own by-hand pass in both themes and both languages, with the native date picker. **CI passed on `f10196a`** (run 52790277868), merged as PR #56 (`c927204`); CI passed on the merge (run 52790674650).
 
 ## First-look contrast's review and the IMPROVE pass (30 Dec 2026)
 
