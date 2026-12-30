@@ -16,6 +16,9 @@ const NAMED: Record<string, () => string> = {
 /** The chart of accounts, in its order: the backend's ACCOUNTS. */
 export const ACCOUNTS = [...Object.keys(NAMED), ...CATEGORIES.map((c) => `expense_${c}`)];
 
+/** The Journal's one group of accounts, Revenue and every expense: the backend's GROUPS. */
+export const REVENUE_AND_EXPENSES = "revenue_and_expenses";
+
 /** An expense account is named as its bill category, so no name is translated twice. */
 export function accountName(key: string): string {
   if (key.startsWith("expense_")) return categoryLabel(key.slice("expense_".length));

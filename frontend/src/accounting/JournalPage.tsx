@@ -6,7 +6,7 @@ import { EmptyState, LoadError, Loading } from "../ui/states";
 import { useJournal, type JournalFilters } from "./api";
 import { EntryTable } from "./EntryTable";
 import { ShowMore } from "./ShowMore";
-import { ACCOUNTS, accountName, eventsMatching } from "./words";
+import { ACCOUNTS, accountName, eventsMatching, REVENUE_AND_EXPENSES } from "./words";
 
 const WAIT_MS = 150;
 
@@ -91,6 +91,8 @@ export function JournalPage() {
                 {accountName(key)}
               </option>
             ))}
+            {/* What the Balance sheet's Profit to date adds up: Revenue and every expense. */}
+            <option value={REVENUE_AND_EXPENSES}>{t("Revenue and expenses")}</option>
           </select>
         </Labelled>
         <Labelled id={`${id}-from`} label={t("From")}>

@@ -71,6 +71,56 @@ def test_an_account_filter_keeps_entries_with_a_line_on_it_and_all_their_lines(c
     assert [e["id"] for e in entries] == on_cash
 
 
+def test_revenue_and_expenses_keeps_what_profit_adds_up_and_no_payment(empty_client):
+    """The Balance sheet's Profit to date links here: Revenue and the ten expense accounts."""
+    invoice = paid_invoice(empty_client)
+    bill = add_bill(empty_client)
+    assert empty_client.post(f"/api/bills/{bill['id']}/pay").status_code == 200
+    changed = {**BILL, "amount_cents": 99_000}
+    assert empty_client.put(f"/api/bills/{bill['id']}", json=changed).status_code == 200
+    kept = read(empty_client, account="revenue_and_expenses")["entries"]
+    # The change reversed the bill's entry and wrote a new one; its payments move too, and stay out.
+    assert sorted(e["event"] for e in kept) == [
+        "bill_added",
+        "bill_added",
+        "bill_added_reversed",
+        "invoice_issued",
+    ]
+    assert all(e["source"]["id"] in (invoice["id"], bill["id"]) for e in kept)
+    every = everything(empty_client)
+    profit = [
+        e["id"]
+        for e in every
+        if any(
+            ln["account"] == "revenue" or ln["account"].startswith("expense_") for ln in e["lines"]
+        )
+    ]
+    assert [e["id"] for e in kept] == profit
+    # With `to`, and with a search, as any account.
+    before = read(empty_client, account="revenue_and_expenses", to="2026-11-09")
+    assert before["total"] == 0
+    found = read(empty_client, account="revenue_and_expenses", q="allied")
+    assert {e["event"] for e in found["entries"]} == {"bill_added", "bill_added_reversed"}
+
+
+def test_revenue_and_expenses_is_the_journal_s_own(client):
+    """Only the Journal takes the group; every other route takes the chart's sixteen."""
+    for path, params in (
+        ("/api/accounting/accounts/revenue_and_expenses/ledger", {}),
+        (
+            "/api/accounting/accounts/revenue_and_expenses/months",
+            {"from": "2026-10", "to": "2026-11"},
+        ),
+        (
+            "/api/accounting/entries",
+            {"account": "revenue_and_expenses", "from": "2026-11-01", "to": "2026-11-30"},
+        ),
+    ):
+        r = client.get(path, params=params)
+        assert r.status_code == 404, path
+        assert r.json()["error"]["message"] == "This account doesn't exist."
+
+
 def test_dates_are_inclusive_and_either_may_be_left_out(client):
     every = everything(client)
     day = "2026-10-24"

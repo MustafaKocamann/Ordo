@@ -29,6 +29,12 @@ TOO_MANY_MONTHS = "Choose at most 120 months"
 SOURCE_TABLES = {"invoice": invoices, "bill": bills}
 INVALID = "This value isn't valid"
 
+# The Journal's one group of accounts, for the Balance sheet's Profit to date: Revenue and the ten
+# expense accounts. Only the Journal takes it; every other route takes the chart's accounts.
+GROUPS = {
+    "revenue_and_expenses": ("revenue", *(a for a in ACCOUNTS if a.startswith("expense_"))),
+}
+
 entry, line = journal_entries, journal_lines
 NEWEST_FIRST = (entry.c.entry_date.desc(), entry.c.id.desc())
 # Every query reads the company's entries only, and a line only through its entry.
@@ -182,7 +188,13 @@ class JournalFilters(NamedTuple):
 def _filters(company_id: int, f: JournalFilters) -> list[ColumnElement[bool]]:
     where: list[ColumnElement[bool]] = [entry.c.company_id == company_id]
     if f.account is not None:
-        where.append(entry.c.id.in_(_entry_ids_on(company_id, f.account)))
+        accounts = GROUPS.get(f.account, (f.account,))
+        with_a_line = select(line.c.entry_id).select_from(LINES)
+        where.append(
+            entry.c.id.in_(
+                with_a_line.where(entry.c.company_id == company_id, line.c.account.in_(accounts))
+            )
+        )
     if f.start is not None:
         where.append(entry.c.entry_date >= f.start)
     if f.end is not None:
@@ -422,6 +434,11 @@ def _known(account: str) -> str:
     return account
 
 
+def _journal_account(account: str) -> str:
+    """The Journal takes one of the chart's accounts or one of its GROUPS."""
+    return account if account in GROUPS else _known(account)
+
+
 @router.get("/accounts")
 def list_accounts(q: Annotated[OnQuery, Query()], company_id: CompanyId):
     with db.read() as conn:
@@ -455,7 +472,7 @@ def account_entries(q: Annotated[EntriesQuery, Query()], company_id: CompanyId):
 @router.get("/journal")
 def journal_entries_page(q: Annotated[JournalQuery, Query()], company_id: CompanyId):
     filters = JournalFilters(
-        account=None if q.account is None else _known(q.account),
+        account=None if q.account is None else _journal_account(q.account),
         start=q.start,
         end=q.end,
         source=q.source(),
