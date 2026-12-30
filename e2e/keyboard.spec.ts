@@ -78,7 +78,13 @@ const screens = [
 
 // The screens that draw a chart. The Balance sheet was left out of this list (its review, 30 Dec
 // 2026), so each screen above that isn't in it is checked to draw none.
-const CHART_SCREENS = ["/", "/accounting/profit-and-loss", "/accounting/balance-sheet", "/accounting/accounts/cash"];
+const CHART_SCREENS = [
+  "/",
+  "/accounting/profit-and-loss",
+  "/accounting/balance-sheet",
+  "/accounting/aged-balances",
+  "/accounting/accounts/cash",
+];
 
 for (const mode of ["light", "dark"])
   for (const screen of screens) {

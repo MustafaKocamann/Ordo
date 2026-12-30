@@ -25,11 +25,32 @@ test("each table's empty state, with the action that fills it", async ({ page })
   }
 });
 
-test("Aged balances, the report still to come, says so, with its four links", async ({ page }) => {
+test("Aged balances with nothing owed on the day says so in both views, keeping the day", async ({ page }) => {
+  const none = { rows: [], totals: { buckets: { not_due: 0, days_1_30: 0, days_31_60: 0, days_61_90: 0, days_over_90: 0 }, total_cents: 0 } };
+  await page.route("**/api/accounting/aged-balances?**", (route) => route.fulfill({ json: { on: "2026-11-18", receivable: none, payable: none } }));
   await page.goto("/accounting/aged-balances");
-  await expect(page.getByText(/^Coming soon: what customers owe/)).toBeVisible();
+  await expect(page.getByText("No customer owed us anything at the end of this day.")).toBeVisible();
+  await expect(page.getByLabel("Day")).toBeVisible();
+  await page.getByRole("button", { name: "What we owe suppliers" }).click();
+  await expect(page.getByText("We owed no supplier anything at the end of this day.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Accounting" }).getByRole("link")).toHaveCount(4);
 });
+
+test.describe("Aged balances answered with a server error", () => {
+  // Chrome prints its own line for the 500 the route sends.
+  test.use({ allowApiNetworkErrors: true });
+
+  test("says so when its figures never load, keeping its heading and links", async ({ page }) => {
+    await page.route("**/api/accounting/aged-balances?**", (route) =>
+      route.fulfill({ status: 500, json: { error: { code: "server_error", message: "Something went wrong. Try again.", fields: {} } } }),
+    );
+    await page.goto("/accounting/aged-balances");
+    await expect(page.getByText("Something went wrong on this page.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Aged balances" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Accounting" }).getByRole("link")).toHaveCount(4);
+  });
+});
+
 
 test("the Balance sheet with nothing in the books says what will appear, with no slider", async ({ page }) => {
   const zero = { cash_cents: 0, receivable_cents: 0, payable_cents: 0, tax_payable_cents: 0, owners_equity_cents: 0, profit_cents: 0 };
