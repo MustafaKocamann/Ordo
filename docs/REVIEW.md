@@ -170,7 +170,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 30 Dec 2026: first-look contrast
 
-- **Range:** `8426f06..a70291a`, 8 commits on `fix/first-look-contrast`. Planned in [changes/fix-first-look-contrast/plan.md](changes/fix-first-look-contrast/plan.md). `npm run check` passed on `e094723`: backend 1,248 tests, frontend 939, end to end 318 of 318. **CI passed on `a70291a`** (run 52778276518). The person merged it as PR #53 (`9979eff`) before the review; CI passed on the merge (run 52778953073). The review's fixes and the IMPROVE pass are on `fix/first-look-contrast-review`, from `9979eff`.
+- **Range:** `8426f06..a70291a`, 8 commits on `fix/first-look-contrast`. Planned in [changes/fix-first-look-contrast/plan.md](changes/fix-first-look-contrast/plan.md). `npm run check` passed on `e094723`: backend 1,248 tests, frontend 939, end to end 318 of 318. **CI passed on `a70291a`** (run 52778276518). The person merged it as PR #53 (`9979eff`) before the review; CI passed on the merge (run 52778953073). The review's fixes and the IMPROVE pass are on `fix/first-look-contrast-review`, from `9979eff`. **CI passed on `36732df`**, its last commit (run 52785089886), merged as PR #54 (`b3bc7f6`); CI passed on the merge (run 52785390627).
 - **Reviewer:** the `reviewer` subagent, reading code and documents only (about 139k tokens, 29 steps, 1.4 min). `ui-check` had walked the charts before the tooltip rows changed (`234f060`) and wasn't run again.
 - **Verdict:** ready to merge (it was merged first). No Critical or Important findings.
 

@@ -15,7 +15,7 @@ Branch `fix/first-look-contrast-review`, from `main` at `9979eff` (PR #53). The 
   - **Numbers not in JetBrains Mono** is a third time, so REVIEW.md's line now says to hover each chart.
   - **Recorded items not marked fixed** (M1): REVIEW.md's log intro now says to search for them before asking for a review.
   - **The full check caught** an `#ccc` written in a JSX comment (`tokens.test.ts`); once, no rule.
-- **Checks:** `npm run check` passed on this branch at `45ea344` plus these documents (30 Dec 2026): scripts 17 of 17, backend 1,248 (99.38%), frontend 939 (97.23%), end to end 318 of 318. Not yet pushed; CI after the push.
+- **Checks:** `npm run check` passed on this branch at `45ea344` plus these documents (30 Dec 2026): scripts 17 of 17, backend 1,248 (99.38%), frontend 939 (97.23%), end to end 318 of 318. **CI passed on `36732df`** (run 52785089886), merged as PR #54 (`b3bc7f6`), and CI passed on the merge (run 52785390627).
 
 ## First-look contrast (30 Dec 2026)
 
