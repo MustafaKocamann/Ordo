@@ -106,6 +106,9 @@ describe("the rows", () => {
     };
     expect(longest(view)).toBe(1_000);
     expect(longest({ rows: [], totals: figures() })).toBe(0);
+    // A paid-ahead bucket draws nothing, so the bar is longer than the row's total.
+    const ahead = { rows: [...view.rows, row("C", { not_due: -500, days_over_90: 1_200 })] };
+    expect(longest({ ...ahead, totals: figures() })).toBe(1_200);
   });
 
   it("name the invoices whose organization was deleted", () => {

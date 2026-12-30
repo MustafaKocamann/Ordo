@@ -142,6 +142,33 @@ def test_a_paid_bill_is_owed_until_the_day_it_was_paid(empty_client):
     assert where(aged(empty_client, on="2026-11-17")["payable"]) == {"ASM-1": "days_61_90"}
 
 
+def test_a_document_paid_before_its_own_date_is_paid_ahead_below_zero(empty_client):
+    # Issued and billed for the 25th, both paid on the tests' date, the 18th: the books hold the
+    # payments and not yet the documents, so Receivable and Payable are on the wrong side.
+    org = organization(empty_client)
+    doc = sent(empty_client, org, "2026-12-25", 7_500, issue_date="2026-11-25")
+    assert empty_client.post(f"/api/invoices/{doc['id']}/pay").status_code == 200
+    sent(empty_client, org, due(10), 20_000)
+    ahead = bill(empty_client, "ASM-3", "2026-12-25", 4_000, bill_date="2026-11-25")
+    assert empty_client.post(f"/api/bills/{ahead['id']}/pay").status_code == 200
+    balances = {
+        a["account"]: a["balance_cents"]
+        for a in empty_client.get("/api/accounting/accounts", params={"on": TODAY}).json()
+    }
+    body = aged(empty_client)
+    assert body["receivable"]["totals"]["total_cents"] == balances["receivable"] == 12_500
+    assert body["payable"]["totals"]["total_cents"] == -balances["payable"] == -4_000
+    (row,) = body["receivable"]["rows"]
+    assert row["buckets"] == {**dict.fromkeys(BUCKETS, 0), "not_due": -7_500, "days_1_30": 20_000}
+    assert [(d["label"], d["amount_cents"]) for d in row["documents"]] == [
+        ("INV-0002", 20_000),
+        ("INV-0001", -7_500),
+    ]
+    assert where(body["payable"]) == {"ASM-3": "not_due"}
+    # The day before, neither the payment nor the document was in the books.
+    assert aged(empty_client, on="2026-11-17")["receivable"]["totals"]["total_cents"] == 20_000
+
+
 def test_a_draft_and_a_deleted_invoice_are_never_owed(empty_client):
     org = organization(empty_client)
     invoice(empty_client, org, due(40))
@@ -168,8 +195,9 @@ def test_an_invoice_whose_organization_was_deleted_is_still_owed(empty_client):
 
 
 def test_one_supplier_however_its_bills_spell_it(empty_client):
-    bill(empty_client, "A-1", due(5), bill_date="2026-07-01")
+    # The newest bill goes in first, so neither the last row read nor the highest id names it.
     bill(empty_client, "A-2", due(50), supplier="allied  STEEL mills ", bill_date="2026-07-02")
+    bill(empty_client, "A-1", due(5), bill_date="2026-07-01")
     rows = aged(empty_client)["payable"]["rows"]
     assert len(rows) == 1
     assert (rows[0]["key"], rows[0]["organization_id"]) == ("allied steel mills", None)

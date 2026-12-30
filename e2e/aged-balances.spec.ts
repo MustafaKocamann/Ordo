@@ -43,8 +43,24 @@ test("both views have a document in every bucket, and each total is the books' f
     await page.getByRole("button", { name: view }).click();
     await expect(table(page)).toHaveAccessibleName(new RegExp(`^${view} at the end of`));
     await expect(table(page).locator("tbody > tr:first-child")).toHaveCount(data.rows.length);
-    // A bar for each row, drawn in the browser.
+    // A bar for each row, drawn in the browser, each against the longest row so their lengths compare.
     await expect(table(page).locator(".recharts-surface")).toHaveCount(data.rows.length);
+    const lengths = await table(page)
+      .locator(".recharts-surface")
+      .evaluateAll((svgs) =>
+        svgs.map((svg) => {
+          const parts = Array.from(svg.querySelectorAll(".recharts-bar-rectangle path"), (p) => (p as SVGGraphicsElement).getBBox());
+          return parts.length ? Math.max(...parts.map((b) => b.x + b.width)) - Math.min(...parts.map((b) => b.x)) : 0;
+        }),
+      );
+    const drawn = data.rows.map((r) => Object.values(r.buckets).reduce((n, c) => n + Math.max(c, 0), 0));
+    const most = Math.max(...drawn);
+    const widest = Math.max(...lengths);
+    // A part is 6px at least, so a short bar can be a few pixels longer than its share (3px on the
+    // sample data; without the shared scale, rows are 140px off).
+    for (const [i, r] of data.rows.entries())
+      expect(Math.abs(lengths[i] - (widest * drawn[i]) / most), `${view}: ${r.name}`).toBeLessThanOrEqual(8);
+    expect(Math.min(...drawn) / most, `${view}: a short bar beside the longest`).toBeLessThan(0.5);
     const cells = await totals(page).allTextContents();
     expect(cells).toHaveLength(BUCKETS.length + 1);
     for (const [i, name] of BUCKETS.entries()) expect(cells[i], `${view}: ${name}`).not.toBe("$0.00");

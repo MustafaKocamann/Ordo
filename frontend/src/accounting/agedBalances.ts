@@ -86,7 +86,9 @@ export function barParts(f: Figures): { key: BucketKey; cents: number }[] {
   return BUCKETS.filter((key) => f.buckets[key] > 0).map((key) => ({ key, cents: f.buckets[key] }));
 }
 
-/** The longest row's total, which every bar is drawn against so their lengths compare. */
+/** The longest row's bar, which every bar is drawn against so their lengths compare. A bucket below
+ * zero (paid ahead) draws nothing, so a bar can be longer than its row's total. */
 export function longest(view: AgedView): number {
-  return Math.max(0, ...view.rows.map((r) => r.total_cents));
+  const length = (f: Figures) => barParts(f).reduce((sum, p) => sum + p.cents, 0);
+  return Math.max(0, ...view.rows.map(length));
 }

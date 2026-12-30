@@ -235,13 +235,16 @@
   .btn-danger:hover {
     background: var(--color-raspberry-deep-hover);
   }
-  /* A button that does nothing here: only its words dim, so its focus ring stays at full strength. */
-  .btn-secondary[aria-disabled="true"] {
+  /* A button that does nothing here (Aged balances' Today on today, a dialog's Cancel while it
+     deletes): its fill goes, keeping its outline, and its words dim on the surface behind it, as
+     ink-muted on secondary is under 4.5:1 in dark mode. Ink-muted reaches 4.5:1 on every surface
+     (contrast.test.ts). Its focus ring stays at full strength. */
+  .btn-secondary[aria-disabled="true"],
+  .btn-secondary[aria-disabled="true"]:hover {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-secondary);
     color: var(--color-ink-muted);
     cursor: default;
-  }
-  .btn-secondary[aria-disabled="true"]:hover {
-    background: var(--color-secondary);
   }
   .btn-quiet {
     color: var(--color-cerulean-strong);

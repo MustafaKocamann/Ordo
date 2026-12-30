@@ -43,7 +43,7 @@ Each token has a light and a dark value. A dash means the value is the same in b
 | `veil` | `#FFFFFF` | `#12404E` | a soft lift, used at 60–70%: column counts, the sidebar's hover and its sample-data note |
 | `scrim` | Midnight at 30% | black at 60% | behind dialogs |
 | `tooltip` / `tooltip-ink` | Midnight / white | Sea Mist / Midnight | chart tooltips, the reverse of the page |
-| `secondary` / `secondary-hover` | `#EEF2F3` / `#E2E9EB` | `#21505F` / `#2A5D6D` | secondary buttons (Cancel), so they stand out on a raised dialog in dark mode; ink on them reaches 4.5:1 |
+| `secondary` / `secondary-hover` | `#EEF2F3` / `#E2E9EB` | `#21505F` / `#2A5D6D` | secondary buttons (Cancel), so they stand out on a raised dialog in dark mode; ink on them reaches 4.5:1. One that does nothing here (`aria-disabled`: Aged balances' Today on today, a dialog's Cancel while it deletes) loses its fill and keeps a 1px outline in it, its words in `ink-muted` on the surface behind, as `ink-muted` on `secondary` is ≈3.4:1 in dark mode |
 | `field-hover` | `#A9BABF` | `#EEF2F3` | an input's border on hover, which stands out more than its `sea-mist` border at rest in both modes |
 | `midnight`, `white` | `#073B4C`, `#FFFFFF` | – | text on fills that carry text |
 | `cerulean-deep`, `raspberry-deep` | `#0C6A8A`, `#C42350` | – | Qualified in the funnel, and the Delete button, both with white text |
