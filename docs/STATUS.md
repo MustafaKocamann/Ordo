@@ -24,14 +24,14 @@ Branch `fix/aged-balances-review`, from `main` at `ecee007` (PR #50, which merge
     - Unguarded stated behaviours were found by three reviews running (the Balance sheet's M2 and M6, now M4). REVIEW.md's "Before asking for a review" now asks the author to break each Review Focus item once and see a test fail.
     - I1 is a first: an invariant tested only on the sample data, which had no paid-ahead document. The nearest earlier finding, Profit and loss's M6, was a gap in the spec, so no rule was added.
     - IMPROVE.md's step 2 now says to reproduce a fixed bug with the file from before the fix, and not to loosen a check that raises false alarms but to model what pairs with what.
-  - **Left for the person:** a mutation-testing tool (Stryker for the frontend, mutmut for the backend) would turn "break each Review Focus item once" into a check. It would mean a new dependency and minutes per run, so the hand step comes first. If a fourth review finds an unguarded behaviour, I recommend trying Stryker on the changed files only.
+  - **Left for the person:** a mutation-testing tool (Stryker for the frontend, mutmut for the backend) would turn "break each Review Focus item once" into a check. It would mean a new dependency and minutes per run, so the hand step comes first. If a fourth review finds an unguarded behaviour, I recommend trying Stryker on the changed files only. The person agreed (30 Dec 2026): the hand step for now, Stryker if a fourth review finds one.
 - **Checks:** `npm run check` passed on `ee5cbac` (30 Dec 2026, PowerShell):
   - lint and types, and gitleaks;
   - scripts 17 of 17;
   - backend 1,248 tests at 99.38%;
   - frontend 939 tests in 62 files at 97.22% of statements;
   - end to end 313 of 313 in 14.5 min.
-- **CI:** not yet run. The person pushes `fix/aged-balances-review`.
+- **CI:** passed on `cfc6a87`, the branch's last commit (run 52756193788), merged as PR #51 (`83b7972`); CI passed on the merge (run 52756369074). This line is on `docs/aged-balances-review-ci`, from `83b7972`.
 - Issue #11 is still open, as PR #50 doesn't name it.
 
 ## Aged balances (issue #11, 30 Dec 2026)
