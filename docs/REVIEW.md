@@ -186,7 +186,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 - **Not checked:** a screen reader; dragging the thumb in a real browser; whether `keyboard.spec.ts`'s focus-ring walk, which stops after 25 Tab stops, reaches the slider. Looking at that walk found its chart check left without the Balance sheet: fixed on this branch with `CHART_SCREENS` (see STATUS).
 - **IMPROVE:** `527c53c` makes M5 and M1 checks; the chart screens' list follows. See [STATUS](STATUS.md#the-balance-sheets-review-and-the-improve-pass-30-dec-2026).
-- **CI on the fixes:** **passed on `c0f945f`**, `fix/balance-sheet-review`'s last commit (run 52731496853), merged as PR #48 (`f249b13`); CI passed on the merge (run 52731644308).
+- **CI on the fixes:** **passed on `c0f945f`**, `fix/balance-sheet-review`'s last commit (run 52731496853), merged as PR #48 (`f249b13`); CI passed on the merge (run 52731644308). The record of it, on `docs/balance-sheet-review-ci`: **CI passed on `8774474`** (run 52732202543), merged as PR #49 (`0eadaf3`); CI passed on the merge (run 52732391105).
 - **Open:** none from this review. Older than it: the chart's hover box has a light outline in dark mode, as Profit and loss's does.
 
 ### 29 Dec 2026: OpenCodeReview on the unpushed stack, and `dev:stop`'s fixes
