@@ -5,6 +5,32 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+const DISABLED =
+  "While a control works, use aria-disabled and ignore a press, so it keeps its focus (interface.md, Keyboard and focus). A control that's off before anyone presses it may keep `disabled`: say why in an eslint-disable-next-line comment.";
+
+// setSearchParams starts from the last render's params, so a change made before the page
+// redraws dropped the one before it: the table's two quick sort clicks, then the Journal's
+// From and To (22 Dec 2026). Every change to the address goes through ui/address.ts. The
+// named import is refused, and so is `import * as R`, which ESLint counts as importing every name.
+const ADDRESS = {
+  name: "react-router",
+  importNames: ["useSearchParams"],
+  message: "Change the address with useAddressParams from ui/address.ts (interface.md, Decisions).",
+};
+
+// The PDF library is big, so it loads only when a quote or invoice opens: PdfPreview reaches
+// billing/pdf/render by import(), which this rule doesn't see, and nothing else imports it.
+const PDF_FILES = {
+  group: [
+    "@react-pdf/*",
+    "**/billing/pdf/render",
+    "**/billing/pdf/DocumentPdf",
+    "**/billing/pdf/fonts",
+  ],
+  message:
+    "The PDF library loads only when a quote or invoice opens: reach it through PdfPreview's import() (billing.md, Decisions).",
+};
+
 export default tseslint.config(
   { ignores: ["dist", "coverage"] },
   js.configs.recommended,
@@ -32,29 +58,28 @@ export default tseslint.config(
         // select's placeholder option can't take focus, so it's left out.
         {
           selector: "JSXOpeningElement[name.name!='option'] > JSXAttribute[name.name='disabled']",
-          message:
-            "While a control works, use aria-disabled and ignore a press, so it keeps its focus (interface.md, Keyboard and focus). A control that's off before anyone presses it may keep `disabled`: say why in an eslint-disable-next-line comment.",
+          message: DISABLED,
         },
-      ],
-      // setSearchParams starts from the last render's params, so a change made before the page
-      // redraws dropped the one before it: the table's two quick sort clicks, then the Journal's
-      // From and To (22 Dec 2026). Every change to the address goes through ui/address.ts.
-      "no-restricted-imports": [
-        "error",
+        // A spread of a written-out object hides the attribute from the rule above. A spread of a
+        // variable ({...rest}) can't be read here, so the review checks those.
         {
-          paths: [
-            {
-              name: "react-router",
-              importNames: ["useSearchParams"],
-              message:
-                "Change the address with useAddressParams from ui/address.ts (interface.md, Decisions).",
-            },
-          ],
+          selector:
+            "JSXOpeningElement[name.name!='option'] > JSXSpreadAttribute > ObjectExpression > Property[key.name='disabled']",
+          message: DISABLED,
         },
       ],
+      "no-restricted-imports": ["error", { paths: [ADDRESS], patterns: [PDF_FILES] }],
     },
     linterOptions: { reportUnusedDisableDirectives: "error" },
   },
-  { files: ["src/ui/address.ts"], rules: { "no-restricted-imports": "off" } },
+  // A flat config's later block replaces a rule's options, so each exception keeps the other guard.
+  {
+    files: ["src/ui/address.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [PDF_FILES] }] },
+  },
+  {
+    files: ["src/billing/pdf/**"],
+    rules: { "no-restricted-imports": ["error", { paths: [ADDRESS] }] },
+  },
   prettier,
 );
