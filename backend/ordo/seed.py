@@ -209,8 +209,9 @@ SAMPLE_INVOICES = [
     (15, None, "paid", 25, 14, 12, [(12, 40)]),
     (12, None, "sent", 10, 30, None, [(3, 800)]),
     (13, None, "draft", 1, 30, None, [(10, 10), (11, 40)]),
-    # A year of paid ones before them, for Profit and loss's chart, rising as the won deals do.
-    # Each line's product was in the catalogue on the invoice's date.
+    # A year of older ones before them, for Profit and loss's chart, rising as the won deals do.
+    # Each line's product was in the catalogue on the invoice's date. Three are still unpaid, so
+    # Aged balances has an invoice 31-60, 61-90 and more than 90 days overdue.
     (2, None, "paid", 345, 30, 320, [(1, 30)]),
     (3, None, "paid", 330, 30, 305, [(2, 36)]),
     (5, None, "paid", 315, 30, 290, [(1, 20)]),
@@ -224,13 +225,13 @@ SAMPLE_INVOICES = [
     (15, None, "paid", 195, 30, 170, [(10, 8)]),
     (16, None, "paid", 180, 30, 155, [(1, 45)]),
     (17, None, "paid", 178, 30, 153, [(5, 100)]),
-    (18, None, "paid", 165, 30, 140, [(9, 3)]),
+    (18, None, "sent", 165, 30, None, [(9, 3)]),  # overdue 135 days
     (19, None, "paid", 150, 30, 125, [(11, 40)]),
     (1, None, "paid", 135, 30, 110, [(1, 50)]),
     (4, None, "paid", 120, 30, 95, [(3, 2000)]),
-    (6, None, "paid", 105, 30, 80, [(10, 12)]),
+    (6, None, "sent", 105, 30, None, [(10, 12)]),  # overdue 75 days
     (8, None, "paid", 90, 30, 65, [(11, 80)]),
-    (2, None, "paid", 85, 30, 60, [(12, 90)]),
+    (2, None, "sent", 85, 30, None, [(12, 90)]),  # overdue 55 days
     (9, None, "paid", 75, 30, 50, [(9, 2)]),
     (12, None, "paid", 68, 30, 43, [(11, 30)]),
 ]
@@ -249,9 +250,9 @@ SAMPLE_BILLS = [
     ("Riverbank Logistics", "RL-5604", "shipping", 97_320, 6, 30, None),
     ("Allied Steel Mills", "ASM-21044", "raw_materials", 935_500, 4, 45, None),
     ("Brightwork Equipment Hire", "BEH-7781", "equipment", 128_000, 2, 30, None),
-    # A year of paid ones before them, for Profit and loss's chart: the rent every 30 days (so a
+    # A year of older ones before them, for Profit and loss's chart: the rent every 30 days (so a
     # month can have two), the power, the software each quarter, and the materials, shipping and
-    # stock as orders came in.
+    # stock as orders came in. Three are still unpaid, for Aged balances' older buckets.
     ("Crown Property Partners", "CPP-2026-01", "rent", 450_000, 348, 14, 336),
     ("Crown Property Partners", "CPP-2026-02", "rent", 450_000, 318, 14, 306),
     ("Crown Property Partners", "CPP-2026-03", "rent", 450_000, 288, 14, 276),
@@ -275,7 +276,7 @@ SAMPLE_BILLS = [
     ("Ledgerly Software", "LS-76120", "software", 44_700, 333, 30, 310),
     ("Ledgerly Software", "LS-76540", "software", 44_700, 243, 30, 220),
     ("Ledgerly Software", "LS-76980", "software", 44_700, 153, 30, 130),
-    ("Ledgerly Software", "LS-77105", "software", 44_700, 63, 30, 40),
+    ("Ledgerly Software", "LS-77105", "software", 44_700, 63, 30, None),  # overdue 33 days
     ("Allied Steel Mills", "ASM-19412", "raw_materials", 320_000, 338, 30, 310),
     ("Allied Steel Mills", "ASM-19655", "raw_materials", 640_000, 310, 30, 282),
     ("Allied Steel Mills", "ASM-19980", "raw_materials", 410_000, 245, 30, 217),
@@ -287,9 +288,9 @@ SAMPLE_BILLS = [
     ("Riverbank Logistics", "RL-5341", "shipping", 134_000, 155, 30, 130),
     ("Riverbank Logistics", "RL-5450", "shipping", 156_000, 95, 30, 70),
     ("Packright Materials", "PR-11410", "inventory", 290_000, 220, 30, 195),
-    ("Packright Materials", "PR-11688", "inventory", 340_000, 100, 30, 75),
+    ("Packright Materials", "PR-11688", "inventory", 340_000, 100, 30, None),  # overdue 70 days
     ("Hollis & Grant Accountants", "HG-0388", "professional_services", 220_000, 250, 14, 238),
-    ("Brightwork Equipment Hire", "BEH-7310", "equipment", 128_000, 160, 30, 135),
+    ("Brightwork Equipment Hire", "BEH-7310", "equipment", 128_000, 160, 30, None),  # 130 days
 ]
 
 

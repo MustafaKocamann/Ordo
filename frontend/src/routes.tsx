@@ -11,6 +11,7 @@ import { ProductPage } from "./crm/products/ProductPage";
 import { ProductsPage } from "./crm/products/ProductsPage";
 import { LedgerPage } from "./accounting/LedgerPage";
 import { AccountingPage } from "./accounting/pages";
+import { AgedBalancesPage } from "./accounting/AgedBalancesPage";
 import { BalanceSheetPage } from "./accounting/BalanceSheetPage";
 import { ProfitLossPage } from "./accounting/ProfitLossPage";
 import { BillPage } from "./billing/bills/BillPage";
@@ -62,8 +63,8 @@ export const routes: RouteObject[] = [
             element: <ProfitLossPage />,
           },
           { path: "accounting/balance-sheet", element: <BalanceSheetPage /> },
-          { path: "accounting/journal", element: <AccountingPage report="journal" /> },
-          { path: "accounting/aged-balances", element: <AccountingPage report="aged-balances" /> },
+          { path: "accounting/journal", element: <AccountingPage /> },
+          { path: "accounting/aged-balances", element: <AgedBalancesPage /> },
           { path: "accounting/accounts/:account", element: <LedgerPage /> },
           { path: "settings/company", element: <CompanySettingsPage /> },
           { path: "import", element: <ImportPage /> },

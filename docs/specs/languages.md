@@ -47,7 +47,8 @@ Ordo speaks English and Turkish.
 | Send / Stop | Gönder / Durdur | Try again | Yeniden dene |
 | Accounting | Muhasebe | Profit and loss | Kâr ve zarar |
 | Balance sheet | Bilanço | Journal | Yevmiye defteri |
-| Aged balances | Yaşlandırılmış bakiyeler | Coming soon | Yakında |
+| Aged balances | Yaşlandırılmış bakiyeler | Not yet due / More than 90 days | Vadesi gelmemiş / 90 günden fazla |
+| What customers owe us / What we owe suppliers | Müşterilerin borcu / Tedarikçilere borcumuz | Days overdue | Gecikme (gün) |
 | Cash / Receivable / Payable | Kasa / Alacaklar / Borçlar | Revenue | Gelir |
 | Expenses / Total expenses | Giderler / Toplam gider | Profit / Profit margin | Kâr / Kâr marjı |
 | Quarter / Year | Çeyrek / Yıl | So far (a period still going on) | Şimdiye kadar |

@@ -5,13 +5,14 @@ import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
-// What each page says: its coming-soon line, or for the built ones their own line (Profit and loss, see
-// profit-loss.spec.ts, and the Balance sheet, walked below) or count (the Journal, see journal.spec.ts).
+// What each page says: its own line under the heading (Profit and loss, see profit-loss.spec.ts, the
+// Balance sheet, walked below, and Aged balances, see aged-balances.spec.ts) or count (the Journal, see
+// journal.spec.ts).
 const PAGES = [
   { path: "/accounting/profit-and-loss", en: "Profit and loss", tr: "Kâr ve zarar", soonEn: /^Revenue counts when an invoice is sent/, soonTr: /^Gelir fatura gönderildiğinde/ },
   { path: "/accounting/balance-sheet", en: "Balance sheet", tr: "Bilanço", soonEn: /^What the business owns and owes at the end of a day/, soonTr: /^İşletmenin bir günün sonunda/ },
   { path: "/accounting/journal", en: "Journal", tr: "Yevmiye defteri", soonEn: /^Showing \d+ of \d+$/, soonTr: /^\d+ kaydın \d+ tanesi gösteriliyor$/ },
-  { path: "/accounting/aged-balances", en: "Aged balances", tr: "Yaşlandırılmış bakiyeler", soonEn: /^Coming soon: what customers owe/, soonTr: /^Yakında: müşterilerin/ },
+  { path: "/accounting/aged-balances", en: "Aged balances", tr: "Yaşlandırılmış bakiyeler", soonEn: /^What customers owe us and what we owe suppliers, by how long/, soonTr: /^Müşterilerin bize ve bizim tedarikçilere olan borcu, her/ },
 ];
 
 const focusedText = (page: Page) => page.evaluate(() => (document.activeElement?.textContent ?? "").trim());

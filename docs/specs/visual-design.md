@@ -55,7 +55,7 @@ Components and the rules in `styles.css` use these tokens, never a colour of the
 
 The contrast figures are approximate. In both modes every text pair reaches 4.5:1, on every surface it's shown on (page, panel, raised, column, tints and veil), checked with a contrast tool.
 
-**Stage colours:** New Sea Mist, Qualified Cerulean, Proposal Marigold, Negotiation Coral, Won Sea Green and Lost Raspberry (see [Decisions](#decisions)). **Chart series** follow the brand order: Sea Green, Marigold, Coral, then Cerulean and Raspberry.
+**Stage colours:** New Sea Mist, Qualified Cerulean, Proposal Marigold, Negotiation Coral, Won Sea Green and Lost Raspberry (see [Decisions](#decisions)). **Chart series** follow the brand order: Sea Green, Marigold, Coral, then Cerulean and Raspberry. **Aged balances' buckets** go from calm to alarm instead: Not yet due Sea Green, 1–30 days Marigold, 31–60 Coral, 61–90 Raspberry and more than 90 `raspberry-deep`, fixed fills the same in both modes (`FIXED` in `tokens.ts`), since what's long past due is the alert (see [accounting.md](accounting.md#decisions)).
 
 ## Shapes and surfaces
 

@@ -48,6 +48,7 @@ backend/
       reports.py      a balance, an account's months and its entries, the Journal's page of entries and an account's ledger, with their routes
       profit_loss.py  each month's revenue and each category's expenses, with its route
       balance_sheet.py  what the business owns and owes at the end of each of 12 days, with its route
+      aged_balances.py  what each customer and supplier owes at the end of a day, by how long it's past due, with its route
   tests/              pytest, one file per module
 frontend/
   src/
@@ -72,6 +73,7 @@ frontend/
     accounting/       pages.tsx: the four Accounting pages, each with its row of links; JournalPage.tsx, LedgerPage.tsx and AccountingPanel.tsx;
                       ProfitLossPage.tsx, ProfitLossChart.tsx and profitLoss.ts (its periods and change rules);
                       BalanceSheetPage.tsx, BalanceSheetChart.tsx and balanceSheet.ts (its stops, columns and parts);
+                      AgedBalancesPage.tsx, AgedBalancesBar.tsx and agedBalances.ts (Aged balances' view and day in the address, its buckets and a row's bar);
                       EntryTable.tsx (one entry), ShowMore.tsx, words.ts (account names and entry sentences) and api.ts
 e2e/                  Playwright tests
 design/               the dashboard design drafts

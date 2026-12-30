@@ -322,6 +322,18 @@ def _balance_sheet(t) -> None:
     assert not any(v for d in days[:-1] for k, v in d.items() if k != "day")
 
 
+def _aged_balances(t) -> None:
+    # Lale's bill was owed the day before she paid it; her invoice was issued and paid today.
+    before = _get(t.lale, "/api/accounting/aged-balances", on="2026-11-17")
+    assert before["receivable"]["rows"] == []
+    assert [(r["name"], r["total_cents"]) for r in before["payable"]["rows"]] == [
+        ("Kaya İplik", 3000)
+    ]
+    assert [d["id"] for d in before["payable"]["rows"][0]["documents"]] == [t.ids["bill_id"]]
+    today = _get(t.lale, "/api/accounting/aged-balances")
+    assert today["receivable"]["rows"] == today["payable"]["rows"] == []
+
+
 def _lales_sources(t) -> set[tuple[str, int]]:
     return {("invoice", t.ids["invoice_id"]), ("bill", t.ids["bill_id"])}
 
@@ -371,6 +383,7 @@ READS = {
     "/api/accounting/journal": _journal,
     "/api/accounting/profit-and-loss": _profit_loss,
     "/api/accounting/balance-sheet": _balance_sheet,
+    "/api/accounting/aged-balances": _aged_balances,
 }
 
 
@@ -435,6 +448,10 @@ def test_the_sample_company_sees_none_of_lale_s(two):
     assert spent == balances["expense_raw_materials"]
     today = _get(two.ayse, "/api/accounting/balance-sheet")["days"][-1]
     assert today["cash_cents"] == balances["cash"]
+    aged = _get(two.ayse, "/api/accounting/aged-balances", on="2026-11-17")
+    assert aged["receivable"]["totals"]["total_cents"] == balances["receivable"]
+    owed = [d["id"] for r in aged["payable"]["rows"] for d in r["documents"]]
+    assert two.ids["bill_id"] not in owed
     assert today["profit_cents"] == -sum(
         v for k, v in balances.items() if k == "revenue" or k.startswith("expense_")
     )

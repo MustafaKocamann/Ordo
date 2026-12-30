@@ -91,7 +91,7 @@ test("add, filter, pay and delete a bill", async ({ page }) => {
   await page.goto("/bills");
   const show = page.getByRole("radiogroup", { name: "Show" });
   await expect(show.getByRole("radio", { name: "All 50" })).toBeChecked();
-  for (const name of ["Unpaid 8", "Overdue 4", "Paid 42"]) await expect(show.getByRole("radio", { name })).toBeVisible();
+  for (const name of ["Unpaid 11", "Overdue 7", "Paid 39"]) await expect(show.getByRole("radio", { name })).toBeVisible();
 
   await page.getByRole("button", { name: "New bill" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New bill" });
@@ -102,7 +102,7 @@ test("add, filter, pay and delete a bill", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Bill saved")).toBeVisible();
-  await expect(show.getByRole("radio", { name: "Unpaid 9" })).toBeVisible();
+  await expect(show.getByRole("radio", { name: "Unpaid 12" })).toBeVisible();
 
   // The same number from the same supplier is refused
   await page.getByRole("button", { name: "New bill" }).first().click();

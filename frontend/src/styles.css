@@ -235,6 +235,14 @@
   .btn-danger:hover {
     background: var(--color-raspberry-deep-hover);
   }
+  /* A button that does nothing here: only its words dim, so its focus ring stays at full strength. */
+  .btn-secondary[aria-disabled="true"] {
+    color: var(--color-ink-muted);
+    cursor: default;
+  }
+  .btn-secondary[aria-disabled="true"]:hover {
+    background: var(--color-secondary);
+  }
   .btn-quiet {
     color: var(--color-cerulean-strong);
     padding: 6px 10px;

@@ -1,5 +1,6 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "../api";
+import type { AgedBalances } from "./agedBalances";
 import type { BalanceSheet } from "./balanceSheet";
 import type { MonthFigures } from "./profitLoss";
 
@@ -107,6 +108,15 @@ export function useBalanceSheet() {
   return useQuery({
     queryKey: ["accounting", "balance-sheet"],
     queryFn: () => api.get<BalanceSheet>("/accounting/balance-sheet"),
+  });
+}
+
+/** Both views of Aged balances at the end of `on`; a new day keeps the last answer drawn while it loads. */
+export function useAgedBalances(on: string) {
+  return useQuery({
+    queryKey: ["accounting", "aged-balances", on],
+    queryFn: () => api.get<AgedBalances>(`/accounting/aged-balances?${query({ on })}`),
+    placeholderData: keepPreviousData,
   });
 }
 

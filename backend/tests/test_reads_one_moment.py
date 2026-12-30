@@ -32,6 +32,7 @@ QUERIES = {
     "/api/accounting/accounts/{account}/ledger": {"on": "2026-11-30"},
     "/api/accounting/profit-and-loss": {"from": "2026-10", "to": "2026-11"},
     "/api/accounting/balance-sheet": {"on": "2026-11-30"},
+    "/api/accounting/aged-balances": {"on": "2026-11-30"},
 }
 
 

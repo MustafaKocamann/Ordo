@@ -1,4 +1,4 @@
-// The Journal, a ledger and the Accounting panel end to end, on the sample data's 147 entries. The tests
+// The Journal, a ledger and the Accounting panel end to end, on the sample data's 141 entries. The tests
 // run in order on one reseed: those that add entries come last. The console fixture fails any test
 // on a console error.
 import { apiPost, expect, reseed, test } from "./fixtures";
@@ -11,7 +11,7 @@ test("Accounting, Journal lists the sample data's entries, newest first", async 
   await page.goto("/accounting");
   await page.getByRole("navigation", { name: "Accounting" }).getByRole("link", { name: "Journal" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeFocused();
-  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 141")).toBeVisible();
   await expect(entries(page)).toHaveCount(50);
   await expect(entries(page).nth(0)).toHaveAccessibleName("Bill Brightwork Equipment Hire BEH-7781 added");
   await expect(entries(page).nth(4)).toHaveAccessibleName("Invoice INV-0007 issued");
@@ -20,16 +20,16 @@ test("Accounting, Journal lists the sample data's entries, newest first", async 
 
 test("choosing Cash keeps the entries with a line on it", async ({ page }) => {
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 141")).toBeVisible();
   await page.getByLabel("Account", { exact: true }).selectOption({ label: "Cash" });
-  await expect(page.getByText("Showing 50 of 68")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 62")).toBeVisible();
   await expect(page).toHaveURL(/\?account=cash$/);
   for (const entry of await entries(page).all()) await expect(entry.getByRole("link", { name: "Cash" })).toBeVisible();
 });
 
 test("From and To keep the entries dated between them, both days included", async ({ page }) => {
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 141")).toBeVisible();
   await page.getByLabel("From").fill("2026-11-06");
   await page.getByLabel("To").fill("2026-11-14");
   await expect(page.getByText("Showing 5 of 5")).toBeVisible();
@@ -39,7 +39,7 @@ test("From and To keep the entries dated between them, both days included", asyn
 
 test("a search for a supplier finds its bills' entries, and a link opens the bill", async ({ page }) => {
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 50 of 147")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 141")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search the journal" }).fill("riverbank");
   await expect(page.getByText("Showing 13 of 13")).toBeVisible();
   await expect(page).toHaveURL(/\?q=riverbank$/);
@@ -52,7 +52,7 @@ test("a search for a supplier finds its bills' entries, and a link opens the bil
 
 test("an account's name opens its ledger, whose newest running balance is the balance today", async ({ page }) => {
   await page.goto("/accounting/journal?account=cash");
-  await expect(page.getByText("Showing 50 of 68")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 62")).toBeVisible();
   await entries(page).first().getByRole("link", { name: "Cash" }).click();
   await expect(page).toHaveURL(/\/accounting\/accounts\/cash$/);
   await expect(page.getByRole("heading", { level: 1, name: "Cash" })).toBeFocused();
@@ -129,7 +129,7 @@ test.describe("in Turkish and dark mode", () => {
 });
 
 test("Show more is reached with Tab and adds the next entries", async ({ page }) => {
-  // 25 more bills make 173 entries (the reversal above is the 148th): four pages.
+  // 25 more bills make 167 entries (the reversal above is the 142nd): four pages.
   for (let n = 1; n <= 25; n++)
     await apiPost(page, "/bills", {
       number: `JS-${n}`,
@@ -141,13 +141,13 @@ test("Show more is reached with Tab and adds the next entries", async ({ page })
       notes: null,
     });
   await page.goto("/accounting/journal");
-  await expect(page.getByText("Showing 50 of 173")).toBeVisible();
+  await expect(page.getByText("Showing 50 of 167")).toBeVisible();
   await entries(page).nth(49).getByRole("link").last().focus();
   await page.keyboard.press("Tab");
   const more = page.getByRole("button", { name: "Show more" });
   await expect(more).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Showing 100 of 173")).toBeVisible();
+  await expect(page.getByText("Showing 100 of 167")).toBeVisible();
   await expect(entries(page)).toHaveCount(100);
   await expect(entries(page).nth(50)).toBeFocused();
   await expect(more).toBeVisible();

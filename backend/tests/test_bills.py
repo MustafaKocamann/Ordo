@@ -105,5 +105,5 @@ def test_signed_out_every_route_refuses(anon_client):
 def test_the_sample_bills(client):
     rows = client.get("/api/bills").json()
     counts = {s: sum(r["status"] == s for r in rows) for s in ("paid", "unpaid", "overdue")}
-    assert counts == {"paid": 42, "unpaid": 4, "overdue": 4}
+    assert counts == {"paid": 39, "unpaid": 4, "overdue": 7}
     assert {r["category"] for r in rows} <= set(CATEGORIES)
