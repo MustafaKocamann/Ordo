@@ -1,6 +1,8 @@
 // Contrast in both modes (spec: Colour tokens, Keyboard and focus). Text reaches 4.5:1 on every
 // surface it's shown on, and the focus ring 3:1. Values come from tokens.ts, which tokens.test.ts
 // keeps equal to styles.css.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { STAGE_STYLE } from "./badges";
 import { COLORS, type ColorName, type Mode } from "./tokens";
@@ -86,6 +88,53 @@ const KNOWN_EXCEPTIONS = ["lost: midnight on raspberry"];
 
 const MODES: Mode[] = ["light", "dark"];
 
+/**
+ * Each class rule in styles.css with the text colour and the background it ends up with: what it
+ * sets itself, else what the rule its state comes from sets (`.btn-secondary[aria-disabled]:hover`
+ * from `.btn-secondary[aria-disabled]`, then `.btn-secondary`). A new pair written there is
+ * checked without being listed by hand: three times one wasn't (Copilot's cards' M5, dark mode's
+ * D6, Aged balances' I2, where Today on today was ink-muted on secondary, ≈3.4:1 in dark mode).
+ * It reads styles.css only, not the Tailwind classes in components.
+ */
+function stylesPairs(): {
+  rule: string;
+  text: ColorName;
+  background?: ColorName | "transparent";
+}[] {
+  const css = readFileSync(join(__dirname, "..", "styles.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  const token = (name: string) =>
+    name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()) as ColorName;
+  const rules = new Map<string, { text?: ColorName; background?: ColorName | "transparent" }>();
+  for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const background = body.match(
+      /background(?:-color)?:\s*(?:var\(--color-([a-z-]+)\)|transparent)/,
+    );
+    const text = body.match(/(?:^|[;\s])color:\s*var\(--color-([a-z-]+)\)/);
+    for (const one of selectors.split(",")) {
+      const rule = one.trim().replace(/\s+/g, " ");
+      if (!rule.startsWith(".")) continue; // the token blocks and :root's dark-mode overrides
+      const r = rules.get(rule) ?? {};
+      if (background) r.background = background[1] ? token(background[1]) : "transparent";
+      if (text) r.text = token(text[1]);
+      rules.set(rule, r);
+    }
+  }
+  // A rule's last attribute, pseudo-class, class or descendant taken off: the rule it builds on.
+  const shorter = (rule: string) =>
+    rule.replace(/(\[[^\]]*\]|::?[\w-]+(\([^)]*\))?|\.[\w-]+| [^ ]+)$/, "").trim();
+  const inherited = <K extends "text" | "background">(rule: string, key: K) => {
+    for (let r = rule; r; r = shorter(r)) if (rules.get(r)?.[key]) return rules.get(r)![key];
+    return undefined;
+  };
+  return [...rules.keys()].flatMap((rule) => {
+    const text = inherited(rule, "text");
+    return text ? [{ rule, text, background: inherited(rule, "background") }] : [];
+  });
+}
+
 describe.each(MODES)("%s mode", (mode) => {
   const c = (k: ColorName) => rgb(COLORS[mode][k]);
 
@@ -96,6 +145,20 @@ describe.each(MODES)("%s mode", (mode) => {
         return r < 4.5 ? [`${text} on ${name}: ${r.toFixed(2)}`] : [];
       }),
     );
+    expect(low).toEqual([]);
+  });
+
+  it("each text colour styles.css gives a class reaches 4.5:1 on the background it ends up with", () => {
+    const pairs = stylesPairs();
+    expect(pairs.length).toBeGreaterThan(10);
+    const low = pairs.flatMap(({ rule, text, background }) => {
+      // On no background of its own (or a transparent one) it sits on a surface, so it has to be a
+      // text colour the surfaces test checks.
+      if (!background || background === "transparent")
+        return TEXT.includes(text) ? [] : [`${rule}: ${text} on any surface isn't checked`];
+      const r = ratio(c(text), c(background));
+      return r < 4.5 ? [`${rule}: ${text} on ${background}: ${r.toFixed(2)}`] : [];
+    });
     expect(low).toEqual([]);
   });
 

@@ -53,7 +53,7 @@ Each token has a light and a dark value. A dash means the value is the same in b
 
 Components and the rules in `styles.css` use these tokens, never a colour of their own. Code that needs a colour as a value, such as a chart or SVG fill, takes it from `frontend/src/ui/tokens.ts`, which holds both modes' values, and a test keeps that file equal to `styles.css`.
 
-The contrast figures are approximate. In both modes every text pair reaches 4.5:1, on every surface it's shown on (page, panel, raised, column, tints and veil), checked with a contrast tool.
+The contrast figures are approximate. In both modes every text pair reaches 4.5:1, on every surface it's shown on (page, panel, raised, column, tints and veil), checked with a contrast tool and by `ui/contrast.test.ts`. Besides the pairs it lists, that test reads `styles.css` and checks each class's text colour on the background it ends up with, its own or the one of the rule its state builds on (`.btn-secondary[aria-disabled]` on `.btn-secondary`'s); a text colour on no background of its own has to be one it checks on every surface. It doesn't read the Tailwind classes in components, which stay with the review.
 
 **Stage colours:** New Sea Mist, Qualified Cerulean, Proposal Marigold, Negotiation Coral, Won Sea Green and Lost Raspberry (see [Decisions](#decisions)). **Chart series** follow the brand order: Sea Green, Marigold, Coral, then Cerulean and Raspberry. **Aged balances' buckets** go from calm to alarm instead: Not yet due Sea Green, 1–30 days Marigold, 31–60 Coral, 61–90 Raspberry and more than 90 `raspberry-deep`, fixed fills the same in both modes (`FIXED` in `tokens.ts`), since what's long past due is the alert (see [accounting.md](accounting.md#decisions)).
 
