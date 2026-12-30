@@ -22,7 +22,7 @@ const day = (d: string, figures: Partial<Day> = {}): Day => ({
   ...figures,
 });
 
-// The sample data's end of February: Cash and Profit to date below zero, as the books have no
+// A day like the sample data's early ones: Cash and Profit to date below zero, as the books have no
 // opening balance.
 const FEBRUARY = day("2026-02-28", {
   cash_cents: -273_700,

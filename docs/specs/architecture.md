@@ -47,6 +47,7 @@ backend/
       journal.py      the chart of accounts, post and reverse, each billing action's entries, opening the books
       reports.py      a balance, an account's months and its entries, the Journal's page of entries and an account's ledger, with their routes
       profit_loss.py  each month's revenue and each category's expenses, with its route
+      balance_sheet.py  what the business owns and owes at the end of each of 12 days, with its route
   tests/              pytest, one file per module
 frontend/
   src/
@@ -69,6 +70,8 @@ frontend/
     billing/          documents/ (what a quote's and an invoice's pages and lists share), quotes/, invoices/, bills/,
                       pdf/ (the PDF, its fonts and its preview), and its own testing.tsx
     accounting/       pages.tsx: the four Accounting pages, each with its row of links; JournalPage.tsx, LedgerPage.tsx and AccountingPanel.tsx;
+                      ProfitLossPage.tsx, ProfitLossChart.tsx and profitLoss.ts (its periods and change rules);
+                      BalanceSheetPage.tsx, BalanceSheetChart.tsx and balanceSheet.ts (its stops, columns and parts);
                       EntryTable.tsx (one entry), ShowMore.tsx, words.ts (account names and entry sentences) and api.ts
 e2e/                  Playwright tests
 design/               the dashboard design drafts

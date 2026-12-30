@@ -1,7 +1,7 @@
 import { CircleCheck, Landmark } from "lucide-react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { Link } from "react-router";
-import { money, monthLabel } from "../format";
+import { money, monthLabel, price } from "../format";
 import { t } from "../i18n";
 import { useAddressParams } from "../ui/address";
 import { EmptyState, LoadError, Loading } from "../ui/states";
@@ -144,11 +144,15 @@ function Balance({ day }: { day: Day }) {
         {t("Both sides are equal.")}
       </p>
     );
+  // The amount to the cent, so a few cents don't read as $0, and in the figures' face.
+  const [before, after] = t("The two sides differ by {{amount}}. The books don't balance.", {
+    amount: "\u0000",
+  }).split("\u0000");
   return (
     <p className="mt-4 font-semibold text-raspberry-strong">
-      {t("The two sides differ by {{amount}}. The books don't balance.", {
-        amount: money(Math.abs(off)),
-      })}
+      {before}
+      <span className="num">{price(Math.abs(off))}</span>
+      {after}
     </p>
   );
 }
