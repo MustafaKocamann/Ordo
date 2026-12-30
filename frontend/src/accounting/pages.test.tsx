@@ -92,7 +92,7 @@ describe("Accounting pages", () => {
     fakeServer();
     renderApp(page.path);
     const sections = await screen.findByRole("navigation", { name: "Sections" });
-    const current = sections.querySelector('[aria-current="page"]');
+    const current = within(sections).getByRole("link", { current: "page" });
     expect(current).toHaveTextContent("Accounting");
     expect(current).toHaveAttribute("href", "/accounting");
   });

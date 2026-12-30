@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, insert, select, update
-from test_books_checks import check_the_books
+from test_books_checks import another_category, check_the_books, first
 
 from ordo import auth, db, seed
 from ordo.accounting import journal
@@ -447,10 +447,6 @@ def every_entry_id() -> list[int]:
         return list(c.execute(select(journal_entries.c.id)).scalars())
 
 
-def first(client, path: str, *statuses: str) -> dict:
-    return next(record for record in client.get(path).json() if record["status"] in statuses)
-
-
 def issue_lines(total: int) -> list[tuple[str, int, int]]:
     return [("receivable", total, 0), ("revenue", 0, total)]
 
@@ -605,7 +601,7 @@ def test_changing_a_bills_amount_category_or_date_alone_moves_its_entry(
 
 def test_changing_a_paid_bills_amount_moves_both_its_entries(client):
     bill = first(client, "/api/bills", "paid")
-    category = "rent" if bill["category"] != "rent" else "other"
+    category = another_category(bill["category"])
     amount = bill["amount_cents"] + 5_000
     body = {key: bill[key] for key in BILL} | {"amount_cents": amount, "category": category}
 
@@ -630,7 +626,7 @@ def test_changing_a_paid_bills_amount_moves_both_its_entries(client):
 
 def test_changing_a_paid_bills_category_alone_moves_only_its_addition(client):
     bill = first(client, "/api/bills", "paid")
-    category = "rent" if bill["category"] != "rent" else "other"
+    category = another_category(bill["category"])
     body = {key: bill[key] for key in BILL} | {"category": category}
 
     assert client.put(f"/api/bills/{bill['id']}", json=body).status_code == 200
