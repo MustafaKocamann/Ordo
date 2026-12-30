@@ -184,7 +184,12 @@ export function WonLostChart({ months }: { months: Month[] }) {
               }}
               // The series' colours are too faint as text, so the rows are in ink, in the
               // legend's order.
-              itemStyle={{ color: c.ink }}
+              itemStyle={{
+                color: c.ink,
+                // Counts are in JetBrains Mono, as in the money tooltips.
+                fontFamily: "'JetBrains Mono', monospace",
+                fontVariantNumeric: "tabular-nums",
+              }}
               itemSorter={(item) => (item.dataKey === "won" ? 0 : 1)}
               separator=": "
             />
