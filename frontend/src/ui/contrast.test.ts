@@ -77,14 +77,8 @@ const FILLS: [ColorName, ColorName, string][] = [
   ["coral", "midnight", "Negotiation"],
   ["seaMist", "midnight", "New"],
   ["ceruleanDeep", "white", "Qualified in the funnel"],
-  ["raspberryDeep", "white", "delete button"],
+  ["raspberryDeep", "white", "delete button, Lost on a fill"],
 ];
-
-/**
- * Midnight on Raspberry (Lost in the funnel) is ≈3.3:1, an existing light-mode bug. Light mode
- * stays as it was in the dark-mode change, so it is listed here until its own change fixes it.
- */
-const KNOWN_EXCEPTIONS = ["lost: midnight on raspberry"];
 
 const MODES: Mode[] = ["light", "dark"];
 
@@ -205,7 +199,7 @@ describe("fills that carry text", () => {
     }
   });
 
-  it("are what every stage's funnel band uses, and its text reaches 4.5:1 apart from the known exception", () => {
+  it("are what every stage's funnel band uses, and its text reaches 4.5:1", () => {
     // The name of a token that has this value in both modes; none means the colour would change.
     const fixed = (hex: string) =>
       (Object.keys(COLORS.light) as ColorName[]).find(
@@ -217,6 +211,6 @@ describe("fills that carry text", () => {
         ? [`${stage}: ${text ?? s.text} on ${fill ?? s.fill}`]
         : [];
     });
-    expect(low).toEqual(KNOWN_EXCEPTIONS);
+    expect(low).toEqual([]);
   });
 });

@@ -5,8 +5,8 @@ import { t } from "../i18n";
 import { FIXED } from "./tokens";
 
 /**
- * Stage colours (spec: Decisions). Fills with Midnight text; Qualified uses the deep cerulean behind
- * white text. Fills that carry text are the same in both modes.
+ * Stage colours (spec: Decisions). Fills with Midnight text; Qualified and Lost use the deep
+ * cerulean and raspberry behind white text. Fills that carry text are the same in both modes.
  */
 export const STAGE_STYLE: Record<
   string,
@@ -43,8 +43,9 @@ export const STAGE_STYLE: Record<
     chip: "bg-sea-tint text-sea-green-text",
   },
   lost: {
-    fill: FIXED.raspberry,
-    text: FIXED.midnight,
+    // Midnight on Raspberry is ≈3.3:1, and white on it ≈3.6:1, so Lost's fill is the deep one.
+    fill: FIXED.raspberryDeep,
+    text: FIXED.white,
     dot: "bg-raspberry",
     chip: "bg-raspberry-tint text-raspberry-strong",
   },

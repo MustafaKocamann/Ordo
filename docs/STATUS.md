@@ -4,6 +4,21 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## First-look contrast (30 Dec 2026)
+
+Branch `fix/first-look-contrast`, from `main` at `8426f06`. Intent and plan in [changes/fix-first-look-contrast/](changes/fix-first-look-contrast/). Not yet pushed; CI and the review come after the push.
+
+- **Lost on a fill** (`d78a265`): `STAGE_STYLE.lost` was Midnight on Raspberry, ≈3.3:1, the one exception `contrast.test.ts` carried (`KNOWN_EXCEPTIONS`). It now takes `raspberry-deep` with white, ≈5.7:1, as Qualified takes `cerulean-deep`. The funnel test, with the exception taken out, failed first. **Found on the way:** the pair is never drawn. The funnel runs from New to Won (`FUNNEL_STAGES`), and the board and the stage badge use only Lost's dot and chip. So nothing on screen changed, light mode included.
+- **The charts' hover highlight** (`44de48e`, `8fb33f0`): the light frame in dark mode was Recharts' own `#ccc` stroke, which it adds to a cursor given only a fill. It wasn't on the tooltip boxes: their edge, measured, goes from the panel straight to `tooltip`. It framed the Balance sheet's and the won-and-lost chart's band, and drew Profit and loss's cursor line, a composed chart's. The bands now have `stroke: "none"`, and Profit and loss's line uses `grid`, like the revenue chart and a ledger. The dashboard's won-and-lost chart had the same cause, so it's fixed too. A new test in `theme.spec.ts` hovers the five charts in each mode and reads the cursor's fill and stroke. It failed first on those three, with `#ccc`. The first full check then failed `tokens.test.ts`'s "no component writes a colour of its own" on the `#ccc` in two JSX comments, so `8fb33f0` rewords them.
+- **Light mode:** only `tooltip-won-lost.png` differed, by the band's outline: 198 pixels on Windows, 1,012 on Linux, all inside the band's box. It was remade on Windows (`44de48e`) and by `npm run baselines:linux` from that commit (`80837b9`). The other 30 shots still matched.
+- **Spec:** `visual-design.md` (the token table, the paragraph on fills that carry text, the charts' highlight, and a new decision for Lost), and `testing.md` (the Theme suite and the baselines' history).
+- **`ui-check`** on `dev:local`, at 1440, in both themes and both languages (about 168k tokens, 172 steps, 3.5 min):
+  - It hovered the dashboard's revenue and won-and-lost charts, Profit and loss, both of the Balance sheet's bars and the Cash ledger. Each highlight was in the mode's tokens with no outline, the tooltips had no border, the funnel was unchanged, and there were no console errors.
+  - **Found, older than this change:** in the light won-and-lost tooltip the Won row was Sea Green text on white (≈1.9:1) and Lost Raspberry (≈3.6:1), with Lost first and a space before the colon (dark mode's U3). The person asked for it in this change.
+  - Not seen: 1280, System, and keyboard-driven tooltips.
+- **The won-and-lost tooltip's rows** (`234f060`): in ink in both modes, Won first as in the legend, "Won: 2". A test in `theme.spec.ts` reads the rows in light, dark and Turkish, and failed first on all three. `tooltip-won-lost.png` was remade once more, on Windows (`234f060`) and on Linux (`e094723`), and looked at; the other 30 shots still matched on Windows. `ui-check` wasn't run again for it: the new shots and the test are what was seen.
+- **Checks:** `npm run check` passed on `e094723` (30 Dec 2026): lint and types, gitleaks, scripts 17 of 17, backend 1,248 (99.38%), frontend 939 (97.22%), end to end 318 of 318.
+
 ## Aged balances' review and the IMPROVE pass (30 Dec 2026)
 
 Branch `fix/aged-balances-review`, from `main` at `ecee007` (PR #50, which merged Aged balances before its review). The review's range is `0eadaf3..f5fa47c`. Its entry is in [REVIEW.md](REVIEW.md#30-dec-2026-aged-balances).

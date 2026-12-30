@@ -125,7 +125,10 @@ export function BalanceSheetChart({ day, name }: { day: Day; name: string }) {
                 tickLine={false}
                 width={64}
               />
-              {!empty && <Tooltip content={<SideTooltip />} cursor={{ fill: c.mistTint }} />}
+              {/* Given a fill alone, Recharts outlines the band in a grey of its own. */}
+              {!empty && (
+                <Tooltip content={<SideTooltip />} cursor={{ fill: c.mistTint, stroke: "none" }} />
+              )}
               {/* Recharts draws no axis without a bar: an empty day gets one with nothing in it. */}
               {empty && <Bar dataKey="total" fill="transparent" isAnimationActive={false} />}
               {drawn.map((key) => (

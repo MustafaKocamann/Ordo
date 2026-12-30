@@ -14,7 +14,6 @@ import {
 } from "recharts";
 import { money, moneyShort, monthLabel, monthYear, percent } from "../../format";
 import { t } from "../../i18n";
-import { useTheme } from "../../theme";
 import { STAGE_BAR, STAGE_STYLE } from "../../ui/badges";
 import {
   axis,
@@ -142,8 +141,6 @@ export function WonLostChart({ months }: { months: Month[] }) {
   const c = useColors();
   const GRID = c.grid;
   const AXIS = axis(c);
-  // In dark mode the rows are in ink: Raspberry on the raised surface would be too faint to read.
-  const dark = useTheme() === "dark";
   const empty = months.every((m) => m.won === 0 && m.lost === 0);
   const data = months.map((m) => ({
     month: m.month,
@@ -176,7 +173,8 @@ export function WonLostChart({ months }: { months: Month[] }) {
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: c.mistTint }}
+              // Given a fill alone, Recharts outlines the band in a grey of its own.
+              cursor={{ fill: c.mistTint, stroke: "none" }}
               labelFormatter={(m) => monthYear(String(m))}
               contentStyle={{
                 borderRadius: 10,
@@ -184,7 +182,11 @@ export function WonLostChart({ months }: { months: Month[] }) {
                 fontSize: 12,
                 backgroundColor: c.raised,
               }}
-              itemStyle={dark ? { color: c.ink } : undefined}
+              // The series' colours are too faint as text, so the rows are in ink, in the
+              // legend's order.
+              itemStyle={{ color: c.ink }}
+              itemSorter={(item) => (item.dataKey === "won" ? 0 : 1)}
+              separator=": "
             />
             <Bar
               dataKey="won"

@@ -39,6 +39,72 @@ test("the menu turns the page, a panel, a dialog and a chart dark, and back", as
   await expect(page.locator(".recharts-cartesian-grid-horizontal line").first()).toHaveAttribute("stroke", "#e3eaec");
 });
 
+// Every chart whose hover draws a highlight: a line in `grid`, or a band in `mist-tint` with no
+// outline. Given only a fill, Recharts adds its own stroke, `#ccc`, which framed the band in light
+// grey on dark mode's black panels (Balance sheet, won and lost) and drew Profit and loss's line in it.
+const HOVERS = [
+  { path: "/", chart: 'section[aria-labelledby="revenue-heading"]', at: 0.6, kind: "line" },
+  { path: "/", chart: 'section[aria-labelledby="wonlost-heading"]', at: 0.3, kind: "band" },
+  { path: "/accounting/profit-and-loss", chart: 'section[aria-labelledby="profit-loss-chart"]', at: 0.5, kind: "line" },
+  { path: "/accounting/balance-sheet", chart: "main", at: 0.3, kind: "band" },
+  { path: "/accounting/accounts/cash", chart: 'section[aria-label="Balance"]', at: 0.6, kind: "line" },
+] as const;
+const HIGHLIGHT = {
+  light: { line: { stroke: "#e3eaec" }, band: { fill: "#eef2f3", stroke: "none" } },
+  dark: { line: { stroke: DARK.grid }, band: { fill: "#123642", stroke: "none" } },
+};
+
+for (const mode of ["light", "dark"] as const)
+  test(`in ${mode} mode every chart's hover highlight is in the mode's own colours, with no outline`, async ({ page }) => {
+    await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
+    const seen = [];
+    let opened = "";
+    for (const { path, chart, at, kind } of HOVERS) {
+      if (path !== opened) await page.goto((opened = path));
+      const surface = page.locator(chart).locator(".recharts-surface").first();
+      await expect(surface).toBeVisible();
+      await surface.scrollIntoViewIfNeeded();
+      const box = (await surface.boundingBox())!;
+      await surface.hover({ position: { x: box.width * at, y: box.height / 2 } });
+      const cursor = page.locator(chart).locator(".recharts-tooltip-cursor");
+      await expect(cursor).toHaveCount(1);
+      const drawn = await cursor.evaluate((el) => ({ fill: el.getAttribute("fill"), stroke: el.getAttribute("stroke") }));
+      seen.push({ path, chart, ...(kind === "line" ? { stroke: drawn.stroke } : drawn) });
+    }
+    expect(seen).toEqual(HOVERS.map(({ path, chart, kind }) => ({ path, chart, ...HIGHLIGHT[mode][kind] })));
+  });
+
+// The won-and-lost tooltip: its rows are in the ink in both modes (the series' Sea Green on white
+// was about 1.9:1 and Raspberry 3.6:1), Won first as in the legend, with no space before the colon.
+const INK = { light: "rgb(7, 59, 76)", dark: "rgb(205, 216, 219)" };
+
+async function wonLostRows(page: Page) {
+  await page.goto("/");
+  const chart = page.locator('section[aria-labelledby="wonlost-heading"]');
+  const surface = chart.locator(".recharts-surface").first();
+  await expect(surface).toBeVisible();
+  await surface.scrollIntoViewIfNeeded();
+  const box = (await surface.boundingBox())!;
+  await surface.hover({ position: { x: box.width * 0.3, y: box.height / 2 } });
+  const rows = chart.locator(".recharts-tooltip-item");
+  await expect(rows).toHaveCount(2);
+  return rows.evaluateAll((items) => items.map((i) => ({ text: i.textContent!.replace(/\d+/, "N"), color: getComputedStyle(i).color })));
+}
+
+for (const mode of ["light", "dark"] as const)
+  test(`in ${mode} mode the won-and-lost tooltip lists Won then Lost, in ink`, async ({ page }) => {
+    await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
+    expect(await wonLostRows(page)).toEqual(["Won: N", "Lost: N"].map((text) => ({ text, color: INK[mode] })));
+  });
+
+test.describe("in Turkish", () => {
+  test.use({ locale: "tr-TR" });
+
+  test("the won-and-lost tooltip keeps the legend's order", async ({ page }) => {
+    expect((await wonLostRows(page)).map((r) => r.text)).toEqual(["Kazanıldı: N", "Kaybedildi: N"]);
+  });
+});
+
 test("the Copilot panel is dark in dark mode, with light text", async ({ page }) => {
   await page.goto("/");
   await chooseTheme(page, "Dark");
