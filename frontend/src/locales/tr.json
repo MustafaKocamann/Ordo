@@ -563,6 +563,8 @@
   "Owner's equity": "Özkaynak",
   "Revenue": "Gelir",
   "Revenue and expenses": "Gelir ve giderler",
+  "Today, {{date}}": "Bugün, {{date}}",
+  "End of {{month}}": "{{month}} sonu",
   "Account": "Hesap",
   "Debit": "Borç",
   "Credit": "Alacak",
