@@ -76,6 +76,10 @@ const screens = [
   "/import",
 ];
 
+// The screens that draw a chart. The Balance sheet was left out of this list (its review, 30 Dec
+// 2026), so each screen above that isn't in it is checked to draw none.
+const CHART_SCREENS = ["/", "/accounting/profit-and-loss", "/accounting/balance-sheet", "/accounting/accounts/cash"];
+
 for (const mode of ["light", "dark"])
   for (const screen of screens) {
     test(`Tab reaches every control on ${screen}, each with a visible focus ring (${mode} mode)`, async ({
@@ -112,13 +116,19 @@ for (const mode of ["light", "dark"])
             `focus ring on ${path}: ${f.tag} "${f.label ?? f.text}"`,
           ).toBe(true);
         }
+        // A screen that draws a chart is in CHART_SCREENS, so the walk below covers it.
+        if (!CHART_SCREENS.includes(screen))
+          await expect(
+            page.locator(".recharts-surface"),
+            `${path} draws a chart: add it to CHART_SCREENS`,
+          ).toHaveCount(0);
       }
     });
   }
 
 // A chart is aria-hidden and has no Tab stop (interface.md). In Chrome, Tab stopped on recharts'
 // layers, which a portal gives focus listeners (REVIEW.md, Profit and loss's U1).
-for (const screen of ["/", "/accounting/profit-and-loss", "/accounting/accounts/cash"])
+for (const screen of CHART_SCREENS)
   test(`Tab never stops inside a chart on ${screen}`, async ({ page }) => {
     await page.goto(screen);
     await expect(page.locator("main h1")).toBeVisible();
