@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "../api";
+import type { BalanceSheet } from "./balanceSheet";
 import type { MonthFigures } from "./profitLoss";
 
 export type Line = { account: string; debit_cents: number; credit_cents: number };
@@ -98,6 +99,14 @@ export function useSourceEntries(kind: Source["kind"], id: number) {
   return useQuery({
     queryKey: ["accounting", "source", kind, id],
     queryFn: () => api.get<JournalPage>(`/accounting/journal?${query({ kind, id, limit: 100 })}`),
+  });
+}
+
+/** The balance sheet's 12 days, ending today, in one request: moving the slider asks for nothing. */
+export function useBalanceSheet() {
+  return useQuery({
+    queryKey: ["accounting", "balance-sheet"],
+    queryFn: () => api.get<BalanceSheet>("/accounting/balance-sheet"),
   });
 }
 

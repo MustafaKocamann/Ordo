@@ -16,9 +16,8 @@ const PAGES = {
 
 export type AccountingPath = keyof typeof PAGES;
 
-/** The reports still to come, with what each will show. */
+/** The report still to come, with what it will show. */
 const REPORTS = {
-  "balance-sheet": () => t("Coming soon: what the business owns and owes on any day you choose."),
   "aged-balances": () =>
     t("Coming soon: what customers owe us and what we owe suppliers, by how long it has been due."),
 };
