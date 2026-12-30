@@ -176,7 +176,8 @@ export function WonLostChart({ months }: { months: Month[] }) {
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: c.mistTint }}
+              // Given a fill alone, Recharts outlines the band in its own #ccc.
+              cursor={{ fill: c.mistTint, stroke: "none" }}
               labelFormatter={(m) => monthYear(String(m))}
               contentStyle={{
                 borderRadius: 10,

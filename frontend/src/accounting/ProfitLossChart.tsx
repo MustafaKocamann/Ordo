@@ -118,7 +118,8 @@ export function ProfitLossChart({
               width={64}
             />
             <ReferenceLine y={0} stroke={c.inkMuted} />
-            <Tooltip content={<MonthTooltip />} cursor={{ fill: c.mistTint }} />
+            {/* A composed chart's cursor is a line: in `grid`, not Recharts' own #ccc. */}
+            <Tooltip content={<MonthTooltip />} cursor={{ stroke: c.grid }} />
             <Bar
               dataKey="revenue"
               name={t("Revenue")}
