@@ -716,7 +716,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| I3 | Important | Dockerfile, `0001_initial.py`, `db.py`, STATUS "Yapılacaklar" 1 to 4 | The Postgres path, the image and Render have never run; criteria 6 and 7 aren't met. A person's task. | `public` on Supabase has no tables ([changes/multi-user/supabase-check.md](changes/multi-user/supabase-check.md)). |
+| I3 | Important | Dockerfile, `0001_initial.py`, `db.py`, STATUS "Yapılacaklar" 1 to 4 | The Postgres path, the image and Render have never run; criteria 6 and 7 aren't met. A person's task. | `public` on Supabase has no tables ([changes/multi-user/supabase-check.md](changes/multi-user/supabase-check.md)). **Settled** (30 Dec 2026): the person reports Supabase, the image and Render done (STATUS, Yapılacaklar 2 to 4); not checked by the agent |
 | – | Important | CI | The fixes need a push and a green CI run on the last commit, then a short re-review. | Pushed 27 Nov; CI failed on `1551b93` (ruff I001), fixed in `75a8e3a`. The re-review ran on 27 Nov (entry above). |
 
 ### 20 Nov 2026: dark mode, second review

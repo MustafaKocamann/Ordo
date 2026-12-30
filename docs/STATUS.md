@@ -4,6 +4,10 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The person's tasks on Supabase and Render (30 Dec 2026)
+
+Branch `docs/person-tasks-done`, documents only. The person reports that [Yapılacaklar](#yapılacaklar) 2 to 4 are done (Supabase's settings, the image and its by-hand checks, the service on Render) and the books' first deploy to Render with `npm run books:check` on the real data. Recorded as they report it: nothing here touches Supabase or Render, so none of it was checked by the agent. REVIEW.md's I3 (26 Nov 2026) is marked settled. Still open: item 1, the person's own by-hand pass in both themes and both languages, with the native date picker.
+
 ## First-look contrast's review and the IMPROVE pass (30 Dec 2026)
 
 Branch `fix/first-look-contrast-review`, from `main` at `9979eff` (PR #53). The entry is in [REVIEW.md](REVIEW.md#30-dec-2026-first-look-contrast).
@@ -458,7 +462,7 @@ Branch `factory-issues`, folder [changes/factory-issues/](changes/factory-issues
   - Once only, so no rule: the first frozen checks missed Cash, Revenue and the expenses (the task review caught it; the person approved one new hash); an implementer gave a test `test.slow()` instead of splitting it (the review caught it); the Task 7 brief had two wrong facts, and "the code wins" caught them; Docker Desktop, started for the Linux baselines, restarted another project's containers, one holding port 8000, which `npm run dev:local` needs, and was stopped afterwards.
   - `ui-check` ran: the Playwright MCP server connected. No other written rule slipped again, and the files REVIEW.md's traps name still exist.
 - **CI passed on `c9e7167`**, the last commit of `docs/improve-books` before the one that records it (as the person reports, 21 Dec 2026). CI on the merge commit `eb62d51` wasn't reported.
-- **Open, for the person:** the first deploy to Render: the old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries. Change no invoice or bill during that deploy, and run the frozen checks' queries on the real data afterwards, now `npm run books:check`, which reads only (29 Dec 2026) (nothing here touches Supabase).
+- **Done, by the person (as they report, 30 Dec 2026):** the first deploy to Render: the old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries. Change no invoice or bill during that deploy, and run the frozen checks' queries on the real data afterwards, now `npm run books:check`, which reads only (29 Dec 2026) (nothing here touches Supabase).
 
 ## The books and the reports: intents only (20 Dec 2026)
 
@@ -967,7 +971,7 @@ Daha önceden kalanlar:
 
 1. Someone uses Ordo end to end in both themes and both languages (Quality bar item 9), and opens the native date picker; record it here with the date. This is the person's own pass and can't be done by an agent; the tooltips in both modes and System following the device were checked by the agent's walk above.
 
-By hand, on your side:
+By hand, on your side. **Items 2 to 4 are done**, as the person reports (30 Dec 2026), and so is the books' first deploy to Render with `npm run books:check` (above, 21 Dec 2026):
 
 2. On Supabase: turn off sign-ups, use an asymmetric signing key, add two or three people (one without a display name), put the session pooler's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. Turn on leaked password protection. After the first start (item 3), check that the security advisor shows no table without row level security, and that a REST read with the publishable key is refused; the steps are at the end of `changes/multi-user/supabase-check.md`.
 3. Build and run the image (plan, phase 1 step 7; Docker is installed now) and do the plan's "By hand" checks: the migration and sample data, a refused `signUp`, each person signing in, a record of each kind right after the first start, a $100,000,000,000 deal, two browsers moving cards in one column, a reload on a record's address, search, the theme and signing out, `npm run seed` answered wrongly and then with the project ID.
