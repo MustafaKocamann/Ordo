@@ -4,6 +4,17 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The tests-and-guards branch's IMPROVE pass (30 Dec 2026)
+
+Branch `docs/improve-minor-tests-guards`, from `main` at `47a4fe3` (PR #57, merged before this pass, as AGENTS.md allows).
+
+- **CI:** passed on `fb9d98d` (run 52808522858) and on the merge (run 52809164737), recorded in the entry below and in REVIEW.md (`321eb9b`).
+- **What went wrong:** a lint guard let through a spelling its probe hadn't tried, a third time: a `disabled` in a spread (busy controls' M1), then the PDF guard's `../pdf/render` from a page and the exemption of all of `billing/pdf/`, `PdfPreview.tsx` included (the review's I1 and I2). The open M3, a conditional spread, is a fourth spelling, still out of reach.
+- **The check** (`321eb9b`): `scripts/eslint-guards.test.mjs` lints 19 snippets with the real `frontend/eslint.config.js`, each as a file in the folder that would write it: 13 that a guard refuses and 6 that it allows (the exempt files, an exemption's other guard, an `<option disabled>`). Shown on the old configs first: 4 failures on `65650bf`'s, exactly I1 and I2, and 8 on `c927204`'s; 19 of 19 on today's. In `testing.md`'s Scripts suite, and a Known traps row in REVIEW.md.
+- **Nothing stale found:** the open findings' line numbers (`keyboard.spec.ts:183`) still hold.
+- **IMPROVE.md:** step 2 now says to probe a guard with every way real code would write it, from the folder that would write it, and to lint the exempt files too.
+- **Checks:** `npm run test:scripts` 36 of 36; the commit hook's lint and gitleaks passed. Only a test script and documents changed, so the other suites weren't run again.
+
 ## The open Minor findings: tests and guards (30 Dec 2026)
 
 Branch `fix/minor-tests-guards`, from `main` at `c927204`. Intent and plan in [changes/fix-minor-tests-guards/](changes/fix-minor-tests-guards/). The first of four branches the person chose for the open Minor findings: tests and guards, then Accounting, then Copilot, then the look. Nothing a person sees changed. Each new test or guard failed first, on the old code or with its bug put back by hand.
