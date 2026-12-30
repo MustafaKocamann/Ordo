@@ -18,18 +18,20 @@ const ADDRESS = {
   message: "Change the address with useAddressParams from ui/address.ts (interface.md, Decisions).",
 };
 
+const PDF_MESSAGE =
+  "The PDF library loads only when a quote or invoice opens: reach it through PdfPreview's import() (billing.md, Decisions).";
+
 // The PDF library is big, so it loads only when a quote or invoice opens: PdfPreview reaches
 // billing/pdf/render by import(), which this rule doesn't see, and nothing else imports it.
 const PDF_FILES = {
-  group: [
-    "@react-pdf/*",
-    "**/billing/pdf/render",
-    "**/billing/pdf/DocumentPdf",
-    "**/billing/pdf/fonts",
-  ],
-  message:
-    "The PDF library loads only when a quote or invoice opens: reach it through PdfPreview's import() (billing.md, Decisions).",
+  // Matched against the import as written, so a relative path ("../pdf/render") counts too.
+  regex: "^@react-pdf/|(^|/)pdf/(render|DocumentPdf|fonts)$",
+  message: PDF_MESSAGE,
 };
+
+// Inside billing/pdf, PdfPreview reaches them as siblings: only render, the document and the
+// fonts, and their tests, may import them or the library statically.
+const PDF_SIBLINGS = { regex: "^\\./(render|DocumentPdf|fonts)$", message: PDF_MESSAGE };
 
 export default tseslint.config(
   { ignores: ["dist", "coverage"] },
@@ -79,6 +81,17 @@ export default tseslint.config(
   },
   {
     files: ["src/billing/pdf/**"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [ADDRESS], patterns: [PDF_FILES, PDF_SIBLINGS] }],
+    },
+  },
+  {
+    files: [
+      "src/billing/pdf/render.tsx",
+      "src/billing/pdf/DocumentPdf.tsx",
+      "src/billing/pdf/fonts.ts",
+      "src/billing/pdf/render.test.tsx",
+    ],
     rules: { "no-restricted-imports": ["error", { paths: [ADDRESS] }] },
   },
   prettier,
