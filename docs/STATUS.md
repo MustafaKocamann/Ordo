@@ -4,6 +4,17 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The tests-and-guards branch's IMPROVE pass (30 Dec 2026)
+
+Branch `docs/improve-minor-tests-guards`, from `main` at `47a4fe3` (PR #57, merged before this pass, as AGENTS.md allows).
+
+- **CI:** passed on `fb9d98d` (run 52808522858) and on the merge (run 52809164737), recorded in the entry below and in REVIEW.md (`321eb9b`).
+- **What went wrong:** a lint guard let through a spelling its probe hadn't tried, a third time: a `disabled` in a spread (busy controls' M1), then the PDF guard's `../pdf/render` from a page and the exemption of all of `billing/pdf/`, `PdfPreview.tsx` included (the review's I1 and I2). The open M3, a conditional spread, is a fourth spelling, still out of reach.
+- **The check** (`321eb9b`): `scripts/eslint-guards.test.mjs` lints 19 snippets with the real `frontend/eslint.config.js`, each as a file in the folder that would write it: 13 that a guard refuses and 6 that it allows (the exempt files, an exemption's other guard, an `<option disabled>`). Shown on the old configs first: 4 failures on `65650bf`'s, exactly I1 and I2, and 8 on `c927204`'s; 19 of 19 on today's. In `testing.md`'s Scripts suite, and a Known traps row in REVIEW.md.
+- **Nothing stale found:** the open findings' line numbers (`keyboard.spec.ts:183`) still hold.
+- **IMPROVE.md:** step 2 now says to probe a guard with every way real code would write it, from the folder that would write it, and to lint the exempt files too.
+- **Checks:** `npm run test:scripts` 36 of 36; the commit hook's lint and gitleaks passed. Only a test script and documents changed, so the other suites weren't run again.
+
 ## The open Minor findings: tests and guards (30 Dec 2026)
 
 Branch `fix/minor-tests-guards`, from `main` at `c927204`. Intent and plan in [changes/fix-minor-tests-guards/](changes/fix-minor-tests-guards/). The first of four branches the person chose for the open Minor findings: tests and guards, then Accounting, then Copilot, then the look. Nothing a person sees changed. Each new test or guard failed first, on the old code or with its bug put back by hand.
@@ -18,7 +29,7 @@ Branch `fix/minor-tests-guards`, from `main` at `c927204`. Intent and plan in [c
 - **F4, the frontend suite under load: not reproduced.** 953 of 953 alone (slowest test 1.14 s) and twice beside the backend suite, which slowed from 98 s to 138 s and 128 s (slowest test 1.25 s). Nothing changed in those files or the Vitest config since 29 Dec. No code changed.
 - **Skipped, the person's choice:** the pipeline's late-move guard in a unit test (multi-user M3) and the address's two queued changes (address M3).
 - **Spec:** `testing.md`, `interface.md`, `billing.md`, `accounting.md`. REVIEW.md marks the 23 rows. Left for later branches: `reports.py`'s `str()` dates and `.in_(dict)` (books M8), and a Copilot question left running after sign-out (Copilot M7).
-- **Checks:** `npm run check` passed in one run on `d7d8159` plus these documents (30 Dec 2026): lint and types, gitleaks, scripts 17 of 17, backend 1,293 (99.38%), frontend 953 (97.42% of statements), end to end 318 of 318 in 13.5 min. CI not yet run.
+- **Checks:** `npm run check` passed in one run on `d7d8159` plus these documents (30 Dec 2026): lint and types, gitleaks, scripts 17 of 17, backend 1,293 (99.38%), frontend 953 (97.42% of statements), end to end 318 of 318 in 13.5 min. **CI passed on `fb9d98d`** (run 52808522858), merged as PR #57 (`47a4fe3`); CI passed on the merge (run 52809164737). The IMPROVE pass is on `docs/improve-minor-tests-guards`, from `47a4fe3` (above).
 - **The review** (the `reviewer` subagent; [REVIEW.md](REVIEW.md#30-dec-2026-the-open-minor-findings-tests-and-guards)): ready to merge with fixes, no Critical, two Important. I1 and I2, the PDF guard missing `../pdf/render` and exempting `PdfPreview.tsx`, fixed in `16329b9`, each shown by a probe that linted clean before. M6 and M7 fixed in the documents. Open: M1 to M5, Minor. After the fix, lint and types passed (the hook, and `npm run check:quick`); the tests weren't run again, as only `eslint.config.js` and documents changed since the full check.
 
 ## The person's tasks on Supabase and Render (30 Dec 2026)

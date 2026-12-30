@@ -144,6 +144,7 @@ Things that went wrong before and are easy to bring back:
 
 | Trap | What happened | Where it's handled |
 | --- | --- | --- |
+| **A lint guard probed in one spelling** | A guard was tried with the import or attribute as its probe wrote it, from where the probe sat: a `disabled` in a spread got past (busy controls' M1), and the PDF guard missed `../pdf/render` from a page and exempted all of `billing/pdf/`, `PdfPreview.tsx` included (the tests-and-guards review's I1 and I2, 30 Dec 2026). | `scripts/eslint-guards.test.mjs` lints each spelling, as a file in the folder that would write it, and the exempt files; it failed on the PDF guard as first committed (`65650bf`). A new guard or spelling gets its cases there. Open: a conditional spread (`{...(b && { disabled: true })}`), the review's M3. |
 | **Recharts' own look** | Given only part of a style, it fills the rest with its defaults: an `#ccc` stroke on a hover highlight, rows in the series' colour (≈1.9:1), sorted by name, "Won : 2", in the UI font. Three findings on one tooltip and two charts. | A `<Tooltip>` draws its own `content`, or sets every one of these; `theme.spec.ts` reads each chart's highlight and the won-and-lost rows. |
 | **Chrome's page translator** | It swaps the text out from under React, which crashes on the next update and leaves figures stale. | `translate="no"` on the page; Ordo has its own Turkish. |
 | **Search box and list out of step** | Under load, React Router applied the address change at low priority, so the list stayed unfiltered, a step behind the box. This was the intermittent `keyboard.spec` failure. | `flushSync` in `ui/DataTable.tsx` (where it sets the address), and the app uses `RouterProvider` from `react-router/dom`, without which `flushSync` does nothing. `DataTable.flush.test.tsx` guards both. |
@@ -170,7 +171,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 30 Dec 2026: the open Minor findings' tests and guards
 
-- **Range:** `c927204..a02bf6f`, 11 commits on `fix/minor-tests-guards`. Planned in [changes/fix-minor-tests-guards/plan.md](changes/fix-minor-tests-guards/plan.md). `npm run check` passed on `d7d8159` plus the documents (STATUS). CI not yet run.
+- **Range:** `c927204..a02bf6f`, 11 commits on `fix/minor-tests-guards`. Planned in [changes/fix-minor-tests-guards/plan.md](changes/fix-minor-tests-guards/plan.md). `npm run check` passed on `d7d8159` plus the documents (STATUS). **CI passed on `fb9d98d`**, the branch's last commit with the review's fixes (run 52808522858), merged as PR #57 (`47a4fe3`) before the IMPROVE pass; CI passed on the merge (run 52809164737). The IMPROVE pass is on `docs/improve-minor-tests-guards`.
 - **Reviewer:** the `reviewer` subagent, reading code and documents only (it ran no tests); about 233k tokens, 52 steps, 2.6 min.
 - **Verdict:** ready to merge, with fixes. No Critical; two Important, both fixed.
 - **Fixed before merge** (`16329b9`, and the documents with this entry):
