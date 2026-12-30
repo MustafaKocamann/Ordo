@@ -114,7 +114,7 @@ Check the areas the diff touches. Each point says where its rule comes from: `sp
 - [ ] Colours come from the brand tokens in `styles.css`, or from `ui/tokens.ts` where a value is needed. No hex values, `rgb()`, `white`, `black` or `ink/` opacity classes in components; `tokens.test.ts` fails on one. A new token has a dark value, or is a fill that stays the same in both modes. *(specs/visual-design.md: Colour tokens)*
 - [ ] Every text pair reaches 4.5:1 contrast and the focus ring 3:1, **in both modes**. A new pair or surface is added to `contrast.test.ts`; a pair written in `styles.css` it finds itself (a class's text on its background, or on the one its state builds on), so the review looks for pairs made with Tailwind classes in components. Three times a new pair wasn't added (Copilot's M5, dark mode's D6, Aged balances' I2). Small text on Cerulean or Raspberry uses the `-strong` tones. Text on a fill that stays the same in both modes uses `midnight` or `white`, never `ink` or `panel`, which flip in dark mode. *(specs/visual-design.md: Light and dark mode)*
 - [ ] A new screen, dialog or message is looked at in dark mode too, and light mode still matches `light-unchanged.spec.ts`. If light mode changes on purpose, the intent says so and both baseline sets are remade: Windows here, Linux in Playwright's Docker image.
-- [ ] Money, counts, percentages and table dates use JetBrains Mono with tabular figures. Instrument Serif is for accents only.
+- [ ] Money, counts, percentages and table dates use JetBrains Mono with tabular figures, in chart tooltips too: hover each chart and read the numbers, since a library's part draws in the UI font (missed three times: the import's M4, billing's U-I2, the won-and-lost tooltip's M4). Instrument Serif is for accents only.
 - [ ] No border on one edge of a panel, and no line across the top of the page. *(brand)*
 
 ### Outside calls
@@ -144,6 +144,7 @@ Things that went wrong before and are easy to bring back:
 
 | Trap | What happened | Where it's handled |
 | --- | --- | --- |
+| **Recharts' own look** | Given only part of a style, it fills the rest with its defaults: an `#ccc` stroke on a hover highlight, rows in the series' colour (≈1.9:1), sorted by name, "Won : 2", in the UI font. Three findings on one tooltip and two charts. | A `<Tooltip>` draws its own `content`, or sets every one of these; `theme.spec.ts` reads each chart's highlight and the won-and-lost rows. |
 | **Chrome's page translator** | It swaps the text out from under React, which crashes on the next update and leaves figures stale. | `translate="no"` on the page; Ordo has its own Turkish. |
 | **Search box and list out of step** | Under load, React Router applied the address change at low priority, so the list stayed unfiltered, a step behind the box. This was the intermittent `keyboard.spec` failure. | `flushSync` in `ui/DataTable.tsx` (where it sets the address), and the app uses `RouterProvider` from `react-router/dom`, without which `flushSync` does nothing. `DataTable.flush.test.tsx` guards both. |
 | **TanStack "auto" sorting** | `"auto"` ignores `sortingFns` overrides, so a custom text sort silently doesn't apply. | The alphabet sort is every column's default in `DataTable.tsx`. |
@@ -165,7 +166,22 @@ Things that went wrong before and are easy to bring back:
 
 ## Review log
 
-Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
+Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. Before asking for a review, search this file and `docs/STATUS.md` for what the change touches: first-look contrast fixed three recorded items and marked none (M1, 30 Dec 2026). When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
+
+### 30 Dec 2026: first-look contrast
+
+- **Range:** `8426f06..a70291a`, 8 commits on `fix/first-look-contrast`. Planned in [changes/fix-first-look-contrast/plan.md](changes/fix-first-look-contrast/plan.md). `npm run check` passed on `e094723`: backend 1,248 tests, frontend 939, end to end 318 of 318. **CI passed on `a70291a`** (run 52778276518). The person merged it as PR #53 (`9979eff`) before the review; CI passed on the merge (run 52778953073). The review's fixes and the IMPROVE pass are on `fix/first-look-contrast-review`, from `9979eff`.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only (about 139k tokens, 29 steps, 1.4 min). `ui-check` had walked the charts before the tooltip rows changed (`234f060`) and wasn't run again.
+- **Verdict:** ready to merge (it was merged first). No Critical or Important findings.
+
+| # | Severity | Where | Finding | Outcome |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `REVIEW.md`, `STATUS.md` | Items this change fixed were still listed as open | **Fixed**, marked with their commits |
+| M2 | Minor | `visual-design.md` | The light-mode sentence left out this change's differences | **Fixed** |
+| M3 | Minor | `STATUS.md` | "Not yet pushed", and CI not recorded | **Fixed** |
+| M4 | Minor | `crm/dashboard/charts.tsx` | The tooltip's counts were in Instrument Sans (older than the change) | **Fixed** (`8a5aead`, Linux shot `45ea344`); the rows test failed first |
+
+- **Open:** none.
 
 ### 30 Dec 2026: Aged balances
 
@@ -208,7 +224,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 - **Not checked:** a screen reader; dragging the thumb in a real browser; whether `keyboard.spec.ts`'s focus-ring walk, which stops after 25 Tab stops, reaches the slider. Looking at that walk found its chart check left without the Balance sheet: fixed on this branch with `CHART_SCREENS` (see STATUS).
 - **IMPROVE:** `527c53c` makes M5 and M1 checks; the chart screens' list follows. See [STATUS](STATUS.md#the-balance-sheets-review-and-the-improve-pass-30-dec-2026).
 - **CI on the fixes:** **passed on `c0f945f`**, `fix/balance-sheet-review`'s last commit (run 52731496853), merged as PR #48 (`f249b13`); CI passed on the merge (run 52731644308). The record of it, on `docs/balance-sheet-review-ci`: **CI passed on `8774474`** (run 52732202543), merged as PR #49 (`0eadaf3`); CI passed on the merge (run 52732391105).
-- **Open:** none from this review. Older than it: the chart's hover box has a light outline in dark mode, as Profit and loss's does.
+- **Open:** none from this review. Older than it: the chart's hover box has a light outline in dark mode, as Profit and loss's does. **Fixed** (`44de48e`): it was the highlight under the pointer, not the box.
 
 ### 29 Dec 2026: OpenCodeReview on the unpushed stack, and `dev:stop`'s fixes
 
@@ -727,7 +743,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | D7 | Minor | `docs/IMPROVE.md` step 4, `d590fcd` | The IMPROVE pass ran before the review fixes, and its edits share a commit with the review log. | Process only: run it again after D1 and D2. **Settled** (29 Dec 2026): IMPROVE.md now runs after the review's fixes, and every change since has had its pass in a commit of its own |
 | U1 | Minor | Pipeline at 1280 wide, both modes | The Negotiation column title is cut to "Negotiati…". Not caused by dark mode. | The spec says nothing breaks down to 1280. |
 | U2 | Minor | Dashboard funnel at 1280 wide | The funnel scales down, and its labels drop to ≈10 px, under the 12 px minimum. Not caused by dark mode. | Small labels at 1280. |
-| U3 | Minor | Dashboard, won-and-lost tooltip | It reads "Lost : 2" before "Won : 2": a space before the colon, and the reverse of the legend's order. | Recharts' default format. |
+| U3 | Minor | Dashboard, won-and-lost tooltip | It reads "Lost : 2" before "Won : 2": a space before the colon, and the reverse of the legend's order. | Recharts' default format. **Fixed** (`234f060`) |
 | U4 | Minor | Toaster | Its region is labelled "Notifications alt+T" in English on a Turkish screen (sonner's default). Not visible, but read by screen readers. | English in Turkish for screen-reader users. **Fixed** on `fix/open-findings` (`e9d4eb1`): "Bildirimler" |
 
 ### 20 Nov 2026: dark mode

@@ -75,7 +75,8 @@ for (const mode of ["light", "dark"] as const)
   });
 
 // The won-and-lost tooltip: its rows are in the ink in both modes (the series' Sea Green on white
-// was about 1.9:1 and Raspberry 3.6:1), Won first as in the legend, with no space before the colon.
+// was about 1.9:1 and Raspberry 3.6:1), Won first as in the legend, with no space before the colon,
+// and its counts in JetBrains Mono.
 const INK = { light: "rgb(7, 59, 76)", dark: "rgb(205, 216, 219)" };
 
 async function wonLostRows(page: Page) {
@@ -88,13 +89,13 @@ async function wonLostRows(page: Page) {
   await surface.hover({ position: { x: box.width * 0.3, y: box.height / 2 } });
   const rows = chart.locator(".recharts-tooltip-item");
   await expect(rows).toHaveCount(2);
-  return rows.evaluateAll((items) => items.map((i) => ({ text: i.textContent!.replace(/\d+/, "N"), color: getComputedStyle(i).color })));
+  return rows.evaluateAll((items) => items.map((i) => ({ text: i.textContent!.replace(/\d+/, "N"), color: getComputedStyle(i).color, mono: getComputedStyle(i).fontFamily.includes("JetBrains Mono") })));
 }
 
 for (const mode of ["light", "dark"] as const)
   test(`in ${mode} mode the won-and-lost tooltip lists Won then Lost, in ink`, async ({ page }) => {
     await page.addInitScript((m) => localStorage.setItem("ordo.theme", m), mode);
-    expect(await wonLostRows(page)).toEqual(["Won: N", "Lost: N"].map((text) => ({ text, color: INK[mode] })));
+    expect(await wonLostRows(page)).toEqual(["Won: N", "Lost: N"].map((text) => ({ text, color: INK[mode], mono: true })));
   });
 
 test.describe("in Turkish", () => {
