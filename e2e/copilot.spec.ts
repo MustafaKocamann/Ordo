@@ -122,15 +122,20 @@ test("without a key, the panel says Copilot isn't set up in place of the box", a
   await expect(panel.getByRole("textbox")).toHaveCount(0);
 });
 
-test("when the model's limit is reached, the panel says so, and Try again works once it answers", async ({ page }) => {
-  const panel = await openPanel(page);
-  const question = `Busy ${Date.now()}`;
-  await ask(page, question);
-  await expect(panel.getByText(LIMIT)).toBeVisible();
-  await panel.getByRole("button", { name: "Try again" }).click();
-  await expect(panel.getByText("Back again.")).toBeVisible();
-  await expect(panel.getByText(LIMIT)).toBeHidden();
-  await expect(panel.getByText(question, { exact: true })).toBeVisible();
+test.describe("at the model's limit", () => {
+  // The fake OpenRouter answers this question's first step with its 429, which Chrome logs.
+  test.use({ expectedApiErrors: [429] });
+
+  test("the panel says so, and Try again works once it answers", async ({ page }) => {
+    const panel = await openPanel(page);
+    const question = `Busy ${Date.now()}`;
+    await ask(page, question);
+    await expect(panel.getByText(LIMIT)).toBeVisible();
+    await panel.getByRole("button", { name: "Try again" }).click();
+    await expect(panel.getByText("Back again.")).toBeVisible();
+    await expect(panel.getByText(LIMIT)).toBeHidden();
+    await expect(panel.getByText(question, { exact: true })).toBeVisible();
+  });
 });
 
 test.describe("in Turkish", () => {
