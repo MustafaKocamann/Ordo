@@ -15,7 +15,7 @@ Two things on the screens a newcomer sees first fall short of the visual design'
 - Every chart's hover highlight takes its colours from `tokens.ts` for the current mode: a band in `mist-tint` with no outline (Balance sheet, won and lost), and a line in `grid` (Profit and loss, as the revenue chart and a ledger already do). Nothing of Recharts' default `#ccc` is left.
 - The won-and-lost tooltip's rows are in `ink` in both modes, Won first, written "Won: 2".
 - Each fix comes with a test that fails before it.
-- Light mode loses the `#ccc` outline too, which is the one light-mode change: the light-unchanged baseline that shows a hovered bar chart (`tooltip-won-lost.png`) is remade on Windows and on Linux, and only its highlight's outline differs.
+- Light mode loses the `#ccc` outline too, and its won-and-lost rows change: the light-unchanged baseline that shows a hovered bar chart (`tooltip-won-lost.png`) is remade on Windows and on Linux, and only its highlight's outline and its tooltip's rows differ.
 
 ## Left out
 

@@ -18,6 +18,6 @@ The intent is in [intent.md](intent.md). Two small fixes, each with a test that 
 
 - **No exception is left in `contrast.test.ts`.** Breaking `STAGE_STYLE.lost` back to Midnight on Raspberry must fail "every stage's funnel band uses … and its text reaches 4.5:1".
 - **Every chart's hover highlight is in tokens.** Dropping `stroke: "none"` from either band, or the stroke from Profit and loss's line, must fail the Theme suite's highlight test in both modes. A chart with a `<Tooltip>` that isn't in its `HOVERS` list goes unchecked: is any missing (Aged balances' bars draw their own tooltip and no Recharts cursor)?
-- **Light mode moved only where it should.** Only `tooltip-won-lost.png` changed, on Windows and on Linux, and only by the band's outline.
+- **Light mode moved only where it should.** Only `tooltip-won-lost.png` changed, on Windows and on Linux, and only by the band's outline and the tooltip's rows.
 - **The tooltip's rows.** Dropping `itemStyle`, `itemSorter` or `separator` must fail the Theme suite's rows test.
 - **The spec matches the code.** `visual-design.md`'s token table, its "Fills that carry text" paragraph, the charts' bullet and the new decision, and `testing.md`'s Theme suite.

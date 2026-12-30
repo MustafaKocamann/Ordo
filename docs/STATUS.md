@@ -14,9 +14,10 @@ Branch `fix/first-look-contrast`, from `main` at `8426f06`. Intent and plan in [
 - **Spec:** `visual-design.md` (the token table, the paragraph on fills that carry text, the charts' highlight, and a new decision for Lost), and `testing.md` (the Theme suite and the baselines' history).
 - **`ui-check`** on `dev:local`, at 1440, in both themes and both languages (about 168k tokens, 172 steps, 3.5 min):
   - It hovered the dashboard's revenue and won-and-lost charts, Profit and loss, both of the Balance sheet's bars and the Cash ledger. Each highlight was in the mode's tokens with no outline, the tooltips had no border, the funnel was unchanged, and there were no console errors.
-  - **New, older than this change, left open:** in the light won-and-lost tooltip, the Won row is Sea Green text on white, ≈1.9:1, measured. Recharts colours each row in its series' colour, and only dark mode sets `itemStyle` to `ink`. Until now only the Raspberry row (≈3.6:1) and the order and colon (dark mode's U3) were on record. All three are the same tooltip's rows, and fixing them would remake `tooltip-won-lost.png` once more.
+  - **Found, older than this change:** in the light won-and-lost tooltip the Won row was Sea Green text on white (≈1.9:1) and Lost Raspberry (≈3.6:1), with Lost first and a space before the colon (dark mode's U3). The person asked for it in this change.
   - Not seen: 1280, System, and keyboard-driven tooltips.
-- **Checks:** `npm run check` passed on `8fb33f0` (30 Dec 2026): lint and types, gitleaks, scripts 17 of 17, backend 1,248 (99.38%), frontend 939 (97.22%), end to end 315 of 315.
+- **The won-and-lost tooltip's rows** (`234f060`): in ink in both modes, Won first as in the legend, "Won: 2". A test in `theme.spec.ts` reads the rows in light, dark and Turkish, and failed first on all three. `tooltip-won-lost.png` was remade once more, on Windows (`234f060`) and on Linux (`e094723`), and looked at; the other 30 shots still matched on Windows. `ui-check` wasn't run again for it: the new shots and the test are what was seen.
+- **Checks:** `npm run check` passed on `e094723` (30 Dec 2026): lint and types, gitleaks, scripts 17 of 17, backend 1,248 (99.38%), frontend 939 (97.22%), end to end 318 of 318.
 
 ## Aged balances' review and the IMPROVE pass (30 Dec 2026)
 
