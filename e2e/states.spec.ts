@@ -25,15 +25,21 @@ test("each table's empty state, with the action that fills it", async ({ page })
   }
 });
 
-test("each Accounting report still to come says so, with its four links", async ({ page }) => {
-  for (const [path, soon] of [
-    ["/accounting/balance-sheet", /^Coming soon: what the business owns/],
-    ["/accounting/aged-balances", /^Coming soon: what customers owe/],
-  ] as const) {
-    await page.goto(path);
-    await expect(page.getByText(soon)).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Accounting" }).getByRole("link")).toHaveCount(4);
-  }
+test("Aged balances, the report still to come, says so, with its four links", async ({ page }) => {
+  await page.goto("/accounting/aged-balances");
+  await expect(page.getByText(/^Coming soon: what customers owe/)).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Accounting" }).getByRole("link")).toHaveCount(4);
+});
+
+test("the Balance sheet with nothing in the books says what will appear, with no slider", async ({ page }) => {
+  const zero = { cash_cents: 0, receivable_cents: 0, payable_cents: 0, tax_payable_cents: 0, owners_equity_cents: 0, profit_cents: 0 };
+  await page.route("**/api/accounting/balance-sheet", (route) =>
+    route.fulfill({ json: { on: "2026-11-18", days: Array.from({ length: 12 }, (_, i) => ({ day: `2026-${String(i + 1).padStart(2, "0")}-01`, ...zero })) } }),
+  );
+  await page.goto("/accounting/balance-sheet");
+  await expect(page.getByText("What the business owns and owes will appear here once you send an invoice or add a bill.")).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Accounting" }).getByRole("link")).toHaveCount(4);
 });
 
 test("the Journal says when no entry matches its filters", async ({ page }) => {

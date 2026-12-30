@@ -1,15 +1,15 @@
 // The Accounting pages end to end: the sidebar item, the four links with the keyboard, and their words
 // in English and Turkish, in light and dark mode. The console fixture fails any test on a console error.
 import type { Page } from "@playwright/test";
-import { expect, reseed, test } from "./fixtures";
+import { API, authHeaders, expect, reseed, test, TODAY } from "./fixtures";
 
 test.beforeAll(() => reseed());
 
 // What each page says: its coming-soon line, or for the built ones their own line (Profit and loss, see
-// profit-loss.spec.ts) or count (the Journal, see journal.spec.ts).
+// profit-loss.spec.ts, and the Balance sheet, walked below) or count (the Journal, see journal.spec.ts).
 const PAGES = [
   { path: "/accounting/profit-and-loss", en: "Profit and loss", tr: "Kâr ve zarar", soonEn: /^Revenue counts when an invoice is sent/, soonTr: /^Gelir fatura gönderildiğinde/ },
-  { path: "/accounting/balance-sheet", en: "Balance sheet", tr: "Bilanço", soonEn: /^Coming soon: what the business owns/, soonTr: /^Yakında: işletmenin seçtiğiniz/ },
+  { path: "/accounting/balance-sheet", en: "Balance sheet", tr: "Bilanço", soonEn: /^What the business owns and owes at the end of a day/, soonTr: /^İşletmenin bir günün sonunda/ },
   { path: "/accounting/journal", en: "Journal", tr: "Yevmiye defteri", soonEn: /^Showing \d+ of \d+$/, soonTr: /^\d+ kaydın \d+ tanesi gösteriliyor$/ },
   { path: "/accounting/aged-balances", en: "Aged balances", tr: "Yaşlandırılmış bakiyeler", soonEn: /^Coming soon: what customers owe/, soonTr: /^Yakında: müşterilerin/ },
 ];
@@ -94,3 +94,58 @@ for (const mode of ["light", "dark"])
       });
     });
   });
+
+type Day = { day: string; cash_cents: number; receivable_cents: number; payable_cents: number; profit_cents: number };
+
+/** What `money()` shows for an amount in cents: whole dollars, half a dollar rounding up. */
+function usd(cents: number): string {
+  const d = Math.floor((cents + 50) / 100);
+  return `${d < 0 ? "-" : ""}$${Math.abs(d).toLocaleString("en-US")}`;
+}
+
+/** A column's figure, found by its row's name in the column's table. */
+const figure = (page: Page, column: string, name: string) =>
+  page.getByRole("table", { name: column }).locator("tr", { has: page.getByRole("rowheader", { name, exact: true }) }).locator("td");
+
+const OWNS = "What the business owns";
+const OWES = "What it owes, and the owner's share";
+
+test("the Balance sheet: each stop with the keyboard, its figures the route's, both sides equal, and its links", async ({ page, request }) => {
+  const answer = await request.get(`${API}/accounting/balance-sheet`, { headers: authHeaders() });
+  const { days } = (await answer.json()) as { days: Day[] };
+  expect(days).toHaveLength(12);
+  expect(days.at(-1)!.day).toBe(TODAY);
+
+  await page.goto("/accounting/balance-sheet");
+  await expect(page.getByRole("heading", { level: 1, name: "Balance sheet" })).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Day" });
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Today, /);
+  await expect(page.getByText("Both sides are equal.")).toBeVisible();
+  await expect(page.locator(".recharts-surface")).toBeVisible();
+
+  await slider.focus();
+  await page.keyboard.press("Home");
+  for (const [i, d] of days.entries()) {
+    if (i > 0) await page.keyboard.press("ArrowRight");
+    const last = i === days.length - 1;
+    await expect(page).toHaveURL(last ? /\/accounting\/balance-sheet$/ : new RegExp(`at=${d.day.slice(0, 7)}$`));
+    await expect(figure(page, OWNS, "Cash"), `Cash on ${d.day}`).toHaveText(usd(d.cash_cents));
+    await expect(figure(page, OWNS, "Receivable"), `Receivable on ${d.day}`).toHaveText(usd(d.receivable_cents));
+    await expect(figure(page, OWES, "Payable"), `Payable on ${d.day}`).toHaveText(usd(d.payable_cents));
+    await expect(figure(page, OWES, "Profit to date"), `Profit to date on ${d.day}`).toHaveText(usd(d.profit_cents));
+    await expect(page.getByText("Both sides are equal."), `both sides equal on ${d.day}`).toBeVisible();
+  }
+  // A stop below zero moves its part across: the sample data's Cash is overdrawn early in the year.
+  await page.keyboard.press("Home");
+  if (days[0].cash_cents < 0) await expect(page.getByText("Overdrawn cash").first()).toBeVisible();
+
+  // Each figure opens its entries up to the day; Profit to date on Revenue and expenses.
+  await page.keyboard.press("End");
+  await figure(page, OWNS, "Cash").getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`/accounting/journal\\?account=cash&to=${TODAY}$`));
+  await expect(page.getByLabel("Account", { exact: true })).toHaveValue("cash");
+  await page.goBack();
+  await figure(page, OWES, "Profit to date").getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`/accounting/journal\\?account=revenue_and_expenses&to=${TODAY}$`));
+  await expect(page.getByLabel("Account", { exact: true })).toHaveValue("revenue_and_expenses");
+});
