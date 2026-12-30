@@ -4,6 +4,18 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## Aged balances (issue #11, 30 Dec 2026)
+
+Branch `feat/aged-balances`, from `main` after PR #49 (`0eadaf3`). Folder [changes/feat-aged-balances/](changes/feat-aged-balances/). The person chose the recommended option for all four of the intent's decisions: the buckets from Sea Green to `raspberry-deep` (the dashboard has no Money section chart to match), six older paid sample records left unpaid rather than new ones added, a row's documents opening in place, and a native date input up to today.
+
+- **The sample data** (`9c341aa`, `44f36d0`): INV-0028, INV-0026 and INV-0022 (55, 75 and 135 days overdue) and LS-77105, PR-11688 and BEH-7310 (33, 70 and 130) unpaid, so both views have every bucket. Profit and loss is unchanged; the books hold 141 entries; the Balance sheet paragraph still holds on the tests' date (its check passed). Five light-mode baselines remade on Windows and then on Linux (Docker Desktop started for it).
+- **The route** (`d5a6061`): `GET /api/accounting/aged-balances?on=`, both views from the journal's Receivable and Payable by source, three queries in one `db.read()`; in `READS` and `QUERIES`. Its test proves every boundary day (0, 1, 30, 31, 60, 61, 90, 91) and the totals against `/accounts?on=` on the Balance sheet's 12 days.
+- **The page** (`1567e5e`, `8605f6f`, `f6a39c0`): the rules in `agedBalances.ts`, the page and its bars, `?view=` and `?on=` through `useAddressParams` (two changes in one `act` with `fireEvent`, failing when a change starts from the drawn address, tried), the coming-soon panel gone (searched in the whole of `docs/`: only history mentions it).
+- **End to end** (`090ccbc`, `f6a39c0`): `aged-balances.spec.ts`, the empty and error states in `states.spec.ts`, the page in `CHART_SCREENS`.
+- **By eye** (`ui-check`, both themes, both languages, 1024 to 1440, on a fresh `seed:local`, its backup kept): one Important, the table spilling out of its panel at 1024 and beside Copilot, and three Minor (tiny bar parts hidden by the separator, open rows' columns not lining up, the View buttons moving under the day's message). All four fixed in `f6a39c0`: the table scrolls in its panel and the tooltip is drawn in the page's body, parts are at least 6px, the documents' columns are fixed, the View has its own label; the end-to-end check at 1024 fails without the scroll and without the minimum (tried). A second `ui-check` found nothing. Left as it is: in a narrow panel the sideways scrollbar is under the table, so the cue above the fold is a heading cut mid-word; the date field shows the browser's own date format, as the Journal's do.
+- **Checks:** `npm run check` on `f6a39c0` passed (30 Dec 2026, Git Bash): lint and types, gitleaks, scripts 17 of 17, backend 1,247 tests at 99.38%, frontend 933 tests in 62 files at 97.22% of statements, end to end 313 of 313 in 12.2 min.
+- **Next:** the person pushes; then CI, the `reviewer`'s review and the IMPROVE pass.
+
 ## The Balance sheet's review and the IMPROVE pass (30 Dec 2026)
 
 Branch `fix/balance-sheet-review`, from `main` at `045dfc7` (PR #47, its tree `f58bb26`'s), as the person merged the change before its review; no commit was left behind to move. No folder: the change's own is [changes/feat-balance-sheet/](changes/feat-balance-sheet/). The branch's range on `main` is `51ee2f8..045dfc7`.
