@@ -185,7 +185,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 - **Not checked:** a screen reader; Postgres; the light-mode baselines' images (the fixes change no screen they show).
 - **IMPROVE:** `ee5cbac` makes I2 a check; "Before asking for a review" now asks the author to break each Review Focus item once. See [STATUS](STATUS.md#aged-balances-review-and-the-improve-pass-30-dec-2026).
-- **CI on the fixes:** not yet run; the person pushes `fix/aged-balances-review`.
+- **CI on the fixes:** **passed on `cfc6a87`**, `fix/aged-balances-review`'s last commit (run 52756193788), merged as PR #51 (`83b7972`); CI passed on the merge (run 52756369074). The record of it is on `docs/aged-balances-review-ci`.
 - **Open:** none from this review.
 
 ### 30 Dec 2026: the Balance sheet
