@@ -1,8 +1,14 @@
 """The balance sheet endpoint: the books' position at the end of each of 12 days."""
 
+import calendar
+import re
+from pathlib import Path
+
 from test_accounting_profit_loss import add_bill, sent_invoice
 
 from conftest import TODAY
+
+SAMPLE_DATA = Path(__file__).resolve().parents[2] / "docs" / "specs" / "sample-data.md"
 
 PATH = "/api/accounting/balance-sheet"
 FIGURES = (
@@ -76,6 +82,34 @@ def test_each_day_is_the_books_balances_on_it_and_both_sides_are_equal(client):
     # The sample year has figures to show, and a month with Cash below zero.
     assert all(owns(d) for d in body["days"][1:])
     assert any(d["cash_cents"] < 0 for d in body["days"])
+
+
+def dollars(cents: int) -> str:
+    """Whole dollars as the docs write them: -$8,903."""
+    whole = (abs(cents) + 50) // 100
+    return f"{'-' if cents < 0 else ''}${whole:,}"
+
+
+def test_sample_data_md_gives_the_tests_date_s_figures(client):
+    """sample-data.md's balance sheet paragraph twice had figures from a run on another day (the
+    Balance sheet's M1, and Profit and loss's before it): each "-$8,903 at the end of February" and
+    "at the end of January (-$4,403)" there must be Cash's or Profit to date's at that month's end on
+    the tests' date, and the months it names below zero must be the ones that are."""
+    text = SAMPLE_DATA.read_text(encoding="utf-8")
+    paragraph = next(p for p in text.split("\n") if p.startswith("**The balance sheet.**"))
+    months = {calendar.month_name[i]: i for i in range(1, 13)}
+    ends = {int(d["day"][5:7]): d for d in sheet(client)["days"][:-1]}
+    said = re.findall(r"(-?\$[\d,]+) at the end of (\w+)", paragraph) + [
+        (amount, month)
+        for month, amount in re.findall(r"at the end of (\w+) \((-?\$[\d,]+)\)", paragraph)
+    ]
+    assert len(said) >= 2, paragraph
+    for amount, month in said:
+        day = ends[months[month]]
+        assert amount in (dollars(day["cash_cents"]), dollars(day["profit_cents"])), (amount, month)
+    first, last = re.findall(r"below zero at the end of (\w+) to (\w+)", paragraph)[0]
+    below = [calendar.month_name[int(d["day"][5:7])] for d in ends.values() if d["cash_cents"] < 0]
+    assert (below[0], below[-1]) == (first, last), below
 
 
 def test_an_empty_company_has_twelve_days_of_zeros(empty_client):
