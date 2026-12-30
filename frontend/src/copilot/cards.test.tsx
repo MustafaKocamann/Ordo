@@ -1,9 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY, DEALS, fakeServer, renderWithData, STAGES } from "../crm/testing";
 import type { Card } from "./cards";
-import { ChangeCard } from "./ChangeCard";
+import { ChangeCard, type CardState } from "./ChangeCard";
 import { prepareCall, type ChangeCall, type Words } from "./tools";
 
 const WORDS: Words = { stage: (key) => STAGES.find((s) => s.key === key)?.name ?? key };
@@ -289,6 +290,32 @@ describe("the card on screen", () => {
     await userEvent.click(cancel);
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("once confirmed, the card keeps the focus on its heading, and Enter or Space on a button does nothing", async () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    function Answering() {
+      const [state, setState] = useState<CardState>("waiting");
+      const confirm = () => {
+        onConfirm();
+        setState("running");
+      };
+      return <ChangeCard card={MOVE} state={state} onConfirm={confirm} onCancel={onCancel} />;
+    }
+    renderWithData(<Answering />);
+    const user = userEvent.setup();
+    const heading = await screen.findByRole("heading", { name: "Move this deal?" });
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(heading).toHaveFocus();
+    for (const name of ["Confirm", "Cancel"]) {
+      screen.getByRole("button", { name }).focus();
+      await user.keyboard("{Enter}");
+      await user.keyboard(" ");
+    }
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
   });
 
   it("a change the API refused shows its message", async () => {
