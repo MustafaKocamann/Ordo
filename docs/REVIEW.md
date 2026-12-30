@@ -18,7 +18,7 @@ It works for a human reviewer and for an agent. The rules it checks against come
 The author makes sure that:
 
 1. **`npm run check` passes** on the branch: formatting and lint rules, types, secrets, and all three test suites with their coverage (see `AGENTS.md`). **CI passes on the range's last commit too.** CI runs lint, types and the secrets scan, not the tests (see [specs/testing.md](specs/testing.md)), so the test results from the author's machine still count for those. A review never starts on a red run.
-2. **Each bug fix comes with a test that failed first.** The commit or the review notes say which test.
+2. **Each bug fix comes with a test that failed first.** The commit or the review notes say which test. **And each behaviour the change states has a test that fails without it:** before asking, break each Review Focus item's line once (a mutation), see a test fail, and put the line back. Three reviews running found stated behaviours no test guarded: the Balance sheet's empty axis and kept figures (M2, M6), then Aged balances' shared bar scale, bucket colours, kept answer while loading, rows closing on a view switch and the newest bill's spelling (M4, 30 Dec 2026).
 3. **`docs/STATUS.md` is updated** with what was done, the date, and the test counts if they changed.
 4. **The change has its folder**, `docs/changes/<branch-name>/`, with its `intent.md` and a `plan.md` that ends in a Review Focus list.
 5. **The spec describes the product with the change in it**, updated in the same branch: every area file in `docs/specs/` the change affects, and `docs/spec.md` if its summary or index no longer holds.
@@ -166,6 +166,27 @@ Things that went wrong before and are easy to bring back:
 ## Review log
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
+
+### 30 Dec 2026: Aged balances
+
+- **Range:** `0eadaf3..f5fa47c`, 9 commits on `feat/aged-balances`, from `main` after PR #49. Planned in [changes/feat-aged-balances/plan.md](changes/feat-aged-balances/plan.md). `npm run check` passed on `f6a39c0`: backend 1,247 tests, frontend 933, end to end 313 of 313. **CI passed on `f5fa47c`**, the branch's last commit (`gh run list`, run 52748149879). The person merged it as PR #50 (`ecee007`, its tree `f5fa47c`'s) before the review; CI passed on the merge (run 52748352462). The review's fixes and the IMPROVE pass are on `fix/aged-balances-review`, from `ecee007`.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only (about 246k tokens, 52 steps, 2.6 min). `ui-check` had walked the page before the review (two runs; the first one's four findings fixed in `f6a39c0`).
+- **Verdict:** ready to merge, with fixes (it was merged first). No Critical; two Important. Each finding was checked before it was fixed: I1 with a backend test, I2 by its ratio, M2 on a bare date input in Chrome, which reports `""` and fires `input` when a part of the day is cleared.
+- **Fixed after merge** (`841b74f`, on `fix/aged-balances-review`):
+
+| # | Severity | Where | Finding | Outcome |
+| --- | --- | --- | --- | --- |
+| I1 | Important | `aged_balances.py:61` | A document paid before its own date (an invoice issued for the 25th and paid on the 18th) was left out, so the totals differed from Receivable or Payable | **Fixed**, as the person chose: kept below zero, paid ahead, in Not yet due, with "Paid ahead" among a row's documents; a bar draws only buckets above zero. The other ways were refusing such payments (billing's rules) or an exception in the spec. The test fails when only amounts above zero are kept (tried) |
+| I2 | Important | `styles.css:239` | The dimmed Today button was `ink-muted` on `secondary`, ≈3.4:1 in dark mode, with no contrast test; ConfirmDelete's Cancel while it deletes took the same style | **Fixed:** a button that does nothing loses its fill and keeps a 1px outline, its words `ink-muted` on the surface behind; and now a check (`ee5cbac`) |
+| M1 | Minor | `AgedBalancesPage.tsx:104` | Today on today left a later day typed and its message | **Fixed:** Today clears what's typed and is `aria-disabled` only when the field shows today; failed first |
+| M2 | Minor | `AgedBalancesPage.tsx:97` | A partly cleared date reset the field to today under the typing | **Fixed:** an empty field asks for nothing and keeps the day; Today brings it back; failed first |
+| M3 | Minor | `AgedBalancesPage.tsx:73` | The View buttons sat on a panel without `on-panel` | **Fixed:** `.seg.on-panel`, looked at in both modes |
+| M4 | Minor | tests | Nothing guarded the bars' shared scale, the bucket colours, the kept answer while loading, rows closing on a view switch, or the newest bill's spelling | **Fixed:** a test for each, and each fails with its line broken (tried): the e2e bar lengths are 3px off their share at most, 140px without the scale |
+
+- **Not checked:** a screen reader; Postgres; the light-mode baselines' images (the fixes change no screen they show).
+- **IMPROVE:** `ee5cbac` makes I2 a check; "Before asking for a review" now asks the author to break each Review Focus item once. See [STATUS](STATUS.md#aged-balances-review-and-the-improve-pass-30-dec-2026).
+- **CI on the fixes:** not yet run; the person pushes `fix/aged-balances-review`.
+- **Open:** none from this review.
 
 ### 30 Dec 2026: the Balance sheet
 
