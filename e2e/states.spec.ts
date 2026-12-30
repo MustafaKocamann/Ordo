@@ -42,6 +42,22 @@ test("the Balance sheet with nothing in the books says what will appear, with no
   await expect(page.getByRole("navigation", { name: "Accounting" }).getByRole("link")).toHaveCount(4);
 });
 
+test("the Balance sheet on a day with nothing in the books keeps its axis, with a short line", async ({ page }) => {
+  await page.route("**/api/accounting/balance-sheet", async (route) => {
+    const d = await (await route.fetch()).json();
+    for (const k of Object.keys(d.days[0])) if (k.endsWith("_cents")) d.days[0][k] = 0;
+    await route.fulfill({ json: d });
+  });
+  await page.goto("/accounting/balance-sheet");
+  const slider = page.getByRole("slider", { name: "Day" });
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(page.getByText("Nothing in the books at the end of this day", { exact: true })).toBeVisible();
+  // The money axis still runs from $0 to $100k, in round steps, as the dashboard's does.
+  await expect(page.locator(".recharts-yAxis-tick-labels text")).toHaveText(["$0", "$20k", "$40k", "$60k", "$80k", "$100k"]);
+  await expect(page.locator(".recharts-xAxis-tick-labels text")).toHaveText(["What the business owns", "What it owes, and the owner's share"]);
+});
+
 test("the Journal says when no entry matches its filters", async ({ page }) => {
   await page.goto("/accounting/journal?q=zzzz-nobody");
   await expect(page.getByText("No entries match these filters.")).toBeVisible();

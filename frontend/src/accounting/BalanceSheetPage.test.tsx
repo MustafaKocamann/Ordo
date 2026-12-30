@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopAuth } from "../auth";
@@ -12,6 +13,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   applyLanguage("en");
   localStorage.clear();
+  focusManager.setFocused(undefined);
 });
 
 const FAILED = status(500, {
@@ -51,7 +53,7 @@ function sheet(figures: Record<string, Partial<Day>> = {}): BalanceSheet {
   };
 }
 
-// The sample data's end of February, with Cash and Profit to date below zero; today in balance.
+// A day like the sample data's early ones, Cash and Profit to date below zero; today in balance.
 const BOOKS = sheet({
   "2026-02-28": {
     cash_cents: -273_700,
@@ -120,6 +122,40 @@ describe("Balance sheet", () => {
     expect(requests.filter((r) => r.path.startsWith("/accounting/balance-sheet"))).toHaveLength(1);
   });
 
+  it("counts every press made before the page redraws, from the address", async () => {
+    const { router } = await open();
+    const slider = await screen.findByRole("slider", { name: "Day" });
+    const press = (key: string) => fireEvent.keyDown(slider, { key });
+    // One act: no render between the presses, as on a busy machine.
+    act(() => {
+      press("Home");
+      press("ArrowRight");
+      press("ArrowRight");
+    });
+    expect(router.state.location.search).toBe("?at=2026-02");
+    act(() => {
+      press("End");
+      press("PageDown");
+      press("ArrowLeft");
+    });
+    expect(router.state.location.search).toBe("?at=2026-07");
+  });
+
+  it("keeps the figures it shows when loading them again fails", async () => {
+    let calls = 0;
+    fakeServer({ "GET /accounting/balance-sheet": () => (++calls === 1 ? BOOKS : FAILED) });
+    renderApp("/accounting/balance-sheet");
+    await screen.findByText("Today, 18 Nov 2026");
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(calls).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText("Something went wrong on this page.")).toBeNull();
+    expect(column(OWNS)).toEqual(["Cash$5,000", "Receivable$2,500", "Total$7,500"]);
+  });
+
   it("moves to the stop a pointer picks", async () => {
     const { router } = await open();
     fireEvent.change(await screen.findByRole("slider", { name: "Day" }), {
@@ -173,7 +209,7 @@ describe("Balance sheet", () => {
     expect(rows).toContain(`Payable${OWES}$8,221`);
   });
 
-  it("keeps the chart's axis and says so on a day with nothing in the books", async () => {
+  it("says so on a day with nothing in the books (its axis: states.spec.ts)", async () => {
     await open("/accounting/balance-sheet?at=2026-01");
     expect(await screen.findByText("End of January 2026")).toBeInTheDocument();
     expect(screen.getByText("Nothing in the books at the end of this day")).toBeInTheDocument();
@@ -189,10 +225,31 @@ describe("Balance sheet", () => {
       "/accounting/balance-sheet",
       sheet({ "2026-11-18": { cash_cents: 100_000, payable_cents: 88_000 } }),
     );
-    expect(
-      await screen.findByText("The two sides differ by $120. The books don't balance."),
-    ).toBeInTheDocument();
+    expect((await screen.findByText("$120.00")).parentElement).toHaveTextContent(
+      "The two sides differ by $120.00. The books don't balance.",
+    );
     expect(screen.queryByText("Both sides are equal.")).toBeNull();
+  });
+
+  it("gives a difference under a dollar with its cents, in the figures' face", async () => {
+    await open(
+      "/accounting/balance-sheet",
+      sheet({ "2026-11-18": { cash_cents: 100_040, payable_cents: 100_000 } }),
+    );
+    const amount = await screen.findByText("$0.40");
+    expect(amount).toHaveClass("num");
+    expect(amount.parentElement).toHaveTextContent(
+      "The two sides differ by $0.40. The books don't balance.",
+    );
+    cleanup();
+    applyLanguage("tr");
+    await open(
+      "/accounting/balance-sheet",
+      sheet({ "2026-11-18": { cash_cents: 100_040, payable_cents: 100_000 } }),
+    );
+    expect((await screen.findByText("$0,40")).parentElement).toHaveTextContent(
+      "İki taraf arasında $0,40 fark var. Defterler denk değil.",
+    );
   });
 
   it("shows an empty panel, with no slider, when the books have nothing", async () => {
