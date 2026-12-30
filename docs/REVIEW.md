@@ -168,6 +168,32 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. Before asking for a review, search this file and `docs/STATUS.md` for what the change touches: first-look contrast fixed three recorded items and marked none (M1, 30 Dec 2026). When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 30 Dec 2026: the open Minor findings' tests and guards
+
+- **Range:** `c927204..a02bf6f`, 11 commits on `fix/minor-tests-guards`. Planned in [changes/fix-minor-tests-guards/plan.md](changes/fix-minor-tests-guards/plan.md). `npm run check` passed on `d7d8159` plus the documents (STATUS). CI not yet run.
+- **Reviewer:** the `reviewer` subagent, reading code and documents only (it ran no tests); about 233k tokens, 52 steps, 2.6 min.
+- **Verdict:** ready to merge, with fixes. No Critical; two Important, both fixed.
+- **Fixed before merge** (`16329b9`, and the documents with this entry):
+
+| # | Severity | Where | Finding | How it's fixed |
+| --- | --- | --- | --- | --- |
+| I1 | Important | `frontend/eslint.config.js` | The PDF patterns needed `billing/` in the import as written, so `../pdf/render` from `billing/documents/` got through | A regex on the import string. A probe in `billing/documents/` linted clean before and fails after |
+| I2 | Important | `frontend/eslint.config.js` | The whole `billing/pdf/**` folder was exempt, `PdfPreview.tsx` included: billing M3's own case | Only render, the document, the fonts and render's test are exempt, and the folder's other files are refused `./render`, `./DocumentPdf` and `./fonts`. Probes of `./render` and the library in `PdfPreview.tsx` linted clean before and fail after |
+| M6 | Minor | `specs/testing.md` | "A fourth" rule announced twice | Reworded |
+| M7 | Minor | `REVIEW.md` | The books' M4 still open for the person in its entry's last line | Marked done |
+
+- **Open:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `e2e/keyboard.spec.ts:183` | The setup screen's Tab walk still stops after 6 stops, with no check it reached the end | A seventh control there with no ring passes. `testing.md` now says so |
+| M2 | Minor | `e2e/fixtures.ts` | `allowApiNetworkErrors` drops every failed `/api` line, a 403 or 429 included | A stray 403 in a `states.spec.ts`, `team.spec.ts` or `light-unchanged.spec.ts` block that sets it passes. Older than this change |
+| M3 | Minor | `frontend/eslint.config.js` | A conditional spread still hides `disabled` | `{...(busy && { disabled: true })}` lints clean |
+| M4 | Minor | `test_reads_one_moment.py` | The last-record cases weren't shown to fail | A second query on a plain connection for a record other than id 1 should fail only the `last` case; not tried |
+| M5 | Minor | `billing/pdf/fonts.test.ts` | Nothing ties the PDF page's `fontFamily` to `FONT` | `fontFamily: "Instrument Sans"` in `DocumentPdf.tsx` keeps every test green |
+
+- **Not checked by the review:** the commit messages' failing-first runs, the check's results, and that no e2e regex is in three or more specs.
+
 ### 30 Dec 2026: first-look contrast
 
 - **Range:** `8426f06..a70291a`, 8 commits on `fix/first-look-contrast`. Planned in [changes/fix-first-look-contrast/plan.md](changes/fix-first-look-contrast/plan.md). `npm run check` passed on `e094723`: backend 1,248 tests, frontend 939, end to end 318 of 318. **CI passed on `a70291a`** (run 52778276518). The person merged it as PR #53 (`9979eff`) before the review; CI passed on the merge (run 52778953073). The review's fixes and the IMPROVE pass are on `fix/first-look-contrast-review`, from `9979eff`. **CI passed on `36732df`**, its last commit (run 52785089886), merged as PR #54 (`b3bc7f6`); CI passed on the merge (run 52785390627).
@@ -245,7 +271,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | # | Severity | Where | Finding | Outcome |
 | --- | --- | --- | --- | --- |
 | F3 | Minor | `frontend/src/i18n.test.ts` | With `core.autocrlf` the merge wrote `interface.md` back with CRLF, and `/^(Empty\|Error) states\n/` found no section: 0 messages read. A fresh Windows clone meets it too | **Fixed** (`eb4f174`): the spec is read with LF line ends; failed first |
-| F4 | Minor | The frontend suite under load | Four full runs on 29 Dec lost tests to load, every file passing alone: two warm-ups (F1), `Timeline.test.tsx` once at 900 ms, and `CopilotPanel` (18) and `ImportPage` (28) at the 5 s limit, at about twice their time alone | **Open:** not this change's; worth a look at the workers (3) and what runs beside the check. **Not reproduced** (30 Dec 2026, on `fix/minor-tests-guards`): 953 of 953 alone (slowest test 1.14 s) and twice beside the backend suite (slowest 1.25 s); nothing changed in those files or the Vitest config since 29 Dec. If it comes back, note what else was running |
+| F4 | Minor | The frontend suite under load | Four full runs on 29 Dec lost tests to load, every file passing alone: two warm-ups (F1), `Timeline.test.tsx` once at 900 ms, and `CopilotPanel` (18) and `ImportPage` (28) at the 5 s limit, at about twice their time alone | Was open: not this change's; worth a look at the workers (3) and what runs beside the check. **Not reproduced** (30 Dec 2026, on `fix/minor-tests-guards`): 953 of 953 alone (slowest test 1.14 s) and twice beside the backend suite (slowest 1.25 s); nothing changed in those files or the Vitest config since 29 Dec. If it comes back, note what else was running |
 
 - **Next:** the person pushes `fix/dev-stop` again (`78a74b0` was pushed; the merge and `eb4f174` follow), and the pull request's conflict is gone; then CI on its last commit, here and in STATUS.
 
@@ -558,7 +584,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M7 | Minor | `light-unchanged.spec.ts` | The dialog-delete baseline has 44 pixels of render noise baked in | Passed in the full run and again alone |
 | M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | –. Test half **fixed** on `fix/minor-tests-guards` (`d7d8159`): `test_journal.py` takes the helpers from the frozen `test_books_checks.py`, and `pages.test.tsx` queries by role; no e2e regex is in three or more specs. Open: `reports.py`'s `str()` dates and `.in_(dict)`, for the Accounting branch |
 
-- **Open for the person:** M4 at the deploy. The branch was pushed on 21 Dec 2026 and CI passed on `0e43385`.
+- **Open for the person:** M4 at the deploy, **done** (as the person reports, 30 Dec 2026). The branch was pushed on 21 Dec 2026 and CI passed on `0e43385`.
 
 ### 20 Dec 2026: STATUS after Copilot's merge
 
@@ -643,7 +669,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | --- | --- | --- | --- | --- |
 | M1 | Minor | `e2e/__screenshots__/light-unchanged.spec.ts/linux/` | Linux light baselines not remade since before Products, with no billing screens | Nothing on CI compares them; Docker Desktop wasn't running. **Settled** (29 Dec 2026): `npm run baselines:linux` makes the set, and `scripts/check-linux-baselines.mjs` in `npm run lint` fails while it's behind (`c4aaf11`) |
 | M2 | Minor | `pdf/render.test.tsx` | No test proves Turkish letters in the PDF; checked by eye in the downloaded PDF only | Removing the Latin Extended font keeps the tests green. **Fixed** on `fix/minor-tests-guards` (`be6e409`): `fonts.test.ts` |
-| M3 | Minor | `pdf/PdfPreview.tsx` | Nothing guards that the PDF library loads only on quote and invoice pages | A static import would pass. **Fixed** on `fix/minor-tests-guards` (`65650bf`): an ESLint rule |
+| M3 | Minor | `pdf/PdfPreview.tsx` | Nothing guards that the PDF library loads only on quote and invoice pages | A static import would pass. **Fixed** on `fix/minor-tests-guards` (`65650bf`): an ESLint rule, which saw relative paths and covered `PdfPreview.tsx` only after the review's I1 and I2 (`16329b9`) |
 | M9b | Minor | `billing/documents.py` `insert` | Deleting the newest quote frees its number for the next one, though the customer may hold its PDF | Delete Q-0011, add a quote: it is Q-0011 again |
 | M10 | Minor | `backend/tests` | No case for a total of exactly $100 billion being accepted | –. **Fixed** on `fix/minor-tests-guards` (`4666388`): exactly $100 billion saves and a cent more is refused, in `shared/cases.json` for quotes and invoices |
 | U1 | Minor | `billing/StatusBadge.tsx`, `ui/badges.tsx` | The neutral chip (Draft, Archived, New) has almost the page's colour, so in light mode it doesn't show on a page header | Q-0010's "Draft" badge in light mode |

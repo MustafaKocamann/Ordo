@@ -19,6 +19,7 @@ Branch `fix/minor-tests-guards`, from `main` at `c927204`. Intent and plan in [c
 - **Skipped, the person's choice:** the pipeline's late-move guard in a unit test (multi-user M3) and the address's two queued changes (address M3).
 - **Spec:** `testing.md`, `interface.md`, `billing.md`, `accounting.md`. REVIEW.md marks the 23 rows. Left for later branches: `reports.py`'s `str()` dates and `.in_(dict)` (books M8), and a Copilot question left running after sign-out (Copilot M7).
 - **Checks:** `npm run check` passed in one run on `d7d8159` plus these documents (30 Dec 2026): lint and types, gitleaks, scripts 17 of 17, backend 1,293 (99.38%), frontend 953 (97.42% of statements), end to end 318 of 318 in 13.5 min. CI not yet run.
+- **The review** (the `reviewer` subagent; [REVIEW.md](REVIEW.md#30-dec-2026-the-open-minor-findings-tests-and-guards)): ready to merge with fixes, no Critical, two Important. I1 and I2, the PDF guard missing `../pdf/render` and exempting `PdfPreview.tsx`, fixed in `16329b9`, each shown by a probe that linted clean before. M6 and M7 fixed in the documents. Open: M1 to M5, Minor. After the fix, lint and types passed (the hook, and `npm run check:quick`); the tests weren't run again, as only `eslint.config.js` and documents changed since the full check.
 
 ## The person's tasks on Supabase and Render (30 Dec 2026)
 
