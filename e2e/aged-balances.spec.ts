@@ -75,8 +75,8 @@ test("a bar's tooltip gives its row's buckets and total", async ({ page }) => {
   await expect(bar).toBeVisible();
   const box = (await bar.boundingBox())!;
   await page.mouse.move(box.x + 4, box.y + box.height / 2);
-  // Each bar has its own tooltip: the first row's.
-  const tooltip = table(page).locator(".recharts-tooltip-wrapper").first();
+  // Drawn in the page's body, so the table's sideways scroll can't cut it off.
+  const tooltip = page.getByTestId("aged-balances-tooltip");
   await expect(tooltip).toContainText(row.name!);
   await expect(tooltip).toContainText(`Total: ${usd(row.total_cents)}`);
 });
@@ -95,4 +95,22 @@ test("an earlier day from the date input shows the balances as they stood, in th
   await page.getByRole("button", { name: "Today" }).click();
   await expect(page).toHaveURL(/\?view=payable$/);
   await expect(page.getByLabel("Day")).toHaveValue(TODAY);
+});
+
+test("at 1024 wide the table scrolls inside its panel, and every bar part can be seen", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/accounting/aged-balances?view=payable");
+  await expect(table(page).locator(".recharts-surface").first()).toBeVisible();
+  const sizes = await page.evaluate(() => {
+    const panel = document.querySelector("table")!.closest("section")!;
+    return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, panel: panel.scrollWidth - panel.clientWidth };
+  });
+  expect(sizes.page, "the page doesn't scroll sideways").toBeLessThanOrEqual(0);
+  expect(sizes.panel, "the panel scrolls instead").toBeGreaterThan(0);
+  // A small bill beside a large one still shows its part: each part is a few pixels wide at least.
+  const widths = await table(page).locator(".recharts-bar-rectangle path").evaluateAll((paths) =>
+    paths.map((p) => (p as SVGGraphicsElement).getBBox().width),
+  );
+  expect(widths.length).toBeGreaterThan(0);
+  for (const w of widths) expect(w).toBeGreaterThanOrEqual(6);
 });

@@ -1,6 +1,8 @@
 // A row's horizontal stacked bar, each part a bucket in its colour from calm to alarm. Hidden from
 // screen readers: the table it sits in gives every figure in words.
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { price } from "../format";
 import { t } from "../i18n";
 import { ChartArea } from "../ui/chartParts";
@@ -27,34 +29,50 @@ export function BucketDot({ bucket }: { bucket: BucketKey }) {
   );
 }
 
-type Datum = { name: string; total: number } & Partial<Record<BucketKey, number>>;
+/** The gap between the pointer and the tooltip, as recharts' own. */
+const OFFSET = 12;
 
-/** The row's name, each bucket it has with its amount, and its total, as the dashboard's tooltips. */
-function RowTooltip({ active, payload }: { active?: boolean; payload?: { payload: Datum }[] }) {
-  const d = payload?.[0]?.payload;
-  if (!active || !d) return null;
-  return (
-    <div className="rounded-[10px] bg-tooltip px-3 py-2 text-xs text-tooltip-ink shadow-lg">
-      <p className="mb-1 font-semibold">{d.name}</p>
-      {barParts({ buckets: { ...ZERO, ...d }, total_cents: d.total }).map((p) => (
+/**
+ * The row's name, each bucket it has with its amount, and its total, in the dashboard's tooltip look.
+ * Drawn in the page's body at the pointer, not inside the chart: the table scrolls sideways in its
+ * panel, and a scrolling box would cut off a tooltip drawn inside it. It turns towards the middle
+ * of the window near an edge.
+ */
+function RowTooltip({
+  name,
+  figures,
+  at,
+}: {
+  name: string;
+  figures: Figures;
+  at: { x: number; y: number };
+}) {
+  const left = at.x > window.innerWidth * 0.6;
+  const up = at.y > window.innerHeight * 0.6;
+  return createPortal(
+    <div
+      aria-hidden="true"
+      data-testid="aged-balances-tooltip"
+      className="pointer-events-none fixed z-50 rounded-[10px] bg-tooltip px-3 py-2 text-xs text-tooltip-ink shadow-lg"
+      style={{
+        left: at.x + (left ? -OFFSET : OFFSET),
+        top: at.y + (up ? -OFFSET : OFFSET),
+        transform: `translate(${left ? "-100%" : "0"}, ${up ? "-100%" : "0"})`,
+      }}
+    >
+      <p className="mb-1 font-semibold">{name}</p>
+      {barParts(figures).map((p) => (
         <p key={p.key} className="num">
           {bucketName(p.key)}: {price(p.cents)}
         </p>
       ))}
       <p className="num font-semibold">
-        {t("Total")}: {price(d.total)}
+        {t("Total")}: {price(figures.total_cents)}
       </p>
-    </div>
+    </div>,
+    document.body,
   );
 }
-
-const ZERO: Record<BucketKey, number> = {
-  not_due: 0,
-  days_1_30: 0,
-  days_31_60: 0,
-  days_61_90: 0,
-  days_over_90: 0,
-};
 
 export function AgedBalancesBar({
   name,
@@ -67,42 +85,44 @@ export function AgedBalancesBar({
   longest: number;
 }) {
   const c = useColors();
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const parts = barParts(figures);
-  const data: Datum[] = [
-    { name, total: figures.total_cents, ...Object.fromEntries(parts.map((p) => [p.key, p.cents])) },
-  ];
+  const data = [Object.fromEntries(parts.map((p) => [p.key, p.cents]))];
   return (
-    <ChartArea className="mt-1.5 h-4 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          layout="vertical"
-          data={data}
-          margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-          barCategoryGap={0}
-          accessibilityLayer={false}
-        >
-          <XAxis type="number" hide domain={[0, Math.max(longest, 1)]} />
-          <YAxis type="category" dataKey="name" hide />
-          <Tooltip
-            content={<RowTooltip />}
-            cursor={false}
-            allowEscapeViewBox={{ x: true, y: true }}
-            wrapperStyle={{ zIndex: 20 }}
-          />
-          {parts.map((p) => (
-            <Bar
-              key={p.key}
-              dataKey={p.key}
-              stackId="row"
-              fill={BUCKET_COLOURS[p.key]}
-              // A line of the panel's colour between the parts, so each reads on its own.
-              stroke={c.panel}
-              strokeWidth={2}
-              isAnimationActive={false}
-            />
-          ))}
-        </BarChart>
-      </ResponsiveContainer>
-    </ChartArea>
+    <div
+      className="mt-1.5"
+      onMouseMove={(e) => setAt({ x: e.clientX, y: e.clientY })}
+      onMouseLeave={() => setAt(null)}
+    >
+      <ChartArea className="h-4 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            layout="vertical"
+            data={data}
+            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            barCategoryGap={0}
+            accessibilityLayer={false}
+          >
+            <XAxis type="number" hide domain={[0, Math.max(longest, 1)]} />
+            <YAxis type="category" hide />
+            {parts.map((p) => (
+              <Bar
+                key={p.key}
+                dataKey={p.key}
+                stackId="row"
+                fill={BUCKET_COLOURS[p.key]}
+                // A line of the panel's colour between the parts, so each reads on its own, and a
+                // part never narrower than the line would leave it (an $87.65 bill beside $12,600).
+                stroke={c.panel}
+                strokeWidth={2}
+                minPointSize={6}
+                isAnimationActive={false}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartArea>
+      {at && parts.length > 0 && <RowTooltip name={name} figures={figures} at={at} />}
+    </div>
   );
 }

@@ -64,13 +64,19 @@ function Controls({
   }
   const later = typed > now;
   return (
-    <section className="panel mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
-      <div role="group" aria-label={t("View")} className="seg">
-        {(Object.keys(VIEWS) as View[]).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
-            {VIEWS[v]()}
-          </button>
-        ))}
+    // Aligned at the top, each control under its label, so the day's message below it moves nothing.
+    <section className="panel mb-4 flex flex-wrap items-start gap-x-6 gap-y-3">
+      <div className="flex flex-col gap-1">
+        <span id="aged-balances-view" className="text-[13px] font-medium text-ink-muted">
+          {t("View")}
+        </span>
+        <div role="group" aria-labelledby="aged-balances-view" className="seg">
+          {(Object.keys(VIEWS) as View[]).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}>
+              {VIEWS[v]()}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="aged-balances-day" className="text-[13px] font-medium text-ink-muted">
@@ -130,7 +136,15 @@ function Documents({ row, view, id }: { row: AgedRow; view: View; id: string }) 
   return (
     <tr id={id} className="bg-page/60">
       <td colSpan={BUCKETS.length + 2} className="px-3 pt-1 pb-3">
-        <table className="w-full border-collapse text-[13px]">
+        {/* Fixed columns, so two open rows' documents line up. */}
+        <table className="w-full table-fixed border-collapse text-[13px]">
+          <colgroup>
+            <col className="w-[24%]" />
+            <col className="w-[20%]" />
+            <col className="w-[20%]" />
+            <col className="w-[16%]" />
+            <col className="w-[20%]" />
+          </colgroup>
           <caption className="sr-only">
             {view === "receivable"
               ? t("Open invoices: {{name}}", { name })
@@ -193,8 +207,9 @@ function Report({ data, view, on }: { data: AgedView; view: View; on: string }) 
     );
   const most = longest(data);
   return (
-    <section className="panel">
-      <table className="w-full border-collapse text-sm">
+    // What no longer fits (a narrow window, Copilot open) scrolls sideways inside the panel.
+    <section className="panel overflow-x-auto">
+      <table className="w-full min-w-[52rem] border-collapse text-sm">
         <caption className="mb-3 text-left text-base font-semibold">
           {CAPTIONS[view](dateLabel(on))}
         </caption>
