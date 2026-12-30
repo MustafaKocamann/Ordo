@@ -118,7 +118,7 @@ export function ProfitLossChart({
               width={64}
             />
             <ReferenceLine y={0} stroke={c.inkMuted} />
-            {/* A composed chart's cursor is a line: in `grid`, not Recharts' own #ccc. */}
+            {/* A composed chart's cursor is a line: in `grid`, not Recharts' own grey. */}
             <Tooltip content={<MonthTooltip />} cursor={{ stroke: c.grid }} />
             <Bar
               dataKey="revenue"

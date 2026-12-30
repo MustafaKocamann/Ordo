@@ -125,7 +125,7 @@ export function BalanceSheetChart({ day, name }: { day: Day; name: string }) {
                 tickLine={false}
                 width={64}
               />
-              {/* Given a fill alone, Recharts outlines the band in its own #ccc. */}
+              {/* Given a fill alone, Recharts outlines the band in a grey of its own. */}
               {!empty && (
                 <Tooltip content={<SideTooltip />} cursor={{ fill: c.mistTint, stroke: "none" }} />
               )}
