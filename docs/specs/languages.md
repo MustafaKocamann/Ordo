@@ -30,7 +30,7 @@ Ordo speaks English and Turkish.
 | Win rate | Kazanma oranı | Open pipeline | Açık fırsatlar |
 | Late / Overdue / Due today | Gecikmiş / Gecikti / Bugün | Save / Cancel / Delete / Edit | Kaydet / Vazgeç / Sil / Düzenle |
 | Next step / No next step | Sonraki adım / Sonraki adım yok | 21 days quiet | 21 gündür sessiz |
-| Repeat order | Tekrar sipariş | Discard changes? | Değişiklikler silinsin mi? |
+| Repeat order | Tekrar sipariş | Discard changes? / Discard | Değişiklikler silinsin mi? / Sil ve kapat |
 | Theme | Tema | Light / Dark / System | Açık / Koyu / Sistem |
 | Sign in / Sign out | Giriş yap / Çıkış yap | Email / Password | E-posta / Parola |
 | Search | Ara | Account menu | Hesap menüsü |
@@ -67,3 +67,4 @@ Choices that shape the behaviour in this file, with the reason for each.
 
 - **Copilot answers in the interface's language.** Someone who reads Ordo in Turkish should read its answers in Turkish too, with the same words for stages and statuses as the screens, even when they type a question in English or paste an English name.
 - **Languages.** A Turkish browser opens Ordo in Turkish; any other opens it in English. The sample data stays in English, since it's data, not interface. Money stays in US dollars, written the Turkish way in Turkish. English text is the key to its translation, so it changes only on purpose, and every English test checks it.
+- **Discard is "Sil ve kapat".** The button in the "Discard changes?" question drops the changes and closes the form, and the Turkish says both, where a bare "Vazgeç" is already Cancel. It isn't a word-for-word match for "Discard", which a review flagged (companies' U7); the person chose it on 29 Dec 2026.
