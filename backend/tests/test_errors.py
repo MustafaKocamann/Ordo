@@ -1,6 +1,9 @@
+import psycopg.errors
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, field_validator
+from sqlalchemy.exc import DataError
 
 from ordo import errors
 
@@ -41,6 +44,13 @@ def make_client() -> TestClient:
     def too_big(n: int):
         # What sqlite3 raises for a number past 2**63 - 1, and another OverflowError.
         raise OverflowError(errors.DATABASE_INTEGER if n else "math range error")
+
+    @app.get("/postgres-too-big/{n}")
+    def postgres_too_big(n: int):
+        # What psycopg raises, wrapped by SQLAlchemy, for a number its ::INTEGER bind can't hold,
+        # and another numeric error (a different message) that must stay a bug.
+        message = "integer out of range" if n else "value overflows numeric format"
+        raise DataError("SELECT 1", {}, psycopg.errors.NumericValueOutOfRange(message))
 
     @app.get("/boom")
     def boom():
@@ -97,6 +107,32 @@ def test_a_number_the_database_cannot_hold_is_a_record_that_is_not_there():
     assert r.status_code == 404
     e = shape(r)
     assert (e["code"], e["message"]) == ("not_found", "Not found.")
+
+
+def test_postgres_says_a_number_past_its_integer_is_a_record_that_is_not_there():
+    r = make_client().get("/postgres-too-big/1")
+    assert r.status_code == 404
+    e = shape(r)
+    assert (e["code"], e["message"]) == ("not_found", "Not found.")
+
+
+def test_another_postgres_data_error_is_still_a_server_error():
+    r = make_client().get("/postgres-too-big/0")
+    assert r.status_code == 500
+    assert shape(r)["code"] == "server_error"
+
+
+def test_another_overflow_reaches_the_server_not_just_a_response():
+    # Re-raised after the 500 is sent, as any unexpected error is, so a test client shows it.
+    app = FastAPI()
+    errors.install(app)
+
+    @app.get("/float")
+    def to_float():
+        raise OverflowError("int too large to convert to float")
+
+    with pytest.raises(OverflowError):
+        TestClient(app).get("/float")
 
 
 def test_another_overflow_is_still_a_server_error():

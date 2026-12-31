@@ -8,13 +8,16 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BeforeValidator
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
 log = logging.getLogger("ordo")
 
 CHECK_FIELDS = "Check the highlighted fields."
-# What sqlite3 says when a Python int doesn't fit its INTEGER.
+# What the database says when a Python int doesn't fit an INTEGER: sqlite3 refuses it itself, and
+# psycopg sends it as a wider type that Postgres can't cast to the ::INTEGER SQLAlchemy binds.
 DATABASE_INTEGER = "too large to convert to SQLite INTEGER"
+POSTGRES_INTEGER = "integer out of range"
 
 
 class ApiError(Exception):
@@ -105,13 +108,19 @@ def install(app: FastAPI) -> None:
             return JSONResponse(_body("not_found", "Not found."), status_code=404)
         return JSONResponse(_body("http_error", str(exc.detail)), status_code=exc.status_code)
 
+    # A number the database can't hold is one no record has (an id in an address, a query or a
+    # body), so it is a record that isn't there. Any other overflow or data error is a bug: raised
+    # again, so it reaches server_error below and a test client, as any unexpected error does.
     @app.exception_handler(OverflowError)
-    async def too_large_for_the_database(request: Request, exc: OverflowError):
-        # SQLite refuses an int past 2**63 - 1 before it looks for the record, so a number no
-        # record can have (an id in an address, a query or a body) is a record that isn't there.
-        # Any other OverflowError is a bug, and stays a 500.
+    async def sqlite_integer(_: Request, exc: OverflowError):
         if DATABASE_INTEGER not in str(exc):
-            return await server_error(request, exc)
+            raise exc
+        return JSONResponse(_body("not_found", "Not found."), status_code=404)
+
+    @app.exception_handler(DataError)
+    async def postgres_integer(_: Request, exc: DataError):
+        if POSTGRES_INTEGER not in str(exc.orig):
+            raise exc
         return JSONResponse(_body("not_found", "Not found."), status_code=404)
 
     @app.exception_handler(Exception)
