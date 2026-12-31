@@ -1,8 +1,23 @@
-30.12.2026
+31.12.2026
 
 The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the manual walk-through (item 9 of the spec's Quality bar), which was finished on 18 Nov 2026.
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
+
+## The Accounting branch's IMPROVE pass (31 Dec 2026)
+
+Branch `docs/improve-minor-accounting`, from `main` at `c62370e` (PR #59 merged before the review's Minors were fixed, as AGENTS.md allows). `df1ae37` and `718aa47` were cherry-picked as `b425db1` and `a38c2f4`; the trees are the same (`git rev-parse <old>^{tree} <new>^{tree}`), so CI on `718aa47` (run 52951940965) holds for them.
+
+- **What went wrong:** the keyboard rule in REVIEW.md (a control that goes hands the focus on) was missed a fourth time, by a Show more left with nothing to add and by links that change only the query; the review found both, no test did. A number past the database's integer was a 500 in the new filters (the reviewer guessed it, a test showed it). The `ui-check` walk wasn't run on this branch (the review's "Not checked"); the chart's label gap was found by a measurement in a throwaway end-to-end spec instead, and the screens' look rests on the baselines.
+- **Not new, found by probing:** the same 500 on a huge id is on about 40 older routes: `GET /api/invoices/99999999999999999999` (and deals, organizations, bills, contacts, `activities?deal_id=`, and the deletes) answers 500 on SQLite (`OverflowError`). Outside this branch's scope, so not changed here. **Decision Required**, options:
+  - (a) one handler for the database's `OverflowError` that answers 404 "not found", plus a test that sends a huge id to every route with an id in the OpenAPI schema and wants a 404 or 422 (recommended: one place, and the test fails on a new route that forgets). It changes how errors are mapped everywhere.
+  - (b) a `le=` on every id parameter (about 40 routes, a 422), with the same test.
+  - (c) leave it: a person can't send it from the pages, only a hand-made request can.
+- **Decision Required, the focus class:** the rule has missed four times and lint can't see it. One place could catch the links' half: `AppLayout`'s `useFocusHeading` runs on a path change only; if it also ran on a query change when the focused element is gone (focus on `body`), every link like "Show every entry" would hand the focus on with no per-page code (recommended). The cost: every page's query changes get that check, and a test per page type. The buttons' half (an empty page, a reload) still needs a test each.
+- **REVIEW.md, Keyboard:** the rule names the fourth miss and the question to ask: what else makes a control go, besides its own click.
+- **Nothing stale found:** the file names and counts in the specs (`reports.py` now 154 lines, `journal_page.py`, `ledger.py` in `architecture.md`) hold; STATUS's date line is 31.12.2026.
+- **IMPROVE.md:** step 2 says to look for a fix's class across the whole schema (`/openapi.json`) and to probe each member, as the huge-id 500 was on 40 routes the branch never touched.
+- **Checks:** documents only on this branch beyond the cherry-picked fixes (`npm run check` passed on them as `df1ae37`: backend 1,309, frontend 966, end to end 321 of 321).
 
 ## The open Minor findings: Accounting (31 Dec 2026)
 
