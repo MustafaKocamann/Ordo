@@ -169,6 +169,32 @@ Things that went wrong before and are easy to bring back:
 
 Newest first. Each entry gives the date, the range, the verdict, and what's still open. When an open item is fixed, mark it fixed with the commit. Before asking for a review, search this file and `docs/STATUS.md` for what the change touches: first-look contrast fixed three recorded items and marked none (M1, 30 Dec 2026). When the person reports a CI result for a change, write it in the change's entry here and in `docs/STATUS.md` in the same commit, and change every line in either file that it makes untrue: any "CI not yet run", and a STATUS section's heading and opening lines ("in progress", "paused", "not yet run in one go") once its to-do list says done. The Journal's section still said all three after its list was ticked (M7, 22 Dec 2026). Before this, for billing the result for the fixes reached only STATUS, and for Copilot this entry still said "CI not yet run" after STATUS said CI #36 passed.
 
+### 31 Dec 2026: the open Minor findings, Accounting
+
+- **Range:** `fbb49d0..20b815a` and the documents, on `fix/minor-accounting`. Planned in [changes/fix-minor-accounting/plan.md](changes/fix-minor-accounting/plan.md). `npm run check` passed on the documents' commit and again after the review's fixes (frontend 964 tests, the rest as below): scripts 36, backend 1,306 tests (99.4% coverage), frontend 963 (63 files), end to end 321 of 321. 
+- **Reviewer:** the `reviewer` subagent on `fbb49d0..942d98b`, reading code and documents only; about 233k tokens, 56 steps, 2.9 min. **Verdict:** ready to merge, with fixes. No Critical; two Important, both fixed in the commit after the documents', each with a test that failed first (the focus assertions):
+
+| # | Severity | Where | Finding | How it's fixed |
+| --- | --- | --- | --- | --- |
+| I1 | Important | `ShowMore.tsx` | With an entry added above the cursor Show more stays with nothing to add; pressed by keyboard, an empty page takes the button away and the focus falls to the page, and a later refetch moves it by itself | When a page adds nothing and the button goes, the last entry shown takes the focus and the pending focus is cleared. The rule for `more` stays (see Decisions in `accounting.md`): one extra press remains. Test in `journal.test.tsx` |
+| I2 | Important | `JournalPage.tsx`, `EntryTable.tsx` | "Show every entry" and an off-page "Reverses entry N" on the Journal change only the query, so the focus fell to the page | Both give the focus to the heading (`focusHeadingWhenShown`). Tests in `journal.test.tsx` and `EntryTable.test.tsx` |
+
+- **CI:** not in yet (the person pushes).
+
+- **What closed:** the Journal's M1, M2, M4, M6, M8, M9, U1 and U2, and the books' M8 (marked in place, with commits). One departs from the intent: it said "more" while the last page comes back full; the code asks while fewer than the newest page's `total` are loaded and the last page wasn't empty, as the unit tests' fake servers page by 5. The review found its cost (I1 below).
+- **Isolation guard:** `test_company_isolation.py` took every `*_id` query field for a link to another company's record, so the cursor's `before_id` failed it (`KeyError`); `NOT_LINKS` now names the Journal's and a ledger's `before_id` and the guard's query branch honours it (`09c6233`). The new `entry` filter has its own cross-company test. Only the full backend run showed it; the `-k accounting` subset didn't.
+- **Open, left out on purpose:** the Entry column wrapping at 1024 (Journal U3), SQLite id reuse (the books' M2) and the PDF preview's clip (Journal U4).
+- **Open from the review:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `accounting.md` | Lines 190, 125 and 126 say the search box isn't followed "while its owner is typing" (any outside change of `q` is taken; only its own write coming back is ignored), that the search reads only id, label and event (it reads `entry_date` too), and leave `entry` and the half cursor out of the 422s and the address | Compare with `useSettledSearch` and `journal_page.py`'s docstring |
+| M2 | Minor | `testing.md` | Says `tool_call_id` is the one field named like a link that isn't one (`NOT_LINKS` has two more), leaves out the new frontend tests, and says the reversal's original is "on another page" (the test filters it out) | `test_company_isolation.py:42` |
+| M3 | Minor | `test_accounting_journal.py` | No backend test pages a cursor together with `account`, dates or `kind` and `id` | The panel's paging is proved only against a fake server |
+| M4 | Minor | `JournalPage.tsx` | `?entry=abc` or `?entry=0` shows the error panel (a 422); a number past 64 bits may be a 500 | Not tried |
+| M5 | Minor | `EntryTable.tsx` | Ctrl+click on "Reverses entry N" is taken over when the entry is on the page | No new tab opens |
+| M6 | Minor | `STATUS.md`, `REVIEW.md` | `reports.py` was 482 lines at the branch's start, not 430 (that was the 22 Dec size); the Journal's M6 row names no commit (`942d98b`) | – |
+
 ### 30 Dec 2026: the open Minor findings' tests and guards
 
 - **Range:** `c927204..a02bf6f`, 11 commits on `fix/minor-tests-guards`. Planned in [changes/fix-minor-tests-guards/plan.md](changes/fix-minor-tests-guards/plan.md). `npm run check` passed on `d7d8159` plus the documents (STATUS). **CI passed on `fb9d98d`**, the branch's last commit with the review's fixes (run 52808522858), merged as PR #57 (`47a4fe3`) before the IMPROVE pass; CI passed on the merge (run 52809164737). The IMPROVE pass is on `docs/improve-minor-tests-guards`.
@@ -523,17 +549,17 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 | # | Severity | Where | Finding | How it shows |
 | --- | --- | --- | --- | --- |
-| M1 | Minor | `accounting/api.ts`, `JournalPage.tsx` | Offset paging with two pages loaded can show an entry twice after a refetch | A teammate adds an entry while two pages are shown; a duplicate-key warning |
-| M2 | Minor | `JournalPage.tsx`, `useSettledSearch` | The search box doesn't follow the address | From `?q=allied`, the Journal link in the row doesn't clear the search |
+| M1 | Minor | `accounting/api.ts`, `JournalPage.tsx` | Offset paging with two pages loaded can show an entry twice after a refetch | A teammate adds an entry while two pages are shown; a duplicate-key warning. **Fixed** on `fix/minor-accounting` (`e9e21c5`, `6cda281`): a page asks for the entries after the last one shown (`before_date`, `before_id`; a ledger's also `before_line`), and a test adds an entry between two pages |
+| M2 | Minor | `JournalPage.tsx`, `useSettledSearch` | The search box doesn't follow the address | From `?q=allied`, the Journal link in the row doesn't clear the search. **Fixed** on `fix/minor-accounting` (`c7b2cb2`): the box follows the address when something else changes it; a test types and checks the box isn't overwritten |
 | M3 | Minor | `reports.py`, `_month_name` | A ledger with `on` before the year 1000 is a 500 | `.../cash/ledger?on=0999-05-01`; the page can't send it. **Fixed** on `fix/open-findings` (`51400fa`): a 422, and the months in four digits |
-| M4 | Minor | `accounting/api.ts`, `useSourceEntries` | The panel stops at 100 entries with no note | An invoice paid and unpaid over 50 times |
+| M4 | Minor | `accounting/api.ts`, `useSourceEntries` | The panel stops at 100 entries with no note | An invoice paid and unpaid over 50 times. **Fixed** on `fix/minor-accounting` (`6e4b724`): past 100 entries the panel shows "Showing 100 of 130" and a Show more |
 | M5 | Minor | `words.ts`, `words.test.ts` | Nothing ties the frontend's `ACCOUNTS` to the backend's | A new backend account is missing from the filter. **Fixed** on `fix/minor-tests-guards` (`2de4096`): `words.test.ts` reads `journal.py`'s list |
-| M6 | Minor | `languages.md` | The glossary lacks Ledger, Balance, Running balance, Reversing, Payment, Entry | Plan Review Focus 7 |
+| M6 | Minor | `languages.md` | The glossary lacks Ledger, Balance, Running balance, Reversing, Payment, Entry | Plan Review Focus 7. **Fixed** on `fix/minor-accounting`: the six words are in the glossary, as `tr.json` has them |
 | M7 | Minor | `e2e/light-unchanged.spec.ts` | A "21 Dec 2026" date where the work is 22 Dec | – (STATUS's stale lines were fixed with this entry) **Not so** (30 Dec 2026): the shots it dates were made in `fcaaf65`, on 21 Dec 2026 |
-| M8 | Minor | `reports.py` | 430 lines, past the 400-line guide | – |
-| M9 | Minor | `EntryTable.tsx` | "Reverses entry N" can point at an entry not on screen | The original on the next page, or filtered out |
-| U1 | Minor | Ledger chart, `ui/chartParts.tsx` | The lowest Y label ("-$12k", "-$12 B" in Turkish) and the first month nearly touch, 2 to 3 px apart, at every width | `ui-check-ledger-cash-*.png` in `.playwright-mcp/`; the axes are the dashboard's, so likely older than this branch |
-| U2 | Minor | `ShowMore.tsx` | "Showing 8 of 8" is in Instrument Sans, not JetBrains Mono | The brand says counts are in mono; `accounting.md` doesn't say |
+| M8 | Minor | `reports.py` | 430 lines, past the 400-line guide | –. **Fixed** on `fix/minor-accounting` (`05049d0`): `reports.py` is 154 lines, with `journal_page.py` and `ledger.py` beside it |
+| M9 | Minor | `EntryTable.tsx` | "Reverses entry N" can point at an entry not on screen | The original on the next page, or filtered out. **Fixed** on `fix/minor-accounting` (`dbfa091`): the link opens the Journal on `?entry=<id>` when the entry isn't on the page |
+| U1 | Minor | Ledger chart, `ui/chartParts.tsx` | The lowest Y label ("-$12k", "-$12 B" in Turkish) and the first month nearly touch, 2 to 3 px apart, at every width | `ui-check-ledger-cash-*.png` in `.playwright-mcp/`; the axes are the dashboard's, so likely older than this branch. **Fixed** on `fix/minor-accounting` (`d9d0bbb`): it was real (the boxes overlapped by 2.4 px); the ledger's x axis has a 14 px tick margin, and an end-to-end check wants 8 px or more |
+| U2 | Minor | `ShowMore.tsx` | "Showing 8 of 8" is in Instrument Sans, not JetBrains Mono | The brand says counts are in mono; `accounting.md` doesn't say. **Fixed** on `fix/minor-accounting` (`f7dcf0a`): the count has the `num` class, and `accounting.md` says so |
 | U3 | Minor | Ledger table under 1280 | The Entry column wraps a document number at 1024 | Below the spec's 1280 floor |
 | U4 | Minor | Invoice page, outside this branch | The PDF preview was clipped on the right in light mode on two invoices, and fit in dark | Billing's preview, in the browser's PDF viewer |
 
@@ -583,7 +609,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M4 | Minor | The first deploy to Render | The old instance can still change invoices or bills while the new one opens the books, and those changes would have no entries | For the person at [IMPROVE.md](IMPROVE.md) time: change no invoice or bill during the deploy, and run the frozen checks' queries on the real data afterwards, now one command, `npm run books:check`, which reads only (29 Dec 2026, `953a3a2`) (STATUS) **Done** by the person (as they report, 30 Dec 2026) |
 | M6 | Minor | The Turkish link row | Might overflow on a narrow screen | Settled: `ui-check` saw it fit at 1280, 1024 and 768 |
 | M7 | Minor | `light-unchanged.spec.ts` | The dialog-delete baseline has 44 pixels of render noise baked in | Passed in the full run and again alone |
-| M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | –. Test half **fixed** on `fix/minor-tests-guards` (`d7d8159`): `test_journal.py` takes the helpers from the frozen `test_books_checks.py`, and `pages.test.tsx` queries by role; no e2e regex is in three or more specs. Open: `reports.py`'s `str()` dates and `.in_(dict)`, for the Accounting branch |
+| M8 | Minor | Tidy-ups | The `first` and `another_category` helpers are copied between test files; `reports.py` uses `str()` on the dates and `.in_(dict)`; the e2e specs repeat some regexes; `pages.test.tsx` uses `querySelector` | –. Test half **fixed** on `fix/minor-tests-guards` (`d7d8159`): `test_journal.py` takes the helpers from the frozen `test_books_checks.py`, and `pages.test.tsx` queries by role; no e2e regex is in three or more specs. Open: `reports.py`'s `str()` dates and `.in_(dict)`, for the Accounting branch. **Fixed** on `fix/minor-accounting` (`05049d0`): `.in_` takes lists; the `str()` calls stay, as `ty` types the validated query fields as optional |
 
 - **Open for the person:** M4 at the deploy, **done** (as the person reports, 30 Dec 2026). The branch was pushed on 21 Dec 2026 and CI passed on `0e43385`.
 

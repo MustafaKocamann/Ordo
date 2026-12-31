@@ -24,6 +24,7 @@ export type JournalPage = { total: number; entries: Entry[] };
 
 /** One line of a ledger, with its entry's details and the account's balance after it. */
 export type LedgerLine = Pick<Entry, "id" | "entry_date" | "event" | "reverses_id" | "source"> & {
+  line_id: number;
   debit_cents: number;
   credit_cents: number;
   balance_cents: number;
@@ -44,6 +45,8 @@ export type JournalFilters = {
   from: string;
   to: string;
   q: string;
+  /** One entry's id: only that entry, with the other filters still applied. */
+  entry: string;
   events: string[];
 };
 
@@ -53,11 +56,19 @@ function query(params: Record<string, string | number>) {
   return new URLSearchParams(kept.map(([k, v]) => [k, String(v)])).toString();
 }
 
-/** Each page has `total`; the next one starts where the loaded ones end. */
-function nextOffset<P extends { total: number }>(count: (page: P) => number) {
-  return (last: P, all: P[]) => {
-    const loaded = all.reduce((n, page) => n + count(page), 0);
-    return loaded < last.total ? loaded : undefined;
+/** Where a page starts: right after the last item shown, so one added meanwhile can't shift it. A ledger line also names its line (`line_id`), as an entry can have two on one account. */
+type Cursor = { date: string; id: number; line?: number } | null;
+
+/** The item to start after, and no more once a page came back empty or everything is shown. */
+function nextAfter<P extends { total: number }, Item extends { id: number; entry_date: string }>(
+  items: (page: P) => Item[],
+) {
+  return (last: P, all: P[]): Cursor | undefined => {
+    const loaded = all.reduce((n, page) => n + items(page).length, 0);
+    const tail = items(last).at(-1);
+    if (!tail || loaded >= last.total) return undefined;
+    const line = "line_id" in tail ? Number(tail.line_id) : undefined;
+    return { date: tail.entry_date, id: tail.id, line };
   };
 }
 
@@ -73,12 +84,14 @@ export function useJournal(filters: JournalFilters, enabled = true) {
           from: filters.from,
           to: filters.to,
           q: filters.q.trim(),
+          entry: filters.entry,
           events: filters.q.trim() ? filters.events.join(",") : "",
-          offset: pageParam,
+          before_date: pageParam?.date ?? "",
+          before_id: pageParam?.id ?? "",
         })}`,
       ),
-    initialPageParam: 0,
-    getNextPageParam: nextOffset((page: JournalPage) => page.entries.length),
+    initialPageParam: null as Cursor,
+    getNextPageParam: nextAfter((page: JournalPage) => page.entries),
   });
 }
 
@@ -88,18 +101,33 @@ export function useLedger(account: string) {
     queryKey: ["accounting", "ledger", account],
     queryFn: ({ pageParam }) =>
       api.get<Ledger>(
-        `/accounting/accounts/${encodeURIComponent(account)}/ledger?${query({ offset: pageParam })}`,
+        `/accounting/accounts/${encodeURIComponent(account)}/ledger?${query({
+          before_date: pageParam?.date ?? "",
+          before_id: pageParam?.id ?? "",
+          before_line: pageParam?.line ?? "",
+        })}`,
       ),
-    initialPageParam: 0,
-    getNextPageParam: nextOffset((page: Ledger) => page.lines.length),
+    initialPageParam: null as Cursor,
+    getNextPageParam: nextAfter((page: Ledger) => page.lines),
   });
 }
 
-/** Every entry one invoice or bill made, newest first. */
+/** Every entry one invoice or bill made, newest first, 100 at a time: fetchNextPage() adds the next 100. */
 export function useSourceEntries(kind: Source["kind"], id: number) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["accounting", "source", kind, id],
-    queryFn: () => api.get<JournalPage>(`/accounting/journal?${query({ kind, id, limit: 100 })}`),
+    queryFn: ({ pageParam }) =>
+      api.get<JournalPage>(
+        `/accounting/journal?${query({
+          kind,
+          id,
+          limit: 100,
+          before_date: pageParam?.date ?? "",
+          before_id: pageParam?.id ?? "",
+        })}`,
+      ),
+    initialPageParam: null as Cursor,
+    getNextPageParam: nextAfter((page: JournalPage) => page.entries),
   });
 }
 

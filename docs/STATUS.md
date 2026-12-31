@@ -4,6 +4,18 @@ The MVP is built: phases 0 to 8 of `docs/changes/mvp/plan.md`, including the man
 
 Ordo also speaks Turkish (19 Nov 2026): every screen, message, date and amount. See [Turkish interface](#turkish-interface-19-nov-2026).
 
+## The open Minor findings: Accounting (31 Dec 2026)
+
+Branch `fix/minor-accounting`, from `main` at `fbb49d0`. Intent and plan in [changes/fix-minor-accounting/](changes/fix-minor-accounting/). The second of four branches the person chose for the open Minor findings.
+
+- **Split** (`05049d0`): `reports.py` (430 lines) is 154, with `journal_page.py` and `ledger.py`; `.in_` takes lists, the `str()` dates stay (`ty`).
+- **Paging by cursor** (`e9e21c5`, `6cda281`, `09c6233`): the Journal and a ledger ask for what follows the last entry or line shown, so an entry added between two pages can't show twice. `line_id` is on each ledger line; `offset` stays in the API. `NOT_LINKS` in the isolation guard names the cursors.
+- **The search box** (`c7b2cb2`) follows the address; **the panel** (`6e4b724`) has a Show more past 100 entries; **a reversal's link** (`dbfa091`) opens the entry it reverses, on the Journal's new `?entry=` filter when it isn't on the page.
+- **Look:** the count under a list is in JetBrains Mono (`f7dcf0a`); the ledger chart's lowest money label overlapped its first month by 2.4 px, now 8 px or more apart (`d9d0bbb`). Windows and Linux baselines of `journal.png` and `ledger.png` remade (`9e3bd50`, `a93c19a`, `20b815a`); only those two changed.
+- **Documents:** the glossary's six words, `accounting.md` (API, pages, Decisions), `testing.md`, REVIEW.md's rows.
+- **Left open:** Journal U3 and U4 and the books' M2 (outside this branch). A frontend test, `ProfitLossPage.test.tsx` "month before January 1000", failed once under load (1.97 s) and passed alone 23 of 23.
+- **Next:** push, CI, the review and the IMPROVE pass; then Copilot and the look.
+
 ## The tests-and-guards branch's IMPROVE pass (30 Dec 2026)
 
 Branch `docs/improve-minor-tests-guards`, from `main` at `47a4fe3` (PR #57, merged before this pass, as AGENTS.md allows).

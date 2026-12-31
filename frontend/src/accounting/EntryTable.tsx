@@ -1,6 +1,8 @@
+import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import { dateLabel, price } from "../format";
 import { t } from "../i18n";
+import { focusHeadingWhenShown } from "../ui/focusHeading";
 import type { Entry, Source } from "./api";
 import { accountName, describe } from "./words";
 
@@ -15,6 +17,19 @@ export function SourceLink({ source }: { source: Source }) {
       {source.label}
     </Link>
   );
+}
+
+/** An entry on this page is gone to here, with focus on it; one that isn't opens in the Journal. */
+function reveal(event: MouseEvent, id: number) {
+  const target = document.getElementById(`entry-${id}`);
+  if (!target) {
+    // The Journal on that entry: from the Journal only the query changes, so the heading takes the focus.
+    focusHeadingWhenShown();
+    return;
+  }
+  event.preventDefault();
+  target.focus();
+  target.scrollIntoView?.({ block: "start" });
 }
 
 const amount = (cents: number) => (cents ? price(cents) : "");
@@ -44,9 +59,13 @@ export function EntryTable({ entry }: { entry: Entry }) {
       <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
         <SourceLink source={entry.source} />
         {entry.reverses_id !== null && (
-          <a href={`#entry-${entry.reverses_id}`} className="link">
+          <Link
+            to={`/accounting/journal?entry=${entry.reverses_id}`}
+            className="link"
+            onClick={(event) => reveal(event, entry.reverses_id!)}
+          >
             {t("Reverses entry {{id}}", { id: entry.reverses_id })}
-          </a>
+          </Link>
         )}
       </p>
       <table className="mt-3 w-full border-collapse text-sm">

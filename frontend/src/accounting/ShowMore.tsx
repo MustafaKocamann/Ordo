@@ -12,25 +12,39 @@ import { t } from "../i18n";
 export function ShowMore({
   shown,
   total,
+  more,
   loading,
   onMore,
   items = "main article",
+  focusTarget,
 }: {
   shown: number;
   total: number;
+  /** Whether another page can come: the button is there while it can. */
+  more: boolean;
   loading: boolean;
   onMore: () => Promise<{ isError: boolean; error: unknown }>;
   items?: string;
+  /** The element that takes focus when item `index` is the first new one, where the page's own order isn't the load order (the panel's entries sit under headings). Instead of `items`. */
+  focusTarget?: (index: number) => HTMLElement | null | undefined;
 }) {
   const focusAt = useRef<number | null>(null);
   useEffect(() => {
     const index = focusAt.current;
-    if (index === null || shown <= index) return;
+    if (index === null) return;
+    // The first new item takes focus. A page that added nothing takes the button away too (an entry
+    // added above the cursor leaves the total ahead of what can be reached), so the last item shown does.
+    const grew = shown > index;
+    if (!grew && more) return;
     focusAt.current = null;
-    document.querySelectorAll<HTMLElement>(items)[index]?.focus();
-  }, [shown, items]);
+    const at = grew ? index : shown - 1;
+    const target = focusTarget
+      ? focusTarget(at)
+      : document.querySelectorAll<HTMLElement>(items)[at];
+    target?.focus();
+  }, [shown, more, items, focusTarget]);
 
-  const more = async () => {
+  const loadMore = async () => {
     focusAt.current = shown;
     const result = await onMore();
     // eslint-disable-next-line no-restricted-syntax -- the result of this one fetch, not what the screen draws
@@ -41,16 +55,16 @@ export function ShowMore({
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-ink-muted" aria-live="polite">
+      <p className="num text-sm text-ink-muted" aria-live="polite">
         {t("Showing {{shown}} of {{total}}", { shown, total })}
       </p>
-      {shown < total && (
+      {more && (
         <button
           type="button"
           className="btn btn-secondary"
           aria-disabled={loading || undefined}
           onClick={() => {
-            if (!loading) void more();
+            if (!loading) void loadMore();
           }}
         >
           {t("Show more")}

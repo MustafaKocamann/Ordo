@@ -16,6 +16,7 @@ BILL = {
 }
 LINE_KEYS = {
     "id",
+    "line_id",
     "entry_date",
     "event",
     "reverses_id",
@@ -151,6 +152,72 @@ def test_a_second_page_keeps_the_running_balance(client):
     everything = ledger(client, "payable", limit=100)["lines"]
     assert everything[5:10] == second["lines"]
     assert ledger(client, "payable", offset=100)["lines"] == []
+
+
+def cursor(line: dict) -> dict:
+    """The parameters that ask for the lines after this one."""
+    return {
+        "before_date": line["entry_date"],
+        "before_id": line["id"],
+        "before_line": line["line_id"],
+    }
+
+
+def test_every_line_has_its_own_line_id(client):
+    lines = ledger(client, "payable", limit=100)["lines"]
+    ids = [line["line_id"] for line in lines]
+    assert len(set(ids)) == len(ids)
+
+
+def test_a_page_after_a_cursor_carries_the_real_running_balance(client):
+    first = ledger(client, "payable", limit=5)
+    page = ledger(client, "payable", limit=5, **cursor(first["lines"][-1]))
+    # The same five lines, with the same balances, as the offset says: the sum runs over every
+    # line up to the day, not over the lines the cursor leaves.
+    assert page["lines"] == ledger(client, "payable", limit=5, offset=5)["lines"]
+    assert page["total"] == first["total"]
+
+
+def test_a_page_after_a_cursor_follows_the_last_line_whatever_was_added(client):
+    every = ledger(client, "payable", limit=100)["lines"]
+    first = ledger(client, "payable", limit=5)["lines"]
+    add_bill(client, bill_date=TODAY, number="ASM-2002")  # the newest line, inside what is loaded
+    page = ledger(client, "payable", limit=5, **cursor(first[-1]))
+    assert [(line["id"], line["line_id"]) for line in page["lines"]] == [
+        (line["id"], line["line_id"]) for line in every[5:10]
+    ]
+    assert page["total"] == len(every) + 1
+
+
+def test_a_cursor_splits_two_lines_of_one_entry_on_one_account(client):
+    with db.write() as conn:
+        entry_id = journal.post(
+            conn,
+            entry_date=TODAY,
+            event="bill_added",
+            source=journal.Source("bill", 990, "Split Supplies X-1", 1),
+            lines=[("payable", 100, 0), ("payable", 50, 0), ("cash", 0, 150)],
+            user_id=None,
+        )
+    assert entry_id is not None
+    newest = ledger(client, "payable", limit=1)["lines"][0]
+    next_one = ledger(client, "payable", limit=1, **cursor(newest))["lines"][0]
+    assert newest["id"] == next_one["id"] == entry_id
+    assert next_one["line_id"] < newest["line_id"]
+    after = ledger(client, "payable", limit=1, **cursor(next_one))["lines"][0]
+    assert after["id"] != entry_id
+
+
+def test_a_cursor_needs_all_three_of_its_fields(client):
+    def fields(**params) -> dict:
+        r = client.get("/api/accounting/accounts/cash/ledger", params=params)
+        assert r.status_code == 422, r.text
+        return r.json()["error"]["fields"]
+
+    invalid = "This value isn't valid"
+    assert fields(before_date="2026-05-01") == {"before_id": invalid, "before_line": invalid}
+    assert fields(before_id=3, before_line=4) == {"before_date": invalid}
+    assert fields(before_date="x", before_id=3, before_line=4) == {"before_date": "Choose a date"}
 
 
 def count_selects(client, account: str) -> int:

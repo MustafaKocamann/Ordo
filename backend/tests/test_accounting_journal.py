@@ -203,6 +203,94 @@ def test_a_page_is_limit_entries_and_total_counts_them_all(client):
     assert [e["id"] for e in second["entries"]] == riverbank[1:2]
 
 
+def cursor(entry: dict) -> dict:
+    """The parameters that ask for the entries after this one."""
+    return {"before_date": entry["entry_date"], "before_id": entry["id"]}
+
+
+def post_entry(entry_date: str, n: int) -> int:
+    """A bill's entry dated entry_date, as a teammate's change would add one."""
+    with db.write() as conn:
+        entry_id = journal.post(
+            conn,
+            entry_date=entry_date,
+            event="bill_added",
+            source=journal.Source("bill", 900 + n, f"Extra Supplies X-{n}", 1),
+            lines=[("expense_other", 100, 0), ("payable", 0, 100)],
+            user_id=None,
+        )
+    assert entry_id is not None  # a zero amount writes nothing
+    return entry_id
+
+
+def test_a_page_after_a_cursor_follows_the_last_entry_whatever_was_added(client):
+    every = everything(client)
+    first = read(client, limit=5)["entries"]
+    # Newest of all, and dated the day of the first one (the larger id sorts first): both land
+    # inside what is loaded, so an offset of 5 would repeat the fifth entry.
+    post_entry("2099-01-01", 1)
+    post_entry(first[0]["entry_date"], 2)
+    page = read(client, limit=5, **cursor(first[-1]))
+    assert [e["id"] for e in page["entries"]] == [e["id"] for e in every[5:10]]
+    assert page["total"] == 143  # the cursor only moves where the page starts
+
+
+def test_entries_of_one_date_are_split_by_id_at_a_cursor(client):
+    a, b, c = (post_entry("2099-06-01", n) for n in (1, 2, 3))
+    assert a < b < c
+    assert [
+        e["id"]
+        for e in read(client, limit=2, **cursor({"entry_date": "2099-06-01", "id": c}))["entries"]
+    ] == [b, a]
+    assert (
+        read(client, limit=1, **cursor({"entry_date": "2099-06-01", "id": b}))["entries"][0]["id"]
+        == a
+    )
+
+
+def test_a_cursor_pages_a_search_as_well(client):
+    every = everything(client)
+    riverbank = [e for e in every if "Riverbank" in e["source"]["label"]]
+    page = read(client, q="riverbank", limit=5, **cursor(riverbank[4]))
+    assert page["total"] == 13
+    assert [e["id"] for e in page["entries"]] == [e["id"] for e in riverbank[5:10]]
+
+
+def test_a_cursor_needs_both_its_fields(client):
+    def fields(**params) -> dict:
+        r = client.get(JOURNAL, params=params)
+        assert r.status_code == 422, r.text
+        return r.json()["error"]["fields"]
+
+    assert fields(before_date="2026-05-01") == {"before_id": "This value isn't valid"}
+    assert fields(before_id=3) == {"before_date": "This value isn't valid"}
+    assert fields(before_date="x", before_id=3) == {"before_date": "Choose a date"}
+    assert fields(before_date="2026-05-01", before_id="x") == {
+        "before_id": "This value isn't valid"
+    }
+
+
+def test_the_entry_filter_keeps_one_entry(client):
+    target = everything(client)[7]
+    page = read(client, entry=target["id"])
+    assert page["total"] == 1
+    assert [e["id"] for e in page["entries"]] == [target["id"]]
+    assert read(client, entry=999_999) == {"total": 0, "entries": []}
+
+
+def test_the_entry_filter_still_applies_the_other_filters(client):
+    bill_entry = next(e for e in everything(client) if e["event"] == "bill_added")
+    assert read(client, entry=bill_entry["id"], account="payable")["total"] == 1
+    assert read(client, entry=bill_entry["id"], account="receivable")["total"] == 0
+
+
+def test_a_bad_entry_is_refused(client):
+    for bad in (0, -1, "x"):
+        r = client.get(JOURNAL, params={"entry": bad})
+        assert r.status_code == 422, r.text
+        assert r.json()["error"]["fields"] == {"entry": "This value isn't valid"}
+
+
 def count_selects(client, **params) -> int:
     count = 0
 

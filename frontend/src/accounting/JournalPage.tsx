@@ -1,7 +1,9 @@
 import { BookOpen, Search } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
+import { Link } from "react-router";
 import { useAddressParams } from "../ui/address";
+import { focusHeadingWhenShown } from "../ui/focusHeading";
 import { EmptyState, LoadError, Loading } from "../ui/states";
 import { useJournal, type JournalFilters } from "./api";
 import { EntryTable } from "./EntryTable";
@@ -10,12 +12,26 @@ import { ACCOUNTS, accountName, eventsMatching, REVENUE_AND_EXPENSES } from "./w
 
 const WAIT_MS = 150;
 
-/** The search as typed, written to the address once typing has paused for WAIT_MS. */
+/**
+ * The search as typed, written to the address once typing has paused for WAIT_MS. When the address
+ * changes by anything but this box's own write (a link, Back, Forward), the box shows it.
+ */
 function useSettledSearch(q: string, settle: (q: string) => void) {
   const [text, setText] = useState(q);
+  // The last search this box wrote to the address, or took from it: its own write coming back is
+  // not a change from outside, so typing on isn't overwritten by an earlier word.
+  const settled = useRef(q);
+  useEffect(() => {
+    if (q === settled.current) return;
+    settled.current = q;
+    setText(q);
+  }, [q]);
   useEffect(() => {
     if (text === q) return;
-    const timer = window.setTimeout(() => settle(text), WAIT_MS);
+    const timer = window.setTimeout(() => {
+      settled.current = text;
+      settle(text);
+    }, WAIT_MS);
     return () => window.clearTimeout(timer);
   }, [text, q, settle]);
   return [text, setText] as const;
@@ -29,6 +45,7 @@ function useFilters() {
     from: params.get("from") ?? "",
     to: params.get("to") ?? "",
     q: params.get("q") ?? "",
+    entry: params.get("entry") ?? "",
   };
   const set = (name: keyof typeof filters, value: string) =>
     change((next) => {
@@ -124,6 +141,22 @@ export function JournalPage() {
         </Labelled>
       </section>
 
+      {filters.entry !== "" && (
+        <p className="mb-4 text-sm text-ink-muted">
+          {t("Showing only entry {{id}}", { id: filters.entry })}{" "}
+          <Link
+            to="/accounting/journal"
+            className="link"
+            onClick={() => {
+              // Only the query changes, and this notice goes: the focus must not fall to the page.
+              focusHeadingWhenShown();
+            }}
+          >
+            {t("Show every entry")}
+          </Link>
+        </p>
+      )}
+
       {backwards ? (
         <section className="panel">
           <EmptyState icon={Search} message={t("No entries match these filters.")} />
@@ -146,7 +179,8 @@ function Entries({
   if (journal.isPending) return <Loading />;
   if (journal.data === undefined) return <LoadError error={journal.error} />;
   const shown = journal.data.pages.flatMap((page) => page.entries);
-  const total = journal.data.pages[0]?.total ?? 0;
+  // The newest page's total: entries added since the first page was read count too.
+  const total = journal.data.pages.at(-1)?.total ?? 0;
   if (total === 0)
     return (
       <section className="panel">
@@ -168,6 +202,7 @@ function Entries({
       <ShowMore
         shown={shown.length}
         total={total}
+        more={journal.hasNextPage}
         loading={journal.isFetchingNextPage}
         onMore={journal.fetchNextPage}
       />

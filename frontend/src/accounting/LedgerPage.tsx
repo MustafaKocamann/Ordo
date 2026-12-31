@@ -48,6 +48,8 @@ function BalanceChart({ name, months }: { name: string; months: Ledger["months"]
               tick={{ ...AXIS, fontFamily: "Instrument Sans, sans-serif", fontSize: 12 }}
               axisLine={{ stroke: c.grid }}
               tickLine={false}
+              tickMargin={14}
+              height={44}
             />
             <YAxis
               ticks={ticks}
@@ -127,7 +129,7 @@ function LedgerLines({ lines }: { lines: LedgerLine[] }) {
       </thead>
       <tbody>
         {lines.map((line) => (
-          <tr key={line.id} tabIndex={-1} data-line className="h-11 border-t border-grid/70">
+          <tr key={line.line_id} tabIndex={-1} data-line className="h-11 border-t border-grid/70">
             <th scope="row" className="num pl-5 pr-4 text-left font-normal text-ink-muted">
               {dateLabel(line.entry_date)}
             </th>
@@ -176,7 +178,8 @@ function LedgerView({ account }: { account: string }) {
             <div className="px-5 pb-4">
               <ShowMore
                 shown={lines.length}
-                total={first.total}
+                total={ledger.data.pages.at(-1)?.total ?? first.total}
+                more={ledger.hasNextPage}
                 loading={ledger.isFetchingNextPage}
                 onMore={ledger.fetchNextPage}
                 items="main tr[data-line]"
