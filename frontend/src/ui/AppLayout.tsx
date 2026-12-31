@@ -41,6 +41,8 @@ const SECTIONS = [
  * After a route change, focus moves to the new page's heading. When only the query changes, it
  * moves there too if the control that held it has gone (focus has fallen to the page), as with a
  * link like "Show every entry": no page has to remember. A control that is still there keeps it.
+ * That case doesn't scroll: where a click doesn't focus a button (Safari), a click that changes
+ * only the query, such as a sort, would otherwise throw the page back to its heading.
  */
 function useFocusHeading() {
   const { pathname, search } = useLocation();
@@ -49,14 +51,15 @@ function useFocusHeading() {
   useEffect(() => {
     const { pathname: before, search: beforeSearch } = previous.current;
     previous.current = { pathname, search };
-    if (before === pathname && (beforeSearch === search || !focusHasFallen())) return;
-    return focusHeadingWhenShown();
+    if (before !== pathname) return focusHeadingWhenShown();
+    if (beforeSearch === search || !focusHasFallen()) return;
+    return focusHeadingWhenShown({ preventScroll: true });
   }, [pathname, search]);
 }
 
 /** Nothing holds the focus: the control that had it was taken off the page. */
 function focusHasFallen(): boolean {
-  return document.activeElement === null || document.activeElement === document.body;
+  return document.activeElement === document.body;
 }
 
 export function AppLayout() {
