@@ -92,7 +92,8 @@ describe("the Journal", () => {
   it("lists the entries newest first, a page at a time, and Show more adds the next ones", async () => {
     const requests = serveJournal();
     renderApp("/accounting/journal");
-    expect(await screen.findByText("Showing 5 of 8")).toBeInTheDocument();
+    const count = await screen.findByText("Showing 5 of 8");
+    expect(count).toHaveClass("num"); // the count is in JetBrains Mono, as every figure is
     expect(entries()).toHaveLength(5);
     expect(entries()[0]).toHaveAccessibleName("Bill Allied Steel Mills ASM-8 paid");
     expect(entries()[1]).toHaveAccessibleName("Invoice INV-0007 issued");
@@ -339,7 +340,9 @@ describe("the Journal", () => {
     applyLanguage("tr");
     serveJournal();
     renderApp("/accounting/journal");
-    expect(await screen.findByText("8 kaydın 5 tanesi gösteriliyor")).toBeInTheDocument();
+    const count = await screen.findByText("8 kaydın 5 tanesi gösteriliyor");
+    expect(count).toBeInTheDocument();
+    expect(count).toHaveClass("num"); // the count is in JetBrains Mono, as every figure is
     expect(entries()[1]).toHaveAccessibleName("INV-0007 nolu fatura kesildi");
     expect(screen.getByRole("searchbox", { name: "Yevmiye defterinde ara" })).toBeInTheDocument();
     expect(screen.getByLabelText("Hesap")).toHaveDisplayValue("Tüm hesaplar");

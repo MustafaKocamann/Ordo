@@ -172,7 +172,7 @@ describe("an account's ledger", () => {
   it("adds the next lines with Show more, their balances carrying on", async () => {
     const requests = serveLedger();
     renderApp("/accounting/accounts/cash");
-    expect(await screen.findByText("Showing 5 of 9")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 5 of 9")).toHaveClass("num");
     await userEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Showing 9 of 9")).toBeInTheDocument();
     expect(bodyRows()).toHaveLength(9);

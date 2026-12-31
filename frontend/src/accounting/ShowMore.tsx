@@ -50,7 +50,7 @@ export function ShowMore({
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-ink-muted" aria-live="polite">
+      <p className="num text-sm text-ink-muted" aria-live="polite">
         {t("Showing {{shown}} of {{total}}", { shown, total })}
       </p>
       {more && (

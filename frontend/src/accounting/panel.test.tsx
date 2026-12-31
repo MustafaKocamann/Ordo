@@ -168,7 +168,7 @@ describe("the Accounting panel", () => {
       await within(await screen.findByRole("region", { name: "Accounting" })).findByText(
         "Showing 100 of 130",
       ),
-    ).toBeInTheDocument();
+    ).toHaveClass("num");
     expect(panel().querySelectorAll("article")).toHaveLength(100);
     await user.click(within(panel()).getByRole("button", { name: "Show more" }));
     expect(await within(panel()).findByText("Showing 130 of 130")).toBeInTheDocument();
