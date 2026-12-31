@@ -31,13 +31,18 @@ export function ShowMore({
   const focusAt = useRef<number | null>(null);
   useEffect(() => {
     const index = focusAt.current;
-    if (index === null || shown <= index) return;
+    if (index === null) return;
+    // The first new item takes focus. A page that added nothing takes the button away too (an entry
+    // added above the cursor leaves the total ahead of what can be reached), so the last item shown does.
+    const grew = shown > index;
+    if (!grew && more) return;
     focusAt.current = null;
+    const at = grew ? index : shown - 1;
     const target = focusTarget
-      ? focusTarget(index)
-      : document.querySelectorAll<HTMLElement>(items)[index];
+      ? focusTarget(at)
+      : document.querySelectorAll<HTMLElement>(items)[at];
     target?.focus();
-  }, [shown, items, focusTarget]);
+  }, [shown, more, items, focusTarget]);
 
   const loadMore = async () => {
     focusAt.current = shown;

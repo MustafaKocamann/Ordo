@@ -134,8 +134,11 @@ describe("the Journal", () => {
     await screen.findByText("Showing 5 of 9");
     await userEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Showing 8 of 9")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    // By keyboard: the button goes with nothing new to focus, and the focus must not fall to the page.
+    screen.getByRole("button", { name: "Show more" }).focus();
+    await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Show more" })).toBeNull());
+    await waitFor(() => expect(entries().at(-1)).toHaveFocus());
   });
 
   it("sends the account, the dates and the search, and keeps them in the address", async () => {
@@ -274,10 +277,13 @@ describe("the Journal", () => {
     expect(await screen.findByText("Showing 1 of 1")).toBeInTheDocument();
     expect(journalRequests(requests)[0].get("entry")).toBe("7");
     expect(screen.getByText("Showing only entry 7")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("link", { name: "Show every entry" }));
+    // By keyboard: the link goes with the notice, and the focus must not fall to the page.
+    screen.getByRole("link", { name: "Show every entry" }).focus();
+    await userEvent.keyboard("{Enter}");
     expect(await screen.findByText("Showing 5 of 8")).toBeInTheDocument();
     expect(router.state.location.search).toBe("");
     expect(screen.queryByText("Showing only entry 7")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Journal" })).toHaveFocus();
   });
 
   it("says no entries match when the other filters leave the entry out, with the way back", async () => {

@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import { dateLabel, price } from "../format";
 import { t } from "../i18n";
+import { focusHeadingWhenShown } from "../ui/focusHeading";
 import type { Entry, Source } from "./api";
 import { accountName, describe } from "./words";
 
@@ -21,7 +22,11 @@ export function SourceLink({ source }: { source: Source }) {
 /** An entry on this page is gone to here, with focus on it; one that isn't opens in the Journal. */
 function reveal(event: MouseEvent, id: number) {
   const target = document.getElementById(`entry-${id}`);
-  if (!target) return;
+  if (!target) {
+    // The Journal on that entry: from the Journal only the query changes, so the heading takes the focus.
+    focusHeadingWhenShown();
+    return;
+  }
   event.preventDefault();
   target.focus();
   target.scrollIntoView?.({ block: "start" });

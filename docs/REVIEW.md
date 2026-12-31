@@ -171,10 +171,29 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 
 ### 31 Dec 2026: the open Minor findings, Accounting
 
-- **Range:** `fbb49d0..20b815a` and the documents, on `fix/minor-accounting`. Planned in [changes/fix-minor-accounting/plan.md](changes/fix-minor-accounting/plan.md). `npm run check` passed on the documents' commit: scripts 36, backend 1,306 tests (99.4% coverage), frontend 963 (63 files), end to end 321 of 321. The review and CI are recorded below when they are in.
-- **What closed:** the Journal's M1, M2, M4, M6, M8, M9, U1 and U2, and the books' M8 (marked in place, with commits). One was **not as written**: the plan said "more" while the last page comes back full; the code asks while fewer than the newest page's `total` are loaded and the last page wasn't empty, as the fake server's pages are short.
+- **Range:** `fbb49d0..20b815a` and the documents, on `fix/minor-accounting`. Planned in [changes/fix-minor-accounting/plan.md](changes/fix-minor-accounting/plan.md). `npm run check` passed on the documents' commit and again after the review's fixes (frontend 964 tests, the rest as below): scripts 36, backend 1,306 tests (99.4% coverage), frontend 963 (63 files), end to end 321 of 321. 
+- **Reviewer:** the `reviewer` subagent on `fbb49d0..942d98b`, reading code and documents only; about 233k tokens, 56 steps, 2.9 min. **Verdict:** ready to merge, with fixes. No Critical; two Important, both fixed in the commit after the documents', each with a test that failed first (the focus assertions):
+
+| # | Severity | Where | Finding | How it's fixed |
+| --- | --- | --- | --- | --- |
+| I1 | Important | `ShowMore.tsx` | With an entry added above the cursor Show more stays with nothing to add; pressed by keyboard, an empty page takes the button away and the focus falls to the page, and a later refetch moves it by itself | When a page adds nothing and the button goes, the last entry shown takes the focus and the pending focus is cleared. The rule for `more` stays (see Decisions in `accounting.md`): one extra press remains. Test in `journal.test.tsx` |
+| I2 | Important | `JournalPage.tsx`, `EntryTable.tsx` | "Show every entry" and an off-page "Reverses entry N" on the Journal change only the query, so the focus fell to the page | Both give the focus to the heading (`focusHeadingWhenShown`). Tests in `journal.test.tsx` and `EntryTable.test.tsx` |
+
+- **CI:** not in yet (the person pushes).
+
+- **What closed:** the Journal's M1, M2, M4, M6, M8, M9, U1 and U2, and the books' M8 (marked in place, with commits). One departs from the intent: it said "more" while the last page comes back full; the code asks while fewer than the newest page's `total` are loaded and the last page wasn't empty, as the unit tests' fake servers page by 5. The review found its cost (I1 below).
 - **Isolation guard:** `test_company_isolation.py` took every `*_id` query field for a link to another company's record, so the cursor's `before_id` failed it (`KeyError`); `NOT_LINKS` now names the Journal's and a ledger's `before_id` and the guard's query branch honours it (`09c6233`). The new `entry` filter has its own cross-company test. Only the full backend run showed it; the `-k accounting` subset didn't.
 - **Open, left out on purpose:** the Entry column wrapping at 1024 (Journal U3), SQLite id reuse (the books' M2) and the PDF preview's clip (Journal U4).
+- **Open from the review:**
+
+| # | Severity | Where | Finding | How it shows |
+| --- | --- | --- | --- | --- |
+| M1 | Minor | `accounting.md` | Lines 190, 125 and 126 say the search box isn't followed "while its owner is typing" (any outside change of `q` is taken; only its own write coming back is ignored), that the search reads only id, label and event (it reads `entry_date` too), and leave `entry` and the half cursor out of the 422s and the address | Compare with `useSettledSearch` and `journal_page.py`'s docstring |
+| M2 | Minor | `testing.md` | Says `tool_call_id` is the one field named like a link that isn't one (`NOT_LINKS` has two more), leaves out the new frontend tests, and says the reversal's original is "on another page" (the test filters it out) | `test_company_isolation.py:42` |
+| M3 | Minor | `test_accounting_journal.py` | No backend test pages a cursor together with `account`, dates or `kind` and `id` | The panel's paging is proved only against a fake server |
+| M4 | Minor | `JournalPage.tsx` | `?entry=abc` or `?entry=0` shows the error panel (a 422); a number past 64 bits may be a 500 | Not tried |
+| M5 | Minor | `EntryTable.tsx` | Ctrl+click on "Reverses entry N" is taken over when the entry is on the page | No new tab opens |
+| M6 | Minor | `STATUS.md`, `REVIEW.md` | `reports.py` was 482 lines at the branch's start, not 430 (that was the 22 Dec size); the Journal's M6 row names no commit (`942d98b`) | – |
 
 ### 30 Dec 2026: the open Minor findings' tests and guards
 
