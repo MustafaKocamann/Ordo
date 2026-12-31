@@ -222,7 +222,8 @@ Money goes over the wire as integer cents (`value_cents`, `expected_cents`), alr
 | 502 | `import_model_failed` | the model can't be reached, fails, or answers with no mapping inside the rules |
 | 409 | `import_changed` | accepting an import that would now add a different number of rows than its preview showed |
 | 422 | `import_nothing` | accepting an import with no rows to add |
-| 500 | `server_error` | anything else; the message never includes a stack trace |
+| 404 | `not_found` | a number past the database's integer (2⁶³ − 1) where a route takes an id, in the address, the query or a body: no record can have it, so it is one that isn't there. One handler in `errors.py` answers it; routes with a `le=MAX_ID` answer 422 first |
+| 500 | `server_error` | anything else, an `OverflowError` that isn't the database's included; the message never includes a stack trace |
 
 Every message the API can send is listed in `shared/cases.json` and translated in `tr.json`. A backend test fails on a new message that isn't listed.
 
@@ -230,6 +231,7 @@ Every message the API can send is listed in `shared/cases.json` and translated i
 
 Choices that shape the behaviour in this file, with the reason for each.
 
+- **A number the database can't hold is a missing record, in one handler.** SQLite raises `OverflowError` for a Python int past 2⁶³ − 1 before it looks for the row, which was a 500 on about 40 routes (`GET /api/invoices/99999999999999999999`). `errors.install` answers that error, recognised by sqlite3's own words, as the 404 "Not found." every missing record gets; any other `OverflowError` stays a 500. One place covers the routes added later too, and `test_huge_ids.py` tries every integer in the OpenAPI schema (31 Dec 2026). Postgres takes such a number as a wider type and finds nothing, so it needs no handler. A body's link (`organization_id`) past the limit is a 404 rather than the 422 a missing one gets: only a hand-made request can send it.
 - **The README is the starting point for newcomers.** It covers the product and the commands for running it. This architecture spec holds the full technical details.
 - **Node and uv are installed once.** One command can only start Ordo if Node 24+ and uv are already there, and the very first run needs internet to install packages. After that, `npm run dev:local` runs offline; `npm run dev` needs the internet for Supabase.
 - **Settings are checked before the database.** A server that starts with a working `DATABASE_URL` but no publishable key would migrate and seed the shared database, then fail every `/api/health`. Checking the sign-in settings first means a wrong setup changes nothing.

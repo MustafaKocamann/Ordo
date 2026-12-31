@@ -37,6 +37,11 @@ def make_client() -> TestClient:
     def read_only():
         raise errors.read_only()
 
+    @app.get("/too-big/{n}")
+    def too_big(n: int):
+        # What sqlite3 raises for a number past 2**63 - 1, and another OverflowError.
+        raise OverflowError(errors.DATABASE_INTEGER if n else "math range error")
+
     @app.get("/boom")
     def boom():
         raise RuntimeError("secret internals at line 42")
@@ -85,6 +90,19 @@ def test_server_error_hides_details():
     e = shape(r)
     assert e["code"] == "server_error"
     assert "secret" not in r.text and "line 42" not in r.text and "Traceback" not in r.text
+
+
+def test_a_number_the_database_cannot_hold_is_a_record_that_is_not_there():
+    r = make_client().get("/too-big/1")
+    assert r.status_code == 404
+    e = shape(r)
+    assert (e["code"], e["message"]) == ("not_found", "Not found.")
+
+
+def test_another_overflow_is_still_a_server_error():
+    r = make_client().get("/too-big/0")
+    assert r.status_code == 500
+    assert shape(r)["code"] == "server_error"
 
 
 # --- Every message the API can send is listed in shared/cases.json, so the frontend can translate it.
