@@ -286,6 +286,17 @@ describe("the Journal", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Journal" })).toHaveFocus();
   });
 
+  it("says no entries match for an entry that isn't a number, and asks the server for nothing", async () => {
+    for (const bad of ["abc", "0", "99999999999999999999"]) {
+      const requests = serveJournal();
+      renderApp(`/accounting/journal?entry=${bad}`);
+      expect(await screen.findByText("No entries match these filters.")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Show every entry" })).toBeInTheDocument();
+      expect(journalRequests(requests)).toEqual([]);
+      cleanup();
+    }
+  });
+
   it("says no entries match when the other filters leave the entry out, with the way back", async () => {
     serveJournal((q) => (q.get("entry") ? [] : ALL));
     renderApp("/accounting/journal?entry=7&account=cash");

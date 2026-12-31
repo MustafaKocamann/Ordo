@@ -11,6 +11,7 @@ from ordo import db
 from ordo.accounting.journal_page import sources
 from ordo.accounting.reports import (
     LINES,
+    MAX_ID,
     OnQuery,
     balance,
     entry,
@@ -139,8 +140,8 @@ def ledger(
 
 class LedgerQuery(OnQuery):
     before_date: Text = None
-    before_id: int | None = None
-    before_line: int | None = None
+    before_id: int | None = Field(None, le=MAX_ID)
+    before_line: int | None = Field(None, le=MAX_ID)
     limit: int = Field(50, ge=1, le=100)
     offset: int = Field(0, ge=0)
 
