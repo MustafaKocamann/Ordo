@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { EmptyState, LoadError, Loading } from "../ui/states";
 import { useSourceEntries, type Entry, type Source } from "./api";
 import { EntryTable } from "./EntryTable";
+import { ShowMore } from "./ShowMore";
 
 /** A payment and its reversals; every other entry is the document's own (its issue, or its adding). */
 const isPayment = (entry: Entry) => /^(invoice|bill)_paid(_reversed)?$/.test(entry.event);
@@ -27,6 +28,7 @@ function Group({ title, entries }: { title: string; entries: Entry[] }) {
 export function AccountingPanel({ kind, id }: { kind: Source["kind"]; id: number }) {
   const entries = useSourceEntries(kind, id);
   const heading = useId();
+  const shown = entries.data?.pages.flatMap((page) => page.entries) ?? [];
   return (
     <section className="panel mt-5" aria-labelledby={heading}>
       <h2 id={heading} className="mb-4">
@@ -36,15 +38,26 @@ export function AccountingPanel({ kind, id }: { kind: Source["kind"]; id: number
         <Loading />
       ) : entries.data === undefined ? (
         <LoadError error={entries.error} />
-      ) : entries.data.entries.length === 0 ? (
+      ) : shown.length === 0 ? (
         <EmptyState icon={BookOpen} message={t("No entries yet.")} compact />
       ) : (
         <div className="flex flex-col gap-8">
           <Group
             title={kind === "invoice" ? t("Invoice") : t("Bill")}
-            entries={entries.data.entries.filter((e) => !isPayment(e))}
+            entries={shown.filter((e) => !isPayment(e))}
           />
-          <Group title={t("Payment")} entries={entries.data.entries.filter(isPayment)} />
+          <Group title={t("Payment")} entries={shown.filter(isPayment)} />
+          {/* Only past the first page: a document with a few entries has nothing to count. */}
+          {(entries.hasNextPage || entries.data.pages.length > 1) && (
+            <ShowMore
+              shown={shown.length}
+              total={entries.data.pages.at(-1)?.total ?? shown.length}
+              more={entries.hasNextPage}
+              loading={entries.isFetchingNextPage}
+              onMore={entries.fetchNextPage}
+              focusTarget={(index) => document.getElementById(`entry-${shown[index]?.id}`)}
+            />
+          )}
         </div>
       )}
     </section>

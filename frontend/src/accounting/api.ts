@@ -109,11 +109,22 @@ export function useLedger(account: string) {
   });
 }
 
-/** Every entry one invoice or bill made, newest first. */
+/** Every entry one invoice or bill made, newest first, 100 at a time: fetchNextPage() adds the next 100. */
 export function useSourceEntries(kind: Source["kind"], id: number) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["accounting", "source", kind, id],
-    queryFn: () => api.get<JournalPage>(`/accounting/journal?${query({ kind, id, limit: 100 })}`),
+    queryFn: ({ pageParam }) =>
+      api.get<JournalPage>(
+        `/accounting/journal?${query({
+          kind,
+          id,
+          limit: 100,
+          before_date: pageParam?.date ?? "",
+          before_id: pageParam?.id ?? "",
+        })}`,
+      ),
+    initialPageParam: null as Cursor,
+    getNextPageParam: nextAfter((page: JournalPage) => page.entries),
   });
 }
 

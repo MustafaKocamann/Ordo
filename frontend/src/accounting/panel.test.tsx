@@ -80,9 +80,31 @@ function journalOf(entries: () => Entry[]) {
     const mine = entries().filter(
       (e) => e.source.kind === q.get("kind") && String(e.source.id) === q.get("id"),
     );
-    return { total: mine.length, entries: mine };
+    // A page starts after the entry the cursor names and has `limit` entries, as the server's does.
+    const date = q.get("before_date");
+    const rest =
+      date === null
+        ? mine
+        : mine.filter(
+            (e) =>
+              e.entry_date < date || (e.entry_date === date && e.id < Number(q.get("before_id"))),
+          );
+    return { total: mine.length, entries: rest.slice(0, Number(q.get("limit") ?? mine.length)) };
   };
 }
+
+/** 130 entries of invoice 4, newest first, an issue and a payment in turn: 65 under each heading. */
+const MANY = Array.from({ length: 130 }, (_, i) =>
+  i % 2
+    ? made(300 - i, "invoice_paid", INV4, [
+        ["cash", 100, 0],
+        ["receivable", 0, 100],
+      ])
+    : made(300 - i, "invoice_issued", INV4, [
+        ["receivable", 100, 0],
+        ["revenue", 0, 100],
+      ]),
+);
 
 const panel = () => screen.getByRole("region", { name: "Accounting" });
 const section = (name: string) => within(panel()).getByRole("region", { name });
@@ -133,6 +155,54 @@ describe("the Accounting panel", () => {
     const asked = requests.filter((r) => r.path.startsWith("/accounting/journal"));
     expect(asked[0].path).toBe("/accounting/journal?kind=invoice&id=4&limit=100");
     expect(asked.length).toBeGreaterThan(1);
+  });
+
+  it("says when there are more than its first 100 entries, and Show more adds them", async () => {
+    fakeServer({
+      ...BILLING_REPLIES,
+      "GET /invoices/4": invoiceWithLines(4, "paid"),
+      "GET /accounting/journal": journalOf(() => MANY),
+    });
+    renderApp("/invoices/4");
+    expect(
+      await within(await screen.findByRole("region", { name: "Accounting" })).findByText(
+        "Showing 100 of 130",
+      ),
+    ).toBeInTheDocument();
+    expect(panel().querySelectorAll("article")).toHaveLength(100);
+    await user.click(within(panel()).getByRole("button", { name: "Show more" }));
+    expect(await within(panel()).findByText("Showing 130 of 130")).toBeInTheDocument();
+    expect(panel().querySelectorAll("article")).toHaveLength(130);
+    expect(within(panel()).queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+    // Focus goes to the first entry that came, not to the 101st article of the page: the entries
+    // sit under their own headings, so the page's order isn't the order they load in.
+    expect(document.getElementById(`entry-${MANY[100].id}`)).toHaveFocus();
+  });
+
+  it("keeps its entries when Show more fails, and says so", async () => {
+    const first = journalOf(() => MANY);
+    fakeServer({
+      ...BILLING_REPLIES,
+      "GET /invoices/4": invoiceWithLines(4, "paid"),
+      "GET /accounting/journal": (r: FakeRequest) =>
+        new URL(r.path, "http://ordo.test").searchParams.has("before_id")
+          ? status(500, {
+              error: {
+                code: "server_error",
+                message: "Something went wrong. Try again.",
+                fields: {},
+              },
+            })
+          : first(r),
+    });
+    renderApp("/invoices/4");
+    await within(await screen.findByRole("region", { name: "Accounting" })).findByText(
+      "Showing 100 of 130",
+    );
+    await user.click(within(panel()).getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    expect(panel().querySelectorAll("article")).toHaveLength(100);
+    expect(within(panel()).getByRole("button", { name: "Show more" })).toBeInTheDocument();
   });
 
   it("keeps its entries when loading them again fails", async () => {

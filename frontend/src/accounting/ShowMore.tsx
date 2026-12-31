@@ -16,6 +16,7 @@ export function ShowMore({
   loading,
   onMore,
   items = "main article",
+  focusTarget,
 }: {
   shown: number;
   total: number;
@@ -24,14 +25,19 @@ export function ShowMore({
   loading: boolean;
   onMore: () => Promise<{ isError: boolean; error: unknown }>;
   items?: string;
+  /** The element that takes focus when item `index` is the first new one, where the page's own order isn't the load order (the panel's entries sit under headings). Instead of `items`. */
+  focusTarget?: (index: number) => HTMLElement | null | undefined;
 }) {
   const focusAt = useRef<number | null>(null);
   useEffect(() => {
     const index = focusAt.current;
     if (index === null || shown <= index) return;
     focusAt.current = null;
-    document.querySelectorAll<HTMLElement>(items)[index]?.focus();
-  }, [shown, items]);
+    const target = focusTarget
+      ? focusTarget(index)
+      : document.querySelectorAll<HTMLElement>(items)[index];
+    target?.focus();
+  }, [shown, items, focusTarget]);
 
   const loadMore = async () => {
     focusAt.current = shown;
