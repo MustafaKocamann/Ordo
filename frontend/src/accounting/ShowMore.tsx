@@ -12,12 +12,15 @@ import { t } from "../i18n";
 export function ShowMore({
   shown,
   total,
+  more,
   loading,
   onMore,
   items = "main article",
 }: {
   shown: number;
   total: number;
+  /** Whether another page can come: the button is there while it can. */
+  more: boolean;
   loading: boolean;
   onMore: () => Promise<{ isError: boolean; error: unknown }>;
   items?: string;
@@ -30,7 +33,7 @@ export function ShowMore({
     document.querySelectorAll<HTMLElement>(items)[index]?.focus();
   }, [shown, items]);
 
-  const more = async () => {
+  const loadMore = async () => {
     focusAt.current = shown;
     const result = await onMore();
     // eslint-disable-next-line no-restricted-syntax -- the result of this one fetch, not what the screen draws
@@ -44,13 +47,13 @@ export function ShowMore({
       <p className="text-sm text-ink-muted" aria-live="polite">
         {t("Showing {{shown}} of {{total}}", { shown, total })}
       </p>
-      {shown < total && (
+      {more && (
         <button
           type="button"
           className="btn btn-secondary"
           aria-disabled={loading || undefined}
           onClick={() => {
-            if (!loading) void more();
+            if (!loading) void loadMore();
           }}
         >
           {t("Show more")}

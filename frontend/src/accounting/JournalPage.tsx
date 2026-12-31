@@ -146,7 +146,8 @@ function Entries({
   if (journal.isPending) return <Loading />;
   if (journal.data === undefined) return <LoadError error={journal.error} />;
   const shown = journal.data.pages.flatMap((page) => page.entries);
-  const total = journal.data.pages[0]?.total ?? 0;
+  // The newest page's total: entries added since the first page was read count too.
+  const total = journal.data.pages.at(-1)?.total ?? 0;
   if (total === 0)
     return (
       <section className="panel">
@@ -168,6 +169,7 @@ function Entries({
       <ShowMore
         shown={shown.length}
         total={total}
+        more={journal.hasNextPage}
         loading={journal.isFetchingNextPage}
         onMore={journal.fetchNextPage}
       />

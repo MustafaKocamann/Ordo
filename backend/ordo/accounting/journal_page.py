@@ -5,7 +5,7 @@ from typing import Annotated, Literal, NamedTuple
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
-from sqlalchemy import ColumnElement, Connection, RowMapping, func, select
+from sqlalchemy import ColumnElement, Connection, RowMapping, and_, func, or_, select
 
 from ordo import db
 from ordo.accounting.journal import ACCOUNTS
@@ -112,6 +112,9 @@ class JournalFilters(NamedTuple):
     start: str | None = None
     end: str | None = None
     source: tuple[str, int] | None = None
+    # The entry a page starts after, as (entry_date, id): the entries that follow it in the list's
+    # order. It moves where a page starts, not what matches, so `total` ignores it.
+    before: tuple[str, int] | None = None
 
 
 def _filters(company_id: int, f: JournalFilters) -> list[ColumnElement[bool]]:
@@ -133,6 +136,13 @@ def _filters(company_id: int, f: JournalFilters) -> list[ColumnElement[bool]]:
     return where
 
 
+def _follows(before: tuple[str, int]) -> ColumnElement[bool]:
+    """Entries after (entry_date, id) in the newest-first order: an earlier date, or the same
+    date and a smaller id."""
+    date, entry_id = before
+    return or_(entry.c.entry_date < date, and_(entry.c.entry_date == date, entry.c.id < entry_id))
+
+
 def journal(
     conn: Connection,
     company_id: int,
@@ -149,20 +159,29 @@ def journal(
     the same way on SQLite and Postgres; only each candidate's id, label and event are read for it.
     """
     where = _filters(company_id, filters)
+    before = filters.before
     query = fold(search.strip())
     if query:
         candidates = conn.execute(
-            select(entry.c.id, entry.c.source_label, entry.c.event)
+            select(entry.c.id, entry.c.entry_date, entry.c.source_label, entry.c.event)
             .where(*where)
             .order_by(*NEWEST_FIRST)
         )
-        matches = [r.id for r in candidates if query in fold(r.source_label) or r.event in events]
+        matches = [
+            (r.entry_date, r.id)
+            for r in candidates
+            if query in fold(r.source_label) or r.event in events
+        ]
         total = len(matches)
+        after = [key for key in matches if before is None or key < before]
         page = select(entry).where(
-            entry.c.company_id == company_id, entry.c.id.in_(matches[offset : offset + limit])
+            entry.c.company_id == company_id,
+            entry.c.id.in_([i for _, i in after[offset : offset + limit]]),
         )
     else:
         total = conn.execute(select(func.count()).select_from(entry).where(*where)).scalar_one()
+        if before is not None:
+            where.append(_follows(before))
         page = select(entry).where(*where).limit(limit).offset(offset)
     rows = conn.execute(page.order_by(*NEWEST_FIRST)).mappings().all()
     return {"total": total, "entries": _shape(conn, company_id, rows)}
@@ -201,6 +220,8 @@ class JournalQuery(BaseModel):
     events: Text = None
     kind: Literal["invoice", "bill"] | None = None
     source_id: int | None = Field(None, alias="id")
+    before_date: Text = None
+    before_id: int | None = None
     limit: int = Field(50, ge=1, le=100)
     offset: int = Field(0, ge=0)
 
@@ -216,6 +237,19 @@ class JournalQuery(BaseModel):
         if v is None:
             return v
         return not_before(v, info, "start", "Choose a date on or after the start date")
+
+    @field_validator("before_date")
+    @classmethod
+    def _before_date(cls, v):
+        return _optional_date(v)
+
+    def before(self) -> tuple[str, int] | None:
+        """The entry a page starts after: its date and id come together or not at all."""
+        if self.before_date is None and self.before_id is None:
+            return None
+        if self.before_date is None or self.before_id is None:
+            raise invalid({"before_date" if self.before_date is None else "before_id": INVALID})
+        return (self.before_date, self.before_id)
 
     def source(self) -> tuple[str, int] | None:
         """The one invoice or bill asked for: kind and id come together or not at all."""
@@ -245,6 +279,7 @@ def journal_entries_page(q: Annotated[JournalQuery, Query()], company_id: Compan
         start=q.start,
         end=q.end,
         source=q.source(),
+        before=q.before(),
     )
     events = frozenset(name for name in (q.events or "").split(",") if name)
     with db.read() as conn:

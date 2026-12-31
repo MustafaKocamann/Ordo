@@ -60,13 +60,28 @@ const journalRequests = (requests: FakeRequest[]) =>
   requests.filter((r) => r.path.startsWith("/accounting/journal")).map(params);
 
 /** The journal as the server pages it; `matching` stands in for its filters. */
-function serveJournal(matching: (q: URLSearchParams) => Entry[] = () => ALL) {
+function serveJournal(
+  matching: (q: URLSearchParams) => Entry[] = () => ALL,
+  claimedTotal?: (kept: Entry[]) => number,
+) {
   return fakeServer({
     "GET /accounting/journal": (r: FakeRequest) => {
       const q = params(r);
       const kept = matching(q);
+      // A page starts after the entry the cursor names, as the server's does (newest first).
+      const date = q.get("before_date");
+      const after =
+        date === null
+          ? kept
+          : kept.filter(
+              (e) =>
+                e.entry_date < date || (e.entry_date === date && e.id < Number(q.get("before_id"))),
+            );
       const offset = Number(q.get("offset") ?? 0);
-      return { total: kept.length, entries: kept.slice(offset, offset + PAGE) };
+      return {
+        total: claimedTotal?.(kept) ?? kept.length,
+        entries: after.slice(offset, offset + PAGE),
+      };
     },
   });
 }
@@ -85,9 +100,41 @@ describe("the Journal", () => {
     expect(await screen.findByText("Showing 8 of 8")).toBeInTheDocument();
     expect(entries()).toHaveLength(8);
     expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
-    expect(journalRequests(requests).map((q) => q.get("offset"))).toEqual(["0", "5"]);
+    // The second page starts after the fifth entry shown, with no offset.
+    expect(journalRequests(requests).map((q) => [q.get("before_id"), q.get("offset")])).toEqual([
+      [null, null],
+      ["4", null],
+    ]);
     // The first of the new entries takes focus, so the keyboard carries on from there.
     expect(entries()[5]).toHaveFocus();
+  });
+
+  it("shows each entry once when one is added between two pages", async () => {
+    let list = ALL;
+    serveJournal(() => list);
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 5 of 8");
+    // A teammate's entry, the newest, lands in what is loaded: an offset of 5 would repeat entry 4.
+    list = [entry(9), ...ALL];
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Showing 8 of 9")).toBeInTheDocument();
+    const names = entries().map((e) => e.getAttribute("aria-label"));
+    expect(new Set(names).size).toBe(names.length);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeInTheDocument();
+  });
+
+  it("takes the button away once a page comes back empty, though the total says more", async () => {
+    // One more match than can be reached (it sorts above the page the cursor follows).
+    serveJournal(
+      () => ALL,
+      (kept) => kept.length + 1,
+    );
+    renderApp("/accounting/journal");
+    await screen.findByText("Showing 5 of 9");
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Showing 8 of 9")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Show more" })).toBeNull());
   });
 
   it("sends the account, the dates and the search, and keeps them in the address", async () => {
@@ -154,7 +201,7 @@ describe("the Journal", () => {
   it("keeps the entries it shows when Show more fails, and says so", async () => {
     fakeServer({
       "GET /accounting/journal": (r: FakeRequest) =>
-        params(r).get("offset") === "0" ? { total: 8, entries: ALL.slice(0, PAGE) } : FAILED,
+        params(r).get("before_id") === null ? { total: 8, entries: ALL.slice(0, PAGE) } : FAILED,
     });
     renderApp("/accounting/journal");
     await screen.findByText("Showing 5 of 8");

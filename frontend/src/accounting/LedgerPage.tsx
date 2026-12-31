@@ -176,7 +176,8 @@ function LedgerView({ account }: { account: string }) {
             <div className="px-5 pb-4">
               <ShowMore
                 shown={lines.length}
-                total={first.total}
+                total={ledger.data.pages.at(-1)?.total ?? first.total}
+                more={ledger.hasNextPage}
                 loading={ledger.isFetchingNextPage}
                 onMore={ledger.fetchNextPage}
                 items="main tr[data-line]"

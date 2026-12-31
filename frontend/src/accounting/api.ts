@@ -61,6 +61,20 @@ function nextOffset<P extends { total: number }>(count: (page: P) => number) {
   };
 }
 
+/** Where a page starts: right after the last entry shown, so an entry added meanwhile can't shift it. */
+type Cursor = { date: string; id: number } | null;
+
+/** The entry to start after, and no more once a page came back empty or everything is shown. */
+function nextEntry<P extends { total: number }, Item extends { id: number; entry_date: string }>(
+  items: (page: P) => Item[],
+) {
+  return (last: P, all: P[]): Cursor | undefined => {
+    const loaded = all.reduce((n, page) => n + items(page).length, 0);
+    const tail = items(last).at(-1);
+    return tail && loaded < last.total ? { date: tail.entry_date, id: tail.id } : undefined;
+  };
+}
+
 /** The Journal, 50 entries at a time: fetchNextPage() adds the next 50. Nothing is asked while `enabled` is false. */
 export function useJournal(filters: JournalFilters, enabled = true) {
   return useInfiniteQuery({
@@ -74,11 +88,12 @@ export function useJournal(filters: JournalFilters, enabled = true) {
           to: filters.to,
           q: filters.q.trim(),
           events: filters.q.trim() ? filters.events.join(",") : "",
-          offset: pageParam,
+          before_date: pageParam?.date ?? "",
+          before_id: pageParam?.id ?? "",
         })}`,
       ),
-    initialPageParam: 0,
-    getNextPageParam: nextOffset((page: JournalPage) => page.entries.length),
+    initialPageParam: null as Cursor,
+    getNextPageParam: nextEntry((page: JournalPage) => page.entries),
   });
 }
 
