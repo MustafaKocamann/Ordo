@@ -127,7 +127,7 @@ function LedgerLines({ lines }: { lines: LedgerLine[] }) {
       </thead>
       <tbody>
         {lines.map((line) => (
-          <tr key={line.id} tabIndex={-1} data-line className="h-11 border-t border-grid/70">
+          <tr key={line.line_id} tabIndex={-1} data-line className="h-11 border-t border-grid/70">
             <th scope="row" className="num pl-5 pr-4 text-left font-normal text-ink-muted">
               {dateLabel(line.entry_date)}
             </th>

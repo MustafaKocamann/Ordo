@@ -24,6 +24,7 @@ export type JournalPage = { total: number; entries: Entry[] };
 
 /** One line of a ledger, with its entry's details and the account's balance after it. */
 export type LedgerLine = Pick<Entry, "id" | "entry_date" | "event" | "reverses_id" | "source"> & {
+  line_id: number;
   debit_cents: number;
   credit_cents: number;
   balance_cents: number;
@@ -53,25 +54,19 @@ function query(params: Record<string, string | number>) {
   return new URLSearchParams(kept.map(([k, v]) => [k, String(v)])).toString();
 }
 
-/** Each page has `total`; the next one starts where the loaded ones end. */
-function nextOffset<P extends { total: number }>(count: (page: P) => number) {
-  return (last: P, all: P[]) => {
-    const loaded = all.reduce((n, page) => n + count(page), 0);
-    return loaded < last.total ? loaded : undefined;
-  };
-}
+/** Where a page starts: right after the last item shown, so one added meanwhile can't shift it. A ledger line also names its line (`line_id`), as an entry can have two on one account. */
+type Cursor = { date: string; id: number; line?: number } | null;
 
-/** Where a page starts: right after the last entry shown, so an entry added meanwhile can't shift it. */
-type Cursor = { date: string; id: number } | null;
-
-/** The entry to start after, and no more once a page came back empty or everything is shown. */
-function nextEntry<P extends { total: number }, Item extends { id: number; entry_date: string }>(
+/** The item to start after, and no more once a page came back empty or everything is shown. */
+function nextAfter<P extends { total: number }, Item extends { id: number; entry_date: string }>(
   items: (page: P) => Item[],
 ) {
   return (last: P, all: P[]): Cursor | undefined => {
     const loaded = all.reduce((n, page) => n + items(page).length, 0);
     const tail = items(last).at(-1);
-    return tail && loaded < last.total ? { date: tail.entry_date, id: tail.id } : undefined;
+    if (!tail || loaded >= last.total) return undefined;
+    const line = "line_id" in tail ? Number(tail.line_id) : undefined;
+    return { date: tail.entry_date, id: tail.id, line };
   };
 }
 
@@ -93,7 +88,7 @@ export function useJournal(filters: JournalFilters, enabled = true) {
         })}`,
       ),
     initialPageParam: null as Cursor,
-    getNextPageParam: nextEntry((page: JournalPage) => page.entries),
+    getNextPageParam: nextAfter((page: JournalPage) => page.entries),
   });
 }
 
@@ -103,10 +98,14 @@ export function useLedger(account: string) {
     queryKey: ["accounting", "ledger", account],
     queryFn: ({ pageParam }) =>
       api.get<Ledger>(
-        `/accounting/accounts/${encodeURIComponent(account)}/ledger?${query({ offset: pageParam })}`,
+        `/accounting/accounts/${encodeURIComponent(account)}/ledger?${query({
+          before_date: pageParam?.date ?? "",
+          before_id: pageParam?.id ?? "",
+          before_line: pageParam?.line ?? "",
+        })}`,
       ),
-    initialPageParam: 0,
-    getNextPageParam: nextOffset((page: Ledger) => page.lines.length),
+    initialPageParam: null as Cursor,
+    getNextPageParam: nextAfter((page: Ledger) => page.lines),
   });
 }
 

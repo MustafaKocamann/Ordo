@@ -28,6 +28,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => ({
 /** Line n of 9, newest first: each adds $10.00 of cash, so the balance after it is n × $10.00. */
 const line = (n: number): LedgerLine => ({
   id: n,
+  line_id: n,
   entry_date: "2026-11-01",
   event: n % 2 ? "invoice_paid" : "bill_paid_reversed",
   reverses_id: n % 2 ? null : n - 1,
@@ -48,19 +49,29 @@ const PAGE = 5;
 function serveLedger(
   lines: LedgerLine[] = LINES,
   fails: (call: number, offset: number) => boolean = () => false,
+  current: () => LedgerLine[] = () => lines,
 ) {
   let calls = 0;
   return fakeServer({
     "GET /accounting/accounts/cash/ledger": (r: FakeRequest) => {
-      const offset = Number(new URL(r.path, "http://ordo.test").searchParams.get("offset") ?? 0);
+      const q = new URL(r.path, "http://ordo.test").searchParams;
+      // A page starts after the line the cursor names, as the server's does (newest first).
+      const all = current();
+      const entry = Number(q.get("before_id"));
+      const line = Number(q.get("before_line"));
+      const rest =
+        q.get("before_id") === null
+          ? all
+          : all.filter((l) => l.id < entry || (l.id === entry && l.line_id < line));
+      const offset = all.length - rest.length;
       if (fails(++calls, offset)) return FAILED;
       const ledger: Ledger = {
         account: "cash",
         on: "2026-11-18",
         balance_cents: lines[0]?.balance_cents ?? 0,
         months: MONTHS,
-        total: lines.length,
-        lines: lines.slice(offset, offset + PAGE),
+        total: all.length,
+        lines: rest.slice(0, PAGE),
       };
       return ledger;
     },
@@ -167,10 +178,32 @@ describe("an account's ledger", () => {
     expect(bodyRows()).toHaveLength(9);
     expect(within(bodyRows()[8]).getAllByRole("cell").at(-1)).toHaveTextContent("$10.00");
     expect(bodyRows()[5]).toHaveFocus();
-    const offsets = requests
+    // The second page starts after the fifth line shown, with no offset.
+    const asked = requests
       .filter((r) => r.path.includes("/ledger"))
-      .map((r) => new URL(r.path, "http://ordo.test").searchParams.get("offset"));
-    expect(offsets).toEqual(["0", "5"]);
+      .map((r) => new URL(r.path, "http://ordo.test").searchParams)
+      .map((q) => [q.get("before_id"), q.get("before_line"), q.get("offset")]);
+    expect(asked).toEqual([
+      [null, null, null],
+      ["5", "5", null],
+    ]);
+  });
+
+  it("shows each line once when one is added between two pages", async () => {
+    let lines = LINES;
+    serveLedger(
+      LINES,
+      () => false,
+      () => lines,
+    );
+    renderApp("/accounting/accounts/cash");
+    expect(await screen.findByText("Showing 5 of 9")).toBeInTheDocument();
+    // A newer line lands in what is loaded: an offset of 5 would repeat line 5.
+    lines = [line(10), ...LINES];
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Showing 9 of 10")).toBeInTheDocument();
+    const text = bodyRows().map((row) => row.textContent);
+    expect(new Set(text).size).toBe(text.length);
   });
 
   it("says when the account has no lines yet", async () => {
