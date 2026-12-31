@@ -36,8 +36,14 @@ LINK_KINDS = {
     "product_id": "product_id",
     "id": "invoice_id",
 }
-# Fields named like links that aren't: the id the model gives each of its tool calls.
-NOT_LINKS = {("/api/copilot/step", "messages.tool_call_id")}
+# Fields named like links that aren't: the id the model gives each of its tool calls, and the
+# entry a page of the Journal or a ledger starts after: a place in the company's own list, which
+# only narrows what it already finds (the tests of both routes page past an entry added meanwhile).
+NOT_LINKS = {
+    ("/api/copilot/step", "messages.tool_call_id"),
+    ("/api/accounting/journal", "?before_id"),
+    ("/api/accounting/accounts/{account}/ledger", "?before_id"),
+}
 # The rest of a query string a link in it needs, so the route reads it rather than refusing.
 QUERY_BASE = {"/api/accounting/journal": {"kind": "invoice"}}
 
@@ -533,7 +539,8 @@ def _link_fields() -> list[tuple[str, str, str]]:
                 found += [(method.upper(), path, f) for f in fields if (path, f) not in NOT_LINKS]
             for param in op.get("parameters", []):
                 name = param["name"]
-                if param["in"] == "query" and (name.endswith("_id") or name == "id"):
+                is_id = name.endswith("_id") or name == "id"
+                if param["in"] == "query" and is_id and (path, f"?{name}") not in NOT_LINKS:
                     found.append((method.upper(), path, f"?{name}"))
     return found
 
