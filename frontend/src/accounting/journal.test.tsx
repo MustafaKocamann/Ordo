@@ -239,6 +239,34 @@ describe("the Journal", () => {
     ]);
   });
 
+  it("shows the address's search in the box after a link or Back changes it", async () => {
+    serveJournal(() => ALL.slice(0, 3));
+    const router = renderApp("/accounting/journal?q=allied");
+    const box = await screen.findByRole("searchbox", { name: "Search the journal" });
+    expect(box).toHaveValue("allied");
+    await act(() => router.navigate("/accounting/journal"));
+    expect(box).toHaveValue("");
+    await act(() => router.navigate(-1));
+    expect(box).toHaveValue("allied");
+  });
+
+  it("keeps what is typed when the address catches up with an earlier word", async () => {
+    const requests = serveJournal(() => ALL.slice(0, 3));
+    const router = renderApp("/accounting/journal");
+    const box = await screen.findByRole("searchbox", { name: "Search the journal" });
+    // One act: "a" settles into the address while "ab" is already typed, and the page draws
+    // the two together, as on a busy machine.
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "a" } });
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      fireEvent.change(box, { target: { value: "ab" } });
+    });
+    expect(box).toHaveValue("ab");
+    await waitFor(() => expect(router.state.location.search).toBe("?q=ab"));
+    expect(box).toHaveValue("ab");
+    expect(journalRequests(requests).at(-1)?.get("q")).toBe("ab");
+  });
+
   it("says when no entry matches the filters", async () => {
     serveJournal((q) => (q.get("account") === "tax_payable" ? [] : ALL));
     renderApp("/accounting/journal");
