@@ -45,6 +45,8 @@ export type JournalFilters = {
   from: string;
   to: string;
   q: string;
+  /** One entry's id: only that entry, with the other filters still applied. */
+  entry: string;
   events: string[];
 };
 
@@ -82,6 +84,7 @@ export function useJournal(filters: JournalFilters, enabled = true) {
           from: filters.from,
           to: filters.to,
           q: filters.q.trim(),
+          entry: filters.entry,
           events: filters.q.trim() ? filters.events.join(",") : "",
           before_date: pageParam?.date ?? "",
           before_id: pageParam?.id ?? "",

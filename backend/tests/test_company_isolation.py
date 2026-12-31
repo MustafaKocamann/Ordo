@@ -240,6 +240,17 @@ def _all_rows():
 # --- Reads
 
 
+def test_the_journal_entry_filter_finds_nothing_of_the_other_company(two):
+    """?entry= takes an entry's id, as a link does, so it is tried with the other company's."""
+    path = "/api/accounting/journal"
+    ayse_entry = _get(two.ayse, path)["entries"][0]["id"]
+    lale_entry = _get(two.lale, path)["entries"][0]["id"]
+    assert ayse_entry != lale_entry
+    assert _get(two.lale, path, entry=ayse_entry) == {"total": 0, "entries": []}
+    assert _get(two.ayse, path, entry=lale_entry) == {"total": 0, "entries": []}
+    assert _get(two.ayse, path, entry=ayse_entry)["total"] == 1
+
+
 def _check_lists(t) -> None:
     for path, key in (
         ("/api/organizations", "org_id"),

@@ -112,6 +112,7 @@ class JournalFilters(NamedTuple):
     start: str | None = None
     end: str | None = None
     source: tuple[str, int] | None = None
+    entry_id: int | None = None
     # The entry a page starts after, as (entry_date, id): the entries that follow it in the list's
     # order. It moves where a page starts, not what matches, so `total` ignores it.
     before: tuple[str, int] | None = None
@@ -131,6 +132,8 @@ def _filters(company_id: int, f: JournalFilters) -> list[ColumnElement[bool]]:
         where.append(entry.c.entry_date >= f.start)
     if f.end is not None:
         where.append(entry.c.entry_date <= f.end)
+    if f.entry_id is not None:
+        where.append(entry.c.id == f.entry_id)
     if f.source is not None:
         where += [entry.c.source_kind == f.source[0], entry.c.source_id == f.source[1]]
     return where
@@ -220,6 +223,7 @@ class JournalQuery(BaseModel):
     events: Text = None
     kind: Literal["invoice", "bill"] | None = None
     source_id: int | None = Field(None, alias="id")
+    entry_id: int | None = Field(None, alias="entry", ge=1)
     before_date: Text = None
     before_id: int | None = None
     limit: int = Field(50, ge=1, le=100)
@@ -280,6 +284,7 @@ def journal_entries_page(q: Annotated[JournalQuery, Query()], company_id: Compan
         end=q.end,
         source=q.source(),
         before=q.before(),
+        entry_id=q.entry_id,
     )
     events = frozenset(name for name in (q.events or "").split(",") if name)
     with db.read() as conn:

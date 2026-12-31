@@ -602,6 +602,8 @@
   "Reversing": "Ters kayıt",
   "Entry {{id}}": "Kayıt {{id}}",
   "Reverses entry {{id}}": "{{id}} nolu kaydı geri alır",
+  "Showing only entry {{id}}": "Yalnızca {{id}} nolu kayıt gösteriliyor",
+  "Show every entry": "Tüm kayıtları göster",
   "Invoice {{label}} issued": "{{label}} nolu fatura kesildi",
   "Invoice {{label}} paid": "{{label}} nolu fatura ödendi",
   "Bill {{label}} added": "{{label}} gider faturası eklendi",

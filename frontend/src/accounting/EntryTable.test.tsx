@@ -1,4 +1,5 @@
 import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderWithData } from "../crm/testing";
 import { applyLanguage } from "../i18n";
@@ -77,10 +78,26 @@ describe("an entry", () => {
     const entry = screen.getByRole("article", { name: "Reversed: invoice INV-0004 issued" });
     expect(entry).toHaveAttribute("id", "entry-9");
     expect(within(entry).getByText("Reversing")).toBeInTheDocument();
+    // To the Journal showing that entry: it may be on another page, or filtered out.
     expect(within(entry).getByRole("link", { name: "Reverses entry 6" })).toHaveAttribute(
       "href",
-      "#entry-6",
+      "/accounting/journal?entry=6",
     );
+  });
+
+  it("moves focus to the entry it reverses when that entry is on the page, and stays", async () => {
+    renderWithData(
+      <>
+        <EntryTable entry={REVERSED} />
+        <EntryTable entry={ISSUED} />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Reverses entry 6" }));
+    expect(screen.getByRole("article", { name: "Invoice INV-0004 issued" })).toHaveFocus();
+    // Still here: the page didn't leave for the Journal.
+    expect(
+      screen.getByRole("article", { name: "Reversed: invoice INV-0004 issued" }),
+    ).toBeInTheDocument();
   });
 
   it("shows its lines in Debit and Credit columns, with totals that are equal", () => {

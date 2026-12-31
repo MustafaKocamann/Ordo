@@ -106,6 +106,27 @@ test("an invoice's page shows its entries, and Mark as unpaid adds the reversal"
   await expect(reversal.getByRole("link", { name: /^Reverses entry \d+$/ })).toBeVisible();
 });
 
+test("Reverses entry goes to the entry it reverses: there on the page, in the Journal when it isn't", async ({ page }) => {
+  // On the page: a click puts focus on the reversed payment and stays on the Journal.
+  await page.goto("/accounting/journal");
+  const reversal = page.getByRole("article", { name: "Reversed: invoice INV-0006 paid" });
+  await reversal.getByRole("link", { name: /^Reverses entry \d+$/ }).click();
+  await expect(page.getByRole("article", { name: "Invoice INV-0006 paid", exact: true })).toBeFocused();
+  await expect(page).toHaveURL(/\/accounting\/journal$/);
+  // Off the page: a search for reversals leaves the payment out, so the link opens it in the Journal.
+  await page.goto("/accounting/journal?q=reversed");
+  await expect(reversal).toBeVisible();
+  await expect(page.getByRole("article", { name: "Invoice INV-0006 paid", exact: true })).toHaveCount(0);
+  await reversal.getByRole("link", { name: /^Reverses entry \d+$/ }).click();
+  await expect(page).toHaveURL(/\/accounting\/journal\?entry=\d+$/);
+  await expect(page.getByText(/^Showing only entry \d+/)).toBeVisible();
+  await expect(entries(page)).toHaveCount(1);
+  await expect(entries(page).first()).toHaveAccessibleName("Invoice INV-0006 paid");
+  await page.getByRole("link", { name: "Show every entry" }).click();
+  await expect(page).toHaveURL(/\/accounting\/journal$/);
+  await expect(page.getByText("Showing 50 of 142")).toBeVisible();
+});
+
 test.describe("in Turkish and dark mode", () => {
   test.use({ locale: "tr-TR" });
 

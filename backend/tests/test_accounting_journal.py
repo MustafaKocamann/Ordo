@@ -270,6 +270,27 @@ def test_a_cursor_needs_both_its_fields(client):
     }
 
 
+def test_the_entry_filter_keeps_one_entry(client):
+    target = everything(client)[7]
+    page = read(client, entry=target["id"])
+    assert page["total"] == 1
+    assert [e["id"] for e in page["entries"]] == [target["id"]]
+    assert read(client, entry=999_999) == {"total": 0, "entries": []}
+
+
+def test_the_entry_filter_still_applies_the_other_filters(client):
+    bill_entry = next(e for e in everything(client) if e["event"] == "bill_added")
+    assert read(client, entry=bill_entry["id"], account="payable")["total"] == 1
+    assert read(client, entry=bill_entry["id"], account="receivable")["total"] == 0
+
+
+def test_a_bad_entry_is_refused(client):
+    for bad in (0, -1, "x"):
+        r = client.get(JOURNAL, params={"entry": bad})
+        assert r.status_code == 422, r.text
+        assert r.json()["error"]["fields"] == {"entry": "This value isn't valid"}
+
+
 def count_selects(client, **params) -> int:
     count = 0
 

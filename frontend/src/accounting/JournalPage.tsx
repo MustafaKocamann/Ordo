@@ -1,6 +1,7 @@
 import { BookOpen, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
+import { Link } from "react-router";
 import { useAddressParams } from "../ui/address";
 import { EmptyState, LoadError, Loading } from "../ui/states";
 import { useJournal, type JournalFilters } from "./api";
@@ -43,6 +44,7 @@ function useFilters() {
     from: params.get("from") ?? "",
     to: params.get("to") ?? "",
     q: params.get("q") ?? "",
+    entry: params.get("entry") ?? "",
   };
   const set = (name: keyof typeof filters, value: string) =>
     change((next) => {
@@ -137,6 +139,15 @@ export function JournalPage() {
           )}
         </Labelled>
       </section>
+
+      {filters.entry !== "" && (
+        <p className="mb-4 text-sm text-ink-muted">
+          {t("Showing only entry {{id}}", { id: filters.entry })}{" "}
+          <Link to="/accounting/journal" className="link">
+            {t("Show every entry")}
+          </Link>
+        </p>
+      )}
 
       {backwards ? (
         <section className="panel">

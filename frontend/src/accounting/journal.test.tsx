@@ -267,6 +267,25 @@ describe("the Journal", () => {
     expect(journalRequests(requests).at(-1)?.get("q")).toBe("ab");
   });
 
+  it("opens on one entry from the address, says so, and has a way back to every entry", async () => {
+    const requests = serveJournal((q) => (q.get("entry") === "7" ? [entry(7)] : ALL));
+    const router = renderApp("/accounting/journal?entry=7");
+    expect(await screen.findByText("Showing 1 of 1")).toBeInTheDocument();
+    expect(journalRequests(requests)[0].get("entry")).toBe("7");
+    expect(screen.getByText("Showing only entry 7")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Show every entry" }));
+    expect(await screen.findByText("Showing 5 of 8")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("");
+    expect(screen.queryByText("Showing only entry 7")).toBeNull();
+  });
+
+  it("says no entries match when the other filters leave the entry out, with the way back", async () => {
+    serveJournal((q) => (q.get("entry") ? [] : ALL));
+    renderApp("/accounting/journal?entry=7&account=cash");
+    expect(await screen.findByText("No entries match these filters.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show every entry" })).toBeInTheDocument();
+  });
+
   it("says when no entry matches the filters", async () => {
     serveJournal((q) => (q.get("account") === "tax_payable" ? [] : ALL));
     renderApp("/accounting/journal");
