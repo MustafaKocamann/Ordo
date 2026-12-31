@@ -24,6 +24,8 @@ EARLIEST_DAY = "1000-01-01"
 TOO_MANY_MONTHS = "Choose at most 120 months"
 
 entry, line = journal_entries, journal_lines
+# The largest id a query may name: a bigger one overflows the database's integer, which is a 500, not an answer.
+MAX_ID = 2**31 - 1
 NEWEST_FIRST = (entry.c.entry_date.desc(), entry.c.id.desc())
 # Every query reads the company's entries only, and a line only through its entry.
 LINES = line.join(entry, entry.c.id == line.c.entry_id)

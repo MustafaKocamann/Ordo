@@ -21,6 +21,8 @@ export function SourceLink({ source }: { source: Source }) {
 
 /** An entry on this page is gone to here, with focus on it; one that isn't opens in the Journal. */
 function reveal(event: MouseEvent, id: number) {
+  // Ctrl, Cmd, Shift or Alt with the click is the browser's: a new tab or window on the link.
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const target = document.getElementById(`entry-${id}`);
   if (!target) {
     // The Journal on that entry: from the Journal only the query changes, so the heading takes the focus.

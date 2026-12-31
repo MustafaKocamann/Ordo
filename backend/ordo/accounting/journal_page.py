@@ -9,7 +9,7 @@ from sqlalchemy import ColumnElement, Connection, RowMapping, and_, func, or_, s
 
 from ordo import db
 from ordo.accounting.journal import ACCOUNTS
-from ordo.accounting.reports import LINES, NEWEST_FIRST, entry, entry_ids_on, known, line
+from ordo.accounting.reports import LINES, MAX_ID, NEWEST_FIRST, entry, entry_ids_on, known, line
 from ordo.billing.documents import iso_date, not_before
 from ordo.billing.tables import bills, invoices
 from ordo.companies import CompanyId
@@ -159,7 +159,7 @@ def journal(
 
     A search keeps the entries whose folded source label holds it, and those whose event is one of
     `events` (the page names them from its own words). It is matched here, not in SQL, so it folds
-    the same way on SQLite and Postgres; only each candidate's id, label and event are read for it.
+    the same way on SQLite and Postgres; only each candidate's id, date, label and event are read for it.
     """
     where = _filters(company_id, filters)
     before = filters.before
@@ -222,10 +222,10 @@ class JournalQuery(BaseModel):
     q: Text = None
     events: Text = None
     kind: Literal["invoice", "bill"] | None = None
-    source_id: int | None = Field(None, alias="id")
-    entry_id: int | None = Field(None, alias="entry", ge=1)
+    source_id: int | None = Field(None, alias="id", le=MAX_ID)
+    entry_id: int | None = Field(None, alias="entry", ge=1, le=MAX_ID)
     before_date: Text = None
-    before_id: int | None = None
+    before_id: int | None = Field(None, le=MAX_ID)
     limit: int = Field(50, ge=1, le=100)
     offset: int = Field(0, ge=0)
 

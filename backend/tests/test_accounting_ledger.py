@@ -280,3 +280,13 @@ def test_signed_out_the_ledger_refuses(anon_client):
     r = anon_client.get("/api/accounting/accounts/cash/ledger")
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "unauthorized"
+
+
+def test_a_cursor_number_too_large_for_the_database_is_refused_not_a_500(client):
+    huge = 99_999_999_999_999_999_999
+    for params in (
+        {"before_date": "2026-05-01", "before_id": huge, "before_line": 1},
+        {"before_date": "2026-05-01", "before_id": 1, "before_line": huge},
+    ):
+        r = client.get("/api/accounting/accounts/cash/ledger", params=params)
+        assert r.status_code == 422, (params, r.status_code, r.text[:200])

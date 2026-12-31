@@ -37,6 +37,10 @@ function useSettledSearch(q: string, settle: (q: string) => void) {
   return [text, setText] as const;
 }
 
+const MAX_ID = 2 ** 31 - 1;
+const validEntry = (text: string) =>
+  /^\d{1,10}$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_ID;
+
 /** The Journal's filters, kept in the address so a refresh or a link keeps them. */
 function useFilters() {
   const [params, change] = useAddressParams();
@@ -73,7 +77,10 @@ export function JournalPage() {
   const query: JournalFilters = { ...filters, events: eventsMatching(filters.q) };
   // The server refuses a To before the From, so the page says so and asks for nothing until it's put right.
   const backwards = filters.from !== "" && filters.to !== "" && filters.to < filters.from;
-  const journal = useJournal(query, !backwards);
+  // The server refuses an entry that isn't a whole number from 1 to what its database holds, and no entry
+  // is such a number's: say so, and ask for nothing.
+  const noEntry = filters.entry !== "" && !validEntry(filters.entry);
+  const journal = useJournal(query, !backwards && !noEntry);
   const id = useId();
   const filtered = Object.values(filters).some(Boolean);
 
@@ -157,7 +164,7 @@ export function JournalPage() {
         </p>
       )}
 
-      {backwards ? (
+      {backwards || noEntry ? (
         <section className="panel">
           <EmptyState icon={Search} message={t("No entries match these filters.")} />
         </section>
