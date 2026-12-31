@@ -54,6 +54,9 @@ Ordo speaks English and Turkish.
 | Quarter / Year | Çeyrek / Yıl | So far (a period still going on) | Şimdiye kadar |
 | Tax payable | Ödenecek vergi | Owner's equity | Özkaynak |
 | Debit / Credit | Borç / Alacak | Account | Hesap |
+| Ledger (an account's lines) | Defter-i kebir | Balance | Bakiye |
+| Running balance | Yürüyen bakiye | Reversing (an entry's mark) | Ters kayıt |
+| Payment (the Accounting panel's section) | Ödeme | Entry | Kayıt |
 | Profit to date / Loss to date | Dönem kârı / Dönem zararı | Overdrawn cash | Kasa açığı |
 | What the business owns (a balance sheet's side) | Varlıklar | What it owes, and the owner's share | Borçlar ve özkaynak |
 | Revenue and expenses (the Journal's group) | Gelir ve giderler | Day (the balance sheet's slider) | Gün |
