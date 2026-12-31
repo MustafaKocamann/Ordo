@@ -3,7 +3,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Link } from "react-router";
 import { useAddressParams } from "../ui/address";
-import { focusHeadingWhenShown } from "../ui/focusHeading";
 import { EmptyState, LoadError, Loading } from "../ui/states";
 import { useJournal, type JournalFilters } from "./api";
 import { EntryTable } from "./EntryTable";
@@ -151,14 +150,7 @@ export function JournalPage() {
       {filters.entry !== "" && (
         <p className="mb-4 text-sm text-ink-muted">
           {t("Showing only entry {{id}}", { id: filters.entry })}{" "}
-          <Link
-            to="/accounting/journal"
-            className="link"
-            onClick={() => {
-              // Only the query changes, and this notice goes: the focus must not fall to the page.
-              focusHeadingWhenShown();
-            }}
-          >
+          <Link to="/accounting/journal" className="link">
             {t("Show every entry")}
           </Link>
         </p>

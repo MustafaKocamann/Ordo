@@ -37,16 +37,26 @@ const SECTIONS = [
   { to: "/accounting", label: "Accounting", icon: Landmark },
 ];
 
-/** After a route change, focus moves to the new page's heading. */
+/**
+ * After a route change, focus moves to the new page's heading. When only the query changes, it
+ * moves there too if the control that held it has gone (focus has fallen to the page), as with a
+ * link like "Show every entry": no page has to remember. A control that is still there keeps it.
+ */
 function useFocusHeading() {
-  const { pathname } = useLocation();
-  // Compared with the previous path, not a "first render" flag: StrictMode runs effects twice.
-  const previous = useRef(pathname);
+  const { pathname, search } = useLocation();
+  // Compared with the previous place, not a "first render" flag: StrictMode runs effects twice.
+  const previous = useRef({ pathname, search });
   useEffect(() => {
-    if (previous.current === pathname) return;
-    previous.current = pathname;
+    const { pathname: before, search: beforeSearch } = previous.current;
+    previous.current = { pathname, search };
+    if (before === pathname && (beforeSearch === search || !focusHasFallen())) return;
     return focusHeadingWhenShown();
-  }, [pathname]);
+  }, [pathname, search]);
+}
+
+/** Nothing holds the focus: the control that had it was taken off the page. */
+function focusHasFallen(): boolean {
+  return document.activeElement === null || document.activeElement === document.body;
 }
 
 export function AppLayout() {

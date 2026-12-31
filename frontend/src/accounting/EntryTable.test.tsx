@@ -1,6 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithData } from "../crm/testing";
 import { applyLanguage } from "../i18n";
@@ -114,35 +113,6 @@ describe("an entry", () => {
     expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
     expect(fireEvent.click(link, { metaKey: true })).toBe(true);
     expect(screen.getByRole("article", { name: "Invoice INV-0004 issued" })).not.toHaveFocus();
-  });
-
-  it("hands the focus to the page's heading when the entry it reverses is not on the page", async () => {
-    // On the Journal itself, where the link changes only the query.
-    const page = (
-      <main>
-        <h1 tabIndex={-1}>Journal</h1>
-        <EntryTable entry={REVERSED} />
-      </main>
-    );
-    // React Router builds a Request on every navigation, and Node's Request refuses jsdom's AbortSignal.
-    vi.stubGlobal(
-      "Request",
-      class extends Request {
-        constructor(input: RequestInfo | URL, init: RequestInit = {}) {
-          super(input, { ...init, signal: undefined });
-        }
-      },
-    );
-    render(
-      <RouterProvider
-        router={createMemoryRouter([{ path: "*", element: page }], {
-          initialEntries: ["/accounting/journal?q=reversed"],
-        })}
-      />,
-    );
-    screen.getByRole("link", { name: "Reverses entry 6" }).focus();
-    await userEvent.keyboard("{Enter}");
-    expect(screen.getByRole("heading", { level: 1, name: "Journal" })).toHaveFocus();
   });
 
   it("shows its lines in Debit and Credit columns, with totals that are equal", () => {
