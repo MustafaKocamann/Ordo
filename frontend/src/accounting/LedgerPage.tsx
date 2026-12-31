@@ -48,6 +48,8 @@ function BalanceChart({ name, months }: { name: string; months: Ledger["months"]
               tick={{ ...AXIS, fontFamily: "Instrument Sans, sans-serif", fontSize: 12 }}
               axisLine={{ stroke: c.grid }}
               tickLine={false}
+              tickMargin={14}
+              height={44}
             />
             <YAxis
               ticks={ticks}

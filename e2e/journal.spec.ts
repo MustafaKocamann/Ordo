@@ -92,6 +92,27 @@ test("a ledger's axis stays round when a balance would give it halves", async ({
   expect(await balanceTicks(page)).toEqual(["$0", "$5k", "$10k", "$15k"]);
 });
 
+// The axis's lowest money label hangs half its height below the plot, where the first month's label
+// begins: the two boxes need a gap, in both languages and both themes.
+for (const [locale, theme] of [["en-US", "light"], ["tr-TR", "dark"]] as const)
+  test.describe(`${locale} ${theme}`, () => {
+    test.use({ locale, viewport: { width: 1280, height: 900 } });
+    test("a ledger's lowest money label clears its first month's label", async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem("ordo.theme", t), theme);
+      await page.goto("/accounting/accounts/cash");
+      const money = page.locator(".recharts-yAxis-tick-labels text");
+      const months = page.locator(".recharts-xAxis-tick-labels text");
+      await expect(money.first()).toBeVisible();
+      await expect(months.first()).toBeVisible();
+      const gap = await page.evaluate(() => {
+        const bottoms = [...document.querySelectorAll(".recharts-yAxis-tick-labels text")].map((e) => e.getBoundingClientRect().bottom);
+        const first = document.querySelector(".recharts-xAxis-tick-labels text")!.getBoundingClientRect();
+        return first.top - Math.max(...bottoms);
+      });
+      expect(gap, "pixels between the lowest money label and the first month").toBeGreaterThanOrEqual(8);
+    });
+  });
+
 test("an invoice's page shows its entries, and Mark as unpaid adds the reversal", async ({ page }) => {
   await page.goto("/invoices/6");
   const accounting = page.getByRole("region", { name: "Accounting" });
