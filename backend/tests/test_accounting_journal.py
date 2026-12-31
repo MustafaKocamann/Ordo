@@ -353,3 +353,35 @@ def test_signed_out_the_journal_refuses(anon_client):
     r = anon_client.get(JOURNAL)
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "unauthorized"
+
+
+def test_a_cursor_pages_the_other_filters_as_well(client):
+    every = everything(client)
+    # An account, a date range, and a document: each page equals the same slice of the whole list.
+    cash = [e for e in every if any(line["account"] == "cash" for line in e["lines"])]
+    page = read(client, account="cash", limit=4, **cursor(cash[3]))
+    assert page["total"] == len(cash)
+    assert [e["id"] for e in page["entries"]] == [e["id"] for e in cash[4:8]]
+
+    dated = [e for e in every if "2026-03-01" <= e["entry_date"] <= "2026-08-31"]
+    page = read(client, limit=4, **{"from": "2026-03-01", "to": "2026-08-31"}, **cursor(dated[3]))
+    assert page["total"] == len(dated)
+    assert [e["id"] for e in page["entries"]] == [e["id"] for e in dated[4:8]]
+
+    paid = next(e for e in every if e["event"] == "invoice_paid")["source"]["id"]
+    document = [e for e in every if e["source"]["kind"] == "invoice" and e["source"]["id"] == paid]
+    assert len(document) >= 2
+    page = read(client, kind="invoice", id=paid, limit=1, **cursor(document[0]))
+    assert [e["id"] for e in page["entries"]] == [document[1]["id"]]
+    assert page["total"] == len(document)
+
+
+def test_a_number_too_large_for_the_database_is_refused_not_a_500(client):
+    huge = 99_999_999_999_999_999_999
+    for params in (
+        {"entry": huge},
+        {"id": huge, "kind": "invoice"},
+        {"before_date": "2026-05-01", "before_id": huge},
+    ):
+        r = client.get(JOURNAL, params=params)
+        assert r.status_code == 422, (params, r.status_code, r.text[:200])

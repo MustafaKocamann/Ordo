@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -100,6 +100,20 @@ describe("an entry", () => {
     expect(
       screen.getByRole("article", { name: "Reversed: invoice INV-0004 issued" }),
     ).toBeInTheDocument();
+  });
+
+  it("leaves a Ctrl-click or Cmd-click on the link to the browser, which opens a new tab", () => {
+    renderWithData(
+      <>
+        <EntryTable entry={REVERSED} />
+        <EntryTable entry={ISSUED} />
+      </>,
+    );
+    const link = screen.getByRole("link", { name: "Reverses entry 6" });
+    // true: the click wasn't cancelled, so the browser does what Ctrl or Cmd with a link does.
+    expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+    expect(fireEvent.click(link, { metaKey: true })).toBe(true);
+    expect(screen.getByRole("article", { name: "Invoice INV-0004 issued" })).not.toHaveFocus();
   });
 
   it("hands the focus to the page's heading when the entry it reverses is not on the page", async () => {
