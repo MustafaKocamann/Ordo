@@ -143,7 +143,7 @@ class LedgerQuery(OnQuery):
     before_id: int | None = Field(None, le=MAX_ID)
     before_line: int | None = Field(None, le=MAX_ID)
     limit: int = Field(50, ge=1, le=100)
-    offset: int = Field(0, ge=0)
+    offset: int = Field(0, ge=0, le=MAX_ID)
 
     @field_validator("before_date")
     @classmethod

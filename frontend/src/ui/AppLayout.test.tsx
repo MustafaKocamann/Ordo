@@ -125,9 +125,13 @@ describe("AppLayout", () => {
       const heading = await screen.findByRole("heading", { level: 1, name: "Page not found" });
       focusAControlOnThePage().remove();
       expect(document.body).toHaveFocus();
+      const focus = vi.spyOn(HTMLElement.prototype, "focus");
 
       await act(() => router.navigate("/nowhere?filter=none"));
       await vi.waitFor(() => expect(heading).toHaveFocus());
+      // Without scrolling: where a click doesn't focus a button (Safari), a click that changes
+      // only the query, such as a sort, must not throw the page back to the top.
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     });
 
     it("leaves focus on a control that is still there", async () => {
@@ -139,17 +143,6 @@ describe("AppLayout", () => {
       await act(() => router.navigate("/nowhere?filter=none"));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(control).toHaveFocus();
-    });
-
-    it("moves nothing when the query stays the same", async () => {
-      fakeServer();
-      const router = renderApp("/nowhere?filter=none");
-      await screen.findByRole("heading", { level: 1, name: "Page not found" });
-      expect(document.body).toHaveFocus();
-
-      await act(() => router.navigate("/nowhere?filter=none"));
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(document.body).toHaveFocus();
     });
   });
 

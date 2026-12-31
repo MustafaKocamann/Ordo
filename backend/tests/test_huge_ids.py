@@ -15,6 +15,9 @@ from test_company_isolation import QUERY_BASE, _fill, _link_fields, _paths, _sam
 
 HUGE = 10**20
 WELCOME = (404, 422)
+# The rest of a query string the route needs to read the one number under test, rather than refuse
+# it for a missing field: the Journal wants an id with its kind (the number under test replaces it).
+BASE = {**QUERY_BASE, "/api/accounting/journal": {"kind": "invoice", "id": 1}}
 
 
 def _integer(param: dict) -> bool:
@@ -63,10 +66,20 @@ def test_the_integer_parameters_are_found():
 def test_a_huge_number_in_a_parameter_is_not_a_500(api, method, path, where, name):
     ids = _ids_with_a_draft(api)
     url = _fill(path, {**ids, name: HUGE} if where == "path" else ids)
-    params = {**QUERY_BASE.get(path, {}), **({name: HUGE} if where == "query" else {})}
+    params = {**BASE.get(path, {}), **({name: HUGE} if where == "query" else {})}
     body = bodies(ids, ids).get(path)
     r = api.request(method, url, params=params, json=body)
     _answered_without_a_crash(r, f"{method} {path} {name}")
+
+
+@pytest.mark.parametrize(
+    "path", ["/api/accounting/journal", "/api/accounting/accounts/cash/ledger"]
+)
+def test_a_huge_offset_is_a_422_not_a_missing_record(api, path):
+    """An offset isn't an id: no record is missing, the page is out of range."""
+    r = api.get(path, params={**BASE.get(path, {}), "offset": HUGE})
+    assert r.status_code == 422, f"{path}: {r.status_code} {r.text}"
+    assert set(r.json()["error"]["fields"]) == {"offset"}
 
 
 @pytest.mark.parametrize(
