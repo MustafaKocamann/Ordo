@@ -2,7 +2,6 @@ import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import { dateLabel, price } from "../format";
 import { t } from "../i18n";
-import { focusHeadingWhenShown } from "../ui/focusHeading";
 import type { Entry, Source } from "./api";
 import { accountName, describe } from "./words";
 
@@ -24,11 +23,8 @@ function reveal(event: MouseEvent, id: number) {
   // Ctrl, Cmd, Shift or Alt with the click is the browser's: a new tab or window on the link.
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const target = document.getElementById(`entry-${id}`);
-  if (!target) {
-    // The Journal on that entry: from the Journal only the query changes, so the heading takes the focus.
-    focusHeadingWhenShown();
-    return;
-  }
+  // One that isn't here opens in the Journal, and AppLayout hands the focus to its heading.
+  if (!target) return;
   event.preventDefault();
   target.focus();
   target.scrollIntoView?.({ block: "start" });

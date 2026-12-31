@@ -59,6 +59,12 @@ const params = (r: FakeRequest) => new URL(r.path, "http://ordo.test").searchPar
 const journalRequests = (requests: FakeRequest[]) =>
   requests.filter((r) => r.path.startsWith("/accounting/journal")).map(params);
 
+/** The journal with entry 8 swapped for `newest`, as it opens; a request for entry 3 gets that one. */
+function serveAndRender(newest: Entry) {
+  serveJournal((q) => (q.get("entry") === "3" ? [entry(3)] : [newest, ...ALL.slice(1)]));
+  return renderApp("/accounting/journal");
+}
+
 /** The journal as the server pages it; `matching` stands in for its filters. */
 function serveJournal(
   matching: (q: URLSearchParams) => Entry[] = () => ALL,
@@ -284,6 +290,18 @@ describe("the Journal", () => {
     expect(router.state.location.search).toBe("");
     expect(screen.queryByText("Showing only entry 7")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Journal" })).toHaveFocus();
+  });
+
+  it("hands the focus to the page's heading when the entry a link reverses is not on the page", async () => {
+    // Entry 8 reverses entry 3, which this page of 5 doesn't hold, so the link opens that entry in
+    // the Journal: only the query changes, and the link goes with it.
+    const reversing = { ...entry(8), event: "invoice_issued_reversed" as const, reverses_id: 3 };
+    const router = serveAndRender(reversing);
+    (await screen.findByRole("link", { name: "Reverses entry 3" })).focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(router.state.location.search).toBe("?entry=3"));
+    const heading = await screen.findByRole("heading", { level: 1, name: "Journal" });
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 
   it("says no entries match for an entry that isn't a number, and asks the server for nothing", async () => {

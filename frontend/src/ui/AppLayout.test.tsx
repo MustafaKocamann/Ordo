@@ -107,6 +107,52 @@ describe("AppLayout", () => {
     expect(search).toHaveFocus();
   });
 
+  describe("when only the query changes", () => {
+    /** A control on the page that holds the focus, as a link like "Show every entry" does. */
+    function focusAControlOnThePage() {
+      const control = document.createElement("a");
+      control.href = "#";
+      control.textContent = "A link that goes with the click";
+      document.getElementById("main")!.append(control);
+      control.focus();
+      expect(control).toHaveFocus();
+      return control;
+    }
+
+    it("moves focus to the heading when the focused control has gone", async () => {
+      fakeServer();
+      const router = renderApp("/nowhere");
+      const heading = await screen.findByRole("heading", { level: 1, name: "Page not found" });
+      focusAControlOnThePage().remove();
+      expect(document.body).toHaveFocus();
+
+      await act(() => router.navigate("/nowhere?filter=none"));
+      await vi.waitFor(() => expect(heading).toHaveFocus());
+    });
+
+    it("leaves focus on a control that is still there", async () => {
+      fakeServer();
+      const router = renderApp("/nowhere");
+      await screen.findByRole("heading", { level: 1, name: "Page not found" });
+      const control = focusAControlOnThePage();
+
+      await act(() => router.navigate("/nowhere?filter=none"));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(control).toHaveFocus();
+    });
+
+    it("moves nothing when the query stays the same", async () => {
+      fakeServer();
+      const router = renderApp("/nowhere?filter=none");
+      await screen.findByRole("heading", { level: 1, name: "Page not found" });
+      expect(document.body).toHaveFocus();
+
+      await act(() => router.navigate("/nowhere?filter=none"));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(document.body).toHaveFocus();
+    });
+  });
+
   it("has a top bar at the top of the page with a slot on the left and one on the right", async () => {
     fakeServer();
     renderApp("/nowhere");
