@@ -13,6 +13,8 @@ from starlette.exceptions import HTTPException
 log = logging.getLogger("ordo")
 
 CHECK_FIELDS = "Check the highlighted fields."
+# What sqlite3 says when a Python int doesn't fit its INTEGER.
+DATABASE_INTEGER = "too large to convert to SQLite INTEGER"
 
 
 class ApiError(Exception):
@@ -102,6 +104,15 @@ def install(app: FastAPI) -> None:
         if exc.status_code == 404:
             return JSONResponse(_body("not_found", "Not found."), status_code=404)
         return JSONResponse(_body("http_error", str(exc.detail)), status_code=exc.status_code)
+
+    @app.exception_handler(OverflowError)
+    async def too_large_for_the_database(request: Request, exc: OverflowError):
+        # SQLite refuses an int past 2**63 - 1 before it looks for the record, so a number no
+        # record can have (an id in an address, a query or a body) is a record that isn't there.
+        # Any other OverflowError is a bug, and stays a 500.
+        if DATABASE_INTEGER not in str(exc):
+            return await server_error(request, exc)
+        return JSONResponse(_body("not_found", "Not found."), status_code=404)
 
     @app.exception_handler(Exception)
     async def server_error(_: Request, exc: Exception):
