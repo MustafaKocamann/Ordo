@@ -45,7 +45,9 @@ backend/
     accounting/       the books, the third business area
       tables.py       journal_entries and journal_lines
       journal.py      the chart of accounts, post and reverse, each billing action's entries, opening the books
-      reports.py      a balance, an account's months and its entries, the Journal's page of entries and an account's ledger, with their routes
+      reports.py      a balance and an account's months, with their routes; the tables' shorthands every report reads through
+      journal_page.py  the Journal's page of entries and an account's entries, with their routes
+      ledger.py       an account's ledger and its month ends, with its route
       profit_loss.py  each month's revenue and each category's expenses, with its route
       balance_sheet.py  what the business owns and owes at the end of each of 12 days, with its route
       aged_balances.py  what each customer and supplier owes at the end of a day, by how long it's past due, with its route
