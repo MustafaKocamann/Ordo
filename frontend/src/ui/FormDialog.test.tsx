@@ -91,6 +91,24 @@ describe("FormDialog", () => {
     expect(screen.getByLabelText(/^Name/)).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("leaves the focus in its field while the mouse is down on Save, Cancel or Close", async () => {
+    // Taking the focus blurs the field, whose message then moves the buttons and loses the click:
+    // the first press of Save on an untouched form showed only the focused field's message.
+    const { user } = setup();
+    const email = screen.getByLabelText("Email");
+    await user.click(email);
+    for (const name of ["Save", "Cancel", "Close"]) {
+      const button = screen.getByRole("button", { name });
+      // false: the press was cancelled, so the browser doesn't move the focus to the button.
+      expect(fireEvent.mouseDown(button), name).toBe(false);
+    }
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: screen.getByRole("button", { name: "Save" }),
+    });
+    expect(email).toHaveFocus();
+  });
+
   it("puts server field errors on their fields without losing what was typed", async () => {
     const onSave = vi.fn().mockRejectedValue(
       new ApiError(409, "conflict", "Another contact already uses this email", {

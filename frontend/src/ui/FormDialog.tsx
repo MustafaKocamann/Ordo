@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type BaseSyntheticEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
@@ -43,6 +44,14 @@ function BlockWhileOpen({
   useEffect(() => () => onChange(null), [onChange]);
   return null;
 }
+
+/**
+ * A mouse press on a footer button leaves the focus where it is. Taking it blurs the field, whose
+ * message then appears, moves the buttons and loses the click: the first press of Save on an
+ * untouched form showed only the focused field's message. The click still submits, and Save then
+ * shows every message and focuses the first invalid field.
+ */
+const keepFocus = (e: MouseEvent) => e.preventDefault();
 
 /**
  * A form in a dialog.
@@ -172,7 +181,13 @@ export function FormDialog<T extends FieldValues>({
           >
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
               <Dialog.Title className="text-xl font-semibold">{title}</Dialog.Title>
-              <button type="button" className="icon-btn" aria-label={t("Close")} onClick={tryClose}>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("Close")}
+                onMouseDown={keepFocus}
+                onClick={tryClose}
+              >
                 <X size={18} />
               </button>
             </div>
@@ -188,12 +203,18 @@ export function FormDialog<T extends FieldValues>({
                   {problem && <p className="font-medium text-raspberry-strong">{t(problem)}</p>}
                 </div>
                 <div className="flex justify-end gap-3">
-                  <button type="button" className="btn btn-secondary" onClick={tryClose}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onMouseDown={keepFocus}
+                    onClick={tryClose}
+                  >
                     {t("Cancel")}
                   </button>
                   <button
                     type="submit"
                     className="btn btn-primary"
+                    onMouseDown={keepFocus}
                     aria-disabled={form.formState.isSubmitting || undefined}
                   >
                     {form.formState.isSubmitting ? t("Saving…") : t("Save")}
