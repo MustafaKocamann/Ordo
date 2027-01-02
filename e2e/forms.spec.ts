@@ -30,6 +30,24 @@ test("invalid input shows messages by the fields, saves nothing, and focuses the
   await expect(dialog.getByText("Enter a name")).toBeHidden();
 });
 
+test("the first press of Save on an untouched form shows every message, not only the focused field's", async ({ page, request }) => {
+  const before = ((await (await request.get(`${API}/deals`)).json()) as unknown[]).length;
+  await page.goto("/deals");
+  await page.getByRole("button", { name: "New deal" }).click();
+  const dialog = page.getByRole("dialog", { name: "New deal" });
+  // Name holds the focus, as the dialog opens. Pressing Save with the mouse takes it away (mouse down),
+  // which shows Name's message; if that moves Save, the press is lost and nothing else is shown.
+  await expect(dialog.getByLabel("Name")).toBeFocused();
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(dialog.getByText("Enter a name")).toBeVisible();
+  await expect(dialog.getByText("Choose an organization", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Choose a close date")).toBeVisible();
+  await expect(dialog.getByRole("status")).toHaveText("4 fields need fixing.");
+  await expect(dialog.getByLabel("Name")).toBeFocused();
+  expect(((await (await request.get(`${API}/deals`)).json()) as unknown[]).length).toBe(before);
+});
+
 test("the API refuses invalid data sent directly", async ({ request }) => {
   const res = await request.post(`${API}/contacts`, { data: { name: " ", email: "nope", phone: "call me" } });
   expect(res.status()).toBe(422);
