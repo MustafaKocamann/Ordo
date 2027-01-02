@@ -178,6 +178,47 @@ describe("the Journal", () => {
     );
   });
 
+  it("keeps a date as it is typed while the address catches up, and writes it once typing pauses", async () => {
+    const requests = serveJournal(() => ALL.slice(0, 3));
+    const router = renderApp("/accounting/journal");
+    await screen.findByText("Showing 3 of 3");
+    for (const label of ["From", "To"]) {
+      const field = screen.getByLabelText(label) as HTMLInputElement;
+      // Chrome reports each part as it is typed ("2026-01-01" after a 1 in the month, "2026-12-01"
+      // after the 2), and a field that is put back under the typing starts its parts over: typing 12
+      // gave 02. So the field shows what was typed at once, whatever the address has drawn.
+      const [first, second] =
+        label === "From" ? ["2026-01-01", "2026-12-01"] : ["2026-12-05", "2026-12-31"];
+      // Read inside the act, before the page has drawn the address the change asks for.
+      const shown: string[] = [];
+      await act(async () => {
+        fireEvent.change(field, { target: { value: first } });
+        shown.push(field.value);
+        fireEvent.change(field, { target: { value: second } });
+        shown.push(field.value);
+      });
+      expect(shown).toEqual([first, second]);
+      expect(field.value).toBe(second);
+      // One write for the pause, not one for each part.
+      await waitFor(() => expect(router.state.location.search).toContain(`=${second}`));
+    }
+    expect(router.state.location.search).toBe("?from=2026-12-01&to=2026-12-31");
+    expect(journalRequests(requests).at(-1)?.get("from")).toBe("2026-12-01");
+    expect(journalRequests(requests).at(-1)?.get("to")).toBe("2026-12-31");
+  });
+
+  it("shows the address's dates in the fields after a link or Back changes them", async () => {
+    serveJournal(() => ALL.slice(0, 3));
+    const router = renderApp("/accounting/journal?from=2026-10-01&to=2026-11-30");
+    const from = (await screen.findByLabelText("From")) as HTMLInputElement;
+    const to = screen.getByLabelText("To") as HTMLInputElement;
+    expect([from.value, to.value]).toEqual(["2026-10-01", "2026-11-30"]);
+    await act(() => router.navigate("/accounting/journal"));
+    expect([from.value, to.value]).toEqual(["", ""]);
+    await act(() => router.navigate(-1));
+    expect([from.value, to.value]).toEqual(["2026-10-01", "2026-11-30"]);
+  });
+
   it("says the To must be on or after the From, and asks for nothing until it is", async () => {
     const requests = serveJournal();
     renderApp("/accounting/journal");

@@ -37,6 +37,25 @@ test("From and To keep the entries dated between them, both days included", asyn
   await expect(entries(page).last()).toHaveAccessibleName("Invoice INV-0006 paid");
 });
 
+test("a date typed into From and To by the keyboard stays as typed, part by part", async ({ page }) => {
+  await page.goto("/accounting/journal");
+  await expect(page.getByText("Showing 50 of 141")).toBeVisible();
+  // Chrome reports each part as it is typed; a field put back to what the address last drew starts
+  // over (typing 12 in the month gave 02, a whole date ended in the year 0002). A date field takes
+  // its parts in the system's order (month first in the US, day first in Turkey), so the days are
+  // ones whose day and month are alike: the same keys give the same date in either order.
+  const from = page.getByLabel("From", { exact: true });
+  await from.focus(); // the first part, where a click in the middle would land on another
+  await page.keyboard.type("10102026", { delay: 60 });
+  await expect(from).toHaveValue("2026-10-10");
+  const to = page.getByLabel("To", { exact: true });
+  await to.focus();
+  await page.keyboard.type("12122026", { delay: 60 });
+  await expect(to).toHaveValue("2026-12-12");
+  await expect(page).toHaveURL(/\?from=2026-10-10&to=2026-12-12$/);
+  await expect(from).toHaveValue("2026-10-10");
+});
+
 test("a search for a supplier finds its bills' entries, and a link opens the bill", async ({ page }) => {
   await page.goto("/accounting/journal");
   await expect(page.getByText("Showing 50 of 141")).toBeVisible();

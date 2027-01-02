@@ -12,10 +12,12 @@ import { ACCOUNTS, accountName, eventsMatching, REVENUE_AND_EXPENSES } from "./w
 const WAIT_MS = 150;
 
 /**
- * The search as typed, written to the address once typing has paused for WAIT_MS. When the address
- * changes by anything but this box's own write (a link, Back, Forward), the box shows it.
+ * A field's text as typed, written to the address once typing has paused for WAIT_MS. When the
+ * address changes by anything but this field's own write (a link, Back, Forward), the field shows
+ * it. A date field needs it as much as the search: Chrome reports each part as it is typed, and a
+ * date field put back to what the address last drew starts its parts over (typing 12 gave 02).
  */
-function useSettledSearch(q: string, settle: (q: string) => void) {
+function useSettledText(q: string, settle: (q: string) => void) {
   const [text, setText] = useState(q);
   // The last search this box wrote to the address, or took from it: its own write coming back is
   // not a change from outside, so typing on isn't overwritten by an earlier word.
@@ -72,7 +74,9 @@ function Labelled({ id, label, children }: { id: string; label: string; children
 
 export function JournalPage() {
   const [filters, set] = useFilters();
-  const [search, setSearch] = useSettledSearch(filters.q, (q) => set("q", q));
+  const [search, setSearch] = useSettledText(filters.q, (q) => set("q", q));
+  const [from, setFrom] = useSettledText(filters.from, (day) => set("from", day));
+  const [to, setTo] = useSettledText(filters.to, (day) => set("to", day));
   const query: JournalFilters = { ...filters, events: eventsMatching(filters.q) };
   // The server refuses a To before the From, so the page says so and asks for nothing until it's put right.
   const backwards = filters.from !== "" && filters.to !== "" && filters.to < filters.from;
@@ -118,14 +122,17 @@ export function JournalPage() {
             <option value={REVENUE_AND_EXPENSES}>{t("Revenue and expenses")}</option>
           </select>
         </Labelled>
+        {/* Each field's min or max is the other's text as typed, not what the address has drawn: the
+            address comes a pause later, and Chrome starts a date field's parts over when its min
+            or max changes while it is being typed in. */}
         <Labelled id={`${id}-from`} label={t("From")}>
           <input
             id={`${id}-from`}
             type="date"
             className="input !w-44 !text-[15px]"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(e) => set("from", e.target.value)}
+            value={from}
+            max={to || undefined}
+            onChange={(e) => setFrom(e.target.value)}
           />
         </Labelled>
         <Labelled id={`${id}-to`} label={t("To")}>
@@ -133,11 +140,11 @@ export function JournalPage() {
             id={`${id}-to`}
             type="date"
             className="input !w-44 !text-[15px]"
-            value={filters.to}
-            min={filters.from || undefined}
+            value={to}
+            min={from || undefined}
             aria-invalid={backwards || undefined}
             aria-describedby={backwards ? `${id}-to-error` : undefined}
-            onChange={(e) => set("to", e.target.value)}
+            onChange={(e) => setTo(e.target.value)}
           />
           {backwards && (
             <p id={`${id}-to-error`} className="text-[13px] font-medium text-raspberry-strong">
