@@ -184,7 +184,7 @@ Newest first. Each entry gives the date, the range, the verdict, and what's stil
 | M5 | Minor | `STATUS.md` | The section named the old branch | **Fixed** (this commit) |
 | – | Found while fixing | `test_huge_ids.py` | The Journal's query was sent with a `kind` and no `id`, a 422 before its other numbers (`offset`, `before_id`, `entry`) were read, so their cases passed without trying anything | **Fixed** (`8ff8e46`): the Journal's base query holds an `id`; `offset` was then the one that failed |
 
-- **Found by `ui-check`, older than this branch, left open:** the Journal's From and To date fields can't be typed into (each digit commits through the address, so typing 12 in a month gives 02; Aged balances' Day field keeps what's typed); and once the first Save on an empty New deal form showed only Name's message (not reproduced).
+- **Found by `ui-check`, older than this branch, **fixed** on `fix/older-ui-findings` (2 Jan 2027; see STATUS):** the Journal's From and To date fields can't be typed into (each digit commits through the address, so typing 12 in a month gives 02; Aged balances' Day field keeps what's typed); and once the first Save on an empty New deal form showed only Name's message (reproduced in Chrome: the footer moved when the field's message appeared on its blur).
 - **Not checked:** a real Postgres, Safari, a screen reader, and the direct API answer of the 20-digit id in a browser (`ui-check` has no signed-in fetch; the backend tests and the app's 404 screens cover it).
 
 ### 31 Dec 2026: the open Minor findings, Accounting
